@@ -112,11 +112,16 @@ function svcMoveNamed_(props) {
 }
 
 /** Opens a sheet or a folder by its ID; true when this account can. */
+/* Drive says what the item is before anything opens it. SpreadsheetApp.openById on a folder does not fail where it is
+   called: "Service Spreadsheets failed while accessing document" surfaces later, outside any try, and ends the run
+   (28 Nov 2026, the import, on the group forms folder). So a spreadsheet is opened only when Drive says it is one. */
 function svcMoveOpens_(kind, id) {
-  if (kind !== 'folder') { try { SpreadsheetApp.openById(id).getId(); return true; } catch (e) { if (kind === 'sheet') return false; } }
-  try { DriveApp.getFolderById(id).getName(); return true; } catch (e) {}
-  try { DriveApp.getFileById(id).getName(); return true; } catch (e) {}
-  return false;
+  var mime = '';
+  try { mime = String(DriveApp.getFileById(id).getMimeType() || ''); } catch (e) {}
+  if (!mime) { try { DriveApp.getFolderById(id).getName(); return true; } catch (e) { return false; } }
+  if (/folder$/.test(mime)) return true;
+  if (/spreadsheet$/.test(mime)) { try { SpreadsheetApp.openById(id).getName(); SpreadsheetApp.flush(); return true; } catch (e) { return false; } }
+  return true;
 }
 
 /** Gives the new owner edit rights on a sheet, folder or file; '' when done, else why not. */

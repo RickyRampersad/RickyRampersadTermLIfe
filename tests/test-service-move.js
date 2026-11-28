@@ -45,7 +45,7 @@ function world(opts) {
   const me = opts.me || OWNER;
   const fileOf = (id) => drive.files[id] || null;
   const asSs = (f) => ({ getId: () => f.id, getName: () => f.name, getSheets: () => Object.values(f.tabs), getSheetByName: (n) => f.tabs[n] || null });
-  const asFile = (f) => ({ getId: () => f.id, getName: () => f.name, isTrashed: () => f.trashed, getDateCreated: () => new Date(2026, 10, 28, 0, f.created),
+  const asFile = (f) => ({ getId: () => f.id, getName: () => f.name, getMimeType: () => 'application/vnd.google-apps.spreadsheet', isTrashed: () => f.trashed, getDateCreated: () => new Date(2026, 10, 28, 0, f.created),
     setTrashed: (v) => { if (f.owner !== me) throw new Error('Only the owner can trash it'); f.trashed = !!v; },
     addEditor: (who) => { (drive.shared[f.id] = drive.shared[f.id] || []).push(who); } });
   const canSee = (id) => { const f = fileOf(id); return f && (f.owner === me || (drive.shared[id] || []).includes(me)); };
@@ -61,7 +61,7 @@ function world(opts) {
     CacheService: { getScriptCache: () => ({ get: k => cacheStore[k] || null, put: (k, v) => { cacheStore[k] = String(v); }, remove: k => { delete cacheStore[k]; }, getAll: () => ({}), putAll: () => {}, removeAll: () => {} }) },
     ScriptApp: { getProjectTriggers: () => triggers.map(t => ({ getHandlerFunction: () => t.fn, __t: t })), deleteTrigger: (x) => { const i = triggers.indexOf(x.__t); if (i > -1) triggers.splice(i, 1); },
       newTrigger: (fn) => builder(fn), getScriptId: () => opts.scriptId || 'SCRIPT-OLD', WeekDay: { MONDAY: 'MONDAY' }, getService: () => ({ getUrl: () => opts.url || OLD_EXEC }) },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: (id) => { if (id === sheet.id) return ss; if (canSee(id)) return asSs(fileOf(id)); if ((opts.openIds || []).includes(id)) return { getId: () => id }; throw new Error('not found'); },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: (id) => { if (id === sheet.id) return ss; if (canSee(id)) return asSs(fileOf(id)); if ((opts.openIds || []).includes(id)) return { getId: () => id, getName: () => 'sheet' }; throw new Error('not found'); },
       create: (name) => { const id = 'MOVE-FILE-' + (++drive.n) + '-0123456789abcdefghij'; const f = drive.files[id] = { id, name, tabs: {}, trashed: false, created: drive.n, owner: me };
         f.tabs.Sheet1 = newTab('Sheet1'); const t = f.tabs.Sheet1; t.setName = (n) => { delete f.tabs[t.name]; t.name = n; f.tabs[n] = t; }; return asSs(f); },
       flush: () => {}, getUi: () => { throw new Error('no ui'); } },
@@ -74,7 +74,10 @@ function world(opts) {
     DriveApp: { getFolderById: (id) => { if ((opts.folders || []).includes(id) || drive.folderOwner === me || (drive.shared[id] || []).includes(me)) return { getName: () => 'folder', addEditor: (who) => { (drive.shared[id] = drive.shared[id] || []).push(who); } }; throw new Error('no folder'); },
       searchFiles: (q) => { const n = (/title = "(.*)" and/.exec(q) || [])[1]; const l = Object.values(drive.files).filter(f => f.name === n && !f.trashed && canSee(f.id)); let i = 0; return { hasNext: () => i < l.length, next: () => asFile(l[i++]) }; },
       getFilesByName: (n) => { const l = Object.values(drive.files).filter(f => f.name === n && canSee(f.id)); let i = 0; return { hasNext: () => i < l.length, next: () => asFile(l[i++]) }; },
-      getFileById: (id) => { if (!canSee(id)) throw new Error('not found'); return asFile(fileOf(id)); } },
+      getFileById: (id) => {
+        if ((opts.openIds || []).includes(id)) return { getMimeType: () => 'application/vnd.google-apps.spreadsheet', getName: () => 'sheet' };
+        if ((opts.folders || []).includes(id)) return { getMimeType: () => 'application/vnd.google-apps.folder', getName: () => 'folder' };
+        if (!canSee(id)) throw new Error('not found'); return asFile(fileOf(id)); } },
     UrlFetchApp: { fetch: (url, o) => { fetched.push({ url, o: o || {} }); const r = (opts.answer || (() => ({ code: 200, text: '{"ok":true}' })))(url, o || {}); return { getResponseCode: () => r.code, getContentText: () => r.text }; } },
     LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock: () => {}, releaseLock: () => {} }) },
     MailApp: { sendEmail: () => {}, getRemainingDailyQuota: () => 100 }, GmailApp: {}, Logger: { log: () => {} }
@@ -188,6 +191,12 @@ ok('the 8am follow-up is switched on in the copy even when it was off in the old
   wa.sb.serviceMoveExport();
   const wb = world({ me: TO, scriptId: 'SCRIPT-NEW', drive: d3, sheet: { id: 'S5-SHEET-ID-0123456789abcdefghij', tabs: {} }, folders: ['1wk35YtWIrJEKUFJnWsssCSy2XJQEWVEU', '1cfOSrSI2WBnLB5AAADqMdBm1F7MkSciv'] });
   const s = wb.sb.serviceMoveImport(); return wb.triggers.some(t => t.fn === 'dailyServiceFollowUp') && /was OFF in the old project/.test(s);
+})());
+
+ok('a folder named in a Script property is never opened as a spreadsheet', (() => {
+  const wq = world({ me: TO, folders: ['FOLDER-ID-0123456789abcdefghijklmn'] }); let opened = 0;
+  const o = wq.sb.SpreadsheetApp.openById; wq.sb.SpreadsheetApp.openById = (id) => { if (id === 'FOLDER-ID-0123456789abcdefghijklmn') opened++; return o(id); };
+  return wq.sb.svcMoveOpens_('any', 'FOLDER-ID-0123456789abcdefghijklmn') === true && opened === 0;
 })());
 
 /* ── 5. forward ─────────────────────────────────────────────────── */
