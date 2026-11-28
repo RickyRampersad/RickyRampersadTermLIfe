@@ -71,10 +71,15 @@ function svcMoveTry_(label, fn) {
   }
   throw new Error(label + ' (' + String(last && last.message || last) + ')');
 }
+/* The message goes to the Execution log, never to a box that waits for OK: run from the editor, an alert on the sheet
+   keeps the run open until someone clicks it, and on 28 Nov 2026 the export ran into the six-minute limit doing exactly that. */
 function svcMoveSay_(msg) {
-  try { SpreadsheetApp.getUi().alert(msg); } catch (e) { console.log(msg); }
+  console.log(msg);
+  try { SpreadsheetApp.getActiveSpreadsheet().toast(String(msg).slice(0, 300), 'Service move', 20); } catch (e) {}
   return msg;
 }
+/** A line in the Execution log as each step starts, so a slow step is named. */
+function svcMoveStep_(what) { try { console.log('· ' + what); } catch (e) {} }
 function svcMoveProps_() { return PropertiesService.getScriptProperties(); }
 function svcMoveId_(v) { var s = String(v || '').trim(), m = /\/d\/([A-Za-z0-9_-]{20,})/.exec(s) || /\/folders\/([A-Za-z0-9_-]{20,})/.exec(s); return m ? m[1] : s; }
 function svcMoveLooksId_(v) { return /^[A-Za-z0-9_-]{25,}$/.test(svcMoveId_(v)); }
@@ -124,6 +129,7 @@ function serviceMoveExport() {
   try {
     var store = svcMoveProps_(), me = svcMoveMe_(), to = SERVICE_MOVE.TO;
     if (me && me.toLowerCase() === to.toLowerCase()) return svcMoveSay_('This project already runs as ' + to + '. serviceMoveExport runs in the old project.');
+    svcMoveStep_('reading the settings');
     var props = svcMoveTry_('reading the Script properties', function () { return store.getProperties(); });
     var code = svcMoveCodeValues_();
     /* the typed-in settings become this project's own properties too: a paste of Service.gs never blanks them again */
@@ -133,6 +139,7 @@ function serviceMoveExport() {
       try { store.setProperty('DIGEST_TO', me); props.DIGEST_TO = me; } catch (e) {}
     }
     var keys = Object.keys(props).filter(function (k) { return !SERVICE_MOVE.SKIP[k]; }).sort();
+    svcMoveStep_('reading the timed jobs');
     var jobs = svcMoveTry_('reading the timed jobs', function () {
       var out = [];
       ScriptApp.getProjectTriggers().forEach(function (t) { var fn = t.getHandlerFunction(); if (out.indexOf(fn) < 0) out.push(fn); });
@@ -148,7 +155,9 @@ function serviceMoveExport() {
 
     /* every sheet and folder the project names, shared with the new owner; the settings sheet last */
     var named = svcMoveNamed_(props), shared = [], notShared = [];
+    svcMoveStep_('sharing ' + named.length + ' sheets and folders with ' + to);
     named.forEach(function (x) { var why = svcMoveShare_(x[1], to); (why ? notShared : shared).push(x[2] + (why ? ' (' + why + ')' : '')); });
+    svcMoveStep_('writing the settings sheet');
     var where = svcMoveWrite_(rows, to);
 
     var live = jobs.filter(function (j) { return SERVICE_MOVE.GROUP_JOBS.indexOf(j) < 0; });
