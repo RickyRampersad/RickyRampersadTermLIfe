@@ -488,6 +488,11 @@ the addendum page, inside the same document.
 - **Guardian-only scope** stays in `Service.gs`: if a policy was not issued by
   Guardian Life of the Caribbean, the file is closed and the client is pointed
   to their own insurer.
+- **No deadline in the subject line of the Branch Manager's correspondence** (Ricky, 28 Nov 2026). Staff action the
+  Branch Manager's e-mail first thing every morning and check it three times a day (morning, lunchtime, before leaving),
+  so a subject never says "written response by noon", "official response required" or any time. The subject names who,
+  the client or policy and what it is about; the body asks for what is needed ("please action this and reply to all
+  with:"), with no clock on it unless he asks for one.
 - **Branch:** develop and push to `claude/service-questioner-automation-6ihjzn`.
   No pull request unless asked for one.
 - **Two marks, two products, on purpose.** The branch site
