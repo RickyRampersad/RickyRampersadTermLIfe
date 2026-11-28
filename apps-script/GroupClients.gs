@@ -3558,6 +3558,22 @@ function gcmFreshCode_() {
   return out;
 }
 
+/** One row onto the Group Register by its own headers, never by GCM_HEAD's order: the live register was built by hand
+ *  and the refresh adds its columns by name, so its order is its own. A column the row needs and the tab lacks (Kind,
+ *  Policies) goes on the end. Written as text, so Sheets never turns a policy number or a code into a number. */
+function gcmRegAppend_(row) {
+  var sh = gcmSheet_(GCM.REGISTER);
+  var head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(function (h) { return String(h).trim(); });
+  if (head.length === 1 && !head[0]) head = [];
+  Object.keys(row).forEach(function (k) {
+    if (head.indexOf(k) < 0) { sh.getRange(1, head.length + 1).setValue(k).setFontWeight('bold'); head.push(k); }
+  });
+  var r = sh.getLastRow() + 1, rng = sh.getRange(r, 1, 1, head.length);
+  rng.setNumberFormat('@');
+  rng.setValues([head.map(function (h) { var v = row[h]; return v === undefined || v === null ? '' : String(v); })]);
+  return r;
+}
+
 /** gcm.addCompany: the branch manager or the deputy adds one company to the register, as Kind General, with its
  *  account, its live policy numbers, match words from its name and a fresh code. Its owner and contact are read from
  *  Salesforce at the next refresh, as for every group. */
@@ -3578,9 +3594,9 @@ function gcmAddCompany_(b) {
     if (on) return { ok: false, error: c.name + ' is already on the register, as ' + on.name + '.' };
     var nameTaken = gcmRegister_().some(function (g) { return g.key === gcmCodeKey_(c.name); });
     var name = nameTaken ? c.name + ' (general insurance)' : c.name, code = gcmFreshCode_(), match = gcmMatchFromName_(c.name);
-    gcmAppend_(GCM.REGISTER, [{ Group: name, 'Account Ids': c.acct, 'List bills': '', 'Match words': match, Code: code, Enabled: 'Y',
+    gcmRegAppend_({ Group: name, 'Account Ids': c.acct, 'List bills': '', 'Match words': match, Code: code, Enabled: 'Y',
       Kind: 'General', Policies: c.policies.join(', '),
-      Note: 'Corporate client, general insurance. Added from Salesforce on ' + tDmy_(gcmToday_()) + ' by ' + who.name + '.' }]);
+      Note: 'Corporate client, general insurance. Added from Salesforce on ' + tDmy_(gcmToday_()) + ' by ' + who.name + '.' });
     return { ok: true, name: name, policies: c.policies, match: match,
       said: name + ' is on the register. It signs in with its policy number (' + c.policies[0] + ') and its access code. ' +
         'Its owner and contact come in from Salesforce at the next refresh; nothing goes to it until its letter is approved.' };

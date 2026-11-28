@@ -47,17 +47,29 @@ const ctx = {
   gcmIn_: a => a.map(x => "'" + x + "'").join(', '),
   gcmQuery_: () => { queries++; return sfRows; },
   gcmRows_: () => regRows,
-  gcmAppend_: (tab, rows) => { appended.push({ tab, rows }); rows.forEach(r => regRows.push(Object.assign({ _n: regRows.length + 2 }, r))); },
+  /* the live register, built by hand: its own column order, and no Kind or Policies until a company is added */
+  gcmSheet_: () => SHEET,
   gcmGreetsName_: () => true,
   CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; } }) },
   LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
   Utilities: { getUuid: () => require('crypto').randomUUID() },
 };
+const GRID = [['Group', 'Code', 'Account Ids', 'List bills', 'Match words', 'Enabled', 'Note', 'Owner in Salesforce']], formats = [];
+const SHEET = {
+  getLastRow: () => GRID.length, getLastColumn: () => GRID[0].length,
+  getRange: (r, c, nr, nc) => ({
+    getValues: () => GRID.slice(r - 1, r - 1 + (nr || 1)).map(row => row.slice(c - 1, c - 1 + (nc || 1))),
+    setValue: v => { (GRID[r - 1] = GRID[r - 1] || [])[c - 1] = v; return { setFontWeight: () => {} }; },
+    setNumberFormat: f => { formats.push({ r, f }); },
+    setValues: vals => { vals.forEach((row, i) => { GRID[r - 1 + i] = GRID[r - 1 + i] || []; row.forEach((v, j) => { GRID[r - 1 + i][c - 1 + j] = v; }); }); appended.push(vals[0]); },
+  }),
+};
+const rowsOf = () => GRID.slice(1).map((row, i) => { const o = { _n: i + 2 }; GRID[0].forEach((h, j) => { o[h] = row[j] === undefined ? '' : row[j]; }); return o; });
 vm.createContext(ctx);
 ['GCM_PRIVATE', 'GCM_GI'].forEach(n => vm.runInContext(block(n, 'var'), ctx));
 ['gcmBillKey_', 'gcmCodeKey_', 'gcmEmailOk_', 'gcmId15_', 'gcmText_', 'gcmList_', 'gcmYmd_', 'gcmSignKey_', 'gcmSignMatch_', 'gcmClientAuth_',
  'gcmPrivate_', 'gcmSignId_', 'gcmSignWord_', 'gcmSignLabel_', 'gcmCategory_', 'gcmRegister_',
- 'gcmCompanies_', 'gcmCompaniesRead_', 'gcmPolicyShow_', 'gcmMatchFromName_', 'gcmFreshCode_', 'gcmAddCompany_']
+ 'gcmCompanies_', 'gcmCompaniesRead_', 'gcmPolicyShow_', 'gcmMatchFromName_', 'gcmFreshCode_', 'gcmRegAppend_', 'gcmAddCompany_']
   .forEach(n => vm.runInContext(block(n, 'fn'), ctx));
 
 let pass = 0, fail = 0;
@@ -141,9 +153,15 @@ ok(queries === 1, 'Salesforce is read once in ten minutes');
 who = { ok: true, role: 'staff', name: 'Sasha Sample' };
 ok(!ctx.gcmCompanies_({}).ok && !ctx.gcmAddCompany_({ account: '0011200001NEWCOAAD' }).ok, 'the support team cannot list or add companies');
 who = { ok: true, role: 'deputy', name: 'Kamla Sample' };
+regRows = rowsOf().concat(regRows);   // what the register holds; the add reads it, then writes onto the sheet
+const before = regRows.slice();
+ctx.gcmRows_ = () => before.concat(rowsOf());
 let r = ctx.gcmAddCompany_({ account: '0011200001NEWCOAAD' }); if (!r.ok) console.log('   ->', r.error);
 ok(r.ok, 'the assistant branch manager adds one');
-const row = appended[0] && appended[0].rows[0];
+const row = rowsOf()[0];
+ok(GRID[0].join('|') === 'Group|Code|Account Ids|List bills|Match words|Enabled|Note|Owner in Salesforce|Kind|Policies', 'Kind and Policies go on the end of the live register, its own order kept', GRID[0].join('|'));
+ok(GRID[1][1] === row.Code && GRID[1][2] === '0011200001NEWCOAAD', 'each value lands under its own header, not GCM_HEAD’s order');
+ok(formats.some(f => f.r === 2 && f.f === '@'), 'the row is written as text, so Sheets keeps a policy number and a code as typed');
 ok(row && row.Kind === 'General' && row['Account Ids'] === '0011200001NEWCOAAD' && row.Policies === 'TTMOT9911111, TTCPL9911112', 'the row: General, its account, its policy numbers');
 ok(row && row['Match words'] === 'Blue Marlin', 'match words from the name, suffixes and common words left out');
 ok(row && /^[A-HJKMNP-Z2-9]{10}$/.test(row.Code), 'a fresh ten-character code with no O, 0, I, 1 or L');
@@ -153,6 +171,7 @@ ok(!ctx.gcmAddCompany_({ account: '0011200001NEWCOAAD' }).ok, 'it cannot be adde
 ok(/no policy number/i.test(ctx.gcmAddCompany_({ account: '0011200001NOPOLAAD' }).error || ''), 'a company with no policy number on its risks cannot be added');
 ok(!ctx.gcmAddCompany_({ account: '0011200001NOTGIAAD' }).ok, 'an account with no live general insurance cannot be added');
 ok(ctx.gcmMatchFromName_('THE T&T SERVICES LTD') === '', 'a name that is all common words gives no match words');
+ctx.gcmRows_ = () => before.concat(rowsOf());
 reg = ctx.gcmRegister_();
 const added = reg.filter(g => g.name === 'BLUE MARLIN TRADING CO. LTD')[0];
 ok(added && added.kind === 'general' && ctx.gcmSignId_(added) === 'TTMOT9911111', 'the new company reads back as a corporate client, signing in with its policy');
