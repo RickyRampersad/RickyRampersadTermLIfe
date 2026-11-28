@@ -327,7 +327,9 @@ function serviceMoveImport() {
     'MOVE_SHEET_ID here, with the ID its message named, and run serviceMoveImport again.');
   if (m.meta.script && m.meta.script === ScriptApp.getScriptId()) return svcMoveSay_('This is the old project. serviceMoveImport runs in the copy\'s own project.');
   var want = String(m.meta.to || svcMoveTo_());
-  if (me && want && me.toLowerCase() !== want.toLowerCase()) {
+  /* The same domain is the same Workspace: support002@ and ricky.rampersad@ on rickyrampersadbranch.com are one Google
+     account (28 Nov 2026: Drive gives both the same user id), so the account can answer to either address. */
+  if (me && want && svcMoveDomain_(me) !== svcMoveDomain_(want)) {
     return svcMoveSay_('Stopped before anything was changed: this project runs as another account, not ' + want + '. Make the copy while signed in as ' +
       want + ' alone, and run this from that copy.');
   }

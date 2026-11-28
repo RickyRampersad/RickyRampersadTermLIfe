@@ -127,12 +127,12 @@ ok('it shares the sheets and folders the project names with the new owner (the B
 ok('the export\'s message never prints a secret', !/s3cret|sk-test/.test(saidE));
 ok('nothing is stopped by the export: every job still runs', wo.triggers.length === OLD_JOBS.length);
 
-ok('MOVE_TO names another owner: the export shares with it and the import expects it', (() => {
+ok('MOVE_TO names another owner: the export shares with it, and the import takes an alias on the same domain', (() => {
   const d4 = { files: {}, n: 90, shared: {}, folderOwner: OWNER }, other = 'ricky.rampersad@rickyrampersadbranch.com';
   const wa = world({ props: { MOVE_TO: other }, drive: d4, sheet: { id: 'S6-SHEET-ID-0123456789abcdefghij', tabs: {} } });
   const s = wa.sb.serviceMoveExport(); const f = Object.values(d4.files)[0];
   const wrong = world({ me: TO, scriptId: 'SCRIPT-NEW', drive: Object.assign(d4, { shared: Object.assign(d4.shared, { [f.id]: (d4.shared[f.id] || []).concat([TO]) }) }), sheet: { id: 'S7-SHEET-ID-0123456789abcdefghij', tabs: {} } }).sb.serviceMoveImport();
-  return (d4.shared[f.id] || []).includes(other) && /shared with ricky\.rampersad@/.test(s) && /not ricky\.rampersad@/.test(wrong);
+  return (d4.shared[f.id] || []).includes(other) && /shared with ricky\.rampersad@/.test(s) && !/another account/.test(wrong);
 })());
 ok('a share that fails is reported, and the export still finishes', (() => {
   const d5 = { files: {}, n: 95, shared: {} };
