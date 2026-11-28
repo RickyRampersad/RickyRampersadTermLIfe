@@ -116,7 +116,10 @@ var GCM = {
 
 var GCM_HEAD = {
   'Group Register':  ['Group', 'Account Ids', 'List bills', 'Match words', 'Owner in Salesforce', 'Owner active', 'Owner e-mail',
-                      'Contact in Salesforce', 'Contact e-mail', 'Contact greeting', 'To', 'Cc', 'Greeting', 'Code', 'Enabled', 'Note'],
+                      'Contact in Salesforce', 'Contact e-mail', 'Contact greeting', 'To', 'Cc', 'Greeting', 'Code', 'Enabled', 'Note',
+                      /* a corporate client with general insurance (28 November 2026): Kind "General" for a company with no employee
+                         benefits with us, and its general insurance policy numbers, which are its sign-in name as a list bill is a group's */
+                      'Kind', 'Policies'],
   'Group Tasks':     ['Group', 'Task Id', 'Subject', 'Task type', 'Category', 'Status', 'Open', 'Due', 'Opened', 'Completed', 'Owner', 'For', 'Ref', 'Level', 'Private', 'History', 'Mails', 'Application'],
   'Group Sends':     ['When', 'Group', 'Staff', 'To', 'Cc', 'Subject', 'Items', 'Task Ids', 'Letter', 'Via', 'Status', 'Html'],
   'Group Responses': ['When', 'Group', 'Name', 'Role', 'Task Id', 'Task', 'Verdict', 'Note', 'Rating', 'Comment', 'Staff', 'Chatter', 'About'],
@@ -129,7 +132,8 @@ var GCM_HEAD = {
 };
 
 /* The order a group's page lists its items in, and the client's words for a status. */
-var GCM_CATS = ['Group Life', 'Group Health', 'Group Pensions', 'Member enrolments', 'Member terminations', 'Claims', 'Audit and confirmations'];
+var GCM_CATS = ['Group Life', 'Group Health', 'Group Pensions', 'Member enrolments', 'Member terminations', 'Claims', 'Audit and confirmations',
+                'Motor', 'Property', 'Liability and other cover'];
 var GCM_STATUS = { 'waiting on someone else': 'Awaiting your confirmation', 'not started': 'Scheduled',
                    'in progress': 'In progress with us', 'deferred': 'On hold' };
 /* An employer sees its plan's administration, never a member's health. A health reimbursement is a claim paid to a
@@ -152,6 +156,8 @@ function gcmDoGet_(p) {
                                    sends: gcmSendLabel_(gcmNextSend_()), monday: gcmHasMondayTrigger_(),
                                    /* new members who fill in their own part (GroupBilling.gs, 17 November 2026) */
                                    enrol: typeof gblEnrolGet_ === 'function' ? 1 : 0,
+                                   /* corporate clients with general insurance (28 November 2026): signing in by policy number */
+                                   corporate: 1,
                                    hold: (function () { try { var h = gcmHoldState_(); return { all: !!h.all, groups: Object.keys(h.groups).length + h.legacy.length }; } catch (e) { return 0; } })(),
                                    /* the group bills' day and report, so a browser can tell which GroupBilling.gs is live */
                                    bills: (function () { try { if (typeof gblDayInfo_ !== 'function') return 0; var d = gblDayInfo_();
@@ -191,6 +197,8 @@ function gcmDoGet_(p) {
       case 'gcm.renPreview':    return typeof girPreview_ === 'function' ? girPreview_(p) : { ok: false, error: 'GIRenewals.gs is not in the project yet.' };
       case 'gcm.renMine':       return typeof girMine_ === 'function' ? girMine_(p) : { ok: false, error: 'Renewals are being updated. Please call the branch.' };
       case 'gcm.renGroup':      return typeof girGroupView_ === 'function' ? girGroupView_(p) : { ok: true, renewals: [] };
+      /* corporate clients with general insurance (28 November 2026): the companies the branch could add */
+      case 'gcm.companies':     return gcmCompanies_(p);
     }
     return { ok: false, error: 'Unknown action' };
   } catch (e) {
@@ -208,6 +216,7 @@ function gcmDoPost_(b) {
       case 'gcm.approve':   return gcmApprove_(b);
       case 'gcm.unapprove': return gcmUnapprove_(b);
       case 'gcm.hold':      return gcmHold_(b);
+      case 'gcm.addCompany': return gcmAddCompany_(b);
       case 'gcm.rehearse':  return gcmRehearse_(b);
       case 'gcm.share':  return gcmShare_(b);
       case 'gcm.review': return gcmReview_(b);
@@ -385,8 +394,11 @@ function gcmRegister_() {
       accts: accts.map(gcmId15_), acctsFull: accts, bills: bills, billKeys: bills.map(gcmBillKey_),
       match: gcmList_(r['Match words']), assigned: owner, owner: owner, ownerActive: !/^(n|no|false)$/i.test(gcmText_(r['Owner active'])),
       ownerEmail: gcmText_(r['Owner e-mail']).toLowerCase(),
-      code: gcmText_(r.Code), note: gcmText_(r.Note)
+      code: gcmText_(r.Code), note: gcmText_(r.Note),
+      kind: /^gen/i.test(gcmText_(r.Kind)) ? 'general' : ''
     };
+    g.policies = gcmList_(r.Policies);
+    g.policyKeys = g.policies.map(gcmBillKey_);
     var sfTo = gcmText_(r['Contact e-mail']).toLowerCase(), regTo = gcmList_(r.To).filter(gcmEmailOk_);
     g.to = gcmEmailOk_(sfTo) ? [sfTo] : regTo;
     g.toFrom = gcmEmailOk_(sfTo) ? 'salesforce' : regTo.length ? 'register' : '';
@@ -477,6 +489,19 @@ function gcmNames_(t, g) {
   });
 }
 
+/** Whether an item is private: a member's health or any claim, by its subject (GCM_PRIVATE), and since 28 November 2026
+ *  also by what it is, so a claim whose subject never says so stays off a page: a task of the claims type, or one on a
+ *  claim record. A company's own motor or property claim is kept off too until the branch decides how it is shown. */
+function gcmPrivate_(subject, type, whatType) {
+  return GCM_PRIVATE.test(String(subject || '')) || /^Claims\b/i.test(String(type || '')) || /^Claims/i.test(String(whatType || ''));
+}
+
+/** What a group signs in with, and its word: a group's first list bill, else a corporate client's first general
+ *  insurance policy number (28 November 2026). The letters, the welcome and the reminders print these. */
+function gcmSignId_(g) { return (g.bills && g.bills[0]) || (g.policies && g.policies[0]) || ''; }
+function gcmSignWord_(g) { return g.bills && g.bills.length ? 'list bill' : 'policy number'; }
+function gcmSignLabel_(g) { var w = gcmSignWord_(g); return w.charAt(0).toUpperCase() + w.slice(1); }
+
 function gcmExcluded_(subject, type) {
   if (GCM_LOGGED.test(subject)) return 'logged e-mail';
   if (GCM_EXCLUDE_TYPES.indexOf(type) >= 0) return 'internal';
@@ -493,6 +518,10 @@ function gcmCategory_(subject, type) {
   if (/ENROL|JOINER|NEW MEMBER|JOINING/.test(s)) return 'Member enrolments';
   if (/TERMINAT|RESIGN|LEAVER/.test(s)) return 'Member terminations';
   if (/CLAIM/.test(s)) return 'Claims';
+  /* a corporate client's general insurance (28 November 2026), read after the employee benefits so no group item moves */
+  if (/MOTOR|VEHICLE|FLEET/.test(s)) return 'Motor';
+  if (/PROPERTY|BUILDING|FIRE|HOUSEHOLD|HOMEOWNER|CONTENTS|ALL RISKS/.test(s)) return 'Property';
+  if (/LIABILITY|WORKMEN|WORKERS|COMPENSATION|MACHINERY|BOND|MARINE|CONTRACTORS/.test(s)) return 'Liability and other cover';
   return 'Other service items';
 }
 
@@ -595,7 +624,7 @@ function gcmRefresh_() {
     rows.push([reg[gi].name, t.Id, subject.slice(0, 500), type, cat, String(t.Status || ''), t.IsClosed ? 'N' : 'Y',
       gcmYmd_(t.ActivityDate), gcmYmd_(t.CreatedDate), t.IsClosed ? gcmYmd_(t.CompletedDateTime || t.LastModifiedDate) : '',
       gcmName_(t, 'Owner'), gcmName_(t, 'Who'), gcmName_(t, 'What') && /TRANSACTIONS__c/.test((t.What || {}).Type || '') ? gcmName_(t, 'What') : '',
-      level, GCM_PRIVATE.test(subject) ? 'Y' : '', '', '', '']);
+      level, gcmPrivate_(subject, type, (t.What || {}).Type) ? 'Y' : '', '', '', '']);
     if (!t.IsClosed) openRows.push({ i: rows.length - 1, id: t.Id, what: String(t.WhatId || ''), whatType: String((t.What || {}).Type || ''), gi: gi, subject: subject,
       via: via, type: type, cat: cat, who: gcmName_(t, 'Who') });
   };
@@ -1004,8 +1033,9 @@ function gcmGroupStats_(g, today) {
   g.resps.forEach(function (r) { if (s.verdicts[r.verdict] !== undefined) s.verdicts[r.verdict]++; });
   s.lastResponse = g.resps.length ? g.resps[g.resps.length - 1].at : '';
   s.hold = gcmOnHold_(g);
-  s.ready = !s.hold && !!(g.to.length && g.code && g.bills.length);
-  s.why = s.hold || (!g.to.length ? 'No Contact Person with an e-mail on the account in Salesforce' : !g.code ? 'No code on the register' : !g.bills.length ? 'No list bill on the register' : '');
+  s.ready = !s.hold && !!(g.to.length && g.code && gcmSignId_(g));
+  s.why = s.hold || (!g.to.length ? 'No Contact Person with an e-mail on the account in Salesforce' : !g.code ? 'No code on the register' :
+    !gcmSignId_(g) ? (g.kind === 'general' ? 'No policy number on the register' : 'No list bill on the register') : '');
   return s;
 }
 
@@ -1605,7 +1635,7 @@ function gcmBoard_(p) {
   var L = gcmLoad_(), today = L.today;
   var groups = L.reg.map(function (g) {
     var s = gcmGroupStats_(g, today);
-    return { key: g.key, name: g.name, assigned: g.assigned, ownerActive: g.ownerActive, bills: g.bills, stats: s, own: gcmOwn_(who, g), canAct: gcmMine_(who, g),
+    return { key: g.key, name: g.name, assigned: g.assigned, ownerActive: g.ownerActive, bills: g.bills, kind: g.kind || '', policies: g.policies || [], stats: s, own: gcmOwn_(who, g), canAct: gcmMine_(who, g),
       account: gcmAccount_(g, who, L),
       doneToday: g.tasks.filter(function (t) { return !t.open && t.done === today; }).map(function (t) { return { title: gcmTitle_(t.subject, g.name), type: t.type || t.cat, by: t.owner }; }).slice(0, 12) };
   });
@@ -1613,7 +1643,7 @@ function gcmBoard_(p) {
   groups.sort(function (a, b) { return urgency(b) - urgency(a); });
   var out = { ok: true, role: who.role, title: who.title || '', me: who.name, today: today, sendDay: GCM.SEND_DAY, dow: gcmDow_(today), refreshed: L.refreshed,
     salesforce: tSfOn_(), mail: !!tMsCreds_(), nextSend: gcmSendLabel_(gcmNextSend_()), canRehearse: who.role === 'branch', welcomeOn: gcmWelcomeOn_(), groups: groups,
-    hold: gcmHoldView_(L), canHold: who.role === 'branch' || who.role === 'deputy' };
+    hold: gcmHoldView_(L), canHold: who.role === 'branch' || who.role === 'deputy', canAddCompany: who.role === 'branch' || who.role === 'deputy' };
   if (who.role === 'branch' || who.role === 'deputy') out.tellFailed = gcmTellFailed_();
   out.analytics = gcmAnalytics_(L);
   /* where each group's billing stands this month (GroupBilling.gs, 24 October 2026) */
@@ -1971,7 +2001,7 @@ function gcmLetter_(g, today, staffName, intro, verified) {
     cmList.length ? 'Coming up for your people:\n' + cmList.slice(0, 10).map(function (x) { return '- ' + x.who + ': ' + x.what + ', ' + x.when; }).join('\n') + (cmList.length > 10 ? '\n- and ' + (cmList.length - 10) + ' more on your page' : '') + '\n' : '',
     'Your service page shows every item: what it is, who on our team is handling it, how long it has been open, its target date and our latest note. ' +
     'Please tell us on the page whether each one is correct, add a note where something needs our attention, and rate our service.', '',
-    'Your page: ' + GCM.SITE + 'client.html?from=letter', 'Sign in with your list bill (' + g.bills[0] + ') and your access code: ' + (g.code || '(not set)'), '',
+    'Your page: ' + GCM.SITE + 'client.html?from=letter', 'Sign in with your ' + gcmSignWord_(g) + ' (' + gcmSignId_(g) + ') and your access code: ' + (g.code || '(not set)'), '',
     'We would be grateful for your answers by ' + dmy(respondBy) + '.', '', 'Warm regards,', staffName, 'Ricky Rampersad Branch, Guardian Life of the Caribbean',
     '9-13 Endeavour 1st Street, Chaguanas · (868) 226-6461', vline].join('\n').replace(/\n{3,}/g, '\n\n');
   var E = tEsc_;
@@ -1980,7 +2010,7 @@ function gcmLetter_(g, today, staffName, intro, verified) {
   var html = '<div style="background:#f3f5f9;padding:20px 0"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px;margin:0 auto;background:#ffffff;border-collapse:collapse;border:1px solid #e2e7ef">' +
     '<tr><td style="padding:18px 26px;border-bottom:3px solid #00728D"><table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
     '<td><img src="' + GCM.SITE + 'gcm-mark-teal.png" width="40" height="40" alt="Ricky Rampersad Branch" style="display:block;border-radius:9px"></td>' +
-    '<td style="padding-left:12px;font:700 15px/1.2 Arial,sans-serif;color:#11393F">Ricky Rampersad Branch<div style="font:400 12px/1.4 Arial,sans-serif;color:#5a687d">Group client service report</div></td></tr></table></td></tr>' +
+    '<td style="padding-left:12px;font:700 15px/1.2 Arial,sans-serif;color:#11393F">Ricky Rampersad Branch<div style="font:400 12px/1.4 Arial,sans-serif;color:#5a687d">' + (g.kind === 'general' ? 'Client service report' : 'Group client service report') + '</div></td></tr></table></td></tr>' +
     '<tr><td style="padding:22px 26px 0"><div style="font:700 22px/1.3 Arial,sans-serif;color:#11393F">' + E(headline) + '</div>' +
     '<div style="font:14px/1.4 Arial,sans-serif;color:#5a687d;margin-top:6px">' + E(g.name) + ' · as at ' + E(dmy(today)) + '</div></td></tr>' +
     '<tr><td style="padding:18px 26px 22px;font:15px/1.6 Arial,sans-serif;color:#11393F">' +
@@ -1998,7 +2028,7 @@ function gcmLetter_(g, today, staffName, intro, verified) {
     '<p style="margin:0 0 16px">Your service page shows every item: what it is, who on our team is handling it, how long it has been open, its target date and our latest note. Tell us whether each one is correct, add a note where something needs our attention, and rate our service.</p>' +
     '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 14px"><tr><td style="background:#00728D;border-radius:6px"><a href="' + GCM.SITE + 'client.html?from=letter" style="display:inline-block;padding:13px 22px;font:700 15px Arial,sans-serif;color:#ffffff;text-decoration:none">Open your service page</a></td></tr></table>' +
     '<table role="presentation" cellpadding="0" cellspacing="0" style="border:1px solid #B5DBE4;background:#E2F1F3;margin:0 0 18px"><tr><td style="padding:10px 14px;font:14px/1.5 Arial,sans-serif">' +
-    'List bill: <b>' + E(g.bills[0] || '') + '</b><br>Access code: <b style="letter-spacing:.08em">' + E(g.code || '(not set)') + '</b></td></tr></table>' +
+    E(gcmSignLabel_(g)) + ': <b>' + E(gcmSignId_(g)) + '</b><br>Access code: <b style="letter-spacing:.08em">' + E(g.code || '(not set)') + '</b></td></tr></table>' +
     '<p style="margin:0 0 18px">We would be grateful for your answers by <b>' + E(dmy(respondBy)) + '</b>.</p>' +
     '<p style="margin:0;border-top:1px solid #e2e7ef;padding-top:12px">Warm regards,<br><b>' + E(staffName) + '</b><br>Ricky Rampersad Branch, Guardian Life of the Caribbean<br>9-13 Endeavour 1st Street, Chaguanas · (868) 226-6461</p>' +
     gcmVerifiedHtml_(vline) + tLegal_(null) + '</td></tr></table></div>';
@@ -2359,10 +2389,10 @@ function gcmWelcome_(g, today, signed) {
   var steps = [['Every Monday at ' + gcmSendClock_(), 'One letter: what is open, what is pending for your employees, what is coming up for them, and what we need from you.'],
     ['Your own page', 'Applications and increases still pending, who turns 65 or retires soon, and every open item with who is handling it. Mark each one Correct, Needs a change or Not ours, and rate our service.'],
     ['We act on it', 'Your answer reaches ' + (carer || 'the person looking after you') + ' the moment you send it, and the next Monday letter shows what changed.']];
-  var p2 = 'Your page is open now: sign in with your list bill and your access code below.' + (me ? ' I look after your account, and a reply to this e-mail reaches me and our team.'
+  var p2 = 'Your page is open now: sign in with your ' + gcmSignWord_(g) + ' and your access code below.' + (me ? ' I look after your account, and a reply to this e-mail reaches me and our team.'
     : carer ? ' ' + carer + ' looks after your account, and a reply to this e-mail reaches us both.' : ' A reply to this e-mail reaches us.');
-  var site = GCM.SITE + 'client.html?from=welcome', bill = g.bills[0] || '', code = g.code || '';
-  var signIn = ['Your page: ' + site, 'Sign in with your list bill (' + bill + ') and your access code: ' + code];
+  var site = GCM.SITE + 'client.html?from=welcome', bill = gcmSignId_(g), code = g.code || '';
+  var signIn = ['Your page: ' + site, 'Sign in with your ' + gcmSignWord_(g) + ' (' + bill + ') and your access code: ' + code];
   var text = [greet, '', p1, '', 'Watch how it works (' + GCM_WELCOME.LENGTH + '): ' + page, '']
     .concat(yearLine ? ['Your year with us so far: ' + yearLine, ''] : [])
     .concat(steps.map(function (s, i) { return (i + 1) + '. ' + s[0] + ': ' + s[1]; }))
@@ -2397,7 +2427,7 @@ function gcmWelcome_(g, today, signed) {
     '<p style="margin:0 0 10px">' + E(p2) + '</p>' +
     '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 12px"><tr><td bgcolor="#0A4A52" style="background:#0A4A52;border-radius:8px"><a href="' + site + '" style="display:inline-block;padding:13px 24px;font:700 15px Arial,sans-serif;color:#ffffff;text-decoration:none">Open your service page</a></td></tr></table>' +
     '<table role="presentation" cellpadding="0" cellspacing="0" style="border:1px solid #B5DBE4;background:#E2F1F3;margin:0 0 18px"><tr><td style="padding:10px 14px;font:14px/1.5 Arial,sans-serif;color:#11393F">' +
-    'List bill: <b>' + E(bill) + '</b><br>Access code: <b style="letter-spacing:.08em">' + E(code) + '</b></td></tr></table>' +
+    E(gcmSignLabel_(g)) + ': <b>' + E(bill) + '</b><br>Access code: <b style="letter-spacing:.08em">' + E(code) + '</b></td></tr></table>' +
     '<p style="margin:0;border-top:1px solid #E2E7EF;padding-top:14px">Warm regards,<br><b>' + E(v.name) + '</b><br>Group client service, Ricky Rampersad Branch<br>' +
     '<span style="color:#4B586C">Guardian Life of the Caribbean · 9-13 Endeavour 1st Street, Chaguanas · (868) 226-6461</span></p>' +
     gcmVerifiedHtml_(vline) + tLegal_(null) + '</td></tr></table></div>';
@@ -2675,7 +2705,7 @@ function gcmRateList_(L, o) {
 function gcmRateMail_(g, st, today) {
   today = today || gcmToday_();
   var E = tEsc_, carer = g.ownerActive && g.assigned ? g.assigned : '', v = gcmVerifier_(g), signer = carer || (v && v.name) || 'The group client service team';
-  var site = GCM.SITE + 'client.html', bill = g.bills[0] || '', code = g.code || '';
+  var site = GCM.SITE + 'client.html', bill = gcmSignId_(g), code = g.code || '';
   var day = function (ymd) { return ymd ? GCM_DAYS[gcmDow_(ymd)] + ' ' + tDmy_(ymd).replace(/ \d{4}$/, '') : ''; };
   var respondBy = gcmAddDays_(gcmMonday_(today), GCM.RESPOND_DAY - 1);
   if (respondBy < today) respondBy = gcmAddDays_(respondBy, 7);
@@ -2704,7 +2734,7 @@ function gcmRateMail_(g, st, today) {
   var link = function (n) { return site + '?from=reminder&rate=' + n; };
   var text = [greet, '', ref, '', lead, '', 'Rate us in one tap (your page opens with that star chosen):']
     .concat([5, 4, 3, 2, 1].map(function (n) { return n + ' star' + (n === 1 ? '' : 's') + ', ' + GCM_RATE.WORDS[n] + ': ' + link(n); }))
-    .concat(['', 'Your page: ' + site, 'Sign in with your list bill (' + bill + ') and your access code: ' + code, '',
+    .concat(['', 'Your page: ' + site, 'Sign in with your ' + gcmSignWord_(g) + ' (' + bill + ') and your access code: ' + code, '',
       'We would be grateful by ' + by + '. ' + reply, '', 'Warm regards,', signer, 'Group client service, Ricky Rampersad Branch',
       'Guardian Life of the Caribbean · 9-13 Endeavour 1st Street, Chaguanas · (868) 226-6461']).join('\n');
   var font = "font-family:'IBM Plex Sans','Segoe UI',Roboto,Arial,sans-serif";
@@ -2729,7 +2759,7 @@ function gcmRateMail_(g, st, today) {
     '<p style="margin:0 0 16px;font-size:13px;color:#4B586C">Nothing is sent until you sign in and press Send on your page. You can add a comment there too.</p>' +
     '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 12px"><tr><td bgcolor="#0A4A52" style="background:#0A4A52;border-radius:8px"><a href="' + site + '?from=reminder" style="display:inline-block;padding:13px 24px;font:700 15px Arial,sans-serif;color:#ffffff;text-decoration:none">Open your service page</a></td></tr></table>' +
     '<table role="presentation" cellpadding="0" cellspacing="0" style="border:1px solid #B5DBE4;background:#E2F1F3;margin:0 0 16px"><tr><td style="padding:10px 14px;font:14px/1.5 Arial,sans-serif;color:#11393F">' +
-    'List bill: <b>' + E(bill) + '</b><br>Access code: <b style="letter-spacing:.08em">' + E(code) + '</b></td></tr></table>' +
+    E(gcmSignLabel_(g)) + ': <b>' + E(bill) + '</b><br>Access code: <b style="letter-spacing:.08em">' + E(code) + '</b></td></tr></table>' +
     '<p style="margin:0 0 18px">We would be grateful by <b>' + E(by) + '</b>. ' + E(reply) + '</p>' +
     '<p style="margin:0;border-top:1px solid #E2E7EF;padding-top:14px">Warm regards,<br><b>' + E(signer) + '</b><br>Group client service, Ricky Rampersad Branch<br>' +
     '<span style="color:#4B586C">Guardian Life of the Caribbean · 9-13 Endeavour 1st Street, Chaguanas · (868) 226-6461</span></p>' +
@@ -3458,6 +3488,105 @@ function gcmFeedRefused_(e) {
   return 'Salesforce did not take the note, so nothing was saved. ' + m.replace(/^Salesforce did not take it:\s*/, '').slice(0, 200);
 }
 
+/* ── corporate clients with general insurance (28 November 2026) ──── */
+
+/* Asked for on 27 November 2026, after the groups: a company insured with Guardian General through this branch (a motor
+   fleet, its building, its liability) gets the same Monday report, items, renewals and stars as a group, with no
+   employee tabs. It signs in with one of its policy numbers, as a group signs in with its list bill. The register says
+   which it is: Kind "General" and its Policies. A row is added here by the branch manager or the deputy, never
+   automatically, and goes out only as every group does: once a staff member approves its letter. */
+var GCM_GI = {
+  LINES: ['Motor', 'Property', 'Public Liability', 'Workers Compensation', 'Machinery', 'Bond', 'MARINE'],
+  ACCOUNT_TYPES: ['BUSINESS ACCOUNT', 'COMMERCIAL CLIENT'],
+  SAY: { 'Public Liability': 'Liability', 'Workers Compensation': 'Workers’ compensation', MARINE: 'Marine' },
+  CACHE_S: 600,
+  CODE_LEN: 10,
+  /* words a company's name carries that would match other companies' items, left out of its match words */
+  SUFFIX: /\b(LTD|LIMITED|CO|COMPANY|INC|INCORPORATED|LLC|CORP|CORPORATION|ENTERPRISES?|SERVICES?|TRADING|THE|AND|OF|T\s*&\s*T|TRINIDAD|TOBAGO)\b\.?/g
+};
+
+/** Every company with live general insurance on a business or commercial account: { acct, name, owner, lines, risks,
+ *  policies, onRegister }, the largest first. Read once in ten minutes; the branch manager and the deputy alone. */
+function gcmCompanies_(p) {
+  var who = gcmWho_(p);
+  if (!who.ok) return who;
+  if (who.role !== 'branch' && who.role !== 'deputy') return { ok: false, error: 'Only the branch manager or the assistant branch manager adds a company.' };
+  if (!tSfOn_()) return { ok: false, error: 'Salesforce is not linked to this project.' };
+  var list = gcmCompaniesRead_(), reg = gcmRegister_(), have = {};
+  reg.forEach(function (g) { g.accts.forEach(function (a) { have[a] = g.name; }); });
+  return { ok: true, companies: list.map(function (c) { var o = Object.assign({}, c); o.onRegister = have[gcmId15_(c.acct)] || ''; return o; }) };
+}
+
+function gcmCompaniesRead_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('gcm-gi-companies');
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var rows = gcmQuery_('SELECT Policy__c, RecordType.Name, Client_Portfolio_Look_Up__r.Account__c, Client_Portfolio_Look_Up__r.Account__r.Name, ' +
+    'Client_Portfolio_Look_Up__r.Account__r.Owner.Name FROM Risk_Details__c WHERE RecordType.Name IN (' + gcmIn_(GCM_GI.LINES) + ') AND To__c >= TODAY ' +
+    'AND Client_Portfolio_Look_Up__r.Account__r.RecordType.Name IN (' + gcmIn_(GCM_GI.ACCOUNT_TYPES) + ')');
+  var by = {};
+  rows.forEach(function (r) {
+    var cp = r.Client_Portfolio_Look_Up__r || {}, a = cp.Account__r || {}, id = String(cp.Account__c || '');
+    if (!id) return;
+    var c = by[id] || (by[id] = { acct: id, name: String(a.Name || '').trim(), owner: String((a.Owner && a.Owner.Name) || ''), lines: {}, risks: 0, policies: [] });
+    var line = String((r.RecordType && r.RecordType.Name) || ''), say = GCM_GI.SAY[line] || line;
+    c.lines[say] = (c.lines[say] || 0) + 1;
+    c.risks++;
+    var pol = gcmPolicyShow_(r.Policy__c);
+    if (pol && !c.policies.some(function (x) { return gcmBillKey_(x) === gcmBillKey_(pol); })) c.policies.push(pol);
+  });
+  var list = Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return (y.risks - x.risks) || x.name.localeCompare(y.name); });
+  try { var j = JSON.stringify(list); if (j.length < 95000) cache.put('gcm-gi-companies', j, GCM_GI.CACHE_S); } catch (e) {}
+  return list;
+}
+
+/** A policy number as it is printed: capitals, one space between its parts. Salesforce holds a number several ways
+ *  ("TT FHO 1486903", "TTFHO1486903"); the sign-in reads them alike, letters and digits only. */
+function gcmPolicyShow_(s) { return String(s || '').toUpperCase().replace(/\s+/g, ' ').trim(); }
+
+/** A company's match words from its name: the name less its suffixes ("BLUE MARLIN TRADING CO. LTD" → "Blue Marlin"),
+ *  so a task naming the company is found without reading another company's. */
+function gcmMatchFromName_(name) {
+  var w = String(name || '').toUpperCase().replace(/[.,()]/g, ' ').replace(GCM_GI.SUFFIX, ' ').replace(/\s+/g, ' ').trim();
+  return w.length >= 4 ? w.toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }) : '';
+}
+
+/** A fresh access code: letters and digits a person cannot mistake for one another (no O, 0, I, 1 or L). */
+function gcmFreshCode_() {
+  var set = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', out = '';
+  var b = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  for (var i = 0; out.length < Math.max(GCM_GI.CODE_LEN, GCM.MIN_CODE); i += 2) out += set.charAt(parseInt(b.substr(i % b.length, 2), 16) % set.length);
+  return out;
+}
+
+/** gcm.addCompany: the branch manager or the deputy adds one company to the register, as Kind General, with its
+ *  account, its live policy numbers, match words from its name and a fresh code. Its owner and contact are read from
+ *  Salesforce at the next refresh, as for every group. */
+function gcmAddCompany_(b) {
+  var who = gcmWho_(b);
+  if (!who.ok) return who;
+  if (who.role !== 'branch' && who.role !== 'deputy') return { ok: false, error: 'Only the branch manager or the assistant branch manager adds a company.' };
+  if (!tSfOn_()) return { ok: false, error: 'Salesforce is not linked to this project.' };
+  var acct = String(b.account || '').trim();
+  if (!/^[A-Za-z0-9]{15,18}$/.test(acct)) return { ok: false, error: 'Choose a company from the list.' };
+  var c = gcmCompaniesRead_().filter(function (x) { return gcmId15_(x.acct) === gcmId15_(acct); })[0];
+  if (!c) return { ok: false, error: 'That account has no live general insurance with us in Salesforce.' };
+  if (!c.policies.length) return { ok: false, error: c.name + ' has no policy number on its risks in Salesforce, so it would have nothing to sign in with. Put the policy number on its risks first.' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, error: 'The register is being written. Try again in a minute.' };
+  try {
+    var on = gcmRegister_().filter(function (g) { return g.accts.indexOf(gcmId15_(acct)) >= 0; })[0];
+    if (on) return { ok: false, error: c.name + ' is already on the register, as ' + on.name + '.' };
+    var nameTaken = gcmRegister_().some(function (g) { return g.key === gcmCodeKey_(c.name); });
+    var name = nameTaken ? c.name + ' (general insurance)' : c.name, code = gcmFreshCode_(), match = gcmMatchFromName_(c.name);
+    gcmAppend_(GCM.REGISTER, [{ Group: name, 'Account Ids': c.acct, 'List bills': '', 'Match words': match, Code: code, Enabled: 'Y',
+      Kind: 'General', Policies: c.policies.join(', '),
+      Note: 'Corporate client, general insurance. Added from Salesforce on ' + tDmy_(gcmToday_()) + ' by ' + who.name + '.' }]);
+    return { ok: true, name: name, policies: c.policies, match: match,
+      said: name + ' is on the register. It signs in with its policy number (' + c.policies[0] + ') and its access code. ' +
+        'Its owner and contact come in from Salesforce at the next refresh; nothing goes to it until its letter is approved.' };
+  } finally { lock.releaseLock(); }
+}
+
 /* ── the group's own page ────────────────────────────────────────── */
 
 /** A group signs in with its list bill and its code, both. Eight wrong codes on one list bill close it for fifteen
@@ -3474,14 +3603,19 @@ function gcmSignMatch_(k, sb) {
   return s === sb || (/^\d\d[A-Z][A-Z0-9]*00$/.test(s) && s + '1' === sb);
 }
 
+/** A corporate client with general insurance signs in with a policy number instead (28 November 2026): any of the
+ *  register's Policies, spacing and dashes aside. A group with both may use either. */
 function gcmClientAuth_(L, lb, code) {
   var bk = gcmBillKey_(lb), ck = gcmCodeKey_(code);
-  if (!bk || !ck) return { ok: false, error: 'Enter your list bill and your access code.' };
+  if (!bk || !ck) return { ok: false, error: 'Enter your list bill or policy number, and your access code.' };
   var tk = 'gcm-tries-' + gcmSignKey_(bk).slice(0, 30);
   if (tTries_(tk) >= GCM.TRIES) return { ok: false, error: 'Too many tries. Wait fifteen minutes, or ask our sales support team for your code.' };
   var sb = gcmSignKey_(bk), sc = gcmSignKey_(ck);
-  var g = L.reg.filter(function (x) { return x.billKeys.some(function (k) { return gcmSignMatch_(k, sb); }) && x.code && gcmCodeKey_(x.code).length >= GCM.MIN_CODE && gcmSignKey_(gcmCodeKey_(x.code)) === sc; })[0];
-  if (!g) { tTriesAdd_(tk); return { ok: false, error: 'That list bill and access code do not match. Check both against the e-mail we sent.' }; }
+  var g = L.reg.filter(function (x) {
+    var named = x.billKeys.some(function (k) { return gcmSignMatch_(k, sb); }) || (x.policyKeys || []).some(function (k) { return k && gcmSignKey_(k) === sb; });
+    return named && x.code && gcmCodeKey_(x.code).length >= GCM.MIN_CODE && gcmSignKey_(gcmCodeKey_(x.code)) === sc;
+  })[0];
+  if (!g) { tTriesAdd_(tk); return { ok: false, error: 'That sign-in and access code do not match. Check both against the e-mail we sent.' }; }
   tTriesClear_(tk);
   return { ok: true, g: g };
 }
@@ -3498,10 +3632,10 @@ function gcmClient_(p) {
   var respondBy = gcmAddDays_(gcmMonday_(today), GCM.RESPOND_DAY - 1);
   if (respondBy < today) respondBy = gcmAddDays_(respondBy, 7);
   var weekAgo = gcmAddDays_(today, -7);
-  return { ok: true, group: g.name, staff: g.ownerActive ? g.assigned : '', asAt: L.refreshed || tDmy_(today), today: today, respondBy: respondBy,
+  return { ok: true, group: g.name, kind: g.kind || '', signWord: gcmSignWord_(g), staff: g.ownerActive ? g.assigned : '', asAt: L.refreshed || tDmy_(today), today: today, respondBy: respondBy,
     /* applications still pending, at the top of the page (14 October 2026); their requirements are listed there, not twice */
     pending: gcmPending_(g, today, true),
-    coming: gcmComing_(g, today, true),
+    coming: g.kind === 'general' ? null : gcmComing_(g, today, true),   // a company with no employee benefits has no people coming up
     items: shown.filter(function (t) { return !t.app; }).map(function (t) {
       return { id: t.id15, title: gcmTitle_(t.subject, g.name), type: t.type || t.cat, cat: t.cat, status: GCM_STATUS[t.status.toLowerCase()] || 'In progress with us',
         done: gcmDoneText_(t.cat, t.status), owner: t.owner, who: t.who, ref: t.ref, opened: t.opened, age: gcmDays_(t.opened, today), due: t.due,
@@ -3519,7 +3653,7 @@ function gcmClient_(p) {
     /* the last rating from a bill e-mail (27 October 2026), so the billing tab can say it was had */
     billRated: (function () { var r = g.resps.filter(function (x) { return x.rating && /^billing/.test(x.about || ''); }).pop(); return r ? { at: tDmy_(r.when), rating: r.rating, about: r.about, name: r.name } : null; })(),
     /* billing, one block a line (GroupBilling.gs, 24 October 2026): figures and counts, never a member's name */
-    billing: typeof gblClientBlock_ === 'function' ? gblClientBlock_(g, L) : null,
+    billing: g.kind !== 'general' && typeof gblClientBlock_ === 'function' ? gblClientBlock_(g, L) : null,
     contact: 'rickyrampersadsalessupport@myguardiangroup.com' };
 }
 

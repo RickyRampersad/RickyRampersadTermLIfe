@@ -411,3 +411,12 @@ h2{font-size:21px}
 .lnk .mkf .cov label,.lnk .mkf .chk{display:flex;gap:8px;align-items:center;margin-top:6px}
 .lnk .mkf input[type=checkbox]{width:18px;height:18px}
 @media (max-width:760px){.lnk .lk{grid-template-columns:1fr}}
+
+/* corporate clients with general insurance (28 November 2026): the row's tag, the panel on Every account, the company list */
+.chip.gi{background:#E6F4F1;border-color:transparent;color:#0A4A52}.chip.gi i{background:#00728D}
+.hold.gipanel{border-left-color:#00728D;background:#F2F8F8;color:var(--ink2,#2b3b47)}
+.golist{list-style:none;margin:0;padding:0;max-height:min(60vh,34rem);overflow:auto;border:1px solid var(--line,#e4e0d4);border-radius:10px}
+.golist .gico{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 12px;border-top:1px solid var(--line,#e4e0d4)}
+.golist .gico:first-child{border-top:0}
+.golist .gin{min-width:0;flex:1 1 auto}.golist .gin b{display:block;overflow-wrap:anywhere}
+.golist .sub{font-size:13px;color:var(--muted);overflow-wrap:anywhere}

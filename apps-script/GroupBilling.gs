@@ -1747,7 +1747,7 @@ function gblBillMail_(g, month, bills, who, test, L) {
   var words = (typeof GCM_RATE !== 'undefined' && GCM_RATE.WORDS) || ['', 'Poor', 'Below expectations', 'Fair', 'Good', 'Excellent'];
   var rateQ = 'How is ' + cf + ' looking after your account?';
   var text = [greet, '', paras.join('\n\n'), '', lineRows.map(function (r) { return r.what + ': ' + gcmMoney_(r.due) + (r.extra ? ' (' + r.extra + ')' : ''); }).join('\n'), 'Total due: ' + gcmMoney_(total), '',
-    careLine, '', commentLine, 'Your billing: ' + link(0), 'Sign in with your list bill (' + (g.bills[0] || '') + ') and your access code: ' + (g.code || '(not set)'), '',
+    careLine, '', commentLine, 'Your billing: ' + link(0), 'Sign in with your ' + gcmSignWord_(g) + ' (' + gcmSignId_(g) + ') and your access code: ' + (g.code || '(not set)'), '',
     rateQ + ' Tap a star (your page opens with it chosen):'].concat([5, 4, 3, 2, 1].map(function (n) { return n + ' star' + (n === 1 ? '' : 's') + ', ' + words[n] + ': ' + link(n); }))
     .concat(['', 'You can also reply to this e-mail: it reaches our team.', '', 'Warm regards,', signer, 'Group client service, Ricky Rampersad Branch', 'Guardian Life of the Caribbean · 9-13 Endeavour 1st Street, Chaguanas · (868) 226-6461', vline])
     .join('\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -1781,7 +1781,7 @@ function gblBillMail_(g, month, bills, who, test, L) {
     '<p style="margin:0 0 12px">' + E(commentLine) + '</p>' +
     '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 10px"><tr><td bgcolor="#0A4A52" style="background:#0A4A52;border-radius:8px"><a href="' + link(0) + '" style="display:inline-block;padding:13px 24px;font:700 15px Arial,sans-serif;color:#ffffff;text-decoration:none">Open your billing</a></td></tr></table>' +
     '<table role="presentation" cellpadding="0" cellspacing="0" style="border:1px solid #B5DBE4;background:#E2F1F3;margin:0 0 20px"><tr><td style="padding:10px 14px;font:14px/1.5 Arial,sans-serif;color:#11393F">' +
-    'List bill: <b>' + E(g.bills[0] || '') + '</b><br>Access code: <b style="letter-spacing:.08em">' + E(g.code || '(not set)') + '</b></td></tr></table>' +
+    E(gcmSignLabel_(g)) + ': <b>' + E(gcmSignId_(g)) + '</b><br>Access code: <b style="letter-spacing:.08em">' + E(g.code || '(not set)') + '</b></td></tr></table>' +
     /* five stars for the person who looks after the account */
     '<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;margin:0 0 18px;background:#F4F7FA;border-radius:10px"><tr><td style="padding:14px 12px 12px">' +
     '<p style="margin:0 0 4px 3px;font:700 15px/1.4 Arial,sans-serif;color:#11393F">' + E(rateQ) + '</p>' +
@@ -3000,7 +3000,7 @@ function gblPostMail_(g, name, role, p, item, text, taskId, owner, opened) {
  *  kept), the staff copied. At 10:30 on the billing day the group day asks each staff member whose group had no bill why,
  *  and opens the KPI task. When the 26th is a Monday the bills and the weekly letters both go at 10:00 that morning. */
 /* Which GroupBilling.gs is live: gcm.ping answers it as bills.build. Move it with every change worth pasting. */
-var GBL_BUILD = '2026-11-26c';
+var GBL_BUILD = '2026-11-28a';
 
 var GBL_DAY = {
   DAY: 26,                      // the bills go on this day (the GCM_BILL_DAY Script property overrides, 1 to 28)

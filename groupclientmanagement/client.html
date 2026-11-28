@@ -488,9 +488,9 @@ details.svc .scroll{margin-top:8px}
         </div>
         <form class="gate" id="gate" autocomplete="off">
           <h2>Sign in</h2>
-          <p>Use the list bill and the access code from our e-mail. The Group ID on your Guardian health bill works as the list bill too.</p>
-          <label for="lb">List bill</label>
-          <input class="field code" id="lb" autocapitalize="characters" spellcheck="false" placeholder="e.g. A123" required>
+          <p>Use the list bill and the access code from our e-mail. The Group ID on your Guardian health bill works as the list bill too. A company insured with Guardian General through us signs in with one of its policy numbers.</p>
+          <label for="lb">List bill or policy number</label>
+          <input class="field code" id="lb" autocapitalize="characters" spellcheck="false" placeholder="e.g. A123, or a policy number" required>
           <label for="code">Access code</label>
           <input class="field code" id="code" autocapitalize="characters" spellcheck="false" required>
           <div class="err" id="err" role="alert"></div>
@@ -681,10 +681,17 @@ const ICON = {
 const ico = k => '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>';
 const WA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.3A8 8 0 1 1 21 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 9.2c.2-.5.6-.5.8-.5h.5l.8 1.8-.6.8c.5.9 1.2 1.6 2.1 2.1l.8-.6 1.8.8v.5c0 .2 0 .6-.5.8-.9.4-2.6-.1-4.1-1.6S9.1 10.1 9.5 9.2z" fill="currentColor"/></svg>';
 const pageHead = (t, sub) => '<div class="phd"><div><h1>' + t + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div></div>';
+/* a corporate client with general insurance only (28 November 2026): no employees with us, so no people, joiners or employee
+   bills; Home, its items, its renewals and help, all in the tab bar on a phone */
+const GEN = () => !!(D && D.kind === 'general');
 function navHtml(hasBill) {
   const toReview = D.items.filter(i => !(A[i.id] && A[i.id].v)).length, pend = Array.isArray(D.pending) ? D.pending.length : 0;
   const b = (k, label, badge) => '<button type="button" class="nv' + (CT === k ? ' on' : '') + '" data-ct="' + k + '"' + (CT === k ? ' aria-current="page"' : '') + '>' + ico(k) + '<span class="nt">' + label + '</span>' +
     (badge ? '<span class="bd' + (badge.warn ? ' warn' : '') + '" title="' + esc(badge.title) + '">' + badge.t + '</span>' : '') + '</button>';
+  if (GEN()) return '<div class="nlab">Your account</div>' + b('home', 'Home') +
+    b('items', 'Your items', toReview ? { t: toReview, warn: true, title: toReview + ' still to answer' } : null) +
+    (renOn() ? b('renewals', 'Renewals', renOpen() ? { t: renOpen(), warn: true, title: renOpen() + ' to approve' } : null) : '') +
+    '<div class="nlab">Help</div>' + b('help', 'Help &amp; contact');
   return '<div class="nlab">Your account</div>' + b('home', 'Home') +
     b('items', 'Your items', toReview ? { t: toReview, warn: true, title: toReview + ' still to answer' } : null) +
     (hasBill ? b('billing', 'Billing') : '') +
@@ -1294,16 +1301,17 @@ function homeHtml(hasBill) {
     kpiB('items', late, 'past target', late ? 'we are on them' : 'none', late > 0) +
     (st ? kpiB('billing', money(st.grand), 'to bring your account up to date', st.dueBy ? 'payable by ' + esc(dmy(st.dueBy)) : esc(st.label))
       : kpiB('items', D.doneWeek, 'completed this week', 'for your company')) + '</div>';
+  const emp = !GEN();
   TODO = [['items', '', 'Check this week’s items', 'items'], hasBill ? ['billing', 'payment', 'Tell us about a payment', 'pay'] : null,
-    ['forms', 'enrol', 'Add a new employee', 'forms'], ['forms', 'change', 'Someone has left, or a change', 'leave'],
-    hasBill ? ['billing', '', 'See my bill', 'billing'] : null, ['people', '', 'See my employees', 'people'],
+    emp ? ['forms', 'enrol', 'Add a new employee', 'forms'] : null, emp ? ['forms', 'change', 'Someone has left, or a change', 'leave'] : null,
+    hasBill ? ['billing', '', 'See my bill', 'billing'] : null, emp ? ['people', '', 'See my employees', 'people'] : null,
     renOn() ? ['renewals', '', 'See my renewals', 'renewals'] : null, hasBill ? ['billing', 'question', 'Ask about my bill', 'help'] : null,
     ['help', '', 'Get help, or ask us on WhatsApp', 'help']].filter(Boolean);
   const acts = [];
   if (n && done < n) acts.push({ go: 'items', t: 'Check this week’s items', s: (n - done) + ' of ' + n + ' still to answer, then rate us and send · by ' + dmy(D.respondBy), tg: ['Your answer needed', 'red'], b: 'Start' });
   if (renOn() && renOpen()) acts.push({ go: 'renewals', t: 'Approve your renewal' + (renOpen() > 1 ? 's' : ''), s: renOpen() + ' waiting for your yes', tg: ['Your answer needed', 'red'], b: 'Open' });
   owedLines.forEach(l => acts.push({ go: 'billing', t: money(l.owed) + ' still open on ' + l.label, s: 'If you have paid it, tell us and we will match it', tg: ['Please check', 'amb'], b: 'Open' }));
-  if (Array.isArray(D.pending) && D.pending.length) acts.push({ go: 'people', then: 'pending', t: D.pending.length + (D.pending.length === 1 ? ' employee has' : ' employees have') + ' an application or increase pending', s: 'See what each one is waiting on, and who has it', tg: ['In progress', 'blu'], b: 'See' });
+  if (!GEN() && Array.isArray(D.pending) && D.pending.length) acts.push({ go: 'people', then: 'pending', t: D.pending.length + (D.pending.length === 1 ? ' employee has' : ' employees have') + ' an application or increase pending', s: 'See what each one is waiting on, and who has it', tg: ['In progress', 'blu'], b: 'See' });
   if (D.coming && D.coming.count) acts.push({ go: 'people', then: 'coming', t: D.coming.count + ' of your people have a date coming up', s: 'Turning ' + D.coming.convertAge + ', dependents coming of age, retirements', tg: ['Coming up', 'amb'], b: 'See' });
   h += '<section class="pnl" aria-labelledby="acth"><div class="h"><h2 id="acth">Needs your attention</h2>' + (acts.length ? '<span class="tg red">' + acts.length + '</span>' : '') + '</div><div class="pb">' +
     (acts.length ? acts.map(a => '<div class="arow"><div class="t"><b>' + esc(a.t) + '</b><span>' + esc(a.s) + '</span></div><span class="tg ' + a.tg[1] + '">' + a.tg[0] + '</span><button type="button" class="btn s2" data-go="' + a.go + '"' + (a.then ? ' data-then="' + a.then + '"' : '') + '>' + a.b + '</button></div>').join('')
@@ -1402,8 +1410,8 @@ function bindPeopleTab() {
 function helpHtml() {
   const C = carer(), ini = String(D.staff || 'RR').split(/[\s-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
   return pageHead('Help &amp; contact', 'We are here. Pick whichever is easiest for you.') + '<div class="hgrid">' +
-    '<section class="pnl hcard"><div class="pb"><span class="wad">' + WA_ICON + '</span><h2>HELP 868 on WhatsApp</h2><p>Message us any time: a question about your bill, an employee, a form or this page. A person at our branch answers' + (C.first ? ', and ' + esc(C.first) + ' sees it too' : '') + '.</p><a class="btn wa" href="' + WA + '" target="_blank" rel="noopener">Open WhatsApp</a></div></section>' +
-    '<section class="pnl hcard"><div class="pb"><span class="avb" aria-hidden="true">' + esc(ini) + '</span><h2>' + (C.who ? esc(C.who) : 'Our branch team') + '</h2><p>' + (C.who ? 'Looks after your account: your bills, your items and your people’s applications.' : 'Looks after your bills, your items and your people’s applications.') + '</p><a class="btn sec" href="mailto:rickyrampersadsalessupport@myguardiangroup.com">E-mail our team</a></div></section>' +
+    '<section class="pnl hcard"><div class="pb"><span class="wad">' + WA_ICON + '</span><h2>HELP 868 on WhatsApp</h2><p>Message us any time: a question about ' + (GEN() ? 'a policy, a renewal' : 'your bill, an employee, a form') + ' or this page. A person at our branch answers' + (C.first ? ', and ' + esc(C.first) + ' sees it too' : '') + '.</p><a class="btn wa" href="' + WA + '" target="_blank" rel="noopener">Open WhatsApp</a></div></section>' +
+    '<section class="pnl hcard"><div class="pb"><span class="avb" aria-hidden="true">' + esc(ini) + '</span><h2>' + (C.who ? esc(C.who) : 'Our branch team') + '</h2><p>' + (GEN() ? (C.who ? 'Looks after your account: your items and your renewals.' : 'Looks after your items and your renewals.') : C.who ? 'Looks after your account: your bills, your items and your people’s applications.' : 'Looks after your bills, your items and your people’s applications.') + '</p><a class="btn sec" href="mailto:rickyrampersadsalessupport@myguardiangroup.com">E-mail our team</a></div></section>' +
     (PAGE_FILM.href ? '<section class="pnl hcard"><div class="pb"><span class="avb play" aria-hidden="true">▶</span><h2>How this page works</h2><p>A short film of every part of this page, ' + esc(PAGE_FILM.length) + '.</p><a class="btn sec" href="' + PAGE_FILM.href + '" target="_blank" rel="noopener">Watch the film</a></div></section>' : '') +
     '</div>';
 }
@@ -1411,8 +1419,10 @@ function render() {
   const hasBill = !!(D.billing && Array.isArray(D.billing.lines) && D.billing.lines.length);
   if (CT === 'billing' && !hasBill) CT = 'home';
   if (CT === 'renewals' && !renOn()) CT = 'home';
+  if (GEN() && ['people', 'forms', 'billing'].indexOf(CT) >= 0) CT = 'home';
   $('h1').textContent = D.group;
-  $('hsub').textContent = D.staff ? 'Looked after by ' + D.staff : 'Group client services';
+  $('hsub').textContent = D.staff ? 'Looked after by ' + D.staff : GEN() ? 'Client services' : 'Group client services';
+  const bsub = document.querySelector('.brand .bsub'); if (bsub) bsub.textContent = GEN() ? 'Client services' : 'Group client services';
   $('who').classList.remove('hide');
   const side = $('side'); side.classList.remove('hide', 'open'); side.innerHTML = navHtml(hasBill);
   let h;
