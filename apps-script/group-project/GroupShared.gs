@@ -431,7 +431,7 @@ function tMsSend_(to, subject, html, o) {
     subject: subject,
     body: { contentType: 'HTML', content: html },
     from: { emailAddress: { name: TRANSITION.FROM_NAME, address: TRANSITION.MS_FROM } },
-    toRecipients: tAddr_([to]),
+    toRecipients: tAddr_([].concat(to)),
   };
   if (o.cc && o.cc.length) msg.ccRecipients = tAddr_(o.cc);
   if (o.bcc && o.bcc.length) msg.bccRecipients = tAddr_(o.bcc);
