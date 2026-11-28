@@ -256,13 +256,25 @@ props.setProperty('HELP868_APPROVER', 'azariah@example.com');
 const lbTab = sheet('Log Book', [['Policy #', 'Document', 'Logged At', 'Received At', 'Received By', 'Sent At', 'Transmittal', 'Department', 'Agent'],
   ['5000000002', 'PROOF OF IDENTITY', new Date(), new Date(), 'Azariah Griffith', '', '', 'NEW BUSINESS', 'Neil Ramnanan']]);
 tabs.push(lbTab); props.setProperty('LOGBOOK_SHEET_ID', 'LB');
-let sub = route({ ...base, action: 'help868.submitted', policy: '0002', items: 'Proof of identity', how: 'Log Book', to: 'Azariah', on: '27 Nov' });
-ok('submitted: logged with a reference, on the report, trail read', sub.ok && sub.filed && /^H8S-\d{6}-001$/.test(sub.ref) && sub.onReport === true && sub.trail.logBook === 1, JSON.stringify(sub));
+// the agent's "done" with nothing sent from the branch: support is held to it, agent and unit manager copied, nothing to head office
+env.tTeam_ = () => ({ people: [{ name: 'Neil Ramnanan', email: 'neil@example.com', unit: 'Akaash Kalladeen', active: true },
+  { name: 'Akaash Kalladeen', email: 'akaash@example.com', active: true }, { name: 'Azariah Griffith', email: 'azariah@example.com', active: true }] });
+props.setProperty('HELP868_SUPPORT_CC', 'bma@example.com');
+const sentMails = []; const plainSend = env.tMsSend_; env.tMsSend_ = (to, subject, html, o) => { sentMails.push({ to, subject, o: o || {} }); plainSend(to, subject, html, o); };
+let hand = route({ ...base, action: 'help868.submitted', policy: '0002', items: 'Proof of identity', how: 'in person', to: 'Azariah', on: '27 Nov' });
+const hm = sentMails[sentMails.length - 1];
+ok('handover: at the branch and not sent goes to support, not to head office', hand.ok && hand.trailFound === 'with-support' && /^Action by/.test(hm.subject) && hm.to === 'azariah@example.com' && !/action=h868s/.test(mails[mails.length - 1].htmlBody), JSON.stringify(hand));
+ok('handover: agent, unit manager and the BMA are copied', ['neil@example.com', 'akaash@example.com', 'bma@example.com'].every(a => (hm.o.cc || []).includes(a)), JSON.stringify(hm.o));
+ok('handover: the agent is told it is not done until the report clears, and support has a working-day deadline', /not been sent to head office/.test(hand.message) && /done only when the pending report/.test(hand.message) && !/Sat|Sun/.test(hand.supportDue), hand.supportDue);
+ok('handover: nothing is posted to Chatter', hand.salesforce === undefined);
+lbTab.rows[1][5] = new Date(); mails.length = 0;
+let sub = route({ ...base, action: 'help868.submitted', policy: '0002', items: 'Proof of identity, certified copy', how: 'Log Book', to: 'Azariah', on: '28 Nov' });
+ok('submitted: logged with a reference, on the report, trail read', sub.ok && sub.filed && /^H8S-\d{6}-\d{3}$/.test(sub.ref) && sub.onReport === true && sub.trail.logBook === 1, JSON.stringify(sub));
 const subTab = tabs.find(t => t.getName() === 'HELP868 Submissions');
 const subRow = subTab.rows[subTab.rows.length - 1];
-ok('submitted: the row keeps who, what, how and a token, and waits for Azariah', subRow[2] === 'Neil Ramnanan' && subRow[6] === 'Proof of identity' && /Waiting for Azariah/.test(subRow[14]) && String(subRow[21]).length >= 10, JSON.stringify(subRow).slice(0, 300));
+ok('submitted: the row keeps who, what, how and a token, and waits for Azariah', subRow[2] === 'Neil Ramnanan' && subRow[6] === 'Proof of identity, certified copy' && /Waiting for Azariah/.test(subRow[14]) && String(subRow[21]).length >= 10, JSON.stringify(subRow).slice(0, 300));
 ok('submitted: Azariah gets the draft and a review link, head office gets nothing yet', mails.length === 1 && mails[0].to === 'azariah@example.com' && /action=h868s\.view/.test(mails[0].htmlBody) && /Proof of identity/.test(mails[0].htmlBody) && /Log Book|PROOF OF IDENTITY/.test(mails[0].htmlBody));
-ok('submitted: a repeat within minutes is the same submission', route({ ...base, action: 'help868.submitted', policy: '0002', items: 'Proof of identity', how: 'Log Book', to: 'Azariah', on: '27 Nov' }).repeat === true && mails.length === 1);
+ok('submitted: a repeat within minutes is the same submission', route({ ...base, action: 'help868.submitted', policy: '0002', items: 'Proof of identity, certified copy', how: 'Log Book', to: 'Azariah', on: '28 Nov' }).repeat === true && mails.length === 1);
 let other = route({ ...base, action: 'help868.submitted', policy: '5000000003', items: 'Financial questionnaire' });
 ok('submitted: someone else\'s policy is logged for checking and nothing is drafted', other.onReport === false && /not on the pending report/.test(other.message) && /^Check/.test(mails[mails.length - 1].subject) && !/action=h868s/.test(mails[mails.length - 1].htmlBody));
 ok('submitted: a number not on the list files nothing', /not on the HELP 868 list/.test(route({ key: KEY, phone: '8687770000', action: 'help868.submitted', policy: '0002', items: 'x' }).error || ''));

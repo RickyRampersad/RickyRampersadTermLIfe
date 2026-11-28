@@ -716,6 +716,16 @@ var H868S = { TAB: 'HELP868 Submissions',
   HEAD: ['Reference', 'When', 'Agent', 'Agent no.', 'Number ending', 'Policy', 'Items', 'How', 'To whom', 'Submitted on', 'Report shows', 'Log Book', 'Mailbox', 'Chatter',
     'Status', 'Approver', 'Underwriting to', 'Subject', 'Draft', 'Sent at', 'Sent by', 'Token'],
   LB_DAYS: 45, TEXT: 300 };
+/** "a@x, b@y; c@z" -> ['a@x','b@y','c@z'] */
+function help868List_(v) { return String(v || '').split(/[,;\s]+/).map(function (a) { return a.trim(); }).filter(function (a) { return /@/.test(a); }); }
+/** Who an agent answers to, from the Skill Bank: { agent: e-mail, manager: name, managerMail: e-mail }. */
+function help868Line_(name) {
+  try {
+    var ppl = tTeam_().people || [], me = ppl.filter(function (b) { return help868SameName_(b.name, name); })[0] || {};
+    var mgr = me.unit ? ppl.filter(function (b) { return b.active && help868SameName_(b.name, me.unit); })[0] : null;
+    return { agent: me.email || '', manager: mgr ? mgr.name : '', managerMail: mgr && !help868SameName_(mgr.name, name) ? (mgr.email || '') : '' };
+  } catch (e) { return { agent: '', manager: '', managerMail: '' }; }
+}
 function help868ApproverMail_() {
   var set = help868Prop_('HELP868_APPROVER'); if (set) return set;
   try { var hit = (tTeam_().people || []).filter(function (b) { return b.active && b.email && help868NameKey_(b.name)[0] === 'azariah'; })[0]; return hit ? hit.email : ''; } catch (e) { return ''; }
@@ -777,10 +787,17 @@ function help868Submitted_(p, digits) {
     var last = sh.getRange(Math.max(2, sh.getLastRow() - 30), 1, Math.min(31, sh.getLastRow() - 1), 7).getValues();
     for (var i = last.length - 1; i >= 0; i--) { var at = new Date(String(last[i][1]).replace(' ', 'T')); if (String(last[i][4]) === end && String(last[i][5]).slice(-typed.length) === typed && String(last[i][6]) === items && now - at < H868.DUPE_MIN * 60000) return { ok: true, filed: true, repeat: true, ref: String(last[i][0]), message: 'Already logged as ' + last[i][0] + '.' }; }
   }
-  var n = sh.getLastRow() < 2 ? 0 : sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues().filter(function (r) { return String(r[0]).slice(0, 10) === stamp.slice(0, 10); }).length;
-  var ref = 'H8S-' + Utilities.formatDate(now, help868Tz_(), 'yyMMdd') + '-' + ('00' + (n + 1)).slice(-3), token = Utilities.getUuid().replace(/-/g, '');
+  var ref = 'H8S-' + Utilities.formatDate(now, help868Tz_(), 'yyMMdd') + '-' + ('00' + (help868SubCount_(sh, stamp) + 1)).slice(-3), token = Utilities.getUuid().replace(/-/g, '');
   var approver = help868ApproverMail_(), uwTo = help868Prop_('HELP868_UW_TO');
   var openReqs = mine ? rep.requirements : [];
+  /* 28 Nov 2026: an agent said "done" and the item had reached the branch and gone no further. An agent's "done" is a handover to
+   * sales support. Only a Log Book line with a Sent date, or an e-mail naming the policy, shows it left the branch; without one,
+   * the job is support's, so support is held to it (agent and unit manager copied) and nothing is drafted to head office. */
+  var sentOn = lb.filter(function (l) { return l.sent; }), atBranch = lb.filter(function (l) { return !l.sent; });
+  var trail = !mine ? 'not-theirs' : (sentOn.length || mail.length) ? 'sent' : atBranch.length ? 'with-support' : 'no-trail';
+  if (trail === 'with-support' || trail === 'no-trail') return help868SubHandover_({ s: s, listed: listed, who: who, end: end, stamp: stamp, now: now, sh: sh,
+    ref: 'H8S-' + Utilities.formatDate(now, help868Tz_(), 'yyMMdd') + '-' + ('00' + (help868SubCount_(sh, stamp) + 1)).slice(-3),
+    pol: pol, items: items, how: how, to: to, on: on, rep: rep, lb: atBranch, trail: trail, approver: approver });
   var draft = mine ? help868SubDraft_({ policy: rep.policy, app: rep.app, client: rep.client, agent: who, items: items, how: how, to: to, on: on, lb: lb, mail: mail, open: openReqs, asof: '', approverName: 'Azariah' }) : null;
   sh.appendRow([ref, stamp, who, s ? s.no : (listed.no || ''), end, "'" + pol, items, how, to, on,
     mine ? rep.openCount + ' open: ' + openReqs.map(function (r) { return r.code; }).join(', ') : 'not on the report under this agent',
@@ -803,9 +820,8 @@ function help868Submitted_(p, digits) {
       mailed = true;
     } catch (err) { help868Log_('approver e-mail failed for ' + ref + ': ' + (err && err.message)); }
   }
-  var sf = 'off';
-  if (help868SfOn_() && task) { try { tSfSend_('post', '/sobjects/FeedItem', { ParentId: task.Id, Body: 'SUBMITTED (' + ref + ') · ' + who + ' reported on WhatsApp: ' + items + (on ? ', on ' + on : '') + (how ? ', ' + how : '') + (to ? ', to ' + to : '') + '. A draft to underwriting support is with Azariah to approve.' }); sf = 'noted on the task'; } catch (err) { sf = 'failed'; } }
-  return { ok: true, filed: true, ref: ref, onReport: mine, stillOpen: mine ? rep.openCount : null, trail: { logBook: lb.length, emails: mail.length, chatter: notes.length }, approverNotified: mailed, salesforce: sf,
+  var sf = 'not posted';   // 28 Nov 2026: no new comments on the task; the record is the Submissions tab and the e-mail trail
+  return { ok: true, filed: true, ref: ref, onReport: mine, trailFound: trail, stillOpen: mine ? rep.openCount : null, trail: { logBook: lb.length, emails: mail.length, chatter: notes.length }, approverNotified: mailed, salesforce: sf,
     message: mine ? 'Logged as ' + ref + '. Azariah has an e-mail to underwriting support ready to approve, with the branch\'s trail. You will hear back here once head office answers. Never say head office has received it.'
       : 'Logged as ' + ref + ' for Azariah to check: the policy is not on the pending report under this agent, so nothing was drafted to head office.' };
 }
@@ -834,13 +850,57 @@ function help868SubmitSend(ref, token, note) {
   var to = x['Underwriting to'] || help868Prop_('HELP868_UW_TO'); if (!to || !x.Draft) return { ok: false, message: 'Not sent: no address or no draft.' };
   var extra = help868Clean_(note).slice(0, 600), html = String(x.Draft);
   if (extra) html = html.replace('<p>Thank you,', '<p>' + help868Esc_(extra) + '</p><p>Thank you,');
-  var cc = x.Approver ? [String(x.Approver)] : [];
-  tMsSend_(to, String(x.Subject), html, { cc: cc, replyTo: cc[0] || '' });
+  var tos = help868List_(to), cc = (x.Approver ? [String(x.Approver)] : []).concat(help868List_(help868Prop_('HELP868_UW_CC')));
+  tMsSend_(tos.length > 1 ? tos : tos[0], String(x.Subject), html, { cc: cc, replyTo: x.Approver ? String(x.Approver) : '' });
   var at = Utilities.formatDate(new Date(), help868Tz_(), 'yyyy-MM-dd HH:mm');
   help868SubSet_(x.row, 'Sent at', at); help868SubSet_(x.row, 'Sent by', 'approval link'); help868SubSet_(x.row, 'Status', 'Sent to underwriting support');
-  try {
-    var task = help868PendTask_({ policy: String(x.Policy).replace(/\D/g, ''), app: '' });
-    if (help868SfOn_() && task) tSfSend_('post', '/sobjects/FeedItem', { ParentId: task.Id, Body: 'SUBMITTED (' + x.Reference + ') · e-mailed underwriting support at ' + at + ' asking them to confirm receipt of: ' + x.Items + '.' });
-  } catch (e) {}
   return { ok: true, message: 'Sent at ' + at + '. Copied to you; replies come to you.' };
+}
+
+function help868SubCount_(sh, stamp) {
+  return sh.getLastRow() < 2 ? 0 : sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues().filter(function (r) { return String(r[0]).slice(0, 10) === stamp.slice(0, 10); }).length;
+}
+/** The agent says done and the trail says it never left the branch: support is held to it in writing, with a time. The agent, their
+ *  unit manager and HELP868_SUPPORT_CC (the BMA) are copied. Nothing is drafted to head office. Due 3:00pm the same day when the
+ *  agent reports before noon, else 10:00am the next working day. */
+function help868SubHandover_(x) {
+  var e = help868Esc_, rep = x.rep, line = help868Line_(x.who), tz = help868Tz_();
+  var wkend = function (d) { return Number(Utilities.formatDate(d, tz, 'u')) >= 6; };
+  var due = new Date(x.now), hr = Number(Utilities.formatDate(x.now, tz, 'HH:mm').slice(0, 2));
+  if (wkend(x.now)) hr = 12;   // reported at the weekend: the next working morning
+  if (hr >= 12) { do { due = new Date(due.getTime() + 864e5); } while (wkend(due)); }
+  var dueTxt = (hr >= 12 ? '10:00am ' : '3:00pm ') + Utilities.formatDate(due, tz, 'EEE d MMM');
+  var openTxt = (rep.requirements || []).map(function (r) { return r.code + ' · ' + r.name + (r.since ? ', since ' + r.since : ''); });
+  var why = x.trail === 'with-support'
+    ? 'The Log Book shows it reached the branch (' + x.lb.map(function (l) { return l.doc + ', received ' + (l.received || l.logged) + (l.receivedBy ? ' by ' + l.receivedBy : ''); }).join('; ') + ') and has no Sent date.'
+    : 'There is no Log Book line for it and no e-mail naming the policy in support@. Mail that only copies Ricky Rampersad Sales Support does not reach support@, so this does not mean the agent did not send it: it means the branch cannot see that it was sent.';
+  var status = x.trail === 'with-support' ? 'With support, not sent' : 'No trail: support to establish';
+  x.sh.appendRow([x.ref, x.stamp, x.who, x.s ? x.s.no : ((x.listed && x.listed.no) || ''), x.end, "'" + x.pol, x.items, x.how, x.to, x.on,
+    rep.openCount + ' open: ' + (rep.requirements || []).map(function (r) { return r.code; }).join(', '),
+    x.lb.length + ' line(s), none sent', '0 e-mail(s)', 'not read', status + ' · due ' + dueTxt, x.approver, '', '', '', '', '', '']);
+  var cc = [line.agent, line.managerMail].concat(help868List_(help868Prop_('HELP868_SUPPORT_CC')))
+    .filter(function (a, i, all) { return a && all.indexOf(a) === i && a !== x.approver; });
+  var mailed = false;
+  if (x.approver) {
+    try {
+      tMsSend_(x.approver, 'Action by ' + dueTxt + ': ' + help868First_(x.who) + ' reports ' + x.pol + ' done, nothing has left the branch · ' + x.ref,
+        '<div style="font:14px/1.55 Arial,sans-serif;color:#1F2430"><p><b>' + e(x.ref) + '</b></p>' +
+        '<p>' + e(x.who) + ' told Penny on WhatsApp that on policy <b>' + e(x.pol) + '</b>, <b>' + e(x.items) + '</b> is done' +
+        (x.on ? ', on ' + e(x.on) : '') + (x.how ? ', ' + e(x.how) : '') + (x.to ? ', handed to ' + e(x.to) : '') + '.</p>' +
+        '<p>' + e(why) + ' The pending report still shows open:</p><ul>' + openTxt.map(function (t) { return '<li>' + e(t) + '</li>'; }).join('') + '</ul>' +
+        '<p>An item is done only when head office has it and the pending report shows it cleared. The step between the agent and head office is sales support\'s.</p>' +
+        '<p><b>By ' + e(dueTxt) + ', reply to all with:</b></p><ol>' +
+        '<li>when the item reached you, from whom, and how;</li>' +
+        '<li>when it went to head office and to whom (forward that e-mail), and what follow-up you have done since, with dates; if it has not gone, send it now, copying support@ and the agent;</li>' +
+        '<li>underwriting\'s follow-up date, and that a Pendings task is open on the policy.</li></ol>' +
+        (x.trail === 'no-trail' ? '<p>' + e(help868First_(x.who)) + ': if you e-mailed head office yourself, forward that e-mail to support@ and reply to all; otherwise reply with when and how you handed it in, and to whom.</p>' : '') +
+        (line.manager ? '<p>' + e(help868First_(line.manager)) + ' is copied as unit manager.</p>' : '') +
+        '<p>Ricky Rampersad Branch</p></div>', { cc: cc, replyTo: x.approver });
+      mailed = true;
+    } catch (err) { help868Log_('handover e-mail failed for ' + x.ref + ': ' + (err && err.message)); }
+  }
+  return { ok: true, filed: true, ref: x.ref, onReport: true, trailFound: x.trail, stillOpen: rep.openCount, supportDue: dueTxt, supportNotified: mailed, managerCopied: !!line.managerMail,
+    message: 'Logged as ' + x.ref + '. ' + (x.trail === 'with-support' ? 'The branch has it, but it has not been sent to head office yet. ' : 'There is no record yet that it reached head office. ') +
+      (x.trail === 'no-trail' ? 'If you e-mailed head office yourself, forward that e-mail to support@rickyrampersadbranch.com so the trail shows it. ' : '') +
+      'Sales support has been asked to make sure head office has it and confirm by ' + dueTxt + ', with you and your unit manager copied. It is done only when the pending report shows it cleared. Never say head office has it.' };
 }
