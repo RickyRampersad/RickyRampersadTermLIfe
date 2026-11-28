@@ -3818,7 +3818,7 @@ function tInsightHtml_(a, weekly) {
 
 /** The Monday report: a week of answers, read for what they mean. Safe to run by hand. */
 function transitionWeekly() {
-  var to = TRANSITION.WEEKLY_TO || TRANSITION.DIGEST_TO || Session.getEffectiveUser().getEmail();
+  var to = TRANSITION.WEEKLY_TO || tDigestTo_();
   var a;
   try { a = tInsights_(7); }
   catch (err) {
@@ -3836,8 +3836,14 @@ function transitionWeekly() {
 }
 
 /* ── the morning e-mail ───────────────────────────────────────────── */
+/** Who the digest goes to: DIGEST_TO in the code, else the DIGEST_TO Script property (the move writes the old owner's
+ *  address there, 28 Nov 2026, so the digest still reaches the same person), else the account the project runs as. */
+function tDigestTo_() {
+  var p = ''; try { p = String(PropertiesService.getScriptProperties().getProperty('DIGEST_TO') || '').trim(); } catch (e) {}
+  return TRANSITION.DIGEST_TO || p || Session.getEffectiveUser().getEmail();
+}
 function transitionDigest() {
-  var to = TRANSITION.DIGEST_TO || Session.getEffectiveUser().getEmail();
+  var to = tDigestTo_();
   try { tChase_(); } catch (e) { log_('transition', 'chase-failed', String(e && e.message ? e.message : e)); }
   var s;
   try { s = tSummary_(); }
