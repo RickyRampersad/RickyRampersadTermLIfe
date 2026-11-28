@@ -1455,7 +1455,7 @@ function clientMail_(o) {
       return 'support@';
     }
   } catch (e) { log_('mail', 'ms-failed', String(e && e.message ? e.message : e)); }
-  MailApp.sendEmail({ to: o.to, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL, subject: o.subject,
+  svcMailSend_({ to: o.to, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL, subject: o.subject,
                       htmlBody: o.htmlBody, attachments: o.attachments || [] });
   return 'gmail';
 }
@@ -1598,7 +1598,7 @@ function routeToService_(ref, priority, now, body, attachments, clientEmailed) {
     (body.minutesTaken ? ' · took the client about ' + esc_(body.minutesTaken) + ' minutes' : '') + '.</p>',
     isGroup ? 'Group plan review' : id.tag, id);
 
-  MailApp.sendEmail({
+  svcMailSend_({
     to: to.join(','),
     cc: cc.join(','),
     name: SVC.FROM_NAME,
@@ -1816,7 +1816,7 @@ function callbackRequest_(p) {
   if (to !== SVC.AGENT_EMAIL) cc.push(SVC.AGENT_EMAIL);
 
   try {
-    MailApp.sendEmail({
+    svcMailSend_({
       to: to, cc: cc.join(','), name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL,
       subject: 'Call back requested: ' + name + (day ? ' — ' + day : '') + (when ? ', ' + when : ''),
       htmlBody: wrap_(
@@ -2156,7 +2156,7 @@ function agentBriefEmail_(agentName, why, headers, r, v, isGroup, ref) {
     'this client appears there now.</p>' + sig_(),
     'New client assigned', identity_({ source: v('Source') }));
 
-  MailApp.sendEmail({
+  svcMailSend_({
     to: me.email, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL,
     /* Sales Support made the match — they stay on the thread so they can see
        the brief the agent got, and pick it up if the agent goes quiet. */
@@ -2173,7 +2173,7 @@ function agentBriefEmail_(agentName, why, headers, r, v, isGroup, ref) {
  *  their answers must not evaporate. Send ourselves the raw payload. */
 function reportFailure_(err, body) {
   try {
-    MailApp.sendEmail({
+    svcMailSend_({
       to: SVC.AGENT_EMAIL,
       name: SVC.FROM_NAME,
       subject: '[FAILED] Service questionnaire submission needs manual entry',
@@ -3173,7 +3173,7 @@ function dailyServiceFollowUp() {
 
     overdue.sort(function (x, y) { return y.days - x.days; });
 
-    MailApp.sendEmail({
+    svcMailSend_({
       to: [SVC.AGENT_EMAIL].concat(SVC.ESCALATION_CC.length ? SVC.ESCALATION_CC : SVC.CC).filter(String).join(','),
       name: SVC.FROM_NAME,
       subject: 'OVERDUE — ' + overdue.length + ' service questionnaire' + (overdue.length > 1 ? 's are' : ' is') +
@@ -3302,7 +3302,7 @@ function clientPatiencePass_() {
       }
 
       try {
-        MailApp.sendEmail({ to: email, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL, subject: subject, htmlBody: html });
+        svcMailSend_({ to: email, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL, subject: subject, htmlBody: html });
         sh.getRange(idx + 2, iUp + 1).setValue(new Date());
         log_(ref, chasingLetter ? 'letter-chased' : 'client-updated',
              'automatic ' + SVC.CLIENT_UPDATE_DAYS + '-day note to ' + email);
@@ -3494,7 +3494,7 @@ function checkupEmail_(o) {
     sig_(),
     'Six-month check-up', id);
 
-  MailApp.sendEmail({
+  svcMailSend_({
     to: o.email, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL,
     subject: 'What has changed? Your six-month check-up (' + o.ref + ')',
     htmlBody: html,
@@ -3535,7 +3535,7 @@ function annualReviewEmail_(o) {
     sig_(),
     'Annual service review', id);
 
-  MailApp.sendEmail({
+  svcMailSend_({
     to: o.email, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL,
     subject: 'Your birthday month — your annual service review is ready (' + o.ref + ')',
     htmlBody: html,
@@ -3587,7 +3587,7 @@ function setupService() {
     'until you set Guardian Life\'s Customer Service address and redeploy. That is deliberate — better than ' +
     'mailing a carrier inbox by accident.</p>';
 
-  MailApp.sendEmail({
+  svcMailSend_({
     to: SVC.AGENT_EMAIL, name: SVC.FROM_NAME,
     subject: 'Service Questionnaire backend is ready',
     htmlBody: wrap_(

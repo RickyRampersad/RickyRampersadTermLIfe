@@ -683,7 +683,7 @@ function help868Ack_(p, digits) {
   if (ans === H868_ACK.help) {
     try {
       var sup = tSupportFor_(who.name), mail = sup.name ? help868StaffMail_(sup.name) : '';
-      if (mail) MailApp.sendEmail({ to: mail, subject: 'HELP 868: ' + help868First_(who.name) + ' needs help on ' + pol,
+      if (mail) svcMailSend_({ to: mail, subject: 'HELP 868: ' + help868First_(who.name) + ' needs help on ' + pol,
         htmlBody: '<p>' + help868Esc_(who.name) + ' tapped <b>I need help</b> on policy ' + help868Esc_(pol) + ' in HELP 868. Please call them today and report it on your desk.</p>' });
     } catch (e) { help868Log_('help alert failed: ' + (e && e.message)); }
   }

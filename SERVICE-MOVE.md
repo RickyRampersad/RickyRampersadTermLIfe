@@ -129,10 +129,10 @@ see is frozen at tonight.
 
 ## What changes that you might notice
 
-- **E-mails sent with MailApp** (the review confirmations, Customer Service routing, the quote forms) now go out from
-  **support002@rickyrampersadbranch.com** rather than the personal Gmail. The sender name stays "Ricky Rampersad", and
-  replies still go to the reply-to address each one already sets. Client mail sent through Microsoft 365 still goes
-  from support@, unchanged.
+- **Every e-mail now goes from support@rickyrampersadbranch.com** (Ricky, 28 Nov 2026). The review confirmations,
+  Customer Service routing, the quote forms, the digests and the staff alerts used to go through Google from whichever
+  account owned the project; `svcMailSend_` sends them through Microsoft 365 as support@, the way the client letters
+  already went. Only if Microsoft 365 is not set up or refuses one does that e-mail go through Google instead.
 - **The morning digest and the Monday report** still go to the same person: the export writes the old owner's address
   into `DIGEST_TO`.
 - **The ping** now says `runsOn` (the domain only, never the address) and `movedIn`.
