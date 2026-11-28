@@ -3113,6 +3113,7 @@ function answersById_(body) {
 
 function dailyServiceFollowUp() {
   clientPatiencePass_();
+  try { if (typeof help868WatchPass_ === 'function') help868WatchPass_(); } catch (e) { console.log('HELP 868 watch: ' + (e && e.message)); }   // agent-reported items, chased until the report clears them
   lifecyclePass_();
   [SVC.IND_SHEET, SVC.GRP_SHEET].forEach(function (name) {
     var sh = ss_().getSheetByName(name);

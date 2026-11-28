@@ -262,7 +262,7 @@ function help868Report_(agentTest, typed) {
   var c = { pol: ix('POLICY'), app: ix('application_number'), agent: ix('Agent Name'), code: ix('REQUIREMENT_CODE'), name: ix('requirement_name'), who: ix('WHO_ACTS_NEXT'),
     rag: ix('RAG_STATUS'), st: ix('REQUIREMENT_STATUS'), days: ix('DAYS_SINCE_SUBMISSION'), dec: ix('DecisionType'),
     client: ix('Client Name'), cmt: ix('requirement_comment'), rdate: ix('REQUIREMENT_DATE') > -1 ? ix('REQUIREMENT_DATE') : ix('ordered_date'),
-    uw: ix('underwriter_id'), so: ix('service_associate_id'), nf: ix('NEXT_FOLLOWUP_DATE'), susp: ix('SUSPENDED_AMOUNT'), prem: ix('mode_premium'), last: ix('LAST_REQT_TO_SETTLE') };
+    src: ix('FEED_LATEST_POLICY_UPDATE'), uw: ix('underwriter_id'), so: ix('service_associate_id'), nf: ix('NEXT_FOLLOWUP_DATE'), susp: ix('SUSPENDED_AMOUNT'), prem: ix('mode_premium'), last: ix('LAST_REQT_TO_SETTLE') };
   if (c.pol < 0 || c.agent < 0) return { none: 'The pending report is not in the layout expected.' };
   var cell = function (r, i) { return i > -1 && r[i] != null ? String(r[i]).trim() : ''; };
   var mine = v.slice(1).filter(function (r) {
@@ -278,7 +278,7 @@ function help868Report_(agentTest, typed) {
   var comments = [], seenC = {};
   mine.forEach(function (r) { var t = cell(r, c.cmt); if (t && !seenC[t]) { seenC[t] = 1; comments.push({ text: t.slice(0, 400), date: cell(r, c.rdate).slice(0, 10), requirement: cell(r, c.name) }); } });
   var nf = mine.map(function (r) { return cell(r, c.nf).slice(0, 10); }).filter(Boolean).sort()[0] || '';
-  return { policy: keys[0], agent: cell(mine[0], c.agent), app: cell(mine[0], c.app), client: cell(mine[0], c.client), comments: comments.slice(0, 4), nextFollowUp: nf,
+  return { policy: keys[0], source: cell(mine[0], c.src).slice(0, 10), agent: cell(mine[0], c.agent), app: cell(mine[0], c.app), client: cell(mine[0], c.client), comments: comments.slice(0, 4), nextFollowUp: nf,
     underwriter: cell(mine[0], c.uw), caseOfficer: cell(mine[0], c.so), suspense: cell(mine[0], c.susp), premium: cell(mine[0], c.prem), days: Math.max.apply(null, mine.map(function (r) { return Number(cell(r, c.days)) || 0; })), decision: cell(mine[0], c.dec),
     openCount: open.length, closedCount: mine.length - open.length,
     requirements: open.slice(0, H868.MAX_REQS).map(function (r) { return { code: cell(r, c.code), name: cell(r, c.name), status: cell(r, c.st), whoActsNext: cell(r, c.who), rag: cell(r, c.rag), since: cell(r, c.rdate).slice(0, 10), lastToSettle: /^y/i.test(cell(r, c.last)) }; }) };
@@ -714,7 +714,7 @@ function help868StaffMail_(name) {
  *  required to send), HELP868_APPROVER (optional), LOGBOOK_SHEET_ID (optional; without it the trail is mailbox and Chatter only). */
 var H868S = { TAB: 'HELP868 Submissions',
   HEAD: ['Reference', 'When', 'Agent', 'Agent no.', 'Number ending', 'Policy', 'Items', 'How', 'To whom', 'Submitted on', 'Report shows', 'Log Book', 'Mailbox', 'Chatter',
-    'Status', 'Approver', 'Underwriting to', 'Subject', 'Draft', 'Sent at', 'Sent by', 'Token'],
+    'Status', 'Approver', 'Underwriting to', 'Subject', 'Draft', 'Sent at', 'Sent by', 'Token', 'Due', 'Escalation', 'Checked', 'Codes'],
   LB_DAYS: 45, TEXT: 300 };
 /** "a@x, b@y; c@z" -> ['a@x','b@y','c@z'] */
 function help868List_(v) { return String(v || '').split(/[,;\s]+/).map(function (a) { return a.trim(); }).filter(function (a) { return /@/.test(a); }); }
@@ -803,7 +803,8 @@ function help868Submitted_(p, digits) {
     mine ? rep.openCount + ' open: ' + openReqs.map(function (r) { return r.code; }).join(', ') : 'not on the report under this agent',
     lb.length + ' line(s)' + (lb.length ? ': ' + lb.map(function (l) { return l.doc + (l.sent ? ' sent ' + l.sent : ' not sent'); }).join('; ').slice(0, 300) : ''),
     mail.length + ' e-mail(s)', notes.length ? (notes[0].day + ' ' + help868First_(notes[0].by)) : 'none',
-    mine ? (uwTo ? 'Waiting for Azariah' : 'Waiting for Azariah (set HELP868_UW_TO to send)') : 'Check: not this agent\'s on the report', approver, uwTo, draft ? draft.subject : '', draft ? draft.html : '', '', '', token]);
+    mine ? (uwTo ? 'Waiting for Azariah' : 'Waiting for Azariah (set HELP868_UW_TO to send)') : 'Check: not this agent\'s on the report', approver, uwTo, draft ? draft.subject : '', draft ? draft.html : '', '', '', token,
+    mine ? help868Due_(now).at : '', '', '', openReqs.map(function (r) { return r.code; }).join(', ')]);
   var row = sh.getLastRow();
   var link = ScriptApp.getService().getUrl() + '?action=h868s.view&ref=' + encodeURIComponent(ref) + '&t=' + token;
   var mailed = false;
@@ -854,6 +855,7 @@ function help868SubmitSend(ref, token, note) {
   tMsSend_(tos.length > 1 ? tos : tos[0], String(x.Subject), html, { cc: cc, replyTo: x.Approver ? String(x.Approver) : '' });
   var at = Utilities.formatDate(new Date(), help868Tz_(), 'yyyy-MM-dd HH:mm');
   help868SubSet_(x.row, 'Sent at', at); help868SubSet_(x.row, 'Sent by', 'approval link'); help868SubSet_(x.row, 'Status', 'Sent to underwriting support');
+  help868SubSet_(x.row, 'Due', help868Stamp_(help868AddWork_(new Date(), H868W.FOLLOW_DAYS)));
   return { ok: true, message: 'Sent at ' + at + '. Copied to you; replies come to you.' };
 }
 
@@ -865,11 +867,7 @@ function help868SubCount_(sh, stamp) {
  *  agent reports before noon, else 10:00am the next working day. */
 function help868SubHandover_(x) {
   var e = help868Esc_, rep = x.rep, line = help868Line_(x.who), tz = help868Tz_();
-  var wkend = function (d) { return Number(Utilities.formatDate(d, tz, 'u')) >= 6; };
-  var due = new Date(x.now), hr = Number(Utilities.formatDate(x.now, tz, 'HH:mm').slice(0, 2));
-  if (wkend(x.now)) hr = 12;   // reported at the weekend: the next working morning
-  if (hr >= 12) { do { due = new Date(due.getTime() + 864e5); } while (wkend(due)); }
-  var dueTxt = (hr >= 12 ? '10:00am ' : '3:00pm ') + Utilities.formatDate(due, tz, 'EEE d MMM');
+  var dueObj = help868Due_(x.now), dueTxt = dueObj.txt;
   var openTxt = (rep.requirements || []).map(function (r) { return r.code + ' · ' + r.name + (r.since ? ', since ' + r.since : ''); });
   var why = x.trail === 'with-support'
     ? 'The Log Book shows it reached the branch (' + x.lb.map(function (l) { return l.doc + ', received ' + (l.received || l.logged) + (l.receivedBy ? ' by ' + l.receivedBy : ''); }).join('; ') + ') and has no Sent date.'
@@ -877,7 +875,8 @@ function help868SubHandover_(x) {
   var status = x.trail === 'with-support' ? 'With support, not sent' : 'No trail: support to establish';
   x.sh.appendRow([x.ref, x.stamp, x.who, x.s ? x.s.no : ((x.listed && x.listed.no) || ''), x.end, "'" + x.pol, x.items, x.how, x.to, x.on,
     rep.openCount + ' open: ' + (rep.requirements || []).map(function (r) { return r.code; }).join(', '),
-    x.lb.length + ' line(s), none sent', '0 e-mail(s)', 'not read', status + ' · due ' + dueTxt, x.approver, '', '', '', '', '', '']);
+    x.lb.length + ' line(s), none sent', '0 e-mail(s)', 'not read', status + ' · due ' + dueTxt, x.approver, '', '', '', '', '', '',
+    dueObj.at, '', '', (rep.requirements || []).map(function (r) { return r.code; }).join(', ')]);
   var cc = [line.agent, line.managerMail].concat(help868List_(help868Prop_('HELP868_SUPPORT_CC')))
     .filter(function (a, i, all) { return a && all.indexOf(a) === i && a !== x.approver; });
   var mailed = false;
@@ -903,4 +902,83 @@ function help868SubHandover_(x) {
     message: 'Logged as ' + x.ref + '. ' + (x.trail === 'with-support' ? 'The branch has it, but it has not been sent to head office yet. ' : 'There is no record yet that it reached head office. ') +
       (x.trail === 'no-trail' ? 'If you e-mailed head office yourself, forward that e-mail to support@rickyrampersadbranch.com so the trail shows it. ' : '') +
       'Sales support has been asked to make sure head office has it and confirm by ' + dueTxt + ', with you and your unit manager copied. It is done only when the pending report shows it cleared. Never say head office has it.' };
+}
+
+
+/* ───────── the watch: every item an agent reports stays watched until the pending report clears it (28 Nov 2026) ─────────
+ *  What the branch saw on 28 Nov: an agent answered underwriting on the 21st, copying sales support, and the case stood still for a
+ *  week with nobody chasing it. Deadlines written into e-mails were not checked by anyone. So, each working morning (from
+ *  dailyServiceFollowUp, the 8am trigger), every open row on "HELP868 Submissions" is checked against the newest pending report:
+ *    cleared        the items reported are no longer open, or the policy has left the report: the agent and support are told, closed;
+ *    report lag     the report's data is older than the agent's report: nothing is held against anyone, checked again tomorrow;
+ *    followed up    support@ has a new e-mail naming the policy since the last check: the next check moves two working days on;
+ *    missed         past due with no new e-mail: first to support with the BMA, agent and unit manager copied (one working day);
+ *                   then to the branch manager (HELP868_OWNER) with support and the BMA copied, each working day until it moves.
+ *  Nothing is posted to Salesforce. No e-mail goes at the weekend. */
+var H868W = { CLOSED: /^(Cleared|Closed|Check)/, FOLLOW_DAYS: 2 };
+function help868AddWork_(d, n) { var tz = help868Tz_(), x = new Date(d); while (n > 0) { x = new Date(x.getTime() + 864e5); if (Number(Utilities.formatDate(x, tz, 'u')) < 6) n--; } return x; }
+/** The support deadline: 3:00pm today when it is a working morning, else 10:00am the next working day. { at: 'yyyy-MM-dd HH:mm', txt } */
+function help868Due_(now) {
+  var tz = help868Tz_(), hr = Number(Utilities.formatDate(now, tz, 'HH:mm').slice(0, 2)), wk = Number(Utilities.formatDate(now, tz, 'u')) >= 6;
+  var day = (hr >= 12 || wk) ? help868AddWork_(now, 1) : now, t = (hr >= 12 || wk) ? '10:00' : '15:00';
+  return { at: Utilities.formatDate(day, tz, 'yyyy-MM-dd') + ' ' + t, txt: (t === '10:00' ? '10:00am ' : '3:00pm ') + Utilities.formatDate(day, tz, 'EEE d MMM') };
+}
+function help868Stamp_(d) { return Utilities.formatDate(d, help868Tz_(), 'yyyy-MM-dd HH:mm'); }
+function help868WatchPass_(nowArg) {
+  var sh = help868SubTab_(); if (!sh || sh.getLastRow() < 2) return { checked: 0 };
+  var now = nowArg || new Date(), tz = help868Tz_(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+  if (Number(Utilities.formatDate(now, tz, 'u')) >= 6) return { checked: 0, weekend: true };
+  var H = H868S.HEAD, col = function (k) { return H.indexOf(k); }, v = sh.getRange(2, 1, sh.getLastRow() - 1, H.length).getValues();
+  var out = { checked: 0, cleared: 0, lag: 0, followed: 0, missed: 0, escalated: 0 }, e = help868Esc_;
+  var bma = help868List_(help868Prop_('HELP868_SUPPORT_CC')), owner = help868Owner_(), approver = help868ApproverMail_();
+  for (var i = 0; i < v.length; i++) {
+    var r = v[i], row = i + 2, status = String(r[col('Status')] || '');
+    if (!r[0] || H868W.CLOSED.test(status) || !r[col('Due')]) continue;
+    var pol = String(r[col('Policy')]).replace(/\D/g, ''), when = String(r[col('When')]).slice(0, 10), set = function (k, x) { sh.getRange(row, col(k) + 1).setValue(x); r[col(k)] = x; };
+    var rep = help868Report_(function () { return true; }, pol);
+    if (rep.none && !/No pending case/.test(rep.none)) return out;   // the report itself is not readable today: check nothing
+    out.checked++;
+    var codes = String(r[col('Codes')] || '').split(/[,\s]+/).filter(Boolean), line = help868Line_(String(r[col('Agent')]));
+    var openNow = rep.none ? [] : rep.requirements.map(function (q) { return q.code; });
+    var still = codes.length ? codes.filter(function (c) { return openNow.indexOf(c) > -1; }) : openNow;
+    var subj = String(r[col('Agent')]).split(' ')[0] + ' · policy ' + pol + ' · ' + r[0];
+    if (rep.none || !still.length) {
+      set('Status', 'Cleared on the report ' + today); set('Checked', help868Stamp_(now)); out.cleared++;
+      var to = line.agent || approver;
+      if (to) try { tMsSend_(to, 'Cleared: ' + subj, '<div style="font:14px/1.55 Arial,sans-serif"><p>' + (rep.none ? 'Policy ' + e(pol) + ' is no longer on the pending report.' :
+        'On policy ' + e(pol) + ', ' + e(codes.join(', ')) + ' no longer shows open on the pending report.') + ' Reported to Penny as ' + e(r[0]) + ' on ' + e(when) + '. Thank you.</p>' +
+        (rep.none ? '' : '<p>Still open on the policy: ' + e(openNow.join(', ') || 'nothing') + '.</p>') + '<p>Ricky Rampersad Branch</p></div>', { cc: [approver].filter(function (a) { return a && a !== to; }) }); } catch (err) {}
+      continue;
+    }
+    if (rep.source && rep.source < when) { set('Checked', help868Stamp_(now) + ' · report data from ' + rep.source + ', older than the report to Penny'); out.lag++; continue; }
+    var due = r[col('Due')] ? new Date(String(r[col('Due')]).replace(' ', 'T')) : null;
+    var last = String(r[col('Checked')] || '').slice(0, 10) || when;
+    var fresh = help868Mailbox_(pol).filter(function (m) { return m.day >= last && m.day >= when && !/H8S-\d/.test(m.gist); });
+    if (fresh.length) {
+      set('Due', help868Stamp_(help868AddWork_(now, H868W.FOLLOW_DAYS))); set('Checked', help868Stamp_(now) + ' · support@ e-mail of ' + fresh[0].day); out.followed++; continue;
+    }
+    set('Checked', help868Stamp_(now));
+    if (!due || now < due) continue;
+    out.missed++;
+    var level = String(r[col('Escalation')] || '').split('|').filter(Boolean).length, ask =
+      '<p>On policy <b>' + e(pol) + '</b>, ' + e(String(r[col('Agent')])) + ' reported <b>' + e(String(r[col('Items')])) + '</b> on ' + e(when) + ' (' + e(r[0]) + '). ' +
+      'The pending report' + (rep.source ? ' (data of ' + e(rep.source) + ')' : '') + ' still shows open: <b>' + e(still.join(', ')) + '</b>. ' +
+      'The follow-up was due ' + e(String(r[col('Due')])) + ', and support@ has no e-mail on this policy since ' + e(last) + '.</p>';
+    try {
+      if (level === 0 && approver) {
+        tMsSend_(approver, 'Missed: follow-up due ' + String(r[col('Due')]).slice(0, 10) + ' · ' + subj, '<div style="font:14px/1.55 Arial,sans-serif">' + ask +
+          '<p><b>By 12:00 noon ' + e(Utilities.formatDate(help868AddWork_(now, 1), tz, 'EEE d MMM')) + ', reply to all</b> with the follow-up you have sent head office on this policy (forward it), and the date it will clear. ' +
+          'If you have not followed up, do it now, on the trail, copying support@ and the agent.</p><p>Ricky Rampersad Branch</p></div>',
+          { cc: [line.agent, line.managerMail].concat(bma).filter(function (a, j, all) { return a && all.indexOf(a) === j && a !== approver; }), replyTo: approver });
+      } else if (owner) {
+        tMsSend_(owner, 'Escalation ' + (level + 1) + ': no follow-up · ' + subj, '<div style="font:14px/1.55 Arial,sans-serif">' + ask +
+          '<p>Support was asked on ' + e(String(r[col('Escalation')]).split('|').filter(Boolean)[0] || '') + ' and nothing has reached support@ since.</p><p>HELP 868 watch</p></div>',
+          { cc: [approver].concat(bma).filter(function (a, j, all) { return a && all.indexOf(a) === j && a !== owner; }) });
+        out.escalated++;
+      }
+    } catch (err) { help868Log_('watch e-mail failed for ' + r[0] + ': ' + (err && err.message)); }
+    set('Escalation', String(r[col('Escalation')] || '') + '|' + today); set('Due', help868Stamp_(help868AddWork_(now, 1)));
+    set('Status', level === 0 ? 'Missed: support asked again' : 'Escalated to the branch manager (' + (level + 1) + ')');
+  }
+  return out;
 }

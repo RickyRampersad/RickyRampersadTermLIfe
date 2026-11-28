@@ -294,4 +294,27 @@ ok('send: a wrong token sends nothing', env.help868SubmitSend(sub.ref, 'nope', '
 let sent = env.help868SubmitSend(sub.ref, tok, 'Client also asked for a call.');
 ok('send: goes to underwriting support with Azariah\'s line in it', sent.ok && mails.length === before + 1 && mails[mails.length - 1].to === 'uwsupport@example.com' && /Client also asked for a call/.test(mails[mails.length - 1].htmlBody) && /Sent to underwriting/.test(subRow[14]));
 ok('send: twice is once', /Already sent/.test(env.help868SubmitSend(sub.ref, tok, '').message) && mails.length === before + 1);
+// the watch (28 Nov 2026): every reported item is checked each working morning until the report clears it; a missed follow-up goes
+// to support with the BMA, agent and unit manager copied, then to the branch manager; nothing at the weekend
+props.setProperty('HELP868_OWNER', 'owner@example.com');
+const H = env.H868S.HEAD, ci = k => H.indexOf(k);
+const handRow = subTab.rows.find(r => r[0] === hand.ref);
+ok('watch: the handover row carries a due time and the open codes', /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(handRow[ci('Due')]) && handRow[ci('Codes')] === 'AGEAD', JSON.stringify(handRow.slice(-4)));
+subTab.rows.forEach(r => { if (r[0] && r[0] !== 'Reference' && r[ci('Due')]) r[ci('Due')] = '2026-11-30 10:00'; });
+ok('watch: nothing at the weekend', env.help868WatchPass_(new Date('2026-12-05T09:00:00')).weekend === true);
+let n0 = sentMails.length, w1 = env.help868WatchPass_(new Date('2026-12-01T09:00:00'));
+const miss = sentMails.slice(n0).find(m => m.subject.includes(hand.ref));
+ok('watch: past due with no new e-mail goes back to support, BMA, agent and unit manager copied', w1.missed >= 1 && miss && /^Missed/.test(miss.subject) && miss.to === 'azariah@example.com' && ['bma@example.com', 'neil@example.com', 'akaash@example.com'].every(a => miss.o.cc.includes(a)), JSON.stringify(w1));
+ok('watch: the row records the miss and the next check', /^Missed/.test(handRow[ci('Status')]) && /\|2026-12-01/.test(handRow[ci('Escalation')]) && handRow[ci('Due')].startsWith('2026-12-02'));
+ok('watch: not due again the same day, nothing sent', (n0 = sentMails.length, env.help868WatchPass_(new Date('2026-12-01T15:00:00')), sentMails.slice(n0).every(m => !m.subject.includes(hand.ref))));
+n0 = sentMails.length; env.help868WatchPass_(new Date('2026-12-03T09:00:00'));
+const esc = sentMails.slice(n0).find(m => m.subject.includes(hand.ref));
+ok('watch: a second miss goes to the branch manager, support and the BMA copied', esc && /^Escalation 2/.test(esc.subject) && esc.to === 'owner@example.com' && esc.o.cc.includes('azariah@example.com') && /Escalated/.test(handRow[ci('Status')]));
+const rpt = tabs.find(t => /^Branch Pendings/.test(t.getName())); const keep = rpt.rows.slice();
+rpt.rows = rpt.rows.filter(r => r[3] !== 'AGEAD');
+n0 = sentMails.length; let w3 = env.help868WatchPass_(new Date('2026-12-04T09:00:00'));
+const wclr = sentMails.slice(n0).find(m => m.subject.includes(hand.ref));
+ok('watch: once the report no longer shows it, the agent is told and the row closes', w3.cleared >= 1 && wclr && /^Cleared/.test(wclr.subject) && wclr.to === 'neil@example.com' && /^Cleared/.test(handRow[ci('Status')]), JSON.stringify(w3));
+ok('watch: a closed row is not checked again', (n0 = sentMails.length, env.help868WatchPass_(new Date('2026-12-07T09:00:00')), sentMails.slice(n0).every(m => !m.subject.includes(hand.ref))));
+rpt.rows = keep;
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed'); process.exit(fails ? 1 : 0);
