@@ -9757,6 +9757,32 @@ policy-record id is answerable from a browser. `not synced yet` means re-run
 is two cheap reads (the header and one row) on purpose: the endpoint needs no
 sign-in and must not invite a heavy scan.
 
+### The Service Questionnaire moves to support002@ — kit written 28 November 2026
+
+Asked for in these words: *"ok let move and do away with what we dont use again so to clean up"*. The checklist is
+`SERVICE-MOVE.md`; the code is `apps-script/ServiceMove.gs`; the pages are `tools/move/repoint-service.py`; 52 checks
+in `tests/test-service-move.js`.
+
+- **A copy, owned by support002@**, because the script is bound to the sheet. The copy brings the code and the tabs;
+  `serviceMoveExport` / `serviceMoveImport` bring the Script properties and the timed jobs; `serviceMoveStopOld`
+  freezes the old address (reads answer, writes get `"moving": true`) so nothing lands in the old sheet after the copy.
+- **Only the jobs that ran are rebuilt.** A switched-off feature arrives switched off. The one exception is the 8am
+  `dailyServiceFollowUp`, which the import always switches on: it was found off on 28 Nov and is never a choice.
+- **The old address forwards, it is never just switched off.** `serviceMoveForward` (with `MOVE_TO_URL`) hands every
+  call to the new `/exec`, because e-mailed links and pages left open hold the old one. `?action=svc.moveStatus` on
+  the old address counts what still arrives. Keep it forwarding for months, not weeks.
+- **`Service.gs` is now safe to paste whole.** `svcFromProps_` reads TEAM_CODE, CS_EMAIL, AGENT_NO, the copy lists and
+  the campaign numbers from Script properties when the code's own is blank, and the export writes them there.
+- **The digest keeps its reader.** Blank `DIGEST_TO` meant "the owner"; after the move the owner is support002@, so the
+  export writes the old owner's address into the `DIGEST_TO` property and `tDigestTo_` reads it.
+- **Five other places hold the sheet's ID** and must get the copy's: the group project's `SQ_SHEET_ID`, the KPI
+  tracker's `BOOK_SKILL` (KPI.gs `BOOKS.SKILL.id` is the default), the Meeting Builder's `SERVICE_SHEET_IDS`, the
+  Angels draw's `TEAM_SHEET_ID`, and the Log Book project's `LB_AGENTS_SHEET_ID` where it names it.
+- **Left behind on purpose:** the group files and the group's timed jobs. **Kept:** everything else, including
+  `AgentDrafts.gs` (Ricky, 28 Nov: "keep it": the only way a Claude-built e-mail reaches support@ Drafts with its
+  attachments).
+- **The ping** answers `runsOn` (the domain, never the address) and `movedIn` (the day only).
+
 ### A branch system is OWNED by the Workspace, not shared with it — 7 November 2026
 
 Asked for in these words: *"the work code claims is on my personal and would

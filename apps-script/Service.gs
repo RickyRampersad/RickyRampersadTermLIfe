@@ -179,12 +179,30 @@ var SVC = {
   SLA_BUSINESS_DAYS: 1,
 };
 
+/* The settings typed above, read from Script properties when the code's own is blank (28 Nov 2026). A paste of this file
+   used to blank TEAM_CODE (and anything else typed in here); ServiceMove.gs writes them as properties, so a paste is safe. */
+function svcFromProps_() {
+  var p; try { p = PropertiesService.getScriptProperties().getProperties(); } catch (e) { return; }
+  var str = function (k) { return String(p[k] == null ? '' : p[k]).trim(); };
+  var list = function (k) { return str(k).split(/[,;\s]+/).filter(function (a) { return /@/.test(a); }); };
+  ['TEAM_CODE', 'CS_EMAIL', 'AGENT_NO'].forEach(function (k) { if (!String(SVC[k] || '').trim() && str(k)) SVC[k] = str(k); });
+  ['TEAM_CC', 'ESCALATION_CC', 'CC'].forEach(function (k) { if (!(SVC[k] || []).length && list(k).length) SVC[k] = list(k); });
+  var c = SVC.CAMPAIGN || (SVC.CAMPAIGN = {});
+  if (!c.book && Number(str('CAMPAIGN_BOOK'))) c.book = Number(str('CAMPAIGN_BOOK'));
+  if (!c.target && Number(str('CAMPAIGN_TARGET'))) c.target = Number(str('CAMPAIGN_TARGET'));
+  if (!c.endsOn && /^\d{4}-\d{2}-\d{2}$/.test(str('CAMPAIGN_ENDS'))) c.endsOn = str('CAMPAIGN_ENDS');
+  if (!c.perAgentWeek && Number(str('CAMPAIGN_PER_AGENT_WEEK'))) c.perAgentWeek = Number(str('CAMPAIGN_PER_AGENT_WEEK'));
+}
+svcFromProps_();
+
 var SB = { navy: '#0F1A2B', blue: '#1B2A44', gold: '#FF5C4D', light: '#FFE9E5', ink: '#0F1A2B' };
 
 
 /* ============================ web endpoints ============================ */
 
 function doPost(e) {
+  /* the move to the Workspace (ServiceMove.gs, 28 Nov 2026): frozen, a write waits; moved, the call goes to the new address */
+  var moveGate = (typeof svcMoveGate_ === 'function') ? svcMoveGate_(e, 'post') : null; if (moveGate) return moveGate;
   var body = {};
   try {
     body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
@@ -222,6 +240,7 @@ function bad_(msg) {
 }
 
 function doGet(e) {
+  var moveGate = (typeof svcMoveGate_ === 'function') ? svcMoveGate_(e, 'get') : null; if (moveGate) return moveGate;
   var p = (e && e.parameter) || {};
   /* group client management (GroupClients.gs): staff, the manager, a group's own page and the group wall */
   if (/^gcm\./.test(String(p.action || '')) && typeof gcmDoGet_ === 'function') return json_(gcmDoGet_(p));
@@ -239,7 +258,8 @@ function doGet(e) {
        deployment older than the resp/feedback actions, so the pages show
        their amber notice until a New version of this code is published. */
     return json_({ ok: true, service: 'Service Questionnaire', configured: !!SVC.CS_EMAIL,
-                   automation: automationOn_(), campaign: 7, quotes: (typeof quoteDoGet_ === 'function') ? 1 : 0 });   // 3: the assignment board (board, assign, update); 4: the Client Book (book); 5: a client's own words from the words page; 6: sign-in by role from the Users tab; 7: one client's history, Salesforce tasks and comments (detail, comment), and the TT$200 claims
+                   automation: automationOn_(), campaign: 7, quotes: (typeof quoteDoGet_ === 'function') ? 1 : 0,
+                   runsOn: svcRunsOn_(), movedIn: svcMovedIn_() });   // 3: the assignment board (board, assign, update); 4: the Client Book (book); 5: a client's own words from the words page; 6: sign-in by role from the Users tab; 7: one client's history, Salesforce tasks and comments (detail, comment), and the TT$200 claims
   }
   if (p.action === 'status') {
     return json_(statusFor_(p.ref, p.code));
@@ -359,6 +379,11 @@ function statusFor_(ref, code) {
   }
   return { ok: false, error: 'We could not find that reference. Check it against your confirmation email, or call ' + SVC.AGENT_PHONE + '.' };
 }
+
+/** The domain the project runs as (never the address): rickyrampersadbranch.com after the move, gmail.com before it. */
+function svcRunsOn_() { try { var m = /@(.+)$/.exec(Session.getEffectiveUser().getEmail() || ''); return m ? m[1].toLowerCase() : ''; } catch (e) { return ''; } }
+/** The day the move came in (ServiceMove.gs), or ''. */
+function svcMovedIn_() { try { return String(PropertiesService.getScriptProperties().getProperty('SVC_MOVED_IN') || '').slice(0, 10); } catch (e) { return ''; } }
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
