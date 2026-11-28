@@ -10698,7 +10698,7 @@ function agSlug_(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g
  *  The fact-find workbook holds each advisor's FY27 goal plan (the year began
  *  1 October 2026) and their weekly check-ins. Script Properties override the ids. */
 var BOOKS = {
-  SKILL: { id: '1-NGk9kWAlmx6BA1DwNjsddwV6IMiTXQNZ61InwyVC0s', tab: 'Agent Skill Bank', households: 'Household Assignments', responses: 'Client Responses' },
+  SKILL: { id: '1IdKIL-M3wj9IU1hdV-yUqQWJPMb5CdBG2v30i3k85lQ', tab: 'Agent Skill Bank', households: 'Household Assignments', responses: 'Client Responses' },
   QPAL:  { id: '1jrbysTBHwOkWiWJUKVI92z4jikdZDf4MYmK7aHRvmmI', tab: 'Queries' },
   FF:    { id: '1iytBbnETQFRmkveDSxadjsAfN07aMTW9E2slcA5qaWI', plans: 'FY27 Goal Plans', checks: 'FY27 Check-ins' },
   LOG:   { id: '1VjVoMMxVRsMsXQHmIAYmmK8h8P4Poiqad1yE9a6gVRk', prep: 'MAIL PREP', bu: 'BU' },
