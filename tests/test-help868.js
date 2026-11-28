@@ -263,7 +263,7 @@ props.setProperty('HELP868_SUPPORT_CC', 'bma@example.com');
 const sentMails = []; const plainSend = env.tMsSend_; env.tMsSend_ = (to, subject, html, o) => { sentMails.push({ to, subject, o: o || {} }); plainSend(to, subject, html, o); };
 let hand = route({ ...base, action: 'help868.submitted', policy: '0002', items: 'Proof of identity', how: 'in person', to: 'Azariah', on: '27 Nov' });
 const hm = sentMails[sentMails.length - 1];
-ok('handover: at the branch and not sent goes to support, not to head office', hand.ok && hand.trailFound === 'with-support' && /^Action by/.test(hm.subject) && hm.to === 'azariah@example.com' && !/action=h868s/.test(mails[mails.length - 1].htmlBody), JSON.stringify(hand));
+ok('handover: at the branch and not sent goes to support, not to head office', hand.ok && hand.trailFound === 'with-support' && /^HELP 868: .*nothing has left the branch/.test(hm.subject) && !/\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}|by \d/i.test(hm.subject) && hm.to === 'azariah@example.com' && !/action=h868s/.test(mails[mails.length - 1].htmlBody), JSON.stringify(hand));
 ok('handover: agent, unit manager and the BMA are copied', ['neil@example.com', 'akaash@example.com', 'bma@example.com'].every(a => (hm.o.cc || []).includes(a)), JSON.stringify(hm.o));
 ok('handover: the agent is told it is not done until the report clears, and support has a working-day deadline', /not been sent to head office/.test(hand.message) && /done only when the pending report/.test(hand.message) && !/Sat|Sun/.test(hand.supportDue), hand.supportDue);
 ok('handover: nothing is posted to Chatter', hand.salesforce === undefined);
@@ -304,7 +304,7 @@ subTab.rows.forEach(r => { if (r[0] && r[0] !== 'Reference' && r[ci('Due')]) r[c
 ok('watch: nothing at the weekend', env.help868WatchPass_(new Date('2026-12-05T09:00:00')).weekend === true);
 let n0 = sentMails.length, w1 = env.help868WatchPass_(new Date('2026-12-01T09:00:00'));
 const miss = sentMails.slice(n0).find(m => m.subject.includes(hand.ref));
-ok('watch: past due with no new e-mail goes back to support, BMA, agent and unit manager copied', w1.missed >= 1 && miss && /^Missed/.test(miss.subject) && miss.to === 'azariah@example.com' && ['bma@example.com', 'neil@example.com', 'akaash@example.com'].every(a => miss.o.cc.includes(a)), JSON.stringify(w1));
+ok('watch: past due with no new e-mail goes back to support, BMA, agent and unit manager copied', w1.missed >= 1 && miss && /^Missed follow-up · /.test(miss.subject) && !/\d{4}-\d{2}-\d{2}|\d{1,2}:\d{2}/.test(miss.subject) && miss.to === 'azariah@example.com' && ['bma@example.com', 'neil@example.com', 'akaash@example.com'].every(a => miss.o.cc.includes(a)), JSON.stringify(w1));
 ok('watch: the row records the miss and the next check', /^Missed/.test(handRow[ci('Status')]) && /\|2026-12-01/.test(handRow[ci('Escalation')]) && handRow[ci('Due')].startsWith('2026-12-02'));
 ok('watch: not due again the same day, nothing sent', (n0 = sentMails.length, env.help868WatchPass_(new Date('2026-12-01T15:00:00')), sentMails.slice(n0).every(m => !m.subject.includes(hand.ref))));
 n0 = sentMails.length; env.help868WatchPass_(new Date('2026-12-03T09:00:00'));
