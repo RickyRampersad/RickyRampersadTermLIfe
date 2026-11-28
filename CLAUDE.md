@@ -9879,6 +9879,13 @@ of the throw.
 
 ## Standing rules
 
+- **No branch file is ever "Anyone with the link"** (Ricky, 28 Nov 2026: "want to ensure I don't have any data leaks").
+  That evening the Branch Portfolio and the LOG & DELIVERY BOOK were editable by anyone with the link, with their IDs in
+  this public repository; about 80 client, advisor and manager signature images and a dozen more sheets were readable
+  by anyone. Every script here opens its files as the account that owns or edits them, so none needs an open link.
+  The only file kept open is "Branch Trading League — Live Prices", which `market/index.html` reads from the web.
+  `apps-script/DriveLockdown.gs` reports and closes them; run its `lockdownReport` after any new system is set up.
+  A file ID in this repository is not a secret: the sharing is what protects the file.
 - **Client data never enters the repository.** `Orphan-Register.xlsx` and
   `Manager-Insights.html` are local-only.
 - **Guardian-only scope** stays in `Service.gs`: if a policy was not issued by
