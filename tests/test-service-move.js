@@ -211,6 +211,29 @@ ok('when the new address fails, the caller is told to try again, never shown an 
 })());
 ok('svc.moveStatus counts what still arrives, and never prints the whole new address', (() => { const s = J(get(wf, { action: 'svc.moveStatus' })); return s.forwarding === true && !s.forwardsTo.includes(NEW_EXEC) && Object.values(s.forwardedByDay)[0] >= 1; })());
 
+/* ── 5b. every e-mail from support@ ────────────────────────────── */
+ok('with Microsoft 365 set up, a MailApp-shaped e-mail goes from support@, its name, cc, reply-to and body kept', (() => {
+  const graph = [];
+  const wm = world({ props: { MS_TENANT: 't', MS_CLIENT: 'c', MS_SECRET: 's' }, answer: (url, o) => {
+    if (/oauth2/.test(url)) return { code: 200, text: JSON.stringify({ access_token: 'tok', expires_in: 3600 }) };
+    if (/sendMail/.test(url)) { graph.push(JSON.parse(o.payload).message); return { code: 202, text: '' }; }
+    return { code: 200, text: '{}' }; } });
+  let google = 0; wm.sb.MailApp.sendEmail = () => { google++; };
+  wm.sb.svcMailSend_({ to: 'client@example.com', cc: 'a@x.com,b@y.com', name: 'Ricky Rampersad', replyTo: 'r@x.com', subject: 'Your review', htmlBody: '<p>Hi</p>' });
+  wm.sb.svcMailSend_('staff@example.com', 'Digest', 'plain <text>', { name: 'Ricky Rampersad Branch' });
+  const m = graph[0] || {}, m2 = graph[1] || {};
+  return google === 0 && graph.length === 2 && m.from.emailAddress.address === 'support@rickyrampersadbranch.com' && m.from.emailAddress.name === 'Ricky Rampersad' &&
+    m.ccRecipients.length === 2 && m.replyTo[0].emailAddress.address === 'r@x.com' && m.body.content === '<p>Hi</p>' && /plain &lt;text&gt;/.test(m2.body.content);
+})());
+ok('without Microsoft 365, or when it refuses, the e-mail still goes through Google', (() => {
+  const w1 = world({}); let g1 = 0; w1.sb.MailApp.sendEmail = () => { g1++; }; w1.sb.svcMailSend_({ to: 'x@example.com', subject: 's', htmlBody: 'h' });
+  const w2 = world({ props: { MS_TENANT: 't', MS_CLIENT: 'c', MS_SECRET: 's' }, answer: () => ({ code: 500, text: '{}' }) }); let g2 = 0;
+  w2.sb.MailApp.sendEmail = () => { g2++; }; w2.sb.svcMailSend_('x@example.com', 's', 'b', {});
+  return g1 === 1 && g2 === 1;
+})());
+ok('no MailApp.sendEmail is left in the project outside that one function', ['Service.gs', 'Quotes.gs', 'Transition.gs', 'Help868.gs'].every(f =>
+  (src[f].replace(/function svcMailSend_[\s\S]*?\n}\n/, '').match(/MailApp\.sendEmail\(/g) || []).length === 0));
+
 /* ── 6. the pages ───────────────────────────────────────────────── */
 let rp = { status: 1, out: '' };
 try { rp = { status: 0, out: cp.execFileSync('python3', [path.join(ROOT, 'tools/move/repoint-service.py'), NEW_EXEC, '--check'], { cwd: ROOT, encoding: 'utf8' }) }; }

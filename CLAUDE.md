@@ -9782,6 +9782,13 @@ in `tests/test-service-move.js`.
   `AgentDrafts.gs` (Ricky, 28 Nov: "keep it": the only way a Claude-built e-mail reaches support@ Drafts with its
   attachments).
 - **The ping** answers `runsOn` (the domain, never the address) and `movedIn` (the day only).
+- **Every e-mail from support@** (Ricky, 28 Nov: "everything should be from support"). No `MailApp.sendEmail` is left in
+  Service.gs, Quotes.gs, Transition.gs or Help868.gs: each is `svcMailSend_`, which takes either MailApp shape and sends
+  through Microsoft 365 (`tMsSend_`, which now keeps the caller's sender name) as support@, falling back to Google only
+  when Microsoft 365 is not set up or refuses. Never add a bare `MailApp.sendEmail` there; the test fails if one appears.
+- **support002@ and ricky.rampersad@rickyrampersadbranch.com are one Google account** (Drive gives both the same user
+  id). Sharing with the support002@ address hung the export twice on 28 Nov; `MOVE_TO` names the address to share with,
+  and the import accepts any address on the domain.
 
 ### A branch system is OWNED by the Workspace, not shared with it — 7 November 2026
 
