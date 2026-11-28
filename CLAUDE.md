@@ -9759,6 +9759,22 @@ sign-in and must not invite a heavy scan.
 
 ### The Service Questionnaire moves to support002@ — kit written 28 November 2026
 
+**Done the same evening (28 Nov 2026, 3:00–4:00pm).** The Service Questionnaires sheet is now
+`1IdKIL-M3wj9IU1hdV-yUqQWJPMb5CdBG2v30i3k85lQ`, owned by support002@ (the personal Gmail is an editor, so the
+tracker and the Meeting Builder can read it). The project answers at
+`https://script.google.com/macros/s/AKfycbxyyMDTSrkJsA1uy5l_iXrNfvjc6XIZ2Eyb-qH03Rm1eBpVoi3WgRtt603brdlFavhz-w/exec`;
+all 35 files point there (#423). The old sheet `1-NGk9k…` and its old address stay, frozen and forwarding
+(`?action=svc.moveStatus` on the old address counts what still arrives): never write to the old sheet again.
+What the evening taught, for the next move:
+- **The old project had a Drive permission nobody granted.** Google's consent screen has a box per permission; Drive
+  had been left unticked, so every DriveApp call failed. Remove the app at myaccount.google.com/connections and run
+  again with **Select all**.
+- **An alert box on the sheet keeps a run open until OK**: run from the editor it hit the six-minute limit. Messages go
+  to the Execution log.
+- **The settings page holds 50 Script properties at most**: the old project was full, so `serviceMoveForward` was run
+  from a three-line `goForward()` with the address in it, not from `MOVE_TO_URL`.
+- **`SpreadsheetApp.openById` on a folder fails later, outside the try**: ask Drive the type first (`svcMoveOpens_`).
+
 Asked for in these words: *"ok let move and do away with what we dont use again so to clean up"*. The checklist is
 `SERVICE-MOVE.md`; the code is `apps-script/ServiceMove.gs`; the pages are `tools/move/repoint-service.py`; 52 checks
 in `tests/test-service-move.js`.
