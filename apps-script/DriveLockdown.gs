@@ -24,7 +24,8 @@
 var LOCKDOWN = {
   /* files that must stay open to anyone with the link, and why */
   KEEP: {
-    '1ussQe5wrQ7MSGAKcCMq5jpfjWBYqrZTKAZFsjNfvLxM': 'Branch Trading League — Live Prices: the market page reads it from the web (market/index.html)'
+    '1ussQe5wrQ7MSGAKcCMq5jpfjWBYqrZTKAZFsjNfvLxM': 'Branch Trading League — Live Prices: the market page reads it from the web (market/index.html)',
+    '1lpOZD0hv31dyd9EtD_vrqEPg7Gm78AsUtwezXeCUe2o': 'Petty Cash Transactions: left open by the branch manager\'s decision (28 Nov 2026), anyone with the link can edit'
   },
   REPORT: 'Drive lockdown report',
   QUERY: "(visibility = 'anyoneWithLink' or visibility = 'anyoneCanFind') and 'me' in owners and trashed = false",
