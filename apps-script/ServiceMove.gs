@@ -43,7 +43,7 @@ var SERVICE_MOVE = {
   TAB: '_move_service',
   TRIES: 3,
   /* the move's own marks and the short-lived Salesforce token: never carried */
-  SKIP: { SVC_MOVE_FROZEN: 1, SVC_MOVED_TO: 1, SVC_MOVE_FILE: 1, SVC_MOVED_OUT: 1, SVC_MOVED_IN: 1, SVC_MOVE_FWD: 1, MOVE_SHEET_ID: 1, MOVE_TO_URL: 1,
+  SKIP: { SVC_MOVE_FROZEN: 1, SVC_MOVED_TO: 1, SVC_MOVE_FILE: 1, SVC_MOVED_OUT: 1, SVC_MOVED_IN: 1, SVC_MOVE_FWD: 1, MOVE_SHEET_ID: 1, MOVE_TO_URL: 1, MOVE_TO: 1,
     SVC_SF_TOKEN: 1, SVC_SF_TOKEN_AT: 1, GROUP_MOVE_FILE: 1, GROUP_MOVED_OUT: 1, GROUP_MOVED_IN: 1, MOVE_STOPPED: 1, MOVE_IMPORTED: 1 },
   /* the group project runs its own copies of these since 26 November: written down as left behind, never rebuilt */
   GROUP_JOBS: ['gcmRefreshTick', 'gcmMondaySend', 'gcmDay1030', 'gcmRehearseTick', 'gcmWelcomeTick'],
@@ -81,6 +81,10 @@ function svcMoveSay_(msg) {
 /** A line in the Execution log as each step starts, so a slow step is named. */
 function svcMoveStep_(what) { try { console.log('· ' + what); } catch (e) {} }
 function svcMoveProps_() { return PropertiesService.getScriptProperties(); }
+/** The account the project moves to: the MOVE_TO Script property, else SERVICE_MOVE.TO. On 28 Nov 2026 sharing with
+ *  support002@ hung until the six-minute limit; the branch's Workspace account on every branch sheet is another, so the
+ *  owner is a setting, never a guess written into the code. */
+function svcMoveTo_() { var v = ''; try { v = String(svcMoveProps_().getProperty('MOVE_TO') || '').trim(); } catch (e) {} return /@/.test(v) ? v : SERVICE_MOVE.TO; }
 function svcMoveId_(v) { var s = String(v || '').trim(), m = /\/d\/([A-Za-z0-9_-]{20,})/.exec(s) || /\/folders\/([A-Za-z0-9_-]{20,})/.exec(s); return m ? m[1] : s; }
 function svcMoveLooksId_(v) { return /^[A-Za-z0-9_-]{25,}$/.test(svcMoveId_(v)); }
 function svcMoveDomain_(mail) { var m = /@(.+)$/.exec(String(mail || '')); return m ? m[1].toLowerCase() : ''; }
@@ -127,8 +131,9 @@ function svcMoveShare_(id, to) {
 
 function serviceMoveExport() {
   try {
-    var store = svcMoveProps_(), me = svcMoveMe_(), to = SERVICE_MOVE.TO;
+    var store = svcMoveProps_(), me = svcMoveMe_(), to = svcMoveTo_();
     if (me && me.toLowerCase() === to.toLowerCase()) return svcMoveSay_('This project already runs as ' + to + '. serviceMoveExport runs in the old project.');
+    svcMoveStep_('moving to ' + to);
     svcMoveStep_('reading the settings');
     var props = svcMoveTry_('reading the Script properties', function () { return store.getProperties(); });
     var code = svcMoveCodeValues_();
@@ -149,20 +154,20 @@ function serviceMoveExport() {
     var tz = ''; try { tz = Session.getScriptTimeZone() || ''; } catch (e) {}
     var rows = [['Kind', 'Key', 'Value'],
       ['meta', 'exported', 'v:' + new Date().toISOString()], ['meta', 'sheet', 'v:' + sqId], ['meta', 'script', 'v:' + ScriptApp.getScriptId()],
-      ['meta', 'version', 'v:' + SERVICE_MOVE.VERSION], ['meta', 'timeZone', 'v:' + tz], ['meta', 'fromDomain', 'v:' + svcMoveDomain_(me)]];
+      ['meta', 'version', 'v:' + SERVICE_MOVE.VERSION], ['meta', 'timeZone', 'v:' + tz], ['meta', 'fromDomain', 'v:' + svcMoveDomain_(me)], ['meta', 'to', 'v:' + to]];
     keys.forEach(function (k) { rows.push(['prop', k, 'v:' + String(props[k])]); });
     jobs.forEach(function (fn) { rows.push(['job', fn, 'v:']); });
 
     /* every sheet and folder the project names, shared with the new owner; the settings sheet last */
     var named = svcMoveNamed_(props), shared = [], notShared = [];
     svcMoveStep_('sharing ' + named.length + ' sheets and folders with ' + to);
-    named.forEach(function (x) { var why = svcMoveShare_(x[1], to); (why ? notShared : shared).push(x[2] + (why ? ' (' + why + ')' : '')); });
+    named.forEach(function (x) { svcMoveStep_('sharing ' + x[2]); var why = svcMoveShare_(x[1], to); (why ? notShared : shared).push(x[2] + (why ? ' (' + why + ')' : '')); });
     svcMoveStep_('writing the settings sheet');
     var where = svcMoveWrite_(rows, to);
 
     var live = jobs.filter(function (j) { return SERVICE_MOVE.GROUP_JOBS.indexOf(j) < 0; });
     return svcMoveSay_('Ready. ' + keys.length + ' settings and ' + live.length + ' timed job' + (live.length === 1 ? '' : 's') + ' (' + (live.join(', ') || 'none') + ') are written down ' +
-      (where.file ? 'in a small sheet in your Drive, shared with ' + to + '.' : 'on the hidden tab "' + SERVICE_MOVE.TAB + '" of this sheet, which the copy carries.') +
+      (where.file ? 'in a small sheet in your Drive' + (where.unshared ? ' (NOT shared with ' + to + ': ' + where.unshared + '. Share it by hand, or check that account exists)' : ', shared with ' + to) + '.' : 'on the hidden tab "' + SERVICE_MOVE.TAB + '" of this sheet, which the copy carries.') +
       (jobs.length > live.length ? ' The group\'s jobs still here (' + jobs.filter(function (j) { return live.indexOf(j) < 0; }).join(', ') + ') are left behind: the group project runs its own.' : '') + '\n\n' +
       (Object.keys(code).length ? 'The settings typed into the code (' + Object.keys(code).join(', ') + ') are now Script properties as well.\n\n' : '') +
       'Shared with ' + to + ': ' + (shared.length ? shared.join('; ') : 'nothing needed sharing') + '.' +
@@ -190,10 +195,11 @@ function svcMoveWrite_(rows, to) {
         range.setValues(rows);
         SpreadsheetApp.flush();
       });
-      svcMoveTry_('sharing the settings sheet with ' + to, function () { DriveApp.getFileById(f.getId()).addEditor(to); });
     } catch (e) { svcMoveBin_(f.getId()); throw e; }
     try { svcMoveProps_().setProperty('SVC_MOVE_FILE', f.getId()); } catch (e) {}
-    return { file: f.getId() };
+    svcMoveStep_('sharing the settings sheet with ' + to);
+    var why2 = svcMoveShare_(f.getId(), to);
+    return { file: f.getId(), unshared: why2 };
   } catch (e) { why = String(e && e.message || e); }
   svcMoveTry_('writing the hidden tab here, after ' + why, function () {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -233,7 +239,7 @@ function serviceMoveStopOld() {
     store.setProperty('SVC_MOVED_OUT', at);
     return svcMoveSay_('Stopped: ' + n + ' timed job' + (n === 1 ? '' : 's') + ' deleted. The address is frozen: pages can still read, but a review, a tap or an ' +
       'assignment is refused with "moving, try again shortly", so nothing lands in this sheet after the copy is made.\n\n' +
-      'Next: Deploy → Manage deployments → pencil → New version, so the live address carries the freeze. Then, signed in as ' + SERVICE_MOVE.TO +
+      'Next: Deploy → Manage deployments → pencil → New version, so the live address carries the freeze. Then, signed in as ' + svcMoveTo_() +
       ' alone, open this sheet and File → Make a copy.');
   } catch (e) {
     return svcMoveSay_('Stopped while ' + String(e && e.message || e) + '. Run serviceMoveStopOld again: a job it already deleted stays deleted.');
@@ -320,9 +326,10 @@ function serviceMoveImport() {
   if (!m) return svcMoveSay_('The settings from the old project were not found. Run serviceMoveExport there first. If it did run, add the Script property ' +
     'MOVE_SHEET_ID here, with the ID its message named, and run serviceMoveImport again.');
   if (m.meta.script && m.meta.script === ScriptApp.getScriptId()) return svcMoveSay_('This is the old project. serviceMoveImport runs in the copy\'s own project.');
-  if (me && SERVICE_MOVE.TO && me.toLowerCase() !== SERVICE_MOVE.TO.toLowerCase()) {
-    return svcMoveSay_('Stopped before anything was changed: this project runs as another account, not ' + SERVICE_MOVE.TO + '. Make the copy while signed in as ' +
-      SERVICE_MOVE.TO + ' alone, and run this from that copy.');
+  var want = String(m.meta.to || svcMoveTo_());
+  if (me && want && me.toLowerCase() !== want.toLowerCase()) {
+    return svcMoveSay_('Stopped before anything was changed: this project runs as another account, not ' + want + '. Make the copy while signed in as ' +
+      want + ' alone, and run this from that copy.');
   }
   var here = ''; try { here = Session.getScriptTimeZone() || ''; } catch (e) {}
   if (m.meta.timeZone && here && here !== m.meta.timeZone) {
