@@ -334,7 +334,7 @@ something is written.
 
 ## Tests
 
-`tests/test-group-corporate.js` (52 checks) and `tests/e2e-group-corporate.js`
+`tests/test-group-corporate.js` (55 checks) and `tests/e2e-group-corporate.js`
 (28, a phone and a laptop) cover the corporate clients.
 
 The scripts are tested in Node on made-up groups (61 checks: the refresh, who

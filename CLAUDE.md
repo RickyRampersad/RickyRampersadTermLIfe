@@ -4141,7 +4141,7 @@ management wall"). `GROUP-CLIENTS-SETUP.md` has the steps.
   (`Risk_Details__c`, `To__c >= TODAY`; the policy number is the risk's `Policy__c`, since the portfolio's `POLICY__c`
   holds free text there). The row gets a fresh ten-character code with no O, 0, I, 1 or L, match words from the name less
   its suffixes, Enabled; the next refresh fills owner and contact. Never add them in bulk without the branch manager.
-  `gcm.ping` answers `corporate: 1` once GroupClients.gs is pasted. `tests/test-group-corporate.js` (52) and
+  `gcm.ping` answers `corporate: 1` once GroupClients.gs is pasted. `tests/test-group-corporate.js` (55) and
   `tests/e2e-group-corporate.js` (28) cover it.
 - **A group signs in with its list bill and its code, both.** A health list bill on the register is the Group ID Guardian prints on the health bill less its last digit (the bill prints `01_XXXXX001`, the register holds `01_XXXXX00`), so `gcmSignMatch_` also lets in the printed Group ID, for that shape only (26 November 2026); `tests/test-group-signin.js` covers it. **A group with nothing in List bills cannot sign in at all**, whatever its code. The list bill is
   printed on every bill and known to the employees, so it is the name, never
