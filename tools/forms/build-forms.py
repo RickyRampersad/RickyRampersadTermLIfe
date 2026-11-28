@@ -26,7 +26,7 @@ SPEC = os.path.join(HERE, 'forms.json')
 # The same /exec the other six front ends hold. If the deployment URL ever
 # changes it changes in all of them together — see CLAUDE.md.
 API = ("https://script.google.com/macros/s/"
-       "AKfycbxdW5mVcK6DZbq4qnCj1l1cJvjsTYWZ9UMH91H6yC_NrElNYpGd1vRyJH1W_1mcu61woQ/exec")
+       "AKfycbxyyMDTSrkJsA1uy5l_iXrNfvjc6XIZ2Eyb-qH03Rm1eBpVoi3WgRtt603brdlFavhz-w/exec")
 
 SUPPORT = 'support@rickyrampersadbranch.com'
 TEL     = '(868) 226-6461'

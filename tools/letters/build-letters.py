@@ -1247,7 +1247,7 @@ window.addEventListener('hashchange', unfold); unfold();
 /* Verdicts go to the Service Questionnaire backend, action=feedback, and land
    on the Team Feedback tab. Until the placeholder is replaced with the
    deployed /exec URL the page says so, instead of losing them quietly. */
-var SVC = 'https://script.google.com/macros/s/AKfycbxdW5mVcK6DZbq4qnCj1l1cJvjsTYWZ9UMH91H6yC_NrElNYpGd1vRyJH1W_1mcu61woQ/exec';
+var SVC = 'https://script.google.com/macros/s/AKfycbxyyMDTSrkJsA1uy5l_iXrNfvjc6XIZ2Eyb-qH03Rm1eBpVoi3WgRtt603brdlFavhz-w/exec';
 /* wired = the deployed backend knows the campaign actions. Only the
    version carrying resp/feedback answers the ping with campaign:2, so
    the notice stays up until a New version is published, then clears. */

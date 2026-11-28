@@ -250,7 +250,12 @@ catch (e) { rp = { status: e.status, out: String(e.stdout || '') }; }
 const listed = (rp.out.match(/^\s+\d+\s{2}(\S+)/gm) || []).map(l => l.trim().split(/\s+/)[1]);
 const holders = cp.execFileSync('git', ['grep', '-l', '-F', 'AKfycbxdW5mVcK6DZbq4qnCj1l1cJvjsTYWZ9UMH91H6yC_NrElNYpGd1vRyJH1W_1mcu61woQ'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
   .filter(f => !/^(tests|apps-script)\//.test(f) && !/^tools\/move\/repoint-(group|service)\.py$/.test(f));
-ok('repoint-service.py finds every file that holds the old address, the split one in build-forms.py included', rp.status === 0 && holders.length > 0 && holders.every(f => listed.includes(f)) && listed.includes('tools/forms/build-forms.py'), rp.out.split('\n').slice(-2).join(' | '));
+/* before the move the pages hold the old address and the check lists them; after it (28 Nov 2026) none does */
+const movedPages = holders.length === 0;
+ok('repoint-service.py finds every file that holds the old address, the split one in build-forms.py included' + (movedPages ? ' (moved: none is left)' : ''),
+  rp.status === 0 && (movedPages ? listed.length === 0 : holders.every(f => listed.includes(f)) && listed.includes('tools/forms/build-forms.py')), rp.out.split('\n').slice(-2).join(' | '));
+if (movedPages) ok('every page that held the old address now holds the new one', ['service/index.html', 'donthaveanagent/review.html', 'orphan-transition/assign.html', 'quote/property/index.html']
+  .every(f => fs.readFileSync(path.join(ROOT, f), 'utf8').includes('AKfycbxyyMDTSrkJsA1uy5l_iXrNfvjc6XIZ2Eyb-qH03Rm1eBpVoi3WgRtt603brdlFavhz-w')));
 ok('and nothing in tests/ or apps-script/', !listed.some(f => /^(tests|apps-script)\//.test(f)));
 ok('it refuses the group project\'s address', (() => { try { cp.execFileSync('python3', [path.join(ROOT, 'tools/move/repoint-service.py'), 'https://script.google.com/macros/s/AKfycbyITAN6ag-eh8ahB1TZOMTcRHT6JeMMxoBja6Btm7VgXTemWjyLDsNFmo80GVnTq9Vc/exec', '--check'], { cwd: ROOT, encoding: 'utf8', stdio: 'pipe' }); return false; } catch (e) { return e.status !== 0; } })());
 
