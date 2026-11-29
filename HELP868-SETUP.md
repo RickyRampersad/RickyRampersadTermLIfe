@@ -69,6 +69,13 @@ day from support@ to `HELP868_FRESH_TO` (blank: `HELP868_OWNER`); the subject ca
 lists and cases carry `dataWarning`, and the ping's `booksCurrent` is false. `help868FreshCheck` (from the editor) shows the
 verdict without sending.
 
+## 2c. A client asks where their own application stands (29 Nov 2026)
+`help868.mine` (`key`, `phone`, optional `policy`): no sign-in, because the WhatsApp number is the proof. Only applications on the
+newest pending report whose client phone (cell, second cell, home or business) is that number come back, at most five: first name,
+last four digits, days since submission, and each open requirement sorted into `neededFromYou`, `withYourAgent` and
+`withGuardian`. An issued policy says so. No money, comments, full policy number or other client. No match: `found: false`, and
+the assistant logs the normal Application update ticket.
+
 ## 3. respond.io (the test copy first)
 Needs the AI agent's **HTTP request** action (not confirmed for your plan). The seven calls are all GET on the Service
 Questionnaire `/exec` with `key=<HELP868_KEY>` and `phone={{$contact.phone}}`; the data inputs are `agentNo`, `code`, `policy`,
@@ -80,7 +87,7 @@ The **HELP 868 on WhatsApp** tile (`rroperations/index.html`) opens `wa.me/18684
 (`to: 'm'`). Widen it to `'alsm'` the day the workflow answers more than the test number. Confirm 868-435-7868 is the
 customer-facing number first.
 
-Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) and `node tests/test-help868-fresh.js` (16 checks).
+Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) `node tests/test-help868-fresh.js` (16 checks) and `node tests/test-help868-client.js` (10 checks).
 
 ## Why this cannot disturb the existing scripts
 - The only change to a live file is those three lines. They act only on actions starting `help868.`, are guarded by `typeof`, and sit in

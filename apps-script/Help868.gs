@@ -53,6 +53,7 @@ function help868Route_(p) {
   var digits = help868Digits_(p.phone);
   if (!digits) return { ok: false, error: 'No WhatsApp number was sent.' };
   if (!help868Rate_(digits)) return { ok: false, error: 'Too many requests from this number. A person will follow up.', limited: true };
+  if (action === 'help868.mine') return help868Mine_(p, digits);   // a client's own applications, by their WhatsApp number (no sign-in: the number is the proof)
   if (action === 'help868.code') return help868Code_(p, digits);
   if (action === 'help868.verify') return help868Verify_(p, digits);
   if (action === 'help868.pendings') return help868Pendings_(p, digits);
@@ -564,6 +565,53 @@ function help868FreshWarning_() {
 }
 /** From the editor: what the check finds, without sending anything. */
 function help868FreshCheck() { var f = help868Fresh_(); console.log(JSON.stringify(f, null, 1)); return f; }
+
+/* ───────── a client asks where their own application stands ─────────
+ *  Ricky, 29 November 2026: "include for agent and client as both can ask about the pending". A client has no agent number, so
+ *  the proof is the WhatsApp number itself: only applications on the newest pending report whose client phone (cell, second cell,
+ *  home or business) is that number are shown, and nothing else. What a client sees: the first name and last four digits, how many
+ *  days since it was submitted, and each open requirement sorted by who acts next: the client, their agent, or Guardian (doctor,
+ *  underwriting, head office). No money, no comments, no notes, no other client and no other policy. A policy already issued on
+ *  Guardian's record (help868Issued_) is shown as issued. No match: found false, and the assistant logs the normal ticket. */
+var H868C = { MAX: 5, PHONES: ['CLIENT_CELL_PHONE', 'CLIENT_CELL_PHONE_2', 'CLIENT_HOME_PHONE', 'CLIENT_BUSINESS_PHONE'] };
+function help868WhoSide_(who) {
+  var w = String(who || '').toLowerCase();
+  if (/client/.test(w)) return 'you';
+  if (/agent/.test(w)) return 'agent';
+  return 'guardian';
+}
+function help868Mine_(p, digits) {
+  var none = { ok: true, found: false, message: 'No pending application was found for this WhatsApp number. Log the normal Application update ticket.' };
+  var ss = help868Book_(); if (!ss) return { ok: true, found: false, ready: false, message: 'The pending list is not reachable right now. Log the normal Application update ticket.' };
+  var tabs = help868Tabs_(ss); if (!tabs.length) return none;
+  var v = tabs[0].getDataRange().getValues(); if (v.length < 2) return none;
+  var h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
+  var c = { pol: ix('POLICY'), client: ix('Client Name'), agent: ix('Agent Name') > -1 ? ix('Agent Name') : ix('AGENT_NAME_CLEAN'), name: ix('requirement_name'), st: ix('REQUIREMENT_STATUS'),
+    who: ix('WHO_ACTS_NEXT'), days: ix('DAYS_SINCE_SUBMISSION'), src: ix('FEED_LATEST_POLICY_UPDATE'), phones: H868C.PHONES.map(ix).filter(function (i) { return i > -1; }) };
+  if (c.pol < 0 || !c.phones.length) return none;
+  var cell = function (r, i) { return i > -1 && r[i] != null ? String(r[i]).trim() : ''; }, closedRe = /closed|received|waived|complete|cancel/i;
+  var want = String(p.policy || '').replace(/\D/g, ''), pols = {}, order = [], source = '';
+  v.slice(1).forEach(function (r) {
+    if (!c.phones.some(function (i) { return help868Digits_(r[i]) === digits; })) return;
+    var pol = cell(r, c.pol); if (!pol || (want.length >= 4 && pol.slice(-want.length) !== want)) return;
+    var x = pols[pol]; if (!x) { x = pols[pol] = { policy: '...' + pol.slice(-4), full: pol, firstName: help868First_(cell(r, c.client)).toLowerCase().replace(/(^|[-'])([a-z])/g, function (m, b, l) { return b + l.toUpperCase(); }), agent: help868First_(cell(r, c.agent)), days: 0, you: [], agentHas: [], guardian: [] }; order.push(pol); }
+    x.days = Math.max(x.days, Number(cell(r, c.days)) || 0); if (!source) source = cell(r, c.src).slice(0, 10);
+    if (closedRe.test(cell(r, c.st))) return;
+    var nm = cell(r, c.name); if (!nm) return;
+    var side = help868WhoSide_(cell(r, c.who)), list = side === 'you' ? x.you : side === 'agent' ? x.agentHas : x.guardian;
+    if (list.indexOf(nm) < 0) list.push(nm);
+  });
+  if (!order.length) return none;
+  var iss = {}; try { iss = help868Issued_().map; } catch (e) {}
+  var apps = order.slice(0, H868C.MAX).map(function (pol) {
+    var x = pols[pol], is = iss[pol];
+    if (is) return { policy: x.policy, firstName: x.firstName, agent: x.agent, status: is.kind === 'issued' ? 'issued' : 'closed', says: is.kind === 'issued' ? 'This policy is issued. Nothing more is needed from you for it.' : 'This application is closed. Your agent can explain.' };
+    return { policy: x.policy, firstName: x.firstName, agent: x.agent, status: 'pending', daysSinceSubmission: x.days, neededFromYou: x.you, withYourAgent: x.agentHas, withGuardian: x.guardian };
+  });
+  var fw = help868FreshWarning_();
+  return { ok: true, found: true, dataAsOf: source, applications: apps, more: Math.max(0, order.length - H868C.MAX), dataWarning: fw || undefined,
+    note: 'Only this client\'s own applications, matched by their WhatsApp number. Lead with neededFromYou (what they must do). Name their agent for withYourAgent; say Guardian is working on withGuardian. Never give money, comments or another policy. Issued: say so and that nothing more is needed. For anything else, log the normal ticket.' };
+}
 
 /* ───────── what is holding a case up ─────────
  *  Ricky, 3 November 2026: "analyze the Google sheets, the tasks, the inbox and the Chatter to see what's stalling, so you are to
