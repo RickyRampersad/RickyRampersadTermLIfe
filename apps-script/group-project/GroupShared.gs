@@ -430,7 +430,7 @@ function tMsSend_(to, subject, html, o) {
   var msg = {
     subject: subject,
     body: { contentType: 'HTML', content: html },
-    from: { emailAddress: { name: TRANSITION.FROM_NAME, address: TRANSITION.MS_FROM } },
+    from: { emailAddress: { name: o.name || TRANSITION.FROM_NAME, address: TRANSITION.MS_FROM } },
     toRecipients: tAddr_([].concat(to)),
   };
   if (o.cc && o.cc.length) msg.ccRecipients = tAddr_(o.cc);
@@ -438,6 +438,7 @@ function tMsSend_(to, subject, html, o) {
   if (o.replyTo) msg.replyTo = tAddr_([o.replyTo]);
   /* Blobs (a PDF of the review, the appointment papers): under 3 MB each, which Graph's sendMail takes inline */
   if (o.attachments && o.attachments.length) msg.attachments = o.attachments.map(function (b) {
+    if (b && typeof b.getBlob === 'function' && typeof b.getBytes !== 'function') b = b.getBlob();
     return { '@odata.type': '#microsoft.graph.fileAttachment', name: b.getName(), contentType: b.getContentType(),
              contentBytes: Utilities.base64Encode(b.getBytes()) };
   });

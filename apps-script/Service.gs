@@ -179,12 +179,30 @@ var SVC = {
   SLA_BUSINESS_DAYS: 1,
 };
 
+/* The settings typed above, read from Script properties when the code's own is blank (28 Nov 2026). A paste of this file
+   used to blank TEAM_CODE (and anything else typed in here); ServiceMove.gs writes them as properties, so a paste is safe. */
+function svcFromProps_() {
+  var p; try { p = PropertiesService.getScriptProperties().getProperties(); } catch (e) { return; }
+  var str = function (k) { return String(p[k] == null ? '' : p[k]).trim(); };
+  var list = function (k) { return str(k).split(/[,;\s]+/).filter(function (a) { return /@/.test(a); }); };
+  ['TEAM_CODE', 'CS_EMAIL', 'AGENT_NO'].forEach(function (k) { if (!String(SVC[k] || '').trim() && str(k)) SVC[k] = str(k); });
+  ['TEAM_CC', 'ESCALATION_CC', 'CC'].forEach(function (k) { if (!(SVC[k] || []).length && list(k).length) SVC[k] = list(k); });
+  var c = SVC.CAMPAIGN || (SVC.CAMPAIGN = {});
+  if (!c.book && Number(str('CAMPAIGN_BOOK'))) c.book = Number(str('CAMPAIGN_BOOK'));
+  if (!c.target && Number(str('CAMPAIGN_TARGET'))) c.target = Number(str('CAMPAIGN_TARGET'));
+  if (!c.endsOn && /^\d{4}-\d{2}-\d{2}$/.test(str('CAMPAIGN_ENDS'))) c.endsOn = str('CAMPAIGN_ENDS');
+  if (!c.perAgentWeek && Number(str('CAMPAIGN_PER_AGENT_WEEK'))) c.perAgentWeek = Number(str('CAMPAIGN_PER_AGENT_WEEK'));
+}
+svcFromProps_();
+
 var SB = { navy: '#0F1A2B', blue: '#1B2A44', gold: '#FF5C4D', light: '#FFE9E5', ink: '#0F1A2B' };
 
 
 /* ============================ web endpoints ============================ */
 
 function doPost(e) {
+  /* the move to the Workspace (ServiceMove.gs, 28 Nov 2026): frozen, a write waits; moved, the call goes to the new address */
+  var moveGate = (typeof svcMoveGate_ === 'function') ? svcMoveGate_(e, 'post') : null; if (moveGate) return moveGate;
   var body = {};
   try {
     body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
@@ -222,6 +240,7 @@ function bad_(msg) {
 }
 
 function doGet(e) {
+  var moveGate = (typeof svcMoveGate_ === 'function') ? svcMoveGate_(e, 'get') : null; if (moveGate) return moveGate;
   var p = (e && e.parameter) || {};
   /* group client management (GroupClients.gs): staff, the manager, a group's own page and the group wall */
   if (/^gcm\./.test(String(p.action || '')) && typeof gcmDoGet_ === 'function') return json_(gcmDoGet_(p));
@@ -239,7 +258,8 @@ function doGet(e) {
        deployment older than the resp/feedback actions, so the pages show
        their amber notice until a New version of this code is published. */
     return json_({ ok: true, service: 'Service Questionnaire', configured: !!SVC.CS_EMAIL,
-                   automation: automationOn_(), campaign: 7, quotes: (typeof quoteDoGet_ === 'function') ? 1 : 0 });   // 3: the assignment board (board, assign, update); 4: the Client Book (book); 5: a client's own words from the words page; 6: sign-in by role from the Users tab; 7: one client's history, Salesforce tasks and comments (detail, comment), and the TT$200 claims
+                   automation: automationOn_(), campaign: 7, quotes: (typeof quoteDoGet_ === 'function') ? 1 : 0,
+                   runsOn: svcRunsOn_(), movedIn: svcMovedIn_() });   // 3: the assignment board (board, assign, update); 4: the Client Book (book); 5: a client's own words from the words page; 6: sign-in by role from the Users tab; 7: one client's history, Salesforce tasks and comments (detail, comment), and the TT$200 claims
   }
   if (p.action === 'status') {
     return json_(statusFor_(p.ref, p.code));
@@ -359,6 +379,11 @@ function statusFor_(ref, code) {
   }
   return { ok: false, error: 'We could not find that reference. Check it against your confirmation email, or call ' + SVC.AGENT_PHONE + '.' };
 }
+
+/** The domain the project runs as (never the address): rickyrampersadbranch.com after the move, gmail.com before it. */
+function svcRunsOn_() { try { var m = /@(.+)$/.exec(Session.getEffectiveUser().getEmail() || ''); return m ? m[1].toLowerCase() : ''; } catch (e) { return ''; } }
+/** The day the move came in (ServiceMove.gs), or ''. */
+function svcMovedIn_() { try { return String(PropertiesService.getScriptProperties().getProperty('SVC_MOVED_IN') || '').slice(0, 10); } catch (e) { return ''; } }
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
@@ -1430,7 +1455,7 @@ function clientMail_(o) {
       return 'support@';
     }
   } catch (e) { log_('mail', 'ms-failed', String(e && e.message ? e.message : e)); }
-  MailApp.sendEmail({ to: o.to, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL, subject: o.subject,
+  svcMailSend_({ to: o.to, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL, subject: o.subject,
                       htmlBody: o.htmlBody, attachments: o.attachments || [] });
   return 'gmail';
 }
@@ -1573,7 +1598,7 @@ function routeToService_(ref, priority, now, body, attachments, clientEmailed) {
     (body.minutesTaken ? ' · took the client about ' + esc_(body.minutesTaken) + ' minutes' : '') + '.</p>',
     isGroup ? 'Group plan review' : id.tag, id);
 
-  MailApp.sendEmail({
+  svcMailSend_({
     to: to.join(','),
     cc: cc.join(','),
     name: SVC.FROM_NAME,
@@ -1791,7 +1816,7 @@ function callbackRequest_(p) {
   if (to !== SVC.AGENT_EMAIL) cc.push(SVC.AGENT_EMAIL);
 
   try {
-    MailApp.sendEmail({
+    svcMailSend_({
       to: to, cc: cc.join(','), name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL,
       subject: 'Call back requested: ' + name + (day ? ' — ' + day : '') + (when ? ', ' + when : ''),
       htmlBody: wrap_(
@@ -2131,7 +2156,7 @@ function agentBriefEmail_(agentName, why, headers, r, v, isGroup, ref) {
     'this client appears there now.</p>' + sig_(),
     'New client assigned', identity_({ source: v('Source') }));
 
-  MailApp.sendEmail({
+  svcMailSend_({
     to: me.email, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL,
     /* Sales Support made the match — they stay on the thread so they can see
        the brief the agent got, and pick it up if the agent goes quiet. */
@@ -2148,7 +2173,7 @@ function agentBriefEmail_(agentName, why, headers, r, v, isGroup, ref) {
  *  their answers must not evaporate. Send ourselves the raw payload. */
 function reportFailure_(err, body) {
   try {
-    MailApp.sendEmail({
+    svcMailSend_({
       to: SVC.AGENT_EMAIL,
       name: SVC.FROM_NAME,
       subject: '[FAILED] Service questionnaire submission needs manual entry',
@@ -3148,7 +3173,7 @@ function dailyServiceFollowUp() {
 
     overdue.sort(function (x, y) { return y.days - x.days; });
 
-    MailApp.sendEmail({
+    svcMailSend_({
       to: [SVC.AGENT_EMAIL].concat(SVC.ESCALATION_CC.length ? SVC.ESCALATION_CC : SVC.CC).filter(String).join(','),
       name: SVC.FROM_NAME,
       subject: 'OVERDUE — ' + overdue.length + ' service questionnaire' + (overdue.length > 1 ? 's are' : ' is') +
@@ -3277,7 +3302,7 @@ function clientPatiencePass_() {
       }
 
       try {
-        MailApp.sendEmail({ to: email, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL, subject: subject, htmlBody: html });
+        svcMailSend_({ to: email, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL, subject: subject, htmlBody: html });
         sh.getRange(idx + 2, iUp + 1).setValue(new Date());
         log_(ref, chasingLetter ? 'letter-chased' : 'client-updated',
              'automatic ' + SVC.CLIENT_UPDATE_DAYS + '-day note to ' + email);
@@ -3469,7 +3494,7 @@ function checkupEmail_(o) {
     sig_(),
     'Six-month check-up', id);
 
-  MailApp.sendEmail({
+  svcMailSend_({
     to: o.email, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL,
     subject: 'What has changed? Your six-month check-up (' + o.ref + ')',
     htmlBody: html,
@@ -3510,7 +3535,7 @@ function annualReviewEmail_(o) {
     sig_(),
     'Annual service review', id);
 
-  MailApp.sendEmail({
+  svcMailSend_({
     to: o.email, name: SVC.FROM_NAME, replyTo: SVC.AGENT_EMAIL,
     subject: 'Your birthday month — your annual service review is ready (' + o.ref + ')',
     htmlBody: html,
@@ -3562,7 +3587,7 @@ function setupService() {
     'until you set Guardian Life\'s Customer Service address and redeploy. That is deliberate — better than ' +
     'mailing a carrier inbox by accident.</p>';
 
-  MailApp.sendEmail({
+  svcMailSend_({
     to: SVC.AGENT_EMAIL, name: SVC.FROM_NAME,
     subject: 'Service Questionnaire backend is ready',
     htmlBody: wrap_(

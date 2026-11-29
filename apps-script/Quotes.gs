@@ -562,7 +562,7 @@ function quoteTeamMail_(ref, def, row, answers, now, cv) {
   /* A careers booking goes to the Branch Manager alone (def.to): the person
      asking may be contracted elsewhere today, and the page promised nobody
      else would see their name. */
-  MailApp.sendEmail({
+  svcMailSend_({
     to: def.to === 'manager' ? SVC.AGENT_EMAIL : QUOTE.TO(),
     cc: def.to === 'manager' ? '' : QUOTE.CC().join(','),
     name: SVC.FROM_NAME,
@@ -628,7 +628,7 @@ function quoteClientMail_(ref, def, form, row) {
   if (typeof clientMail_ === 'function') {
     clientMail_({ to: row['E-mail'], subject: def.title + ' — your reference ' + ref, htmlBody: h });
   } else {
-    MailApp.sendEmail({ to: row['E-mail'], name: SVC.FROM_NAME, replyTo: SVC.SUPPORT_EMAIL,
+    svcMailSend_({ to: row['E-mail'], name: SVC.FROM_NAME, replyTo: SVC.SUPPORT_EMAIL,
                         subject: def.title + ' — your reference ' + ref, htmlBody: h });
   }
 }
@@ -984,7 +984,7 @@ function quoteHireInvite_(row, map, me, line) {
   var subj = 'Your application — can we talk?';
   try {
     if (typeof clientMail_ === 'function') clientMail_({ to: to, subject: subj, htmlBody: h, replyTo: me.email || undefined });
-    else MailApp.sendEmail({ to: to, name: SVC.FROM_NAME, replyTo: me.email || SVC.SUPPORT_EMAIL, subject: subj, htmlBody: h });
+    else svcMailSend_({ to: to, name: SVC.FROM_NAME, replyTo: me.email || SVC.SUPPORT_EMAIL, subject: subj, htmlBody: h });
   } catch (e) {
     return { ok: false, error: 'The invitation did not send: ' + String(e).slice(0, 120) };
   }

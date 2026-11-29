@@ -683,7 +683,7 @@ function help868Ack_(p, digits) {
   if (ans === H868_ACK.help) {
     try {
       var sup = tSupportFor_(who.name), mail = sup.name ? help868StaffMail_(sup.name) : '';
-      if (mail) MailApp.sendEmail({ to: mail, subject: 'HELP 868: ' + help868First_(who.name) + ' needs help on ' + pol,
+      if (mail) svcMailSend_({ to: mail, subject: 'HELP 868: ' + help868First_(who.name) + ' needs help on ' + pol,
         htmlBody: '<p>' + help868Esc_(who.name) + ' tapped <b>I need help</b> on policy ' + help868Esc_(pol) + ' in HELP 868. Please call them today and report it on your desk.</p>' });
     } catch (e) { help868Log_('help alert failed: ' + (e && e.message)); }
   }
@@ -882,7 +882,7 @@ function help868SubHandover_(x) {
   var mailed = false;
   if (x.approver) {
     try {
-      tMsSend_(x.approver, 'Action by ' + dueTxt + ': ' + help868First_(x.who) + ' reports ' + x.pol + ' done, nothing has left the branch · ' + x.ref,
+      tMsSend_(x.approver, 'HELP 868: ' + help868First_(x.who) + ' reports ' + x.pol + ' done, nothing has left the branch · ' + x.ref,   // no time in a subject (Ricky, 28 Nov 2026): the body asks
         '<div style="font:14px/1.55 Arial,sans-serif;color:#1F2430"><p><b>' + e(x.ref) + '</b></p>' +
         '<p>' + e(x.who) + ' told Penny on WhatsApp that on policy <b>' + e(x.pol) + '</b>, <b>' + e(x.items) + '</b> is done' +
         (x.on ? ', on ' + e(x.on) : '') + (x.how ? ', ' + e(x.how) : '') + (x.to ? ', handed to ' + e(x.to) : '') + '.</p>' +
@@ -966,7 +966,7 @@ function help868WatchPass_(nowArg) {
       'The follow-up was due ' + e(String(r[col('Due')])) + ', and support@ has no e-mail on this policy since ' + e(last) + '.</p>';
     try {
       if (level === 0 && approver) {
-        tMsSend_(approver, 'Missed: follow-up due ' + String(r[col('Due')]).slice(0, 10) + ' · ' + subj, '<div style="font:14px/1.55 Arial,sans-serif">' + ask +
+        tMsSend_(approver, 'Missed follow-up · ' + subj, '<div style="font:14px/1.55 Arial,sans-serif">' + ask +
           '<p><b>By 12:00 noon ' + e(Utilities.formatDate(help868AddWork_(now, 1), tz, 'EEE d MMM')) + ', reply to all</b> with the follow-up you have sent head office on this policy (forward it), and the date it will clear. ' +
           'If you have not followed up, do it now, on the trail, copying support@ and the agent.</p><p>Ricky Rampersad Branch</p></div>',
           { cc: [line.agent, line.managerMail].concat(bma).filter(function (a, j, all) { return a && all.indexOf(a) === j && a !== approver; }), replyTo: approver });

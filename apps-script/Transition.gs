@@ -510,7 +510,7 @@ function tMsSend_(to, subject, html, o) {
   var msg = {
     subject: subject,
     body: { contentType: 'HTML', content: html },
-    from: { emailAddress: { name: TRANSITION.FROM_NAME, address: TRANSITION.MS_FROM } },
+    from: { emailAddress: { name: o.name || TRANSITION.FROM_NAME, address: TRANSITION.MS_FROM } },
     toRecipients: tAddr_([].concat(to)),
   };
   if (o.cc && o.cc.length) msg.ccRecipients = tAddr_(o.cc);
@@ -518,6 +518,7 @@ function tMsSend_(to, subject, html, o) {
   if (o.replyTo) msg.replyTo = tAddr_([o.replyTo]);
   /* Blobs (a PDF of the review, the appointment papers): under 3 MB each, which Graph's sendMail takes inline */
   if (o.attachments && o.attachments.length) msg.attachments = o.attachments.map(function (b) {
+    if (b && typeof b.getBlob === 'function' && typeof b.getBytes !== 'function') b = b.getBlob();
     return { '@odata.type': '#microsoft.graph.fileAttachment', name: b.getName(), contentType: b.getContentType(),
              contentBytes: Utilities.base64Encode(b.getBytes()) };
   });
@@ -532,6 +533,27 @@ function tMsSend_(to, subject, html, o) {
   var why = 'HTTP ' + code;
   try { var err = JSON.parse(res.getContentText()).error; if (err) why = (err.code ? err.code + ': ' : '') + (err.message || ''); } catch (e) {}
   throw new Error('Microsoft 365 did not send: ' + why.slice(0, 200));
+}
+
+/** Every e-mail this project sends, from support@ (Ricky, 28 Nov 2026: "everything should be from support"). It takes
+ *  either of MailApp.sendEmail's shapes, ({to, subject, htmlBody, ...}) or (to, subject, body, {htmlBody, ...}), and sends
+ *  it through Microsoft 365 as support@rickyrampersadbranch.com. Without the Microsoft 365 settings, or if Microsoft 365
+ *  refuses it, it goes through Google as before, so nothing is ever lost. */
+function svcMailSend_(a, subject, body, opts) {
+  var o = (a && typeof a === 'object' && !Array.isArray(a)) ? Object.assign({}, a)
+    : Object.assign({}, opts || {}, { to: a, subject: subject, body: body });
+  var list = function (v) { return (Array.isArray(v) ? v : String(v || '').split(/[,;]/)).map(function (x) { return String(x || '').trim(); }).filter(function (x) { return /@/.test(x); }); };
+  var esc = function (t) { return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var html = o.htmlBody || '<div style="font:14px/1.5 Arial,sans-serif;white-space:pre-wrap">' + esc(o.body) + '</div>';
+  var to = list(o.to);
+  if (to.length && typeof tMsCreds_ === 'function' && tMsCreds_()) {
+    try {
+      tMsSend_(to, String(o.subject || ''), html, { cc: list(o.cc), bcc: list(o.bcc), replyTo: o.replyTo || '', name: o.name || '', attachments: o.attachments || [] });
+      return;
+    } catch (e) { try { console.log('support@ did not send "' + String(o.subject || '').slice(0, 80) + '", Google sends it: ' + (e && e.message)); } catch (e2) {} }
+  }
+  if (a && typeof a === 'object' && !Array.isArray(a)) return MailApp.sendEmail(a);
+  return MailApp.sendEmail(a, subject, body, opts || {});
 }
 
 /** Send one row with the letters tLetters_ fetched. Returns 'sent', or the
@@ -1630,7 +1652,7 @@ function tWroteAlert_(writers, again) {
   }
   body += 'Their words and answers are on Client Responses and on the assignment board:\n' +
     'https://rickyrampersadbranch.com/orphan-transition/assign.html\n\n' + T_INTERNAL;
-  try { MailApp.sendEmail(to, subj, body, { name: TRANSITION.FROM_NAME }); } catch (e) {}
+  try { svcMailSend_(to, subj, body, { name: TRANSITION.FROM_NAME }); } catch (e) {}
 }
 
 /** The trail: everything between us and one client, newest first, in the words the client saw (2 October 2026,
@@ -1926,7 +1948,7 @@ function tChaseSummary_(late) {
     (TRANSITION.STILL_NOTE_AUTO !== true ? 'Since 6 October the "still on it" note is not sent by the system: a person who has read the file sends it ' +
       'from the board, once, by opening the client, marking the call, and ticking the note.\n' : '') +
     'https://rickyrampersadbranch.com/orphan-transition/assign.html\n\n' + T_INTERNAL;
-  try { MailApp.sendEmail(to, subj, body, { name: TRANSITION.FROM_NAME }); } catch (e) {}
+  try { svcMailSend_(to, subj, body, { name: TRANSITION.FROM_NAME }); } catch (e) {}
 }
 
 /** The client's own "still on it" note — only the second time, and only
@@ -2469,7 +2491,7 @@ function transitionPreviewToMe() {
     /* through Microsoft 365 once it is set up, so the preview arrives exactly
        as a client's letter will; to your own inbox only, never copied */
     if (ms) tMsSend_(me, subject, html, {});
-    else MailApp.sendEmail(me, subject, 'Preview of letter ' + seg + '.', { htmlBody: html, name: TRANSITION.FROM_NAME });
+    else svcMailSend_(me, subject, 'Preview of letter ' + seg + '.', { htmlBody: html, name: TRANSITION.FROM_NAME });
     n++;
     Utilities.sleep(ms ? 2100 : 120);
   });
@@ -3426,7 +3448,7 @@ function tFindingsSend_(preview) {
     via = 'the script owner\'s mail';
     var m = { to: to, replyTo: T_FIND.ME, subject: subject, htmlBody: html, name: TRANSITION.FROM_NAME, attachments: [csv] };
     if (cc.length) m.cc = cc.join(',');
-    MailApp.sendEmail(m);
+    svcMailSend_(m);
   }
   if (!preview && fresh.length) {
     log.sh.getRange(log.sh.getLastRow() + 1, 1, fresh.length, T_FIND.HEAD.length).setValues(fresh.map(function (it) {
@@ -3818,26 +3840,32 @@ function tInsightHtml_(a, weekly) {
 
 /** The Monday report: a week of answers, read for what they mean. Safe to run by hand. */
 function transitionWeekly() {
-  var to = TRANSITION.WEEKLY_TO || TRANSITION.DIGEST_TO || Session.getEffectiveUser().getEmail();
+  var to = TRANSITION.WEEKLY_TO || tDigestTo_();
   var a;
   try { a = tInsights_(7); }
   catch (err) {
     var why = String(err && err.message ? err.message : err);
     log_('transition', 'weekly-failed', why);
-    MailApp.sendEmail(to, 'Transition weekly: could not read the sheet', why, { name: TRANSITION.FROM_NAME });
+    svcMailSend_(to, 'Transition weekly: could not read the sheet', why, { name: TRANSITION.FROM_NAME });
     return tSay_('weekly report not sent: ' + why);
   }
   var subject = 'Transition, week to ' + a.day + ': ' + a.reach.sent + ' sent, ' + a.response.answered + ' answered (' + a.rate + '%), ' +
     a.riskOpen + ' to act on';
-  MailApp.sendEmail(to, subject, 'Open in a mail app that shows HTML.',
+  svcMailSend_(to, subject, 'Open in a mail app that shows HTML.',
     { htmlBody: tInsightHtml_(a, true) + '<p style="font:12px Arial,sans-serif;color:#64798e;margin-top:18px">' + tEsc_(tInternal_(tReceipt_())) + '</p>', name: TRANSITION.FROM_NAME });
   log_('transition', 'weekly', subject);
   return tSay_('Weekly report sent to ' + to);
 }
 
 /* ── the morning e-mail ───────────────────────────────────────────── */
+/** Who the digest goes to: DIGEST_TO in the code, else the DIGEST_TO Script property (the move writes the old owner's
+ *  address there, 28 Nov 2026, so the digest still reaches the same person), else the account the project runs as. */
+function tDigestTo_() {
+  var p = ''; try { p = String(PropertiesService.getScriptProperties().getProperty('DIGEST_TO') || '').trim(); } catch (e) {}
+  return TRANSITION.DIGEST_TO || p || Session.getEffectiveUser().getEmail();
+}
 function transitionDigest() {
-  var to = TRANSITION.DIGEST_TO || Session.getEffectiveUser().getEmail();
+  var to = tDigestTo_();
   try { tChase_(); } catch (e) { log_('transition', 'chase-failed', String(e && e.message ? e.message : e)); }
   var s;
   try { s = tSummary_(); }
@@ -3845,7 +3873,7 @@ function transitionDigest() {
     /* a tab the send cannot read is the morning's whole news: say it plainly */
     var why = String(err && err.message ? err.message : err);
     log_('transition', 'stopped', why);
-    MailApp.sendEmail(to, 'Transition: stopped — ' + why.slice(0, 80), 'The send and this digest could not read the sheet.\n\n' +
+    svcMailSend_(to, 'Transition: stopped — ' + why.slice(0, 80), 'The send and this digest could not read the sheet.\n\n' +
       why + '\n\nFix the "' + TRANSITION.SHEET + '" tab, then run Transition: send the Test rows now to check.', { name: TRANSITION.FROM_NAME });
     return 'digest sent to ' + to + ' (stopped: ' + why + ')';
   }
@@ -3890,7 +3918,7 @@ function transitionDigest() {
     '<h3 style="font:800 15px Arial,sans-serif;color:#12202e;margin:18px 0 6px">Last runs</h3>' +
     rows(s.runs, ['when', 'event', 'detail']) +
     '<p style="font:12px Arial,sans-serif;color:#64798e;margin-top:18px">' + tEsc_(tInternal_(tReceipt_())) + '</p></div>';
-  MailApp.sendEmail(to, 'Transition: ' + s.totals.sent + ' sent, ' + s.taps.total + ' taps, ' + s.reviews.total +
+  svcMailSend_(to, 'Transition: ' + s.totals.sent + ' sent, ' + s.taps.total + ' taps, ' + s.reviews.total +
     ' reviews' + (s.taps.late.length ? ', ' + s.taps.late.length + ' late' : ''), 'Open in a mail app that shows HTML.',
     { htmlBody: html, name: TRANSITION.FROM_NAME });
   return 'digest sent to ' + to;
@@ -6761,7 +6789,7 @@ function tBriefMail_(agent, clients, board, o) {
     '<b>Three rules.</b> Nothing about the former agent beyond what the letter said. If the client says the former agent has been in touch, or that they pay in person, thank them, say a person calls before anything else, and do not ask what was said. ' +
     'Nothing needs to be signed or paid until they have spoken to the branch.</div>' +
     '<p style="font:12px ' + F + ';color:' + mute + ';margin-top:18px">' + esc(tInternal_(tReceipt_())) + '</p></div>';
-  MailApp.sendEmail(to, subject, 'Open in a mail app that shows HTML.', { htmlBody: html, name: TRANSITION.FROM_NAME });
+  svcMailSend_(to, subject, 'Open in a mail app that shows HTML.', { htmlBody: html, name: TRANSITION.FROM_NAME });
   return { to: to, subject: subject, html: html };
 }
 
@@ -7704,7 +7732,7 @@ function transitionIntroTest() {
     seen[pv.tier] = true;
     var m = tIntroBuild_({ firstName: 'Jordan', token: 'TEST', seg: '' }, { name: p.name }, true, pv);
     if (tMsCreds_()) tMsSend_(to, '[TEST] ' + m.subject, m.html + tLegal_());
-    else MailApp.sendEmail(to, '[TEST] ' + m.subject, 'Open in a mail app that shows HTML.', { htmlBody: m.html + tLegal_(), name: TRANSITION.FROM_NAME });
+    else svcMailSend_(to, '[TEST] ' + m.subject, 'Open in a mail app that shows HTML.', { htmlBody: m.html + tLegal_(), name: TRANSITION.FROM_NAME });
     sent.push(pv.shown + ' (' + pv.tier + ')');
   });
   return tSay_('Sent to ' + to + ': ' + sent.length + ' test introduction' + (sent.length === 1 ? '' : 's') + (sent.length ? ': ' + sent.join(', ') : '') +
@@ -7789,7 +7817,7 @@ function tIntroPicks_() {
       (agent ? '' : ' Nobody is named on this client in our records yet: the branch decides who calls.') + '</p>' +
       '<p style="font-size:12px;color:#64798e;margin-top:16px">' + esc(tInternal_(rc)) + '</p></div></div>';
     try {
-      MailApp.sendEmail(to, (what ? 'Call ' + client + ': ' + what : wantsCall ? client + ' wants a call about your answer' : client + ' says your answer helped'),
+      svcMailSend_(to, (what ? 'Call ' + client + ': ' + what : wantsCall ? client + ' wants a call about your answer' : client + ' says your answer helped'),
         'Open in a mail app that shows HTML.', { htmlBody: html, cc: cc.join(','), name: TRANSITION.FROM_NAME });
     } catch (e) { log_('transition', 'intro-pick-failed', client + ': ' + String(e && e.message ? e.message : e)); return; }
     var mark = '[pick sent ' + Utilities.formatDate(now, tTz_(), 'd MMM') + ' → ' + (agent ? tNiceName_(agent.name) : 'the branch') + ']';
@@ -12349,7 +12377,7 @@ function tWatchMail_(to, cc, subject, html) {
   if (tMsCreds_()) {
     try { tMsSend_(to[0], subject, body, { cc: to.slice(1).concat(cc), replyTo: T_WATCH.MANAGER_EMAIL }); return true; } catch (e) { log_('transition', 'watch-mail-graph-failed', String(e && e.message ? e.message : e)); }
   }
-  MailApp.sendEmail({ to: to.join(','), cc: cc.join(','), subject: subject, htmlBody: body, name: TRANSITION.FROM_NAME });
+  svcMailSend_({ to: to.join(','), cc: cc.join(','), subject: subject, htmlBody: body, name: TRANSITION.FROM_NAME });
   return true;
 }
 /** One Chatter post on a task, as the integration user, headed with the Branch Intelligence line. Returns its id or ''. */
@@ -14341,7 +14369,7 @@ function tDeskDaily_() {
     '<table style="border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px 10px">Staff</th><th style="text-align:left;padding:6px 10px">On the desk</th><th style="text-align:left;padding:6px 10px">Reported today</th><th style="text-align:left;padding:6px 10px">Not reported</th></tr>' + rows + '</table>' +
     (late ? '<h3 style="margin:18px 0 6px">Not reported</h3><ul>' + late + '</ul>' : '<p><b>Every item on every desk has a report.</b></p>') +
     (susp ? '<h3 style="margin:18px 0 6px">Money in suspense, not settled after 30 days</h3><ul>' + susp + '</ul>' : '') + '</div>';
-  try { MailApp.sendEmail({ to: String(PropertiesService.getScriptProperties().getProperty('DESK_SUMMARY_TO') || T_DESK.SUMMARY_TO), subject: 'Staff desks · ' + today + ' · ' + d.items.filter(function (it) { return it.late; }).length + ' not reported', htmlBody: html }); }
+  try { svcMailSend_({ to: String(PropertiesService.getScriptProperties().getProperty('DESK_SUMMARY_TO') || T_DESK.SUMMARY_TO), subject: 'Staff desks · ' + today + ' · ' + d.items.filter(function (it) { return it.late; }).length + ' not reported', htmlBody: html }); }
   catch (e) { Logger.log('desk summary failed: ' + e); }
 }
 function tEscH_(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
