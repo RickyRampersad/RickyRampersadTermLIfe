@@ -86,6 +86,22 @@ Branch Manager, one requirement from settlement, cash held, the oldest, what the
 Portfolio export the save window (61 to 120 days past paid-to, in force, with the part held by agents who left), clawback at risk
 and large suspense.
 
+## 2e. The action engine: an owner, an action and a due date for every case (29 Nov 2026)
+`help868ActionRun_` runs each working morning from its own trigger (`help868InstallMorning`, run once: 7am `help868Morning`, which
+also runs the issued and freshness checks). For every policy on the newest pending report (issued ones left out) it gathers what
+the agent already did (HELP868 Submissions, the Log Book, support@ e-mails naming the policy) and chooses one owner and one action:
+**head office underwriting** ("review what was sent and settle") when the agent's part is on the trail, only Guardian is left, or
+the case is one requirement from settlement or holding client cash; otherwise the **agent** (send it, or get the client to), or the
+**support person** (chase the doctor). The accountable support person is the Salesforce Pendings task owner, else the agent's
+support person. Everything is kept on **HELP868 Actions** (due, chased, escalated, cleared, days to clear).
+
+`HELP868_ACTIONS`: `preview` (default) sends Ricky alone everything, marked with who it would have gone to; `on` e-mails each agent
+and support person their list, puts the head-office pack in **support@ Drafts** (one tap: open, Send) or sends it when
+`HELP868_UW_DIRECT` = `yes`, and e-mails the branch manager the summary with who has what past due; `off` stops it. Head office is
+`HELP868_UW_TO` (default GLOC_UnderwritingSup@ and GlocClientAcquisitionQueryTeam@myguardiangroup.com); asked twice with no
+movement copies `HELP868_UW_ESC` (default Ellen Plaza). Once a working day. No subject carries a time. Managers' "needs my
+attention" carries the scorecard (`accountability`): open, past due, cleared this week and average days to clear, by holder.
+
 ## 3. respond.io (the test copy first)
 Needs the AI agent's **HTTP request** action (not confirmed for your plan). The seven calls are all GET on the Service
 Questionnaire `/exec` with `key=<HELP868_KEY>` and `phone={{$contact.phone}}`; the data inputs are `agentNo`, `code`, `policy`,
@@ -97,7 +113,7 @@ The **HELP 868 on WhatsApp** tile (`rroperations/index.html`) opens `wa.me/18684
 (`to: 'm'`). Widen it to `'alsm'` the day the workflow answers more than the test number. Confirm 868-435-7868 is the
 customer-facing number first.
 
-Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) `node tests/test-help868-fresh.js` (16 checks) `node tests/test-help868-client.js` (10 checks) and `node tests/test-help868-attention.js` (15 checks).
+Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) `node tests/test-help868-fresh.js` (16 checks) `node tests/test-help868-client.js` (10 checks) `node tests/test-help868-attention.js` (15 checks) and `node tests/test-help868-actions.js` (20 checks).
 
 ## Why this cannot disturb the existing scripts
 - The only change to a live file is those three lines. They act only on actions starting `help868.`, are guarded by `typeof`, and sit in
