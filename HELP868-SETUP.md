@@ -39,6 +39,36 @@ One number is limited to 40 calls an hour. **Salesforce logging** is off until `
 the policy's open Pendings task and an enquiry opens a Servicing task on the agent's Contact. Summary and reference only; the full
 conversation stays in respond.io.
 
+## 2a. Issued, but still on the pending list (29 Nov 2026)
+Head office does not always close a policy's requirements when it issues. On the 29 Nov report five policies were in force on
+Guardian's own record and still listed "Ordered - awaiting receipt". HELP 868 now checks every policy on the newest pending report
+against three records, found in the Branch Portfolio workbook by their headings:
+
+| Source | Says issued when | Says closed when |
+|---|---|---|
+| the pending report's own `INGENIUM_STATUS_CODE` | it is `1` | it is anything but `1` or a pending P-code (`C`, `RNP`, ...) |
+| a **Branch Portfolio** tab (`POLICY_ID`, `PORTFOLIO_STATUS`) | In force | Not in force |
+| a **Premium Due** tab (`POLICY_ID`, `PREMIUM_DUE_STATUS`) | the policy is billed | |
+
+Then `help868.pendings` leaves those policies out of the chase list and the count and returns them as `alreadyIssued`;
+`help868.case` returns `alreadyIssued`, `requirementsAreStale: true` and a stall of `already_issued` (nothing to send); an item the
+agent reported on such a policy clears on the HELP868 Submissions tab. Each working morning (`dailyServiceFollowUp`) the
+**HELP868 Issued Still Pending** tab is brought up to date (first seen, last seen, told, cleared) and, once
+`HELP868_ISSUED_TO` is set, one e-mail goes from support@ to head office with what is new, and again for anything still not cleared
+after three working days. `HELP868_ISSUED_CC` copies others. Blank `HELP868_ISSUED_TO`: nothing is sent, the tab is still kept.
+The subject carries no time. `help868IssuedCheck` (run from the editor) shows what it finds without writing or sending. The ping's
+`issuedCheck` says, true or false, whether each source was found.
+
+## 2b. Is every tab of the Branch Portfolio current? (29 Nov 2026)
+On 29 Nov the new exports had Friday's settlements in force while the older premium-dues tab (`Number`, `Status Description`)
+still showed them "Underwriting incomplete". Each working morning (`dailyServiceFollowUp`) `help868FreshPass_` reads every tab it
+knows by its headings: the newest pending report (by `FEED_LATEST_POLICY_UPDATE`), the Branch Portfolio export and Premium Due (by
+the date in the tab's name, else their newest dates) are **behind** when more than one working day old; the premium-dues tab has no
+date of its own and is behind when it shows as pending a policy a newer record shows in force. Anything behind is e-mailed once a
+day from support@ to `HELP868_FRESH_TO` (blank: `HELP868_OWNER`); the subject carries no time. While anything is behind, Penny's
+lists and cases carry `dataWarning`, and the ping's `booksCurrent` is false. `help868FreshCheck` (from the editor) shows the
+verdict without sending.
+
 ## 3. respond.io (the test copy first)
 Needs the AI agent's **HTTP request** action (not confirmed for your plan). The seven calls are all GET on the Service
 Questionnaire `/exec` with `key=<HELP868_KEY>` and `phone={{$contact.phone}}`; the data inputs are `agentNo`, `code`, `policy`,
@@ -50,7 +80,7 @@ The **HELP 868 on WhatsApp** tile (`rroperations/index.html`) opens `wa.me/18684
 (`to: 'm'`). Widen it to `'alsm'` the day the workflow answers more than the test number. Confirm 868-435-7868 is the
 customer-facing number first.
 
-Tests: `node tests/test-help868.js` (69 checks).
+Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) and `node tests/test-help868-fresh.js` (16 checks).
 
 ## Why this cannot disturb the existing scripts
 - The only change to a live file is those three lines. They act only on actions starting `help868.`, are guarded by `typeof`, and sit in

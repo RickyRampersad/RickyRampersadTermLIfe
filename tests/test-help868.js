@@ -224,8 +224,8 @@ let limited = false; for (let i = 0; i < 45; i++) if (route({ key: KEY, action: 
 ok('one number is rate limited', limited);
 
 const out = route({ action: 'help868.ping' });
-ok('ping says what is ready, as true or false, and nothing else about it', out.ok === true && out.on === true && out.agents === 5 && out.pendingReport === true && out.pendingsChase === true && out.salesforceReady === true && out.claudeReady === false && out.mailReady === true && Object.keys(out).sort().join() === 'agents,claudeReady,mailReady,ok,on,pendingReport,pendingsChase,salesforce,salesforceReady,submissions' &&
-  Object.values(out.submissions).every(v => typeof v === 'boolean'), JSON.stringify(out));
+ok('ping says what is ready, as true or false, and nothing else about it', out.ok === true && out.on === true && out.agents === 5 && out.pendingReport === true && out.pendingsChase === true && out.salesforceReady === true && out.claudeReady === false && out.mailReady === true && Object.keys(out).sort().join() === 'agents,booksCurrent,claudeReady,issuedCheck,mailReady,ok,on,pendingReport,pendingsChase,salesforce,salesforceReady,submissions' &&
+  Object.values(out.submissions).every(v => typeof v === 'boolean') && Object.values(out.issuedCheck).every(v => typeof v === 'boolean'), JSON.stringify(out));
 aiKey = 'sk-test-0123456789'; ok('claudeReady follows the Anthropic key', route({ action: 'help868.ping' }).claudeReady === true); aiKey = '';
 const fs = require('fs'), svc = fs.readFileSync(__dirname + '/../apps-script/Service.gs', 'utf8');
 ok('Service.gs routes help868 actions on both GET and POST', (svc.match(/help868Route_\(p\)/g) || []).length === 1 && (svc.match(/help868Route_\(body\)/g) || []).length === 1);
