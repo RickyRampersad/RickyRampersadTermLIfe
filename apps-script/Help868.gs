@@ -45,7 +45,7 @@ var H868 = {
 function help868Route_(p) {
   var action = String(p.action || '');
   if (action === 'help868.ping') return { ok: true, on: help868On_(), agents: help868Allow_().length, salesforce: help868SfOn_(), salesforceReady: help868SfReady_(),
-    claudeReady: help868AiReady_(), mailReady: help868MailReady_(), pendingReport: help868ReportFound_(), pendingsChase: !!help868Chase_(), issuedCheck: help868IssuedPing_(),
+    claudeReady: help868AiReady_(), mailReady: help868MailReady_(), pendingReport: help868ReportFound_(), pendingsChase: !!help868Chase_(), issuedCheck: help868IssuedPing_(), booksCurrent: !help868FreshWarning_(),
     submissions: { underwritingTo: !!help868Prop_('HELP868_UW_TO'), approver: !!help868ApproverMail_(), logBook: !!help868Prop_('LOGBOOK_SHEET_ID') } };
   if (action === 'help868.xllead') return help868XlLead_(p);   // its own key (XL_LEAD_KEY): the Xpress Life lead needs none of the agent side
   if (!help868On_()) return { ok: false, error: 'HELP 868 is not switched on.' };
@@ -233,6 +233,7 @@ function help868Pendings_(p, digits) {
     total: rows.length, overdue: rows.filter(function (x) { return x.overdue > 0; }).length, noOpenTask: rows.filter(function (x) { return !x.openTasks; }).length,
     shown: Math.min(rows.length, H868.MAX_ROWS), cases: rows.slice(0, H868.MAX_ROWS),
     alreadyIssued: gone.length ? gone.slice(0, H868.MAX_ROWS) : undefined,
+    dataWarning: help868FreshWarning_() || undefined,
     note: 'Ask which policy they want to look at, by its number or last digits, and use the case call. With byAgent, a manager can name one agent (agent) to see only theirs.' +
       (gone.length ? ' alreadyIssued lists policies that are issued or closed on Guardian\'s own record but still on the pending report: they are NOT pending and are not counted. Tell the agent there is nothing to send for them; the branch has asked head office to clear them.' : '') };
 }
@@ -312,6 +313,7 @@ function help868Case_(p, digits) {
   } else {
     try { out.stall = help868Stall_(rep, out.task, task); } catch (e) { help868Log_('the stall read failed: ' + (e && e.message)); }
   }
+  var fw = help868FreshWarning_(); if (fw) out.dataWarning = fw;
   if (iss) out.note = 'This policy is ' + (iss.kind === 'issued' ? 'already issued' : 'closed') + ' on Guardian\'s own record (alreadyIssued). Say that first. The requirements listed are left over on the pending report: do not ask the agent to send them.';
   else out.note = 'The full policy, the client, underwriting\'s own comments with their dates, each requirement, who acts next, who has the task, and a read of what is holding it up. Staff notes and e-mails are never quoted: a team member can give those. Start with the requirement that is last to settle, else the oldest.';
   out.salesforce = help868SfNoteCase_(s, rep, task);
@@ -481,6 +483,87 @@ function help868IssuedCheck() {
     ' | Premium Due tab: ' + (r.sources.premiumDue || 'not found') + '\n' + (list.length ? list.join('\n') : 'Nothing issued or closed is still on the pending list.'));
   return r;
 }
+
+/* ───────── is every tab of the Branch Portfolio current? ─────────
+ *  Ricky, 29 November 2026: "we were updating the old book and really need to ensure this does not happen". The new exports
+ *  (Branch Portfolio, Premium Due) had Friday's four settlements in force, while the older premium-dues tab of the same
+ *  workbook still showed them "Underwriting incomplete", and nothing said so. Each working morning this reads every tab it knows
+ *  by its headings and reports, once a day, to HELP868_FRESH_TO (blank: HELP868_OWNER):
+ *    behind   a tab whose data is more than H868F.LAG working days old (the date in the tab's name, else its newest change date;
+ *             the pending report by its FEED_LATEST_POLICY_UPDATE);
+ *    clash    policies the premium-dues tab still shows pending (underwriting, awaiting settlement) that a newer record shows
+ *             in force: the Branch Portfolio export, Premium Due billing, or Ingenium on the pending report.
+ *  The verdict is kept (Script property HELP868_FRESH) so Penny can say her data is behind instead of quoting it as fact. */
+var H868F = { LAG: 1, PROP: 'HELP868_FRESH', SHOW: 8,
+  DUES: ['NUMBER', 'STATUS DESCRIPTION'], PEND: /underwriting|awaiting settlement/i };
+function help868NameDay_(name) { var m = /(20\d{2})[-_ ]?(\d{2})[-_ ]?(\d{2})/.exec(String(name || '')); return m ? m[1] + '-' + m[2] + '-' + m[3] : ''; }
+function help868WorkLag_(day, now) {
+  if (!day) return null; var tz = help868Tz_(), x = new Date(day + 'T12:00:00'), end = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), n = 0;
+  while (Utilities.formatDate(x, tz, 'yyyy-MM-dd') < end) { x = new Date(x.getTime() + 864e5); if (Number(Utilities.formatDate(x, tz, 'u')) < 6) n++; if (n > 60) break; }
+  return n;
+}
+function help868MaxDay_(vals, today) { var best = ''; (vals || []).forEach(function (v) { var d = help868Day_(v); if (d && d <= today && d > best) best = d; }); return best; }
+/** { day, tabs: [{ name, label, asOf, lag, behind }], clash: { count, policies }, problems: [...] } */
+function help868Fresh_(nowArg) {
+  var now = nowArg || new Date(), tz = help868Tz_(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+  var out = { day: today, tabs: [], clash: { count: 0, policies: [] }, problems: [] }, ss = help868Book_(); if (!ss) { out.problems.push('The Branch Portfolio workbook could not be opened.'); return out; }
+  var add = function (sh, label, asOf, byClash) { if (!sh) return; var lag = help868WorkLag_(asOf, now); out.tabs.push({ name: sh.getName(), label: label, asOf: asOf || '', lag: lag, byClash: !!byClash, behind: byClash ? false : (lag === null || lag > H868F.LAG) }); };
+  var tabs = help868Tabs_(ss), rep = tabs[0] || null, live = {};
+  if (rep) { var r = help868Cols_(rep, { feed: 'FEED_LATEST_POLICY_UPDATE' }); add(rep, 'the pending report', r && r.feed ? help868MaxDay_(r.feed, today) : help868NameDay_(rep.getName())); }
+  else out.problems.push('No pending report tab was found.');
+  var pf = help868FindTab_(ss, 'Branch Portfolio', H868I.PORTFOLIO), pd = help868FindTab_(ss, 'Premium Due', H868I.DUES), du = help868FindTab_(ss, 'Branch Portfolio', H868F.DUES);
+  if (pf) {
+    var k = help868Cols_(pf, { pol: 'POLICY_ID', st: 'PORTFOLIO_STATUS', ch: 'STATUS_CHANGE_DATE', iss: 'ISSUE_DATE' });
+    add(pf, 'the Branch Portfolio export', help868NameDay_(pf.getName()) || help868MaxDay_(k && (k.ch || k.iss), today));
+    if (k && k.pol) k.pol.forEach(function (p, i) { if (/^in force/i.test(String(k.st[i] || ''))) live[String(p).trim()] = 'the Branch Portfolio export'; });
+  }
+  if (pd) {
+    var d = help868Cols_(pd, { pol: 'POLICY_ID', iss: 'ISSUE_DATE' });
+    add(pd, 'Premium Due', help868NameDay_(pd.getName()) || help868MaxDay_(d && d.iss, today));
+    if (d && d.pol) d.pol.forEach(function (p) { p = String(p).trim(); if (!live[p]) live[p] = 'Premium Due'; });
+  }
+  try { var iss = help868Issued_().map; Object.keys(iss).forEach(function (p) { if (iss[p].kind === 'issued' && !live[p]) live[p] = iss[p].by.join(', '); }); } catch (e) {}
+  if (du) {
+    var u = help868Cols_(du, { pol: 'NUMBER', st: 'STATUS DESCRIPTION', iss: 'ISSUE DATE' });
+    add(du, 'the premium-dues tab', help868NameDay_(du.getName()), true);   // no date of its own: judged by what it says against the newer records
+    if (u && u.pol) u.pol.forEach(function (p, i) { p = String(p).trim(); if (live[p] && H868F.PEND.test(String(u.st[i] || ''))) { out.clash.count++; if (out.clash.policies.length < H868F.SHOW) out.clash.policies.push({ policy: p, says: String(u.st[i]), newer: live[p] }); } });
+    if (out.clash.count) out.tabs[out.tabs.length - 1].behind = true;
+    if (out.clash.count) out.problems.push(du.getName() + ' is behind: ' + out.clash.count + ' polic' + (out.clash.count === 1 ? 'y it shows' : 'ies it shows') + ' as pending ' + (out.clash.count === 1 ? 'is' : 'are') + ' in force on a newer record.');
+  }
+  out.tabs.forEach(function (t) { if (t.behind && !t.byClash) out.problems.push(t.name + ' (' + t.label + ') ' + (t.asOf ? 'holds data of ' + t.asOf + ', ' + t.lag + ' working day' + (t.lag === 1 ? '' : 's') + ' old.' : 'has no date to judge it by.')); });
+  return out;
+}
+/** Each working morning: keep the verdict, and e-mail the problems once a day. */
+function help868FreshPass_(nowArg) {
+  var now = nowArg || new Date(), tz = help868Tz_();
+  if (Number(Utilities.formatDate(now, tz, 'u')) >= 6) return { weekend: true };
+  var f = help868Fresh_(now), props = PropertiesService.getScriptProperties();
+  var prev = {}; try { prev = JSON.parse(props.getProperty(H868F.PROP) || '{}'); } catch (e) {}
+  var keep = { day: f.day, ok: !f.problems.length, problems: f.problems.slice(0, 6), mailed: prev.day === f.day ? prev.mailed : '' };
+  if (f.problems.length && !keep.mailed) {
+    var to = help868List_(help868Prop_('HELP868_FRESH_TO')); if (!to.length) to = help868List_(help868Owner_());
+    if (to.length) {
+      var e = help868Esc_;
+      var html = '<div style="font:14px/1.55 Arial,sans-serif"><p>Good morning,</p><p>The Branch Portfolio workbook is not all current. Please refresh what is listed before the walls, the premium-due e-mails or Penny are relied on today.</p><ul>' +
+        f.problems.map(function (p) { return '<li>' + e(p) + '</li>'; }).join('') + '</ul>' +
+        (f.clash.policies.length ? '<p>For example:</p><table cellpadding="5" style="border-collapse:collapse;font:13px Arial,sans-serif"><tr style="background:#07131f;color:#fff"><th align="left">Policy</th><th align="left">The older tab says</th><th align="left">In force on</th></tr>' +
+          f.clash.policies.map(function (c) { return '<tr style="border-bottom:1px solid #ddd"><td>' + e(c.policy) + '</td><td>' + e(c.says) + '</td><td>' + e(c.newer) + '</td></tr>'; }).join('') + '</table>' : '') +
+        '<p>Every tab checked: ' + e(f.tabs.map(function (t) { return t.name + (t.asOf ? ' (' + t.asOf + ')' : ''); }).join('; ') || 'none found') + '.</p><p>HELP 868 morning check</p></div>';
+      var subj = 'Branch Portfolio: ' + f.problems.length + ' thing' + (f.problems.length === 1 ? '' : 's') + ' to refresh';
+      try { if (typeof svcMailSend_ === 'function') svcMailSend_({ to: to.join(','), subject: subj, htmlBody: html }); else tMsSend_(to.join(','), subj, html, {}); keep.mailed = f.day; }
+      catch (err) { help868Log_('fresh e-mail failed: ' + (err && err.message)); }
+    }
+  }
+  props.setProperty(H868F.PROP, JSON.stringify(keep));
+  return { ok: keep.ok, problems: f.problems, mailed: keep.mailed === f.day, tabs: f.tabs };
+}
+/** The last verdict, for Penny: null when today's check found nothing wrong (or has not run). */
+function help868FreshWarning_() {
+  try { var v = JSON.parse(help868Prop_(H868F.PROP) || '{}'); if (v.ok !== false) return null;
+    return { checked: v.day, problems: v.problems, say: 'Some of the branch\'s data is behind today (checked ' + v.day + '). A team member is refreshing it; anything I show may have moved since.' }; } catch (e) { return null; }
+}
+/** From the editor: what the check finds, without sending anything. */
+function help868FreshCheck() { var f = help868Fresh_(); console.log(JSON.stringify(f, null, 1)); return f; }
 
 /* ───────── what is holding a case up ─────────
  *  Ricky, 3 November 2026: "analyze the Google sheets, the tasks, the inbox and the Chatter to see what's stalling, so you are to

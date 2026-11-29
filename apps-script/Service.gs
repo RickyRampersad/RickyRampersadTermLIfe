@@ -3140,6 +3140,7 @@ function dailyServiceFollowUp() {
   clientPatiencePass_();
   try { if (typeof help868WatchPass_ === 'function') help868WatchPass_(); } catch (e) { console.log('HELP 868 watch: ' + (e && e.message)); }   // agent-reported items, chased until the report clears them
   try { if (typeof help868IssuedPass_ === 'function') help868IssuedPass_(); } catch (e) { console.log('HELP 868 issued check: ' + (e && e.message)); }   // issued on Guardian's record, still on the pending list: head office is told
+  try { if (typeof help868FreshPass_ === 'function') help868FreshPass_(); } catch (e) { console.log('HELP 868 freshness check: ' + (e && e.message)); }   // every Branch Portfolio tab current? the branch is told once a day if not
   lifecyclePass_();
   [SVC.IND_SHEET, SVC.GRP_SHEET].forEach(function (name) {
     var sh = ss_().getSheetByName(name);
