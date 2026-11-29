@@ -58,6 +58,7 @@ function help868Route_(p) {
   if (action === 'help868.verify') return help868Verify_(p, digits);
   if (action === 'help868.pendings') return help868Pendings_(p, digits);
   if (action === 'help868.case') return help868Case_(p, digits);
+  if (action === 'help868.attention') return help868Attention_(p, digits);
   if (action === 'help868.increases') return help868Increases_(p, digits);
   if (action === 'help868.groups') return help868Groups_(p, digits);
   if (action === 'help868.enquiry') return help868Enquiry_(p, digits);
@@ -181,10 +182,36 @@ function help868Verify_(p, digits) {
 }
 /** A signed-in agent for this number, or null. The pilot tab is read again, so switching an agent off ends their session. */
 function help868Session_(digits) {
-  var raw = CacheService.getScriptCache().get('h868s_' + digits); if (!raw) return null;
-  var s; try { s = JSON.parse(raw); } catch (e) { return null; }
-  var listed = help868Listed_(digits); if (!listed || !listed.pendings || !help868SameName_(listed.name, s.name)) return null;
-  return s;
+  var listed = help868Listed_(digits); if (!listed || !listed.pendings) return null;
+  var raw = CacheService.getScriptCache().get('h868s_' + digits), s = null;
+  if (raw) { try { s = JSON.parse(raw); } catch (e) { s = null; } }
+  if (s) return help868SameName_(listed.name, s.name) ? s : null;
+  /* Ricky, 29 Nov 2026: "I don't need a code as agent using their WhatsApp". The number on the HELP868 Agents tab, with an agent
+     number the Agent Skill Bank holds for the same person, is the sign-in: WhatsApp has already proved the number. A row with no
+     agent number still needs the e-mailed code. */
+  if (!listed.no) return null;
+  var bank = help868Bank_(listed.no); if (!bank || !help868SameName_(listed.name, bank.name)) return null;
+  return { no: listed.no, name: bank.name, role: bank.role || 'agent', unit: bank.unit || '', byNumber: true };
+}
+/** The newest pending report, per policy: days since submission and each open requirement by who acts next. */
+function help868ReqIndex_() {
+  var out = {}, ss = help868Book_(); if (!ss) return out;
+  var tabs = help868Tabs_(ss); if (!tabs.length) return out;
+  var v = tabs[0].getDataRange().getValues(); if (v.length < 2) return out;
+  var h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
+  var c = { pol: ix('POLICY'), name: ix('requirement_name'), st: ix('REQUIREMENT_STATUS'), who: ix('WHO_ACTS_NEXT'), days: ix('DAYS_SINCE_SUBMISSION'), last: ix('LAST_REQT_TO_SETTLE') };
+  if (c.pol < 0) return out;
+  var cell = function (r, i) { return i > -1 && r[i] != null ? String(r[i]).trim() : ''; }, closedRe = /closed|received|waived|complete|cancel/i;
+  v.slice(1).forEach(function (r) {
+    var pol = cell(r, c.pol); if (!pol) return;
+    var x = out[pol] = out[pol] || { days: 0, youDo: [], clientDo: [], withGuardian: [], lastToSettle: '' };
+    x.days = Math.max(x.days, Number(cell(r, c.days)) || 0);
+    var nm = cell(r, c.name); if (!nm || closedRe.test(cell(r, c.st))) return;
+    var side = help868WhoSide_(cell(r, c.who)), list = side === 'agent' ? x.youDo : side === 'you' ? x.clientDo : x.withGuardian;
+    if (list.indexOf(nm) < 0) list.push(nm);
+    if (/^y/i.test(cell(r, c.last))) x.lastToSettle = nm;
+  });
+  return out;
 }
 /** Who a signed-in person may see (24 Nov 2026, Ricky: "I can see the branch so does support and Kamla, and Akaash can ask about
  *  his agents"). The branch manager, the assistant branch manager and staff (the Skill Bank's Role reads staff for sales support
@@ -216,16 +243,19 @@ function help868Pendings_(p, digits) {
   var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
   var ch = help868Chase_();
   if (!ch) return { ok: true, verified: true, name: help868First_(s.name), ready: false, message: 'The pending list is not ready right now. A team member can check.' };
-  var sc = help868Scope_(s, p.agent);
+  var wide = /^(all|unit|branch|team)$/i.test(String(p.scope || '')) || !!String(p.agent || '').trim(), manager = /^(um|bm|abm|staff)$/.test(String(s.role || ''));
+  var sc = wide ? help868Scope_(s, p.agent) : help868Scope_({ name: s.name, role: 'agent', unit: s.unit });
   if (sc.refused) return { ok: true, verified: true, name: help868First_(s.name), ready: true, total: 0, message: 'That agent is not one you can see.' };
-  var names = help868ReportNames_(), iss = help868Issued_().map, gone = [];
+  var names = help868ReportNames_(), iss = help868Issued_().map, gone = [], reqs = help868ReqIndex_();
   var rows = ch.rows.filter(function (r) { if (!sc.test(String(r[ch.cg] || ''))) return false; var x = iss[String(r[ch.cp] || '')];
     if (x) { gone.push({ agent: help868First_(r[ch.cg]), policy: String(r[ch.cp] || ''), client: names[String(r[ch.cp] || '')] || x.client || '', shows: x.shows, issued: x.issued || '', confirmedBy: x.by, says: help868IssuedLine_(x) }); return false; }
     return true; }).map(function (r) {
     var pol = String(r[ch.cp] || '');
-    return { agent: help868First_(r[ch.cg]), agentName: String(r[ch.cg] || ''), policy: pol, client: names[pol] || '', openTasks: Number(r[ch.cop] || 0) || 0, overdue: Number(r[ch.cov] || 0) || 0, due: String(r[ch.cdue] || ''),
+    var q = reqs[pol] || { days: 0, youDo: [], clientDo: [], withGuardian: [], lastToSettle: '' };
+    return { agent: help868First_(r[ch.cg]), agentName: String(r[ch.cg] || ''), policy: pol, client: names[pol] || '', days: q.days, youDo: q.youDo, clientDo: q.clientDo, withGuardian: q.withGuardian, lastToSettle: q.lastToSettle,
+      openTasks: Number(r[ch.cop] || 0) || 0, overdue: Number(r[ch.cov] || 0) || 0, due: String(r[ch.cdue] || ''),
       withTeam: help868First_(r[ch.co]), lastNote: String(r[ch.cla] || ''), lastNoteBy: help868First_(r[ch.clb]) };
-  }).sort(function (x, y) { return (y.overdue - x.overdue) || ((x.openTasks ? 0 : 1) - (y.openTasks ? 0 : 1)) || String(x.due || '9').localeCompare(String(y.due || '9')); });
+  }).sort(function (x, y) { return ((y.youDo.length ? 1 : 0) - (x.youDo.length ? 1 : 0)) || (y.overdue - x.overdue) || ((x.openTasks ? 0 : 1) - (y.openTasks ? 0 : 1)) || (y.days - x.days); });
   var byAgent = {}; rows.forEach(function (x) { var a = byAgent[x.agentName] = byAgent[x.agentName] || { agent: x.agentName, cases: 0, overdue: 0, noOpenTask: 0 };
     a.cases++; if (x.overdue > 0) a.overdue++; if (!x.openTasks) a.noOpenTask++; });
   rows.forEach(function (x) { delete x.agentName; });
@@ -234,6 +264,8 @@ function help868Pendings_(p, digits) {
     total: rows.length, overdue: rows.filter(function (x) { return x.overdue > 0; }).length, noOpenTask: rows.filter(function (x) { return !x.openTasks; }).length,
     shown: Math.min(rows.length, H868.MAX_ROWS), cases: rows.slice(0, H868.MAX_ROWS),
     alreadyIssued: gone.length ? gone.slice(0, H868.MAX_ROWS) : undefined,
+    canSeeMore: manager && !wide ? (/^um$/.test(String(s.role)) ? 'unit' : 'branch') : undefined,
+    menu: manager ? ['Needs my attention', 'My own cases', /^um$/.test(String(s.role)) ? 'My unit, by agent' : 'The branch, by agent', 'Open a case (four digits)', 'Increases', 'Group policies'] : ['Needs my attention', 'My pendings', 'Open a case (four digits)', 'I sent something', 'Increases', 'Group policies'],
     dataWarning: help868FreshWarning_() || undefined,
     note: 'Ask which policy they want to look at, by its number or last digits, and use the case call. With byAgent, a manager can name one agent (agent) to see only theirs.' +
       (gone.length ? ' alreadyIssued lists policies that are issued or closed on Guardian\'s own record but still on the pending report: they are NOT pending and are not counted. Tell the agent there is nothing to send for them; the branch has asked head office to clear them.' : '') };
@@ -611,6 +643,77 @@ function help868Mine_(p, digits) {
   var fw = help868FreshWarning_();
   return { ok: true, found: true, dataAsOf: source, applications: apps, more: Math.max(0, order.length - H868C.MAX), dataWarning: fw || undefined,
     note: 'Only this client\'s own applications, matched by their WhatsApp number. Lead with neededFromYou (what they must do). Name their agent for withYourAgent; say Guardian is working on withGuardian. Never give money, comments or another policy. Issued: say so and that nothing more is needed. For anything else, log the normal ticket.' };
+}
+
+/* ───────── what needs my attention ─────────
+ *  Ricky, 29 November 2026: "I am the branch manager and should be able to see what needs my attention ... as well Akaash for his
+ *  and his unit". One read, scoped like everything else (help868Scope_ widened): the branch for the BM, ABM and staff, the unit for
+ *  a unit manager, their own for an agent. From the newest pending report: cases escalated to the Branch Manager, cases one
+ *  requirement from settlement, client cash held, the oldest cases, and what the agent must do. From the issued check: policies
+ *  issued but still listed. From the Branch Portfolio export: the save window (61 to 120 days past the paid-to date, still in force),
+ *  with the part belonging to agents who have left; commission at risk of clawback; large premium suspense. Plus the freshness
+ *  warning. Counts first, then at most H868A.TOP items per heading. */
+var H868A = { TOP: 5, SAVE_FROM: 61, SAVE_TO: 120, BIG_SUSPENSE: 10000 };
+function help868Num_(v) { var n = Number(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; }
+function help868Attention_(p, digits) {
+  var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
+  var sc = help868Scope_(s), role = String(s.role || 'agent'), out = { ok: true, verified: true, name: help868First_(s.name), sees: sc.label, scope: /^(bm|abm|staff)$/.test(role) ? 'branch' : role === 'um' ? 'unit' : 'own' };
+  var top = function (list, key) { return list.sort(function (a, b) { return (b[key] || 0) - (a[key] || 0); }).slice(0, H868A.TOP); };
+  var ss = help868Book_(), tabs = ss ? help868Tabs_(ss) : [];
+  if (tabs.length) {
+    var v = tabs[0].getDataRange().getValues(), h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
+    var c = { pol: ix('POLICY'), agent: ix('Agent Name') > -1 ? ix('Agent Name') : ix('AGENT_NAME_CLEAN'), client: ix('Client Name'), name: ix('requirement_name'), st: ix('REQUIREMENT_STATUS'),
+      who: ix('WHO_ACTS_NEXT'), esc: ix('ESCALATION_LEVEL'), ready: ix('SETTLEMENT_READINESS'), days: ix('DAYS_SINCE_SUBMISSION'), susp: ix('SUSPENDED_AMOUNT'), src: ix('FEED_LATEST_POLICY_UPDATE') };
+    var cell = function (r, i) { return i > -1 && r[i] != null ? String(r[i]).trim() : ''; }, closedRe = /closed|received|waived|complete|cancel/i, pol = {};
+    v.slice(1).forEach(function (r) {
+      var a = cell(r, c.agent), id = cell(r, c.pol); if (!id || !sc.test(a)) return;
+      var x = pol[id] = pol[id] || { policy: '...' + id.slice(-4), full: id, agent: help868First_(a), client: help868First_(cell(r, c.client)), days: 0, esc: false, oneAway: false, cash: 0, open: [], agentDo: [] };
+      x.days = Math.max(x.days, Number(cell(r, c.days)) || 0);
+      if (/branch manager/i.test(cell(r, c.esc))) x.esc = true;
+      if (/^one requirement/i.test(cell(r, c.ready))) x.oneAway = true;
+      x.cash = Math.max(x.cash, help868Num_(cell(r, c.susp)));
+      var nm = cell(r, c.name); if (nm && !closedRe.test(cell(r, c.st))) { if (x.open.indexOf(nm) < 0) x.open.push(nm); if (help868WhoSide_(cell(r, c.who)) === 'agent' && x.agentDo.indexOf(nm) < 0) x.agentDo.push(nm); }
+      if (!out.dataAsOf) out.dataAsOf = cell(r, c.src).slice(0, 10);
+    });
+    var iss = {}; try { iss = help868Issued_().map; } catch (e) {}
+    var live = Object.keys(pol).filter(function (k) { return !iss[k]; }).map(function (k) { return pol[k]; });
+    var brief = function (x, extra) { var o = { policy: x.policy, agent: x.agent, client: x.client, days: x.days, open: x.open.slice(0, 3) }; for (var k in (extra || {})) o[k] = extra[k]; return o; };
+    var esc = live.filter(function (x) { return x.esc; }), one = live.filter(function (x) { return x.oneAway; }), cash = live.filter(function (x) { return x.cash > 0; }), mine = live.filter(function (x) { return x.agentDo.length; });
+    out.pending = {
+      cases: live.length,
+      escalatedToBranchManager: { count: esc.length, top: top(esc, 'days').map(function (x) { return brief(x); }) },
+      oneFromSettlement: { count: one.length, top: top(one, 'days').map(function (x) { return brief(x); }) },
+      cashHeld: { count: cash.length, total: Math.round(cash.reduce(function (t, x) { return t + x.cash; }, 0)), top: top(cash, 'cash').map(function (x) { return brief(x, { cash: Math.round(x.cash) }); }) },
+      oldest: top(live.slice(), 'days').map(function (x) { return brief(x); }),
+      agentMustDo: { count: mine.length, top: top(mine, 'days').map(function (x) { return brief(x, { agentDo: x.agentDo.slice(0, 3) }); }) },
+      issuedStillListed: Object.keys(iss).filter(function (k) { return pol[k]; }).map(function (k) { return { policy: '...' + k.slice(-4), agent: pol[k].agent, shows: iss[k].shows, issued: iss[k].issued || '' }; })
+    };
+  }
+  try {
+    var pf = ss && help868FindTab_(ss, 'Branch Portfolio', H868I.PORTFOLIO);
+    if (pf) {
+      var k = help868Cols_(pf, { pol: 'POLICY_ID', st: 'PORTFOLIO_STATUS', late: 'DAYS_PAST_PAID_TO_DATE', ap: 'ANNUALIZED_PREMIUM', ag: 'WRITING_AGENT_NAME', ags: 'WRITING_AGENT_STATUS', risk: 'CLAWBACK_RISK', atRisk: 'COMMISSION_AT_RISK_ESTIMATE', susp: 'PREMIUM_SUSPENSE_AMOUNT' });
+      var save = { count: 0, premium: 0, leftCount: 0, byAgent: {} }, claw = { count: 0, amount: 0, byAgent: {} }, big = [];
+      if (k && k.pol) k.pol.forEach(function (id, i) {
+        var a = String(k.ag ? k.ag[i] : ''); if (!sc.test(a) || !/^in force/i.test(String(k.st ? k.st[i] : ''))) return;
+        var late = help868Num_(k.late ? k.late[i] : ''), ap = help868Num_(k.ap ? k.ap[i] : '');
+        if (late >= H868A.SAVE_FROM && late <= H868A.SAVE_TO) {
+          save.count++; save.premium += ap; if (/^[VI]$/i.test(String(k.ags ? k.ags[i] : ''))) save.leftCount++;
+          var b = save.byAgent[a] = save.byAgent[a] || { agent: a, policies: 0, premium: 0, left: /^[VI]$/i.test(String(k.ags ? k.ags[i] : '')) }; b.policies++; b.premium += ap;
+        }
+        if (/^at risk/i.test(String(k.risk ? k.risk[i] : ''))) { claw.count++; var r2 = help868Num_(k.atRisk ? k.atRisk[i] : ''); claw.amount += r2; var cb = claw.byAgent[a] = claw.byAgent[a] || { agent: a, policies: 0, amount: 0 }; cb.policies++; cb.amount += r2; }
+        var su = help868Num_(k.susp ? k.susp[i] : ''); if (su >= H868A.BIG_SUSPENSE) big.push({ policy: '...' + String(id).slice(-4), agent: help868First_(a), suspense: Math.round(su) });
+      });
+      var rank = function (o, key) { return Object.keys(o).map(function (n) { var x = o[n]; x[key] = Math.round(x[key]); return x; }).sort(function (a, b) { return b[key] - a[key]; }).slice(0, H868A.TOP); };
+      out.portfolio = { asOf: help868NameDay_(pf.getName()),
+        saveWindow: { days: H868A.SAVE_FROM + ' to ' + H868A.SAVE_TO + ' days past the paid-to date', count: save.count, annualPremium: Math.round(save.premium), withAgentsWhoLeft: save.leftCount, topAgents: rank(save.byAgent, 'premium') },
+        clawbackAtRisk: { count: claw.count, commission: Math.round(claw.amount), topAgents: rank(claw.byAgent, 'amount') },
+        largeSuspense: { count: big.length, top: big.sort(function (a, b) { return b.suspense - a.suspense; }).slice(0, H868A.TOP) } };
+    }
+  } catch (e) { help868Log_('attention, portfolio: ' + (e && e.message)); }
+  var fw = help868FreshWarning_(); if (fw) out.dataWarning = fw;
+  out.note = 'Lead with the biggest risk in plain words, one short line per heading with its count, then the top items (...last4, agent, client first name, days). Money is shown only inside this person\'s own scope. Offer: 1. Open a case (four digits) 2. ' + (out.scope === 'own' ? 'My pendings' : 'Pendings by agent') + ' 3. Save list by agent 4. Back to the menu.';
+  return out;
 }
 
 /* ───────── what is holding a case up ─────────

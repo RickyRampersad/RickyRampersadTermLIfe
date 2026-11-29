@@ -76,6 +76,16 @@ last four digits, days since submission, and each open requirement sorted into `
 `withGuardian`. An issued policy says so. No money, comments, full policy number or other client. No match: `found: false`, and
 the assistant logs the normal Application update ticket.
 
+## 2d. Signed in by the WhatsApp number; own cases first; "needs my attention" (29 Nov 2026)
+A number on **HELP868 Agents** whose row has an agent number the Agent Skill Bank holds for the same person is signed in with no
+code (Ricky: "I don't need a code as agent using their WhatsApp"); a row with no agent number still uses the e-mailed code.
+`help868.pendings` now shows everyone their **own** cases first, each with `youDo`, `clientDo`, `withGuardian` and `days`, plus a
+`menu`; a manager sees `canSeeMore` and asks with `scope: all` (or `unit`) for the wider view. `help868.attention` is scoped the same
+way (branch for the BM, ABM and staff, the unit and his own for a unit manager, their own for an agent): cases escalated to the
+Branch Manager, one requirement from settlement, cash held, the oldest, what the agent must do, issued-but-listed; from the Branch
+Portfolio export the save window (61 to 120 days past paid-to, in force, with the part held by agents who left), clawback at risk
+and large suspense.
+
 ## 3. respond.io (the test copy first)
 Needs the AI agent's **HTTP request** action (not confirmed for your plan). The seven calls are all GET on the Service
 Questionnaire `/exec` with `key=<HELP868_KEY>` and `phone={{$contact.phone}}`; the data inputs are `agentNo`, `code`, `policy`,
@@ -87,7 +97,7 @@ The **HELP 868 on WhatsApp** tile (`rroperations/index.html`) opens `wa.me/18684
 (`to: 'm'`). Widen it to `'alsm'` the day the workflow answers more than the test number. Confirm 868-435-7868 is the
 customer-facing number first.
 
-Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) `node tests/test-help868-fresh.js` (16 checks) and `node tests/test-help868-client.js` (10 checks).
+Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) `node tests/test-help868-fresh.js` (16 checks) `node tests/test-help868-client.js` (10 checks) and `node tests/test-help868-attention.js` (15 checks).
 
 ## Why this cannot disturb the existing scripts
 - The only change to a live file is those three lines. They act only on actions starting `help868.`, are guarded by `typeof`, and sit in
