@@ -4126,6 +4126,23 @@ management wall"). `GROUP-CLIENTS-SETUP.md` has the steps.
   group's access code, so the page and the preview name the address, say
   where it came from and point out a personal one; staff tick that they
   checked before it goes.
+- **Corporate clients with general insurance sign in with a policy number** (28 November 2026, resumed after the hold of
+  27 November: a company insured with Guardian General through the branch gets a group's page, Monday report, renewals and
+  stars). The register's **Kind** column reads `General` for a company with nothing but general insurance with us, and
+  **Policies** holds its policy numbers; `gcmClientAuth_` takes any of them, spacing and dashes aside, as it takes a list
+  bill (never the health bill's trailing 1). A row with both may use either. The letters, welcome, star reminder and bill
+  e-mail print the sign-in through `gcmSignWord_` / `gcmSignId_` / `gcmSignLabel_`: never hard-code "list bill" in a group
+  e-mail again. `client.html` reads `kind` (`GEN()`): Home, Your items, Renewals and Help only, and a link to people,
+  forms or billing lands on Home. **Claims are private by what they are**, not only by subject (`gcmPrivate_`: the
+  `Claims/ Mat` task type, or a task on a `Claims_Revised__c` record), for every group. Its items read under Motor,
+  Property, Liability and other cover (`GCM_CATS`, matched after the employee-benefit categories, so no group item moves).
+  **Adding one is a person's press**: Every account, Add a corporate client… (branch manager and BMA, `gcm.companies` /
+  `gcm.addCompany`), from the companies Salesforce shows with live general insurance on a business or commercial account
+  (`Risk_Details__c`, `To__c >= TODAY`; the policy number is the risk's `Policy__c`, since the portfolio's `POLICY__c`
+  holds free text there). The row gets a fresh ten-character code with no O, 0, I, 1 or L, match words from the name less
+  its suffixes, Enabled; the next refresh fills owner and contact. Never add them in bulk without the branch manager.
+  `gcm.ping` answers `corporate: 1` once GroupClients.gs is pasted. `tests/test-group-corporate.js` (55) and
+  `tests/e2e-group-corporate.js` (28) cover it.
 - **A group signs in with its list bill and its code, both.** A health list bill on the register is the Group ID Guardian prints on the health bill less its last digit (the bill prints `01_XXXXX001`, the register holds `01_XXXXX00`), so `gcmSignMatch_` also lets in the printed Group ID, for that shape only (26 November 2026); `tests/test-group-signin.js` covers it. **A group with nothing in List bills cannot sign in at all**, whatever its code. The list bill is
   printed on every bill and known to the employees, so it is the name, never
   the password. List bills live on the policy records (`List_Bill__c` on

@@ -92,6 +92,8 @@ property and never in the code, since the `.gs` files are public.
 | To, Cc, Greeting | To is read only for a group whose account has no contact with an e-mail in Salesforce. Cc is always copied. A Greeting typed here is used instead of Salesforce's |
 | Code | the group's access code. Under ten characters opens nothing |
 | Enabled | N stops a group without deleting it |
+| Kind | blank for a group with employee benefits. **General** for a corporate client insured with Guardian General through us and nothing else: its page has no Your people, Join & leave or employee bills |
+| Policies | a corporate client's general insurance policy numbers, comma-separated. Any of them signs it in, as a list bill signs in a group ("TT FHO 1234567" and "TTFHO1234567" are one). A group with both may use either |
 
 A group cannot sign in without a list bill and a code, and cannot be sent a
 letter without a contact: a Contact Person with an e-mail on its Salesforce
@@ -100,6 +102,28 @@ group page and the preview say who the letter goes to and where that came from,
 and point out a personal mailbox (gmail, hotmail and the like): the letter
 carries the group's access code, and a personal address on an account may
 belong to someone who has since left the company.
+
+## Corporate clients with general insurance (28 November 2026)
+
+A company insured with Guardian General through the branch (a motor fleet, its
+building, its liability) gets the same service page, Monday report, renewals tab
+and stars as a group, and signs in with one of its policy numbers.
+
+- **Adding one.** On the staff page, **Every account → Add a corporate client…**
+  (the branch manager and the Branch Manager's Assistant only). It lists every
+  company Salesforce shows with live general insurance on a business or
+  commercial account, with its lines, risks and policy numbers. **Add** writes a
+  register row: Kind General, its account, its live policy numbers, match words
+  from its name, a new ten-character code, Enabled. The next refresh fills in its
+  owner and contact. Nothing goes to it until a staff member approves its letter,
+  as for every group. A company whose risks carry no policy number cannot be
+  added: put the number on its risks in Salesforce first.
+- **What it sees.** Home, its items (under Motor, Property, Liability and other
+  cover), its renewals and help. Never a claim: an item is private by its subject,
+  by the claims task type, or by sitting on a claim record.
+- **What changes for it.** The letters, the welcome, the star reminder and the
+  bill e-mail print "Policy number" where a group's say "List bill". Its owner is
+  asked about a missed letter at 10:30 like any group's.
 
 ## What a group sees, and what it never sees
 
@@ -309,6 +333,9 @@ something is written.
   the rest of the page does. While the bills are in test mode (before `gblGoLive`) the 10:30 asks nobody and opens no task; the branch manager's summary says what it would have asked.
 
 ## Tests
+
+`tests/test-group-corporate.js` (55 checks) and `tests/e2e-group-corporate.js`
+(28, a phone and a laptop) cover the corporate clients.
 
 The scripts are tested in Node on made-up groups (61 checks: the refresh, who
 sees what, sharing, the letter, sending, answers, the wall, the routing), and

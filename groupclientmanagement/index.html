@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all';this.onload=null">
 <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="gcm.css?v=2026-11-23a">
+<link rel="stylesheet" href="gcm.css?v=2026-11-28a">
 <script src="/rroperations/sso.js"></script>
 <style>
 /* The staff page's shell (27 November 2026: "yes the staff page a new look"): the group's own page's menu, in the same
@@ -376,7 +376,7 @@ function render() {
   if (allHeld) h += holdHtml(d, true);
   if (PAGE === 'home') h += homeHtml(d);
   else if (PAGE === 'groups') h += pageHead('Groups', 'Every group and where its letter stands. Open one to check its items, preview the letter and approve it for ' + esc(d.nextSend || 'Monday') + '.') + groupsHtml(d);
-  else if (PAGE === 'accounts') h += pageHead('Every account', 'Who looks after each group, who the letters go to and what has gone. Send, resend or put a group on hold from its row.') + (allHeld ? '' : holdHtml(d, true)) + accountsHtml(d);
+  else if (PAGE === 'accounts') h += pageHead('Every account', 'Who looks after each group, who the letters go to and what has gone. Send, resend or put a group on hold from its row.') + (allHeld ? '' : holdHtml(d, true)) + giPanelHtml(d) + accountsHtml(d);
   else h += pageHead('Team dashboard', 'How the team’s groups are going, person by person and group by group.') + dash(d.analytics);
   app.className = 'pg-' + PAGE;
   app.innerHTML = h;
@@ -394,6 +394,7 @@ function render() {
   app.querySelectorAll('[data-gn]').forEach(b => b.onclick = () => { const g = BOARD.groups.find(x => x.name === b.dataset.gn); if (g) openGroup(g.key); });
   if ($('rh')) $('rh').onclick = rehearse;
   app.querySelectorAll('[data-hold]').forEach(b => b.onclick = () => openHold(b.dataset.hold, b.dataset.on === '1'));
+  const gi = $('giAdd'); if (gi) gi.onclick = openCompanies;
   window.scrollTo(0, 0);
 }
 
@@ -414,6 +415,43 @@ function holdHtml(d, full) {
   if (can && full) x += '<div class="hold idle"><div><b>Need to stop the letters?</b> Hold every group at once, or one group from its row below (Put on hold). You will be asked why, and the team sees it.</div>' +
     '<button class="btn ghost" type="button" data-hold="all" data-on="1">Hold every group…</button></div>';
   return x;
+}
+/* ---- corporate clients with general insurance (28 November 2026): a company insured with Guardian General through the
+   branch gets the same service page, Monday report, renewals and stars as a group, with no employee tabs, and signs in with
+   a policy number. The branch manager and the deputy add one from the companies Salesforce shows with live cover. */
+function giPanelHtml(d) {
+  if (!d.canAddCompany) return '';
+  const on = d.groups.filter(g => g.kind === 'general').length;
+  return '<div class="hold idle gipanel"><div><b>Corporate clients with general insurance</b> · ' + (on ? on + ' on the register. ' : 'none on the register yet. ') +
+    'Add a company insured with Guardian General through us: it gets its own service page, the Monday report and its renewals, and signs in with its policy number. Nothing goes to it until its letter is approved.</div>' +
+    '<button class="btn ghost" type="button" id="giAdd">Add a corporate client…</button></div>';
+}
+async function openCompanies() {
+  $('dlgT').textContent = 'Corporate clients · general insurance';
+  $('dlgB').innerHTML = '<p class="muted">Reading Salesforce for every company with live general insurance…</p>';
+  if (!dlg.open) dlg.showModal();
+  const r = await api({ action: 'gcm.companies' });
+  if (!r.ok) { $('dlgB').innerHTML = '<div class="note bad"><div>' + esc(r.error || 'Salesforce did not answer.') + '</div></div>'; return; }
+  const list = r.companies || [], free = list.filter(c => !c.onRegister);
+  const lines = c => Object.entries(c.lines || {}).map(([k, v]) => v + ' ' + k.toLowerCase()).join(', ');
+  const row = c => '<li class="gico"><div class="gin"><b>' + esc(c.name) + '</b><div class="sub">' + esc(lines(c)) + ' · ' + c.risks + ' risk' + (c.risks === 1 ? '' : 's') +
+    (c.owner ? ' · ' + esc(c.owner) : '') + '</div><div class="sub">Policy ' + esc((c.policies || []).slice(0, 4).join(', ') || 'no number on file') + ((c.policies || []).length > 4 ? ' and ' + (c.policies.length - 4) + ' more' : '') + '</div></div>' +
+    (c.onRegister ? '<span class="chip good"><i></i>On the register' + (c.onRegister !== c.name ? ' as ' + esc(c.onRegister) : '') + '</span>'
+      : (c.policies || []).length ? '<button class="btn sm" type="button" data-addco="' + esc(c.acct) + '" data-nm="' + esc(c.name) + '">Add</button>' : '<span class="chip warn"><i></i>No policy number</span>') + '</li>';
+  const q = '<div class="sfield" style="margin:0 0 10px"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="giQ" type="search" placeholder="Find a company or policy" aria-label="Find a company or policy"></div>';
+  $('dlgB').innerHTML = '<p>' + list.length + ' compan' + (list.length === 1 ? 'y has' : 'ies have') + ' live general insurance with us; ' + free.length + ' ' + (free.length === 1 ? 'is' : 'are') + ' not on the register yet. ' +
+    'Adding one writes its account, policy numbers and a new access code onto the Group Register. Its owner and contact come from Salesforce at the next refresh.</p>' + q +
+    '<ul class="golist" id="giList">' + list.map(row).join('') + '</ul>';
+  const qi = $('giQ'); qi.oninput = () => { const t = qi.value.trim().toLowerCase(); $('giList').querySelectorAll('.gico').forEach((li, i) => { const c = list[i]; li.style.display = !t || (c.name + ' ' + (c.policies || []).join(' ')).toLowerCase().indexOf(t) >= 0 ? '' : 'none'; }); };
+  $('dlgB').querySelectorAll('[data-addco]').forEach(b => b.onclick = async () => {
+    if (!confirm('Add ' + b.dataset.nm + ' to the Group Register as a corporate client?')) return;
+    b.disabled = true; b.textContent = 'Adding…';
+    const x = await post({ action: 'gcm.addCompany', account: b.dataset.addco });
+    if (!x.ok) { toast(x.error || 'Nothing changed', true); b.disabled = false; b.textContent = 'Add'; return; }
+    b.outerHTML = '<span class="chip good"><i></i>Added</span>';
+    toast(x.said || 'Added');
+    const d = await api({ action: 'gcm.board' }); if (d.ok) { BOARD = d; render(); if (!dlg.open) dlg.showModal(); }
+  });
 }
 const HOLD_WHY = ['Testing the billing on this account', 'Checking the letters before they go', 'Waiting on Salesforce to be put right', 'The branch is closed'];
 function openHold(what, on) {
@@ -546,18 +584,18 @@ function accountsHtml(d) {
     '</div><div class="track" role="img" aria-label="' + esc(label + ': ' + v + ' of ' + n) + '"><div class="fill" style="width:' + (n ? Math.round(100 * v / n) : 0) + '%"></div></div></div>';
   let h = '<div class="meters">' + meter(cnt(g => g.account.welcome), 'welcomed with the film') + meter(cnt(g => g.stats.week !== 'due'), 'approved or sent for ' + (d.nextSend || 'Monday')) +
     (d.billingDay && typeof blDone === 'function' ? meter(cnt(g => blDone(g)), 'bills approved or sent for ' + d.billingDay.date) : '') +
-    meter(cnt(g => g.account.rate && g.account.rate.kind === 'rated'), 'rated us for their last letter') + meter(cnt(g => g.assigned && g.ownerActive && !g.account.mailWhy && g.stats.ready), 'ready: owner, contact, list bill and code') + '</div>';
+    meter(cnt(g => g.account.rate && g.account.rate.kind === 'rated'), 'rated us for their last letter') + meter(cnt(g => g.assigned && g.ownerActive && !g.account.mailWhy && g.stats.ready), 'ready: owner, contact, sign-in and code') + '</div>';
   const owners = [...new Set(all.map(g => g.assigned).filter(Boolean))].sort();
   if (ACC.owner !== 'all' && ACC.owner !== 'mine' && owners.indexOf(ACC.owner) < 0) ACC.owner = 'all';
   const byOwner = all.filter(g => ACC.owner === 'all' || (ACC.owner === 'mine' && g.own) || g.assigned === ACC.owner);
-  const q = ACC.q.trim().toLowerCase(), shown = byOwner.filter(g => accShow(g, ACC.show) && (!q || (g.name + ' ' + (g.assigned || '') + ' ' + (g.account.contact || '') + ' ' + g.account.to.join(' ') + ' ' + g.bills.join(' ')).toLowerCase().indexOf(q) >= 0));
+  const q = ACC.q.trim().toLowerCase(), shown = byOwner.filter(g => accShow(g, ACC.show) && (!q || (g.name + ' ' + (g.assigned || '') + ' ' + (g.account.contact || '') + ' ' + g.account.to.join(' ') + ' ' + g.bills.join(' ') + ' ' + (g.policies || []).join(' ')).toLowerCase().indexOf(q) >= 0));
   const by = { name: (x, y) => x.name.localeCompare(y.name), owner: (x, y) => (x.assigned || '~').localeCompare(y.assigned || '~') || x.name.localeCompare(y.name),
     answer: (x, y) => ((y.account.answer || {}).when || '').localeCompare((x.account.answer || {}).when || '') || x.name.localeCompare(y.name) }[ACC.sort];
   if (by) shown.sort(by);
   const opt = (v, label, on) => '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(label) + '</option>';
   const busy = ACC.owner !== 'all' || ACC.show !== 'all' || q;
   h += '<div class="toolbar" role="search"><div class="r1">' +
-    '<div class="sfield"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="accQ" type="search" placeholder="Find a group, owner, contact or list bill" aria-label="Find a group, owner, contact or list bill" value="' + esc(ACC.q) + '"></div>' +
+    '<div class="sfield"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="accQ" type="search" placeholder="Find a group, owner, contact, list bill or policy" aria-label="Find a group, owner, contact, list bill or policy" value="' + esc(ACC.q) + '"></div>' +
     '<label class="sel">Looked after by <select id="accOwner">' + opt('all', 'Everyone (' + n + ')', ACC.owner === 'all') + (all.some(g => g.own) ? opt('mine', 'Mine (' + all.filter(g => g.own).length + ')', ACC.owner === 'mine') : '') +
       owners.map(o => opt(o, o + ' (' + all.filter(g => g.assigned === o).length + ')', ACC.owner === o)).join('') + '</select></label>' +
     '<label class="sel">Order <select id="accSort">' + ACC_SORT.map(([k, l]) => opt(k, l, ACC.sort === k)).join('') + '</select></label>' +
@@ -601,7 +639,9 @@ function accRow(g) {
   if (BOARD.canHold && !(BOARD.hold && BOARD.hold.all) && (!s.hold || (BOARD.hold && (BOARD.hold.groups || []).some(x => x.key === g.key))))
     acts += '<button class="btn ghost" type="button" data-hold="' + esc(g.key) + '" data-on="' + (s.hold ? '0' : '1') + '">' + (s.hold ? 'Lift the hold' : 'Put on hold') + '</button>';
   acts += '<button class="btn ghost" type="button" data-bill="' + esc(g.key) + '">Billing</button><button class="btn ghost" type="button" data-g="' + esc(g.key) + '">Open</button>';
-  return '<div class="acc r-' + rowState(g) + '"><div>' + L('Group') + '<button class="gname" type="button" data-g="' + esc(g.key) + '">' + esc(g.name) + '</button><div class="sub">List bill ' + esc(g.bills.join(', ') || 'none') +
+  return '<div class="acc r-' + rowState(g) + '"><div>' + L('Group') + '<button class="gname" type="button" data-g="' + esc(g.key) + '">' + esc(g.name) + '</button>' +
+    (g.kind === 'general' ? '<div><span class="chip gi"><i></i>Corporate · general insurance</span></div>' : '') +
+    '<div class="sub">' + (g.kind === 'general' || (!g.bills.length && (g.policies || []).length) ? 'Policy ' + esc((g.policies || []).join(', ') || 'none') : 'List bill ' + esc(g.bills.join(', ') || 'none')) +
     ' · ' + s.open + ' open' + (s.late ? ' · <b style="color:var(--badText)">' + s.late + ' past target</b>' : '') + '</div>' +
     (a.coming ? '<div><span class="chip"><i style="background:#067647"></i>' + a.coming.n + ' coming up</span></div>' : '') +
     (a.pending ? '<div><span class="chip ' + (a.pending.late || a.pending.oldest > 30 ? 'bad' : a.pending.oldest > 14 ? 'warn' : '') + '"><i></i>' + pendWords(a.pending) + ', oldest ' + a.pending.oldest + 'd</span></div>' : '') + blBoardChip(g) + '</div>' +
