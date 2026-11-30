@@ -169,6 +169,19 @@ cases by underwriter in the branch manager's summary.
   - the cases where they own the Salesforce task, past due first;
   - what agents have said they sent that is waiting on them.
 
+## 2j. Tap buttons, never numbers (30 Nov 2026)
+
+Each case in "work my list" goes to the chat as a respond.io quick reply: the client's full name, the full policy number, what is already done, what is still needed, who has the Salesforce task, the question, and the answers as tap buttons. Three answers or fewer show as buttons, more as a tap list.
+
+- **Something the agent must send:** 📅 Today, 📅 Tomorrow, 📅 Later this week, 📅 Next week, ✅ Already sent, 🆘 Need help.
+- **Something the client must do:** 📅 Booked, ✅ Client did it, 📵 Can't reach them, 🆘 Need help.
+- **A date the agent gave has come:** ✅ Yes, it's sent, 📅 Not yet, 🆘 Need help.
+- **"Already sent" follow-ups** (`buttons` = how, whom, day) and **a new date** (`buttons` = when) are asked with buttons too.
+- **A tapped date** is worked out by `help868RelDay_`. "Later this week" is Friday, or two working days on from a Thursday or Friday. "Next week" is the Wednesday of next week.
+- **"My pendings"** sends the agent's own list with Work my list, Settled and My attention as buttons.
+
+The buttons need `HELP868_RIO_TOKEN`. Without it, or if respond.io refuses, nothing is sent and the assistant asks in words, never numbers.
+
 ## 3. respond.io (the test copy first)
 Needs the AI agent's **HTTP request** action (not confirmed for your plan). The seven calls are all GET on the Service
 Questionnaire `/exec` with `key=<HELP868_KEY>` and `phone={{$contact.phone}}`; the data inputs are `agentNo`, `code`, `policy`,
@@ -180,7 +193,7 @@ The **HELP 868 on WhatsApp** tile (`rroperations/index.html`) opens `wa.me/18684
 (`to: 'm'`). Widen it to `'alsm'` the day the workflow answers more than the test number. Confirm 868-435-7868 is the
 customer-facing number first.
 
-Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) `node tests/test-help868-fresh.js` (16 checks) `node tests/test-help868-client.js` (10 checks) `node tests/test-help868-attention.js` (15 checks) and `node tests/test-help868-actions.js` (20 checks) `node tests/test-help868-speed.js` (5 checks) and `node tests/test-help868-trail.js` (12 checks) and `node tests/test-help868-settle.js` (20 checks) and `node tests/test-help868-next.js` (17 checks). The pending report is read through one slim cached copy (`help868ReportGrid_`), refreshed every ten minutes by `help868Warm` (installed with `help868InstallMorning`), because a full read took 7 to 9 seconds and respond.io timed out.
+Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) `node tests/test-help868-fresh.js` (16 checks) `node tests/test-help868-client.js` (10 checks) `node tests/test-help868-attention.js` (15 checks) and `node tests/test-help868-actions.js` (20 checks) `node tests/test-help868-speed.js` (5 checks) and `node tests/test-help868-trail.js` (12 checks) and `node tests/test-help868-settle.js` (20 checks) and `node tests/test-help868-next.js` (22 checks). The pending report is read through one slim cached copy (`help868ReportGrid_`), refreshed every ten minutes by `help868Warm` (installed with `help868InstallMorning`), because a full read took 7 to 9 seconds and respond.io timed out.
 
 ## Why this cannot disturb the existing scripts
 - The only change to a live file is those three lines. They act only on actions starting `help868.`, are guarded by `typeof`, and sit in

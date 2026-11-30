@@ -57,6 +57,7 @@ function help868Route_(p) {
   if (action === 'help868.code') return help868Code_(p, digits);
   if (action === 'help868.verify') return help868Verify_(p, digits);
   if (action === 'help868.pendings') return help868Pendings_(p, digits);
+  if (/^(help868\.case|help868\.next)$/.test(action) && H868K.ASK[String(p.buttons || '').toLowerCase().trim()]) return help868AskButtons_(p, digits);
   if (action === 'help868.next' || (action === 'help868.case' && !String(p.policy || '').replace(/\D/g, ''))) return help868Next_(p, digits);
   if (action === 'help868.case') return help868Case_(p, digits);
   if (action === 'help868.commit') return help868Commit_(p, digits);
@@ -304,7 +305,13 @@ function help868Pendings_(p, digits) {
   var byAgent = {}; rows.forEach(function (x) { var a = byAgent[x.agentName] = byAgent[x.agentName] || { agent: x.agentName, cases: 0, overdue: 0, noOpenTask: 0 };
     a.cases++; if (x.overdue > 0) a.overdue++; if (!x.openTasks) a.noOpenTask++; });
   rows.forEach(function (x) { delete x.agentName; });
-  return { ok: true, verified: true, ready: true, name: help868First_(s.name), sees: sc.label, updated: ch.cu > -1 && ch.rows[0] ? String(ch.rows[0][ch.cu] || '') : '',
+  var sent = false;
+  if (!wide && rows.length) {
+    var lines = rows.slice(0, 8).map(function (x) { return '• *' + help868Title_(x.client) + ', ' + x.policy + '* · ' + x.days + 'd' + (x.youDo.length ? ' · you: ' + x.youDo[0] : x.clientDo.length ? ' · client: ' + x.clientDo[0] : ' · with Guardian'); });
+    sent = help868Buttons_(digits, '*Your pendings, ' + help868First_(s.name) + '* (' + rows.length + ')' + '\n\n' + lines.join('\n') + (rows.length > 8 ? '\n…and ' + (rows.length - 8) + ' more' : '') + (gone.length ? '\n\n' + gone.length + ' already issued: nothing to send.' : '') + '\n\nTap *Work my list* to go one case at a time.',
+      ['▶️ Work my list', '✅ Settled', '⚠️ My attention']);
+  }
+  return { ok: true, verified: true, ready: true, sentToChat: sent || undefined, name: help868First_(s.name), sees: sc.label, updated: ch.cu > -1 && ch.rows[0] ? String(ch.rows[0][ch.cu] || '') : '',
     byAgent: Object.keys(byAgent).length > 1 ? Object.keys(byAgent).map(function (k) { return byAgent[k]; }).sort(function (a, b) { return (b.overdue - a.overdue) || (b.cases - a.cases); }) : undefined,
     total: rows.length, overdue: rows.filter(function (x) { return x.overdue > 0; }).length, noOpenTask: rows.filter(function (x) { return !x.openTasks; }).length,
     shown: Math.min(rows.length, H868.MAX_ROWS), cases: rows.slice(0, H868.MAX_ROWS),
@@ -312,7 +319,7 @@ function help868Pendings_(p, digits) {
     canSeeMore: manager && !wide ? (/^um$/.test(String(s.role)) ? 'unit' : 'branch') : undefined,
     menu: manager ? ['Needs my attention', 'My own cases', /^um$/.test(String(s.role)) ? 'My unit, by agent' : 'The branch, by agent', 'Settled and can settle', 'Open a case (four digits)', 'Increases', 'Group policies'] : ['Needs my attention', 'My pendings', 'Settled and can settle', 'Open a case (four digits)', 'I sent something', 'Increases', 'Group policies'],
     dataWarning: help868FreshWarning_() || undefined,
-    note: 'Ask which policy they want to look at, by its number or last digits, and use the case call. With byAgent, a manager can name one agent (agent) to see only theirs.' +
+    note: (sent ? 'The list and its tap buttons (Work my list, Settled, My attention) are ALREADY in the chat. Reply with one short line only. Work my list = One case with no policy; Settled = Settled and can settle; My attention = Needs my attention. ' : '') + 'Ask which policy they want to look at, by its number or last digits, and use the case call. With byAgent, a manager can name one agent (agent) to see only theirs.' +
       (gone.length ? ' alreadyIssued lists policies that are issued or closed on Guardian\'s own record but still on the pending report: they are NOT pending and are not counted. Tell the agent there is nothing to send for them; the branch has asked head office to clear them.' : '') };
 }
 /** The pending report tabs, newest first, by the date in the name (tReportTabs_ in Transition.gs, the same project). */
@@ -1067,7 +1074,7 @@ function help868Commit_(p, digits) {
   var typed = String(p.policy || '').replace(/\D/g, ''); if (typed.length < 4) return { ok: false, error: 'Which policy? At least its last four digits.' };
   var rep = help868Report_(help868Scope_(s).test, typed); if (rep.none || rep.ambiguous) return { ok: false, error: rep.none || 'More than one case ends that way. Ask for more of the number.' };
   var kind = String(p.kind || '').toLowerCase().replace(/[^a-z_]/g, ''), byTxt = String(p.by || '').trim(), by = '';
-  if (byTxt) { var d = new Date(byTxt + (/\d{4}/.test(byTxt) ? '' : ' ' + new Date().getFullYear())); if (!isNaN(d)) by = Utilities.formatDate(d, help868Tz_(), 'yyyy-MM-dd'); }
+  if (byTxt) { var rel = help868RelDay_(byTxt, new Date()); if (rel) by = rel; else { var d = new Date(byTxt.replace(/^[^0-9A-Za-z]+/, '') + (/\d{4}/.test(byTxt) ? '' : ' ' + new Date().getFullYear())); if (!isNaN(d)) by = Utilities.formatDate(d, help868Tz_(), 'yyyy-MM-dd'); } }
   if (/^(will_send|client_booked)$/.test(kind) && !by) return { ok: false, error: 'Ask for the date (for example 3 Dec).' };
   var sh = help868CommitTab_(), now = new Date(), ref = 'H8C-' + Utilities.formatDate(now, help868Tz_(), 'yyMMdd') + '-' + ('00' + (sh.getLastRow())).slice(-3);
   var today = Utilities.formatDate(now, help868Tz_(), 'yyyy-MM-dd'), missed = [];
@@ -1095,8 +1102,9 @@ function help868Commit_(p, digits) {
     try { var sup = tSupportFor_(s.name), mail = sup && sup.name ? help868StaffMail_(sup.name) : ''; if (mail) svcMailSend_({ to: mail, subject: 'HELP 868: ' + help868First_(s.name) + ' needs help on ' + rep.policy + ' · ' + ref,
       htmlBody: '<div style="font:14px/1.55 Arial,sans-serif"><p>' + help868Esc_(s.name) + ' says on policy <b>' + help868Esc_(rep.policy) + '</b> (' + help868Esc_(p.item || '') + '): <b>' + (kind === 'need_help' ? 'needs help' : 'cannot reach the client') + '</b>' + (p.note ? ': ' + help868Esc_(help868Clean_(p.note)) : '') + '.</p><p>Please call them and note what you did on the Salesforce task.</p><p>HELP 868</p></div>' }); } catch (e) {}
   }
+  var byTx = by ? Utilities.formatDate(new Date(by + 'T12:00:00'), help868Tz_(), 'EEE d MMM') : '';
   var again = missed.length && /^(will_send|client_booked)$/.test(kind) ? ' This is date number ' + (missed.length + 1) + ' on this one.' + (told ? ' ' + told + ' has been told and will call you.' : '') : '';
-  return { ok: true, ref: ref, by: by, datesMissed: missed.length, managerTold: told || undefined, message: (kind === 'will_send' ? 'Noted: you will send it by ' + by + '. I will check the trail then.' + again : kind === 'client_booked' ? 'Noted: booked for ' + by + '. I will check after that day.' :
+  return { ok: true, ref: ref, by: by, datesMissed: missed.length, managerTold: told || undefined, message: (kind === 'will_send' ? 'Noted: you will send it by *' + byTx + '*. I will check the trail then.' + again : kind === 'client_booked' ? 'Noted: booked for *' + byTx + '*. I will check after that day.' :
     kind === 'client_done' ? 'Noted. I will look for it on the trail and with underwriting.' : 'Noted. Your support person has been asked to call you.') + (kind === 'client_booked' ? again : '') };
 }
 /** policy -> the open commitment with the latest date (for the action engine). */
@@ -2076,18 +2084,26 @@ function help868Next_(p, digits) {
       support: owner ? help868First_(owner) : undefined, supportLastFollowedUp: fu || undefined } };
   if (it2.pr) {
     var booked = it2.pr.kind === 'client_booked';
-    out.ask = { kind: 'promise', item: it2.pr.item, gaveDate: it2.pr.by,
-      question: booked ? client + ' was booked for the ' + it2.pr.item + ' on ' + it2.pr.by + '. Did it happen?' : 'You said the ' + it2.pr.item + ' for ' + client + ' (' + it2.pol + ') would go by ' + it2.pr.by + '. Has it gone?',
-      options: booked ? ['Yes, it is done', 'It moved: a new date', 'I cannot reach the client', 'I need help'] : ['Yes, it is sent (how, to whom, which day)', 'Not yet: a new date', 'I need help with it'] };
+    out.ask = { kind: booked ? 'booked' : 'promise', item: it2.pr.item, gaveDate: it2.pr.by,
+      question: booked ? client + ' was booked for the ' + it2.pr.item + ' on ' + help868DayText_(new Date(it2.pr.by + 'T12:00:00')) + '. Did it happen?' : 'You said the ' + it2.pr.item + ' would go by ' + help868DayText_(new Date(it2.pr.by + 'T12:00:00')) + '. Has it gone?' };
   } else if (q.who === 'you') {
-    out.ask = { kind: 'agent', item: q.item, question: 'When will you send the ' + q.item + ' for ' + client + ' (' + it2.pol + ')?', options: ['Today', 'Tomorrow', 'Another day (say which)', 'I already sent it', 'I need help with it'] };
+    out.ask = { kind: 'agent', item: q.item, question: 'When will you send the ' + q.item + '?' };
   } else {
-    out.ask = { kind: 'client', item: q.item, question: 'When is ' + client + ' doing the ' + q.item + ' (' + it2.pol + ')?', options: ['Booked for a date (say which)', 'Already done', 'I cannot reach the client', 'I need help'] };
+    out.ask = { kind: 'client', item: q.item, question: 'When is ' + client + ' doing the ' + q.item + '?' };
   }
-  out.note = 'One case only. Say *' + client + ', ' + it2.pol + '*, the days, and why it matters (one from settlement, client cash held). Say alreadyDone first: it is on the trail, never ask for it. Then ask ask.question with its options numbered. ' +
-    'Answers: Today = Promise or update, will_send, by ' + dates.today + '. Tomorrow = will_send by ' + dates.tomorrow + '. Another day or a new date or booked = ask the date, then will_send (client_booked for the client). ' +
-    'Already sent or Yes it is sent = Reported done (ask how, to whom, which day), then tell them support has it and by when. Already done by the client = client_done. Cannot reach = cannot_reach. Help = need_help. ' +
-    'Then call this again with skip empty for the next case, until found is false. If they want to stop, stop.';
+  out.ask.options = H868K.SETS[out.ask.kind].map(function (o) { return o[0]; });
+  out.ask.answers = {}; H868K.SETS[out.ask.kind].forEach(function (o) { out.ask.answers[o[0]] = o[1]; });
+  /* the case and its answers go to the chat as tap buttons (30 Nov 2026, Ricky: "Neil needs to click the options") */
+  var body = '*' + client + ', ' + it2.pol + '* · ' + x.days + ' days' + (x.oneAway ? ' · *one requirement from settlement*' : '') + (x.cashRisk ? ' · client cash held' : '') +
+    (picked.done.length ? '\n\nAlready done: ' + picked.done.join('; ') + '. I won\'t ask for it again.' : '') +
+    (picked.left.length ? '\n\nStill needed: ' + picked.left.map(function (l) { return l.item + (l.who === 'you' ? '' : ' (the client)'); }).join('; ') + '.' : '') +
+    (owner ? '\n' + help868First_(owner) + ' has the Salesforce task' + (fu ? '; last note ' + help868DayText_(new Date(fu + 'T12:00:00')) : '; no note yet') + '.' : '') +
+    '\n\n*' + out.ask.question + '*';
+  out.sentToChat = help868Buttons_(digits, body, out.ask.options);
+  out.note = (out.sentToChat ? 'The case and its tap buttons are ALREADY in the chat. Reply with one short line only (for example: Tap your answer above.). Do not repeat the case or the options. ' :
+    'Say *' + client + ', ' + it2.pol + '*, the days and why it matters; alreadyDone first, never ask for it; then ask.question, with the options as words, never numbers. ') +
+    'When they tap or type an answer, ask.answers says what to do: Promise or update with that kind and by (the words, e.g. Tomorrow, are fine), or Reported done (then call this with buttons = how, then whom, then day, one at a time), or client_done, cannot_reach, need_help. ' +
+    'A new date for a promise: call this with buttons = when. Then call this again with no policy for the next case, until found is false. If they want to stop, stop.';
   return out;
 }
 
@@ -2173,4 +2189,52 @@ function help868Yours_(name, nowArg) {
     out.agentSaysSent.push({ ref: String(r[0]), policy: pol, agent: help868First_(r[sc('Agent')]), items: String(r[sc('Items')] || ''), status: String(r[sc('Status')] || '') });
   });
   return out;
+}
+
+/* ───────── tap buttons on WhatsApp (30 Nov 2026) ─────────
+ *  Ricky: "I don't like the reply asking a number, Neil needs to click the options". The work-my-list question and its follow-ups
+ *  (how it went in, to whom, which day, a new date) go to the chat as a respond.io quick reply: three or fewer show as buttons,
+ *  more as a tap list. Labels are kept under WhatsApp's 20 characters. A tap comes back as its label, and `answers` tells the
+ *  assistant which call it means. Without HELP868_RIO_TOKEN, or if respond.io refuses, nothing is sent and the assistant asks
+ *  in words instead (never numbers). */
+var H868K = {
+  SETS: {
+    agent: [['📅 Today', 'Promise or update: will_send, by Today'], ['📅 Tomorrow', 'Promise or update: will_send, by Tomorrow'], ['📅 Later this week', 'Promise or update: will_send, by Later this week'],
+      ['📅 Next week', 'Promise or update: will_send, by Next week'], ['✅ Already sent', 'Reported done: ask how, to whom and which day with buttons'], ['🆘 Need help', 'Promise or update: need_help']],
+    client: [['📅 Booked', 'Ask when with buttons = when, then Promise or update: client_booked'], ['✅ Client did it', 'Promise or update: client_done'], ["📵 Can't reach them", 'Promise or update: cannot_reach'], ['🆘 Need help', 'Promise or update: need_help']],
+    promise: [["✅ Yes, it's sent", 'Reported done: ask how, to whom and which day with buttons'], ['📅 Not yet', 'Ask the new date with buttons = when, then Promise or update: will_send'], ['🆘 Need help', 'Promise or update: need_help']],
+    booked: [['✅ Yes, done', 'Promise or update: client_done'], ['📅 It moved', 'Ask the new date with buttons = when, then Promise or update: client_booked'], ["📵 Can't reach them", 'Promise or update: cannot_reach']]
+  },
+  ASK: {
+    how: ['How did it go in?', ['📘 Log Book', '✉️ E-mail', '🤝 By hand']],
+    whom: ['Who did you give it to?', ['Azariah', 'Sasha', 'Elizabeth', 'Kamla', 'Front desk', 'Head office']],
+    day: ['Which day?', ['Today', 'Yesterday', 'Earlier this week', 'Last week']],
+    when: ['By when?', ['📅 Today', '📅 Tomorrow', '📅 Later this week', '📅 Next week']]
+  }
+};
+/** A quick reply to the person's WhatsApp: the text, then the tap options. true when respond.io took it. */
+function help868Buttons_(digits, title, replies) {
+  var tok = help868Prop_('HELP868_RIO_TOKEN'); if (!tok || !digits) return false;
+  try {
+    var res = UrlFetchApp.fetch(H868M.API + 'phone:' + encodeURIComponent('+1' + digits) + '/message', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok },
+      payload: JSON.stringify({ channelId: H868M.CHANNEL, message: { type: 'quick_reply', title: String(title).slice(0, 1000), replies: replies.slice(0, 10).map(function (r) { return String(r).slice(0, 20); }) } }) });
+    var c = res.getResponseCode(); if (c >= 200 && c < 300) return true;
+    help868Log_('quick reply refused: ' + c + ' ' + String(res.getContentText ? res.getContentText() : '').slice(0, 200)); return false;
+  } catch (e) { help868Log_('quick reply failed: ' + (e && e.message)); return false; }
+}
+/** One follow-up question as buttons: buttons = how | whom | day | when. */
+function help868AskButtons_(p, digits) {
+  var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
+  var k = String(p.buttons || '').toLowerCase().trim(), a = H868K.ASK[k], sent = help868Buttons_(digits, '*' + a[0] + '*', a[1]);
+  return { ok: true, verified: true, buttons: k, options: a[1], sentToChat: sent,
+    note: sent ? 'The question and its tap buttons are ALREADY in the chat. Reply with one short line only, or nothing more than: Tap your answer above.' : 'Ask: ' + a[0] + ' Give the options as words, never numbers: ' + a[1].join(', ') + '.' };
+}
+/** "Today", "📅 Tomorrow", "Later this week", "Next week" as a date (yyyy-MM-dd); '' when it is not one of these. */
+function help868RelDay_(txt, now) {
+  var t = String(txt || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(), tz = help868Tz_(), u = Number(Utilities.formatDate(now, tz, 'u')) || 1, f = function (d) { return Utilities.formatDate(d, tz, 'yyyy-MM-dd'); };
+  if (t === 'today') return f(now);
+  if (t === 'tomorrow') return f(help868AddWork_(now, 1));
+  if (t === 'later this week') return u <= 3 ? f(new Date(now.getTime() + (5 - u) * 864e5)) : f(help868AddWork_(now, 2));   // Friday, or two working days on from a Thursday or Friday
+  if (t === 'next week') return f(new Date(now.getTime() + (10 - u) * 864e5));   // Wednesday of next week
+  return '';
 }

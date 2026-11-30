@@ -55,7 +55,7 @@ ok('a client item: the question is about the client, with options', c2.askNext.k
 // promises
 ok('a promise needs a date', /date/.test(call('help868.commit', { policy: '0702', item: 'Medical exam', kind: 'client_booked' }).error || ''));
 const cm = call('help868.commit', { policy: '0702', item: 'Medical exam', kind: 'client_booked', by: '2026-12-02' });
-ok('a promise is filed with a reference and its date', cm.ok && /^H8C-/.test(cm.ref) && cm.by === '2026-12-02' && /booked for 2026-12-02/.test(cm.message), JSON.stringify(cm));
+ok('a promise is filed with a reference and its date', cm.ok && /^H8C-/.test(cm.ref) && cm.by === '2026-12-02' && /booked for \*Wed 2 Dec\*/.test(cm.message), JSON.stringify(cm));
 const help = call('help868.commit', { policy: '0701', item: 'Annual returns', kind: 'cannot_reach', note: 'client abroad' });
 ok('cannot reach the client: the support person is e-mailed', help.ok && mails.some(m => m.to === 'azariah@example.com' && /cannot reach the client/.test(m.html)));
 // the action engine: the promise is the due date; Salesforce follow-up; underwriters

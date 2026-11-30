@@ -58,16 +58,17 @@ env.help868On_ = () => true; env.help868KeyOk_ = () => true; env.help868Rate_ = 
 let n = call('help868.case', { policy: '' });
 ok('One case with no policy is the next case: 502, the client in full, the full policy number', n.found && n.case.policy === '5000000502' && n.case.client === 'Sam Sample', JSON.stringify(n));
 ok('the part already on the trail (501) is not asked: it is support\'s to push', n.remainingAfterThis === 0 && n.case.policy !== '5000000501');
-ok('one structured question, numbered answers, the dates to use', /^When will you send the Fact find form for Sam Sample \(5000000502\)\?$/.test(n.ask.question) && n.ask.options.length === 5 && n.dates.today && n.dates.tomorrow && /Promise or update/.test(n.note));
+ok('one question, tap options with what each means, no numbers', n.ask.question === 'When will you send the Fact find form?' && n.ask.options[0] === '📅 Today' && n.ask.options.includes('✅ Already sent') && /will_send/.test(n.ask.answers['📅 Tomorrow']) && n.ask.options.every(o => [...o].length <= 20 && !/^\d/.test(o)));
+ok('without the respond.io token nothing is sent and she asks in words', n.sentToChat === false && /never numbers/.test(n.note));
 ok('the issued policy (505) is never asked about', !JSON.stringify(n).includes('5000000505'));
 let c = call('help868.commit', { policy: '0502', item: 'Fact find form', kind: 'will_send', by: '3 Dec 2030' });
-ok('the answer is a promise with its date', c.ok && c.by === '2030-12-03' && /send it by 2030-12-03/.test(c.message), JSON.stringify(c));
+ok('the answer is a promise with its date, read back as a day', c.ok && c.by === '2030-12-03' && /send it by \*\w{3} 3 Dec\*/.test(c.message), JSON.stringify(c));
 n = call('help868.next');
 ok('with every case dated or on the trail, the list is finished', n.found === false && n.waitingOnADate === 1 && n.agentPartDone === 1 && /Every case of yours has a date/.test(n.message), JSON.stringify(n));
 // a date that has come: "has it gone?"
 const ct = tabs.find(t => t.getName() === 'HELP868 Commitments'); ct.rows[1][6] = '2020-01-02'; ct.rows[1][1] = '2020-01-01 09:00';
 n = call('help868.next');
-ok('the date he gave has come: he is asked whether it has gone', n.found && n.ask.kind === 'promise' && /would go by 2020-01-02\. Has it gone\?/.test(n.ask.question) && n.ask.options[0].startsWith('Yes, it is sent'), JSON.stringify(n.ask));
+ok('the date he gave has come: he is asked whether it has gone', n.found && n.ask.kind === 'promise' && /would go by 2 Jan\. Has it gone\?/.test(n.ask.question) && n.ask.options[0] === "✅ Yes, it's sent", JSON.stringify(n.ask));
 // he moves it again, and again: the unit manager is told
 mails.length = 0;
 c = call('help868.commit', { policy: '0502', item: 'Fact find form', kind: 'will_send', by: '5 Dec 2030' });
@@ -98,6 +99,19 @@ ok('"post" from the branch manager returns the group post; an agent gets the nor
 props.deleteProperty('HELP868_ACTIONS_DAY'); env.help868ActionRun_(new Date('2026-12-02T07:00:00'));
 const az = env.help868Route_({ key: 'k', phone: '8680000004', action: 'help868.attention' });
 ok('staff: their own Salesforce cases first, with the full policy, and what agents say they sent waiting on them', az.yours && az.yours.cases >= 1 && az.yours.top.some(x => x.policy === '5000000501') && az.yours.agentSaysSent.some(x => x.policy === '5000000501' && x.agent === 'Neil'), JSON.stringify(az.yours));
+
+// tap buttons on WhatsApp once the respond.io token is set
+props.setProperty('HELP868_RIO_TOKEN', 'tok'); const qr = []; env.UrlFetchApp.fetch = (url, o) => { qr.push({ url, body: JSON.parse(o.payload) }); return { getResponseCode: () => 200 }; };
+ct.rows.forEach((r, i) => { if (i) { r[8] = 'Done'; r[1] = '2020-01-01 09:00'; } });
+n = call('help868.next');
+const q1 = qr.find(x => x.body.message.type === 'quick_reply');
+ok('the case goes to the chat as tap buttons: full name and policy in the text, the answers as buttons', n.sentToChat === true && q1 && /phone:%2B18680000002\/message$/.test(q1.url) && /\*Sam Sample, 5000000502\*/.test(q1.body.message.title) && /When will you send the Fact find form\?/.test(q1.body.message.title) && q1.body.message.replies.length === 6 && /ALREADY in the chat/.test(n.note), JSON.stringify(q1 && q1.body));
+qr.length = 0; const hb = call('help868.case', { buttons: 'how' });
+ok('"already sent": how it went in, as buttons', hb.sentToChat && qr[0].body.message.replies.join('|') === '📘 Log Book|✉️ E-mail|🤝 By hand');
+c = call('help868.commit', { policy: '0502', item: 'Fact find form', kind: 'will_send', by: '📅 Tomorrow' });
+ok('a tapped "Tomorrow" is the next working day', c.ok && /^\d{4}-\d\d-\d\d$/.test(c.by), JSON.stringify(c));
+ok('the relative days', env.help868RelDay_('📅 Later this week', new Date('2026-12-01T09:00:00')) === '2026-12-04' && env.help868RelDay_('Next week', new Date('2026-12-01T09:00:00')) === '2026-12-09' && env.help868RelDay_('later this week', new Date('2026-12-04T09:00:00')) === '2026-12-08');
+props.deleteProperty('HELP868_RIO_TOKEN');
 
 // a name declared twice in one Apps Script project overwrites the first (30 Nov 2026: a second H868W broke the watch)
 const src = require('fs').readFileSync(__dirname + '/../apps-script/Help868.gs', 'utf8'), names = [...src.matchAll(/^(?:var|function)\s+([A-Za-z0-9_$]+)/gm)].map(m => m[1]);
