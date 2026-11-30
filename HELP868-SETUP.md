@@ -112,6 +112,29 @@ when it was missed; help and "cannot reach the client" e-mail the support person
 Salesforce note (date, who, working days ago) on each case, counts support with none in 3+ working days, and groups head-office
 cases by underwriter in the branch manager's summary.
 
+## 2g. Settled and can settle; the morning WhatsApp; the Friday report (30 Nov 2026)
+
+- **"Settled and can settle"** (action `help868.settle`, on every pendings menu) has four lists. An agent sees their own cases; a manager sees the unit or the branch:
+  - **Settled this week and this month**, with the annual premium from the Branch Portfolio.
+  - **Can settle now:** the agent's and the client's part is done or already on the trail, so only head office is left.
+  - **One requirement away:** the item, and who acts on it.
+  - **Close:** two items or fewer, and the next one is the agent's or the client's.
+
+  When a case leaves the list, the Actions tab records an **Outcome**:
+  - **Settled:** Ingenium or the portfolio shows it in force.
+  - **Closed:** it was not issued.
+  - **Left the pending report:** not yet confirmed. It is confirmed when the portfolio catches up.
+- **The morning WhatsApp.** At the 7am run, every person on the HELP868 Agents tab with something to move gets one message. Their reply opens the chat with HELP 868. Managers' messages also carry a line for their unit or the branch.
+  - It needs two things:
+    1. The template `help868_morning_pendings` (Utility, English), approved in respond.io. Its body: `Good morning {{1}}. Your pendings today: {{2}} Reply 1 to see them and what moves each one to settlement.`
+    2. The script property `HELP868_RIO_TOKEN`: the respond.io API token, from Settings, Integrations, Developer API.
+  - In preview, the branch manager's morning e-mail lists each message instead of sending it.
+- **The Friday report** (`help868Weekly`, 2pm, installed by `help868InstallMorning`):
+  - The branch goes to the branch manager, and each unit to its unit manager.
+  - It covers settled this week, can settle now, one requirement away, by agent, and who holds what.
+  - It includes a WhatsApp group message, ready to paste.
+  - In preview, everything goes to the branch manager only.
+
 ## 3. respond.io (the test copy first)
 Needs the AI agent's **HTTP request** action (not confirmed for your plan). The seven calls are all GET on the Service
 Questionnaire `/exec` with `key=<HELP868_KEY>` and `phone={{$contact.phone}}`; the data inputs are `agentNo`, `code`, `policy`,
@@ -123,7 +146,7 @@ The **HELP 868 on WhatsApp** tile (`rroperations/index.html`) opens `wa.me/18684
 (`to: 'm'`). Widen it to `'alsm'` the day the workflow answers more than the test number. Confirm 868-435-7868 is the
 customer-facing number first.
 
-Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) `node tests/test-help868-fresh.js` (16 checks) `node tests/test-help868-client.js` (10 checks) `node tests/test-help868-attention.js` (15 checks) and `node tests/test-help868-actions.js` (20 checks) `node tests/test-help868-speed.js` (5 checks) and `node tests/test-help868-trail.js` (12 checks). The pending report is read through one slim cached copy (`help868ReportGrid_`), refreshed every ten minutes by `help868Warm` (installed with `help868InstallMorning`), because a full read took 7 to 9 seconds and respond.io timed out.
+Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) `node tests/test-help868-fresh.js` (16 checks) `node tests/test-help868-client.js` (10 checks) `node tests/test-help868-attention.js` (15 checks) and `node tests/test-help868-actions.js` (20 checks) `node tests/test-help868-speed.js` (5 checks) and `node tests/test-help868-trail.js` (12 checks) and `node tests/test-help868-settle.js` (20 checks). The pending report is read through one slim cached copy (`help868ReportGrid_`), refreshed every ten minutes by `help868Warm` (installed with `help868InstallMorning`), because a full read took 7 to 9 seconds and respond.io timed out.
 
 ## Why this cannot disturb the existing scripts
 - The only change to a live file is those three lines. They act only on actions starting `help868.`, are guarded by `typeof`, and sit in
