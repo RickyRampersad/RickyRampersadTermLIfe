@@ -127,8 +127,10 @@ function help868Tab_(ss, name, head) {
 }
 function help868Allow_() {
   var ss = help868Own_(), sh = ss && ss.getSheetByName(H868.ALLOW); if (!sh || sh.getLastRow() < 2) return [];
-  var v = sh.getDataRange().getValues(), h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
-  var cn = ix('Agent no.'), cm = ix('Name'), cp = ix('WhatsApp number'), ca = ix('Active'), cd = ix('Pendings'), out = [];
+  /* Headings are matched loosely (30 Nov 2026: "Agent no" without the full stop left Ricky asked for a code). */
+  var v = sh.getDataRange().getValues(), h = v[0].map(function (x) { return String(x).toLowerCase().replace(/[^a-z#]/g, ''); });
+  var ix = function (names) { for (var i = 0; i < names.length; i++) { var k = h.indexOf(names[i]); if (k > -1) return k; } return -1; };
+  var cn = ix(['agentno', 'agentnumber', 'agent#', 'agentcode', 'agentid']), cm = ix(['name', 'agentname']), cp = ix(['whatsappnumber', 'whatsapp', 'whatsappno', 'phone', 'mobile']), ca = ix(['active']), cd = ix(['pendings', 'pending']), out = [];
   v.slice(1).forEach(function (r) {
     var digits = help868Digits_(r[cp]); if (!digits) return;
     if (ca > -1 && /^(no|inactive|false|0)$/i.test(String(r[ca]).trim())) return;
