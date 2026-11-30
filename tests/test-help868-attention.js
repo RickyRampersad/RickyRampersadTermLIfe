@@ -33,7 +33,7 @@ const portfolio = sheet('Branch Portfolio_2026-11-29-1244', [PH,
   ['6000000003', 'In force', 70, 3000, 'Daniel Bhagwandas', 'A', 'At risk: overdue inside chargeback window', 900, 15000],
   ['6000000004', 'In force', 200, 9000, 'Daniel Bhagwandas', 'A', 'Outside chargeback window', 0, 0],
   ['6000000005', 'Not in force', 80, 9000, 'Neil Ramnanan', 'A', 'Lapsed inside chargeback window', 0, 0]]);
-const agents = sheet('HELP868 Agents', [['Agent no.', 'Name', 'WhatsApp number', 'Active', 'Pendings'],
+const agents = sheet('HELP868 Agents', [['Agent no', 'Name', 'WhatsApp Number', 'Active', 'Pendings'],
   ['A00427', 'Ricky Rampersad', '868 555 0001', 'Yes', 'Yes'], ['A06869', 'Akaash Kalladeen', '868 555 0002', 'Yes', 'Yes'], ['A13682', 'Daniel Bhagwandas', '868 555 0003', 'Yes', 'Yes'], ['', 'Neil Ramnanan', '868 555 0004', 'Yes', 'Yes']]);
 const tabs = [agents, chase, report, portfolio];
 const ss = { getSheets: () => tabs, getSheetByName: n => tabs.find(t => t.getName() === n) || null, insertSheet: n => { const s = sheet(n, []); tabs.push(s); return s; } };
@@ -50,7 +50,7 @@ const call = (phone, action, extra) => env.help868Route_({ key: KEY, phone, acti
 
 // signed in by the number
 const bmList = call('8685550001', 'help868.pendings');
-ok('the BM is signed in by his WhatsApp number, no code', bmList.verified === true && !bmList.needCode, JSON.stringify(bmList).slice(0, 120));
+ok('the BM is signed in by his WhatsApp number, no code (headings matched loosely: "Agent no" without the full stop)', bmList.verified === true && !bmList.needCode, JSON.stringify(bmList).slice(0, 120));
 ok('a row with no agent number still needs the code', call('8685550004', 'help868.pendings').needCode === true);
 ok('a number not on the tab gets nothing', call('8685559999', 'help868.pendings').needCode === true);
 // own cases first, with what they must do, and the menu
