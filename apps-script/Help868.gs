@@ -706,6 +706,8 @@ var H868A = { TOP: 5, SAVE_FROM: 61, SAVE_TO: 120, BIG_SUSPENSE: 10000 };
 function help868Num_(v) { var n = Number(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; }
 function help868Attention_(p, digits) {
   var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
+  if (/^(y|yes|post|true|1)$/i.test(String(p.post || '').trim()) && /^(bm|abm|staff|um)$/.test(String(s.role || ''))) return { ok: true, verified: true, post: help868GroupPost_() || 'The pending report is not ready right now.',
+    note: 'Send post exactly as it is, as ONE message, with nothing before or after it, so it can be forwarded to the branch group. It has first names and the last four digits only.' };
   var sc = help868Scope_(s), role = String(s.role || 'agent'), out = { ok: true, verified: true, name: help868First_(s.name), sees: sc.label, scope: /^(bm|abm|staff)$/.test(role) ? 'branch' : role === 'um' ? 'unit' : 'own' };
   var top = function (list, key) { return list.sort(function (a, b) { return (b[key] || 0) - (a[key] || 0); }).slice(0, H868A.TOP); };
   var ss = help868Book_(), tabs = ss ? help868Tabs_(ss) : [];
@@ -761,6 +763,7 @@ function help868Attention_(p, digits) {
     }
   } catch (e) { help868Log_('attention, portfolio: ' + (e && e.message)); }
   if (out.scope !== 'own') { try { var card = help868Scorecard_(sc.test); if (card) out.accountability = card.slice(0, 8); } catch (e) {} }
+  if (/^(staff|abm)$/.test(role)) { try { out.yours = help868Yours_(s.name); } catch (e) {} }   // support: what is theirs first
   var fw = help868FreshWarning_(); if (fw) out.dataWarning = fw;
   out.note = 'Lead with the biggest risk in plain words, one short line per heading with its count, then the top items (client full name, full policy number, agent, days). Money is shown only inside this person\'s own scope. Offer: 1. Open a case (four digits) 2. ' + (out.scope === 'own' ? 'My pendings' : 'Pendings by agent') + ' 3. Save list by agent 4. Back to the menu.';
   return out;
@@ -1016,12 +1019,13 @@ function help868Morning() {
 /** Run once from the editor: a 7am trigger for help868Morning, replacing any earlier one. */
 function help868InstallMorning() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'help868Morning') ScriptApp.deleteTrigger(t); });
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'help868Warm' || t.getHandlerFunction() === 'help868Weekly') ScriptApp.deleteTrigger(t); });
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'help868Warm' || t.getHandlerFunction() === 'help868Weekly' || t.getHandlerFunction() === 'help868BmPost') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('help868BmPost').timeBased().everyDays(1).atHour(5).nearMinute(40).create();
   ScriptApp.newTrigger('help868Weekly').timeBased().onWeekDay(ScriptApp.WeekDay.FRIDAY).atHour(14).create();
   ScriptApp.newTrigger('help868Morning').timeBased().everyDays(1).atHour(7).create();
   ScriptApp.newTrigger('help868Warm').timeBased().everyMinutes(10).create();
   help868Warm();
-  console.log('HELP 868 morning set for 7am each day, the Friday report for 2pm, and the report kept ready every ten minutes. Mode: ' + (help868Prop_('HELP868_ACTIONS') || 'preview') + '.');
+  console.log('HELP 868: the branch post for about 5:45, the morning at 7am each day, the Friday report for 2pm, and the report kept ready every ten minutes. Mode: ' + (help868Prop_('HELP868_ACTIONS') || 'preview') + '.');
 }
 /** From the editor: run it now (in whatever mode HELP868_ACTIONS says, preview by default). */
 function help868ActionRunNow() { var r = help868ActionRun_(); console.log(JSON.stringify(r)); return r; }
@@ -2084,5 +2088,89 @@ function help868Next_(p, digits) {
     'Answers: Today = Promise or update, will_send, by ' + dates.today + '. Tomorrow = will_send by ' + dates.tomorrow + '. Another day or a new date or booked = ask the date, then will_send (client_booked for the client). ' +
     'Already sent or Yes it is sent = Reported done (ask how, to whom, which day), then tell them support has it and by when. Already done by the client = client_done. Cannot reach = cannot_reach. Help = need_help. ' +
     'Then call this again with skip empty for the next case, until found is false. If they want to stop, stop.';
+  return out;
+}
+
+/* ───────── the branch manager's post for the branch WhatsApp group, ready before 6am (30 Nov 2026) ─────────
+ *  Ricky: "as the branch manager I need to post on the branch WhatsApp group the Branch Pending, and if an agent has a concern they
+ *  ask Penny ... can my morning report be ready at 6am to send me via WhatsApp, with the first name and last 4 of the policy
+ *  number as I did yesterday, to post to the branch". The group is shared, so the post carries the client's FIRST name and the
+ *  last four digits only (the agent's own chat with HELP 868 has the full name and number). By agent: what each must send or get the
+ *  client to do, one requirement from settlement marked; what is with head office counted, not listed; an ask at the end, and
+ *  where to take a concern (HELP 868, "work my list"). help868BmPost runs on its own trigger at about 5:45 (help868InstallMorning)
+ *  and sends it to the branch manager: by WhatsApp (as text when the chat is open, otherwise the morning template asking for
+ *  "post"), and by e-mail. "Needs my attention" with post = yes returns it at any time. Nothing goes to the group itself:
+ *  WhatsApp does not let a business number post into a group, so the branch manager forwards it. */
+var H868B = { PER_AGENT: 4 };
+function help868GroupPost_(nowArg) {
+  var now = nowArg || new Date(), tz = help868Tz_(), rep = help868Cases_(); if (!rep) return '';
+  var iss = {}; try { iss = help868Issued_().map; } catch (e) {}
+  var by = {}, ho = 0, open = 0, one = 0, subs = help868SubsByPolicy_(), promised = help868Commitments_();
+  Object.keys(rep.cases).forEach(function (pol) {
+    var x = rep.cases[pol]; if (iss[pol]) return; open++;
+    var mine = x.agentDo.concat(x.clientDo); if (!mine.length || subs[pol]) { ho++; return; }   // nothing of the agent's, or the agent has reported it sent: the branch's and head office's
+    if (x.oneAway) one++;
+    (by[x.agent] = by[x.agent] || []).push({ t: help868Title_(help868First_(x.client)) + ' ·' + pol.slice(-4) + ' ' + mine[0].toLowerCase() + (mine.length > 1 ? ' +' + (mine.length - 1) : '') + (x.oneAway ? ' (one from settlement)' : '') + (promised[pol] ? ' (date given: ' + help868DayText_(new Date(promised[pol].by + 'T12:00:00')) + ')' : ''), one: x.oneAway, days: x.days });
+  });
+  var settled = 0; try { settled = help868SettleData_(null, now).settled.length; } catch (e) {}
+  var agents = Object.keys(by).sort(function (a, b) { return by[b].filter(function (c) { return c.one; }).length - by[a].filter(function (c) { return c.one; }).length || by[b].length - by[a].length; });
+  var waiting = agents.reduce(function (t, a) { return t + by[a].length; }, 0);
+  var lines = agents.map(function (a) {
+    var l = by[a].sort(function (p, q) { return (q.one - p.one) || (q.days - p.days); });
+    return '*' + help868First_(a) + '* (' + l.length + '): ' + l.slice(0, H868B.PER_AGENT).map(function (c) { return c.t; }).join('; ') + (l.length > H868B.PER_AGENT ? '; and ' + (l.length - H868B.PER_AGENT) + ' more' : '');
+  });
+  var fw = help868FreshWarning_();
+  return ['*Branch Pending · ' + Utilities.formatDate(now, tz, 'EEE d MMM') + '*',
+    (one ? '*' + one + (one === 1 ? ' case is' : ' cases are') + ' one requirement from settlement.* ' : '') + open + ' open: ' + waiting + (waiting === 1 ? ' needs' : ' need') + ' something from you or your client, ' + ho + (ho === 1 ? ' is' : ' are') + ' with the branch and head office and we are pressing them.' + (settled ? ' ' + settled + ' settled this week.' : '') + (rep.asOf ? ' Data of ' + rep.asOf + '.' : '') + (fw ? ' ' + fw : ''),
+    lines.join('\n'),
+    'A concern on a case? Message HELP 868 and say *work my list*. Penny has every case in full, what is already on the trail, and will take your date.',
+    'Reply here with the one case you are closing today.'].filter(Boolean).join('\n\n');
+}
+function help868RioText_(digits, text) {
+  var tok = help868Prop_('HELP868_RIO_TOKEN'); if (!tok) return { ok: false, why: 'no respond.io token' };
+  try {
+    var res = UrlFetchApp.fetch(H868M.API + 'phone:' + encodeURIComponent('+1' + digits) + '/message', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok },
+      payload: JSON.stringify({ channelId: H868M.CHANNEL, message: { type: 'text', text: String(text).slice(0, 4000) } }) });
+    var c = res.getResponseCode(); return c >= 200 && c < 300 ? { ok: true } : { ok: false, why: 'respond.io answered ' + c };
+  } catch (e) { return { ok: false, why: String(e && e.message || e) }; }
+}
+/** About 5:45 each working day: the group post to the branch manager, by WhatsApp and e-mail. */
+function help868BmPost(nowArg) {
+  var now = nowArg instanceof Date ? nowArg : new Date(), tz = help868Tz_();
+  if (Number(Utilities.formatDate(now, tz, 'u')) >= 6) return { weekend: true };
+  if ((help868Prop_('HELP868_ACTIONS') || 'preview').toLowerCase() === 'off') return { off: true };
+  var post = help868GroupPost_(now); if (!post) return { report: false };
+  var out = { words: post.split(/\s+/).length, whatsapp: false, mailed: false };
+  var bm = help868List_(help868Prop_('HELP868_FRESH_TO')); if (!bm.length) bm = help868List_(help868Owner_());
+  try { tMsSend_(bm, 'Branch Pending post for the group', '<div style="font:14px/1.55 Arial,sans-serif"><p>Good morning,</p><p>Ready to copy into the branch WhatsApp group (first names and the last four digits only):</p><pre style="white-space:pre-wrap;font:14px Arial,sans-serif;background:#f4f4f4;padding:12px;border-radius:8px">' + help868Esc_(post) + '</pre><p>Ricky Rampersad Branch</p></div>'); out.mailed = true; } catch (e) { help868Log_('bm post mail: ' + (e && e.message)); }
+  var me = null; help868Allow_().some(function (a) { var b = a.no && help868Bank_(a.no); if (b && /^bm$/.test(String(b.role)) && help868SameName_(a.name, b.name)) { me = { digits: a.digits, first: help868First_(b.name) }; return true; } return false; });
+  if (me) {
+    var r = help868RioText_(me.digits, post);
+    if (!r.ok && help868Prop_('HELP868_RIO_TOKEN')) r = help868Rio_(me.digits, me.first, 'your Branch Pending post for the group is ready: reply POST and I will send it to copy.');
+    out.whatsapp = r.ok; if (!r.ok) out.why = r.why;
+  } else out.why = 'the branch manager is not on the HELP868 Agents tab';
+  return out;
+}
+
+/* ───────── support's own list (30 Nov 2026) ─────────
+ *  For staff, "Needs my attention" leads with what is theirs: the cases where they own the Salesforce Pendings task (the HELP868
+ *  Actions tab's Accountable), past due first; and what agents have reported sent that is waiting on them to confirm head office
+ *  has it (HELP868 Submissions, open, theirs to approve or hand on). The agent's client in full, the full policy number. */
+function help868Yours_(name, nowArg) {
+  var today = Utilities.formatDate(nowArg || new Date(), help868Tz_(), 'yyyy-MM-dd'), ss = help868Own_(), out = { cases: 0, pastDue: 0, top: [], agentSaysSent: [] };
+  var sh = ss && ss.getSheetByName(H868X.TAB), H = H868X.HEAD, col = function (k) { return H.indexOf(k); };
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, H.length).getValues().forEach(function (r) {
+    if (!r[0] || help868Day_(r[col('Cleared')]) || !help868SameName_(r[col('Accountable')], name)) return;
+    var due = help868Day_(r[col('Due')]), late = !!due && due < today; out.cases++; if (late) out.pastDue++;
+    out.top.push({ policy: String(r[0]), client: String(r[col('Client')] || ''), agent: help868First_(r[col('Agent')]), action: String(r[col('Action')] || ''), due: due, pastDue: late || undefined, salesforce: String(r[col('Salesforce follow-up')] || '') });
+  });
+  out.top.sort(function (a, b) { return (b.pastDue ? 1 : 0) - (a.pastDue ? 1 : 0) || (a.due < b.due ? -1 : 1); }); out.top = out.top.slice(0, 8);
+  var st = ss && ss.getSheetByName(H868S.TAB), SH = H868S.HEAD, sc = function (k) { return SH.indexOf(k); };
+  if (st && st.getLastRow() > 1) st.getRange(2, 1, st.getLastRow() - 1, SH.length).getValues().forEach(function (r) {
+    if (!r[0] || H868W.CLOSED.test(String(r[sc('Status')] || ''))) return;
+    var pol = String(r[sc('Policy')] || '').replace(/\D/g, ''), owner = help868TaskOwner_(pol);
+    if (!(help868SameName_(owner, name) || (sc('Approver') > -1 && String(r[sc('Approver')] || '') && String(r[sc('Approver')]) === help868StaffMail_(name)))) return;
+    out.agentSaysSent.push({ ref: String(r[0]), policy: pol, agent: help868First_(r[sc('Agent')]), items: String(r[sc('Items')] || ''), status: String(r[sc('Status')] || '') });
+  });
   return out;
 }
