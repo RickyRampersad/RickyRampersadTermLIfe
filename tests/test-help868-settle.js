@@ -94,5 +94,12 @@ ok('the group message: bold headline, names on it, an ask, under 120 words, no h
 ok('no subject carries a time', mails.every(m => noTime(m.subject)));
 ok('off does nothing on Friday', (props.setProperty('HELP868_ACTIONS', 'off'), env.help868Weekly(new Date('2026-12-11T14:00:00')).off === true));
 
+// speed: once warmed, no answer reads the Branch Portfolio sheet (30 Nov 2026: 34 s live)
+props.setProperty('HELP868_ACTIONS', 'preview'); env.help868Warm();
+env.h868PortMemo_ = null; let portReads = 0; const gr = port.getRange; port.getRange = (...a) => { portReads++; return gr(...a); };
+env.help868Settle_({}, '8680000001'); env.help868Route_ && env.help868Attention_({}, '8680000001'); env.help868Settle_({}, '8680000002');
+ok('warmed: Settled and Needs my attention read the portfolio from the cache, not the sheet', portReads === 0, String(portReads));
+port.getRange = gr;
+
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');
 process.exit(fails ? 1 : 0);

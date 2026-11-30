@@ -273,6 +273,31 @@ function help868ReportGrid_(sh, fresh) {
 function help868Warm() {
   try { var ss = help868Book_(), tabs = ss ? help868Tabs_(ss) : []; if (tabs.length) help868ReportGrid_(tabs[0], true); } catch (e) { help868Log_('warm, report: ' + (e && e.message)); }
   try { help868Issued_(true); } catch (e) { help868Log_('warm, issued: ' + (e && e.message)); }
+  try { help868Port_(true); } catch (e) { help868Log_('warm, portfolio: ' + (e && e.message)); }
+}
+/* ───────── the Branch Portfolio, read once and kept (30 Nov 2026) ─────────
+ *  Live on 30 Nov, "Needs my attention" took 34 seconds and "Settled" 20, both past respond.io's limit, because each read the
+ *  Branch Portfolio (thousands of rows) column by column. The columns HELP 868 uses are kept here, in the script cache for
+ *  H868PF.TTL seconds, rebuilt by help868Warm every ten minutes. */
+var H868PF = { KEY: 'h868pf.v1', TTL: 1500, COLS: { pol: 'POLICY_ID', st: 'PORTFOLIO_STATUS', late: 'DAYS_PAST_PAID_TO_DATE', ap: 'ANNUALIZED_PREMIUM', ag: 'WRITING_AGENT_NAME', ags: 'WRITING_AGENT_STATUS', risk: 'CLAWBACK_RISK', atRisk: 'COMMISSION_AT_RISK_ESTIMATE', susp: 'PREMIUM_SUSPENSE_AMOUNT' } };
+var h868PortMemo_ = null;
+function help868CacheGetBig_(key) {
+  try { var c = CacheService.getScriptCache(), n = Number(c.get(key + '.n') || 0); if (!n) return null; var keys = []; for (var i = 0; i < n; i++) keys.push(key + '.' + i);
+    var got = c.getAll(keys), parts = []; for (var j = 0; j < n; j++) { if (got[key + '.' + j] == null) return null; parts.push(got[key + '.' + j]); } return JSON.parse(parts.join('')); } catch (e) { return null; }
+}
+function help868CachePutBig_(key, obj, ttl) {
+  try { var txt = JSON.stringify(obj), put = {}, k = 0; for (var j = 0; j < txt.length; j += H868G.CHUNK) put[key + '.' + (k++)] = txt.slice(j, j + H868G.CHUNK); put[key + '.n'] = String(k); CacheService.getScriptCache().putAll(put, ttl); } catch (e) {}
+}
+/** { asOf, name, cols: {pol:[...], st:[...], ...} } or null. */
+function help868Port_(fresh) {
+  if (!fresh && h868PortMemo_) return h868PortMemo_;
+  if (!fresh) { var hit = help868CacheGetBig_(H868PF.KEY); if (hit) return (h868PortMemo_ = hit); }
+  var ss = help868Book_(), pf = ss && help868FindTab_(ss, 'Branch Portfolio', H868I.PORTFOLIO); if (!pf) return null;
+  var k = help868Cols_(pf, H868PF.COLS); if (!k || !k.pol) return null;
+  var out = { asOf: help868NameDay_(pf.getName()), name: pf.getName(), cols: {} };
+  Object.keys(H868PF.COLS).forEach(function (c) { out.cols[c] = k[c] ? k[c].map(function (x) { return x instanceof Date ? '' : x; }) : null; });
+  h868PortMemo_ = out; help868CachePutBig_(H868PF.KEY, out, H868PF.TTL);
+  return out;
 }
 
 /* ───────── pendings ───────── */
@@ -748,9 +773,9 @@ function help868Attention_(p, digits) {
     };
   }
   try {
-    var pf = ss && help868FindTab_(ss, 'Branch Portfolio', H868I.PORTFOLIO);
-    if (pf) {
-      var k = help868Cols_(pf, { pol: 'POLICY_ID', st: 'PORTFOLIO_STATUS', late: 'DAYS_PAST_PAID_TO_DATE', ap: 'ANNUALIZED_PREMIUM', ag: 'WRITING_AGENT_NAME', ags: 'WRITING_AGENT_STATUS', risk: 'CLAWBACK_RISK', atRisk: 'COMMISSION_AT_RISK_ESTIMATE', susp: 'PREMIUM_SUSPENSE_AMOUNT' });
+    var pd = help868Port_();
+    if (pd) {
+      var k = pd.cols;
       var save = { count: 0, premium: 0, leftCount: 0, byAgent: {} }, claw = { count: 0, amount: 0, byAgent: {} }, big = [];
       if (k && k.pol) k.pol.forEach(function (id, i) {
         var a = String(k.ag ? k.ag[i] : ''); if (!sc.test(a) || !/^in force/i.test(String(k.st ? k.st[i] : ''))) return;
@@ -763,7 +788,7 @@ function help868Attention_(p, digits) {
         var su = help868Num_(k.susp ? k.susp[i] : ''); if (su >= H868A.BIG_SUSPENSE) big.push({ policy: String(id), agent: help868First_(a), suspense: Math.round(su) });
       });
       var rank = function (o, key) { return Object.keys(o).map(function (n) { var x = o[n]; x[key] = Math.round(x[key]); return x; }).sort(function (a, b) { return b[key] - a[key]; }).slice(0, H868A.TOP); };
-      out.portfolio = { asOf: help868NameDay_(pf.getName()),
+      out.portfolio = { asOf: pd.asOf,
         saveWindow: { days: H868A.SAVE_FROM + ' to ' + H868A.SAVE_TO + ' days past the paid-to date', count: save.count, annualPremium: Math.round(save.premium), withAgentsWhoLeft: save.leftCount, topAgents: rank(save.byAgent, 'premium') },
         clawbackAtRisk: { count: claw.count, commission: Math.round(claw.amount), topAgents: rank(claw.byAgent, 'amount') },
         largeSuspense: { count: big.length, top: big.sort(function (a, b) { return b.suspense - a.suspense; }).slice(0, H868A.TOP) } };
@@ -932,7 +957,7 @@ function help868ActionRun_(nowArg) {
     if (d.role === 'head office') out.toHeadOffice++; else if (d.role === 'agent') out.toAgents++; else out.toSupport++;
     if (d.urgent) out.urgent++; if (missed) out.missed++; if (escalate) out.escalated++;
   });
-  var port = Object.keys(at).length ? help868PortMap_() : {};
+  var port = Object.keys(at).length ? help868PortMap_(true) : {};   // why a case left the list: read fresh
   Object.keys(at).forEach(function (pol) {   // left the report or issued: cleared, and why
     var c = at[pol], first = help868Day_(c.r[col('First raised')]);
     sh.getRange(c.row, col('Cleared') + 1).setValue(today);
@@ -1838,10 +1863,10 @@ function help868WeekStart_(now) {
   return Utilities.formatDate(new Date(now.getTime() - (u - 1) * 864e5), tz, 'yyyy-MM-dd');
 }
 /** The Branch Portfolio, per policy: { st, ap }. */
-function help868PortMap_() {
+function help868PortMap_(fresh) {
   var m = {};
   try {
-    var ss = help868Book_(), pf = ss && help868FindTab_(ss, 'Branch Portfolio', H868I.PORTFOLIO), k = pf && help868Cols_(pf, { pol: 'POLICY_ID', st: 'PORTFOLIO_STATUS', ap: 'ANNUALIZED_PREMIUM' });
+    var pd = help868Port_(fresh), k = pd && pd.cols;
     if (k && k.pol) k.pol.forEach(function (id, i) { var p = String(id).replace(/\D/g, ''); if (p) m[p] = { st: String(k.st ? k.st[i] : '').trim(), ap: help868Num_(k.ap ? k.ap[i] : '') }; });
   } catch (e) {}
   return m;
