@@ -62,23 +62,30 @@ ok('no subject carries a time', mails.every(m => noTime(m.subject)));
 ok('once a working day', env.help868ActionRun_(MON).alreadyRan === '2026-11-30');
 
 // on
-props.setProperty('HELP868_ACTIONS', 'on'); mails.length = 0;
+props.setProperty('HELP868_ACTIONS', 'on'); mails.length = 0; env.ScriptApp.getService = () => ({ getUrl: () => 'https://x/exec' });
 run = env.help868ActionRun_(TUE);
-const uw = drafts[0];
-ok('on: the head-office pack is a draft in support@, to underwriting, the branch manager copied', drafts.length === 1 && /GLOC_UnderwritingSup@myguardiangroup.com,GlocClientAcquisitionQueryTeam@myguardiangroup.com/.test(uw.to) && uw.o.cc.includes('ricky@example.com') && /5000000501/.test(uw.html) && /Already done: told HELP 868/.test(uw.html) && !/5000000502/.test(uw.html), uw && uw.to);
-ok('on: the pack asks for action and a reply, with no clock', /Please action this and reply to all with:/.test(uw.html) && noTime(uw.subject));
+const packs = tabs.find(t => t.getName() === 'HELP868 Packs'), PH = env.H868P.HEAD, pk = packs && packs.rows[1], pc = k => PH.indexOf(k);
+ok('on: the head-office pack waits behind a button, to underwriting, the branch manager copied, nothing sent yet', run.pack && pk && /GLOC_UnderwritingSup@myguardiangroup.com, GlocClientAcquisitionQueryTeam@myguardiangroup.com/.test(pk[pc('To')]) && /ricky@example.com/.test(pk[pc('Cc')]) && /5000000501/.test(pk[pc('Html')]) && /Already done: told HELP 868/.test(pk[pc('Html')]) && !/5000000502/.test(pk[pc('Html')]) && !mails.some(m => /GLOC_UnderwritingSup/.test(m.to)), JSON.stringify(run));
+ok('on: the pack asks for action and a reply, with no clock', /Please action this and reply to all with:/.test(pk[pc('Html')]) && noTime(pk[pc('Subject')]));
 ok('on: each agent gets only theirs', mails.some(m => m.to === 'neil@example.com' && /5000000502/.test(m.html) && !/5000000504/.test(m.html)) && mails.some(m => m.to === 'daniel@example.com' && /5000000504/.test(m.html)));
 ok('on: each support person gets what they are accountable for', mails.some(m => m.to === 'azariah@example.com' && /5000000501/.test(m.html)) && mails.some(m => m.to === 'sasha@example.com' && /5000000503/.test(m.html)));
-ok('on: the summary says the pack is in Drafts', mails.some(m => m.to === 'ricky@example.com' && /waiting in support@ Drafts/.test(m.html)));
+ok('on: the summary carries the Send to underwriting button', mails.some(m => m.to === 'ricky@example.com' && /Send to underwriting \(\d+\)/.test(m.html) && /action=h868s.view&amp;ref=H8P-/.test(m.html)));
+env.HtmlService = { createHtmlOutput: h => ({ html: h, setTitle() { return this; } }) };
+const tok = pk[pc('Token')], ref = pk[pc('Reference')];
+ok('the button page shows the e-mail and sends nothing on opening', /Send to underwriting/.test(env.help868SubmitPage_({ ref, t: tok }).html) && !mails.some(m => /GLOC_UnderwritingSup/.test(m.to)));
+ok('a wrong token shows nothing and sends nothing', /not valid/.test(env.help868SubmitPage_({ ref, t: 'nope' }).html) && env.help868SubmitSend(ref, 'nope', '').ok === false);
+const sent1 = env.help868SubmitSend(ref, tok, 'Ellen, these three are the priority.');
+ok('one click sends it to underwriting, the line added, the branch manager copied', sent1.ok && mails.some(m => /GLOC_UnderwritingSup/.test(m.to) && /these three are the priority/.test(m.html) && m.o.cc.includes('ricky@example.com')) && packs.rows[1][pc('Sent by')] === 'button');
+ok('a second click sends nothing', /Already sent/.test(env.help868SubmitSend(ref, tok, '').message) && mails.filter(m => /GLOC_UnderwritingSup/.test(m.to)).length === 1);
 // asked twice, nothing moved, past due: Ellen copied
 props.deleteProperty('HELP868_ACTIONS_DAY'); drafts.length = 0; mails.length = 0;
 run = env.help868ActionRun_(FRI);
-ok('asked twice with no movement: Ellen is copied and it is marked escalated', run.escalated >= 1 && drafts[0].o.cc.includes('Ellen.Plaza@myguardiangroup.com') && row('5000000501')[ci('Escalated')] === '2026-12-04', JSON.stringify(run));
+ok('asked twice with no movement: Ellen is copied and it is marked escalated', run.escalated >= 1 && /Ellen.Plaza@myguardiangroup.com/.test(packs.rows[packs.rows.length - 1][pc('Cc')]) && row('5000000501')[ci('Escalated')] === '2026-12-04', JSON.stringify(run));
 props.setProperty('HELP868_UW_DIRECT', 'yes'); props.deleteProperty('HELP868_ACTIONS_DAY'); drafts.length = 0; mails.length = 0;
 // a case clears
 report.rows = report.rows.filter(x => x[0] !== '5000000503');
 run = env.help868ActionRun_(new Date('2026-12-07T07:00:00'));
-ok('HELP868_UW_DIRECT = yes sends the pack instead of drafting it', drafts.length === 0 && mails.some(m => /GLOC_UnderwritingSup/.test(m.to)));
+ok('HELP868_UW_DIRECT = yes sends the pack itself, no button', !run.pack && mails.some(m => /GLOC_UnderwritingSup/.test(m.to)));
 ok('a case that left the report is cleared and timed', run.cleared === 1 && tab.rows.find(x => x[0] === '5000000503')[ci('Cleared')] === '2026-12-07' && tab.rows.find(x => x[0] === '5000000503')[ci('Days to clear')] === 7);
 // scorecard
 const card = env.help868Scorecard_(null, new Date('2026-12-07T09:00:00'));
