@@ -197,7 +197,7 @@ function help868Session_(digits) {
 function help868ReqIndex_() {
   var out = {}, ss = help868Book_(); if (!ss) return out;
   var tabs = help868Tabs_(ss); if (!tabs.length) return out;
-  var v = tabs[0].getDataRange().getValues(); if (v.length < 2) return out;
+  var v = help868ReportGrid_(tabs[0]); if (v.length < 2) return out;
   var h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
   var c = { pol: ix('POLICY'), name: ix('requirement_name'), st: ix('REQUIREMENT_STATUS'), who: ix('WHO_ACTS_NEXT'), days: ix('DAYS_SINCE_SUBMISSION'), last: ix('LAST_REQT_TO_SETTLE') };
   if (c.pol < 0) return out;
@@ -228,6 +228,44 @@ function help868Scope_(s, only) {
     label: all ? 'Signed in to see the whole branch' : role === 'um' ? 'Signed in to see your unit (' + (team.length - 1) + ' agents) and your own' : 'Signed in to see your own cases' };
 }
 var H868_NEED_CODE = { ok: true, verified: false, needCode: true, message: 'To see applications, ask for the agent number, then use the code call. Nothing is shown until the agent types the code from their e-mail.' };
+
+/* ───────── one slim, cached copy of the pending report ─────────
+ *  30 Nov 2026: an agent's "1" timed out in respond.io. Each call read the whole pending report (514 rows by 211 columns), some
+ *  twice, and took 7 to 9 seconds. Every reader now goes through here: the columns HELP 868 uses, kept for the execution and in
+ *  the script cache for H868G.TTL seconds, keyed by the tab's name and length so a new report is never served from an old copy.
+ *  help868Warm runs every ten minutes (help868InstallMorning) so a question is answered from the cache. */
+var H868G = { TTL: 900, CHUNK: 90000, COLS: ['POLICY', 'application_number', 'Agent Name', 'AGENT_NAME_CLEAN', 'Client Name', 'REQUIREMENT_CODE', 'requirement_name', 'WHO_ACTS_NEXT', 'RAG_STATUS',
+  'REQUIREMENT_STATUS', 'DAYS_SINCE_SUBMISSION', 'DecisionType', 'requirement_comment', 'REQUIREMENT_DATE', 'ordered_date', 'FEED_LATEST_POLICY_UPDATE', 'underwriter_id', 'service_associate_id',
+  'NEXT_FOLLOWUP_DATE', 'SUSPENDED_AMOUNT', 'mode_premium', 'LAST_REQT_TO_SETTLE', 'INGENIUM_STATUS_CODE', 'INGENIUM_ISSUE_DATE', 'INGENIUM_STATUS_CHANGE_DATE', 'CLIENT_CELL_PHONE',
+  'CLIENT_CELL_PHONE_2', 'CLIENT_HOME_PHONE', 'CLIENT_BUSINESS_PHONE', 'ESCALATION_LEVEL', 'SETTLEMENT_READINESS', 'DAYS_SINCE_LAST_ACTIVITY', 'CASH_COMPLAINT_RISK', 'FOLLOWUP_OVERDUE',
+  'PACE_VS_TYPE', 'DAYS_VS_TYPE_AVERAGE', 'REQUIREMENT_CATEGORY'] };
+var h868GridMemo_ = {};
+function help868ReportGrid_(sh, fresh) {
+  var key = 'h868rg.' + String(sh.getName()).replace(/[^\w-]/g, '') + '.' + sh.getLastRow();
+  if (!fresh && h868GridMemo_[key]) return h868GridMemo_[key];
+  var cache = null; try { cache = CacheService.getScriptCache(); } catch (e) {}
+  if (!fresh && cache) {
+    try {
+      var n = Number(cache.get(key + '.n') || 0);
+      if (n > 0) { var parts = []; for (var i = 0; i < n; i++) { var part = cache.get(key + '.' + i); if (part == null) { parts = null; break; } parts.push(part); }
+        if (parts) { var g = JSON.parse(parts.join('')); h868GridMemo_[key] = g; return g; } }
+    } catch (e) {}
+  }
+  var v = sh.getDataRange().getValues(); if (v.length < 1) return v;
+  var head = v[0].map(function (x) { return String(x).trim(); }), keep = [];
+  head.forEach(function (h, i) { if (H868G.COLS.indexOf(h) > -1) keep.push(i); });
+  var grid = keep.length ? v.map(function (r) { return keep.map(function (i) { var x = r[i]; return x instanceof Date ? Utilities.formatDate(x, help868Tz_(), "yyyy-MM-dd'T'HH:mm:ss") : x; }); }) : v;
+  h868GridMemo_[key] = grid;
+  if (cache && keep.length) {
+    try { var txt = JSON.stringify(grid), put = {}, k = 0; for (var j = 0; j < txt.length; j += H868G.CHUNK) put[key + '.' + (k++)] = txt.slice(j, j + H868G.CHUNK); put[key + '.n'] = String(k); cache.putAll(put, H868G.TTL); } catch (e) {}
+  }
+  return grid;
+}
+/** Every ten minutes (help868InstallMorning): the report copy and the issued check, ready before anyone asks. */
+function help868Warm() {
+  try { var ss = help868Book_(), tabs = ss ? help868Tabs_(ss) : []; if (tabs.length) help868ReportGrid_(tabs[0], true); } catch (e) { help868Log_('warm, report: ' + (e && e.message)); }
+  try { help868Issued_(true); } catch (e) { help868Log_('warm, issued: ' + (e && e.message)); }
+}
 
 /* ───────── pendings ───────── */
 function help868Chase_() {
@@ -283,7 +321,7 @@ function help868ReportNames_() {
     var ss = help868Book_(); if (!ss) return out;
     var tabs = help868Tabs_(ss);
     if (!tabs.length) return out;
-    var v = tabs[0].getDataRange().getValues(), h = v[0].map(function (x) { return String(x).trim(); }), cp = h.indexOf('POLICY'), cn = h.indexOf('Client Name');
+    var v = help868ReportGrid_(tabs[0]), h = v[0].map(function (x) { return String(x).trim(); }), cp = h.indexOf('POLICY'), cn = h.indexOf('Client Name');
     if (cp < 0 || cn < 0) return out;
     v.slice(1).forEach(function (r) { var p = String(r[cp] || '').trim(); if (p && !out[p]) out[p] = String(r[cn] || '').trim(); });
   } catch (e) {}
@@ -295,7 +333,7 @@ function help868Report_(agentTest, typed) {
   if (!ss) return { none: 'The pending report is not reachable right now.' };
   var tabs = help868Tabs_(ss);
   if (!tabs.length) return { none: 'The pending report is not ready right now.' };
-  var v = tabs[0].getDataRange().getValues(); if (v.length < 2) return { none: 'The pending report is empty.' };
+  var v = help868ReportGrid_(tabs[0]); if (v.length < 2) return { none: 'The pending report is empty.' };
   var h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
   var c = { pol: ix('POLICY'), app: ix('application_number'), agent: ix('Agent Name'), code: ix('REQUIREMENT_CODE'), name: ix('requirement_name'), who: ix('WHO_ACTS_NEXT'),
     rag: ix('RAG_STATUS'), st: ix('REQUIREMENT_STATUS'), days: ix('DAYS_SINCE_SUBMISSION'), dec: ix('DecisionType'),
@@ -409,7 +447,7 @@ function help868Issued_(fresh) {
   var ss = help868Book_(); if (!ss) return res;
   var tabs = help868Tabs_(ss); if (!tabs.length) return res;
   res.report = tabs[0].getName();
-  var v = tabs[0].getDataRange().getValues(); if (v.length < 2) return res;
+  var v = help868ReportGrid_(tabs[0]); if (v.length < 2) return res;
   var h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
   var c = { pol: ix('POLICY'), agent: ix('Agent Name') > -1 ? ix('Agent Name') : ix('AGENT_NAME_CLEAN'), client: ix('Client Name'), code: ix('REQUIREMENT_CODE'), name: ix('requirement_name'),
     st: ix('REQUIREMENT_STATUS'), ing: ix('INGENIUM_STATUS_CODE'), ingIss: ix('INGENIUM_ISSUE_DATE'), ingAt: ix('INGENIUM_STATUS_CHANGE_DATE') };
@@ -616,7 +654,7 @@ function help868Mine_(p, digits) {
   var none = { ok: true, found: false, message: 'No pending application was found for this WhatsApp number. Log the normal Application update ticket.' };
   var ss = help868Book_(); if (!ss) return { ok: true, found: false, ready: false, message: 'The pending list is not reachable right now. Log the normal Application update ticket.' };
   var tabs = help868Tabs_(ss); if (!tabs.length) return none;
-  var v = tabs[0].getDataRange().getValues(); if (v.length < 2) return none;
+  var v = help868ReportGrid_(tabs[0]); if (v.length < 2) return none;
   var h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
   var c = { pol: ix('POLICY'), client: ix('Client Name'), agent: ix('Agent Name') > -1 ? ix('Agent Name') : ix('AGENT_NAME_CLEAN'), name: ix('requirement_name'), st: ix('REQUIREMENT_STATUS'),
     who: ix('WHO_ACTS_NEXT'), days: ix('DAYS_SINCE_SUBMISSION'), src: ix('FEED_LATEST_POLICY_UPDATE'), phones: H868C.PHONES.map(ix).filter(function (i) { return i > -1; }) };
@@ -661,7 +699,7 @@ function help868Attention_(p, digits) {
   var top = function (list, key) { return list.sort(function (a, b) { return (b[key] || 0) - (a[key] || 0); }).slice(0, H868A.TOP); };
   var ss = help868Book_(), tabs = ss ? help868Tabs_(ss) : [];
   if (tabs.length) {
-    var v = tabs[0].getDataRange().getValues(), h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
+    var v = help868ReportGrid_(tabs[0]), h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
     var c = { pol: ix('POLICY'), agent: ix('Agent Name') > -1 ? ix('Agent Name') : ix('AGENT_NAME_CLEAN'), client: ix('Client Name'), name: ix('requirement_name'), st: ix('REQUIREMENT_STATUS'),
       who: ix('WHO_ACTS_NEXT'), esc: ix('ESCALATION_LEVEL'), ready: ix('SETTLEMENT_READINESS'), days: ix('DAYS_SINCE_SUBMISSION'), susp: ix('SUSPENDED_AMOUNT'), src: ix('FEED_LATEST_POLICY_UPDATE') };
     var cell = function (r, i) { return i > -1 && r[i] != null ? String(r[i]).trim() : ''; }, closedRe = /closed|received|waived|complete|cancel/i, pol = {};
@@ -746,7 +784,7 @@ function help868MsDraft_(to, subject, html, o) {
 }
 function help868Cases_() {
   var ss = help868Book_(), tabs = ss ? help868Tabs_(ss) : []; if (!tabs.length) return null;
-  var v = tabs[0].getDataRange().getValues(); if (v.length < 2) return null;
+  var v = help868ReportGrid_(tabs[0]); if (v.length < 2) return null;
   var h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
   var c = { pol: ix('POLICY'), agent: ix('Agent Name') > -1 ? ix('Agent Name') : ix('AGENT_NAME_CLEAN'), client: ix('Client Name'), name: ix('requirement_name'), st: ix('REQUIREMENT_STATUS'),
     who: ix('WHO_ACTS_NEXT'), esc: ix('ESCALATION_LEVEL'), ready: ix('SETTLEMENT_READINESS'), days: ix('DAYS_SINCE_SUBMISSION'), quiet: ix('DAYS_SINCE_LAST_ACTIVITY'),
@@ -920,8 +958,11 @@ function help868Morning() {
 /** Run once from the editor: a 7am trigger for help868Morning, replacing any earlier one. */
 function help868InstallMorning() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'help868Morning') ScriptApp.deleteTrigger(t); });
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'help868Warm') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('help868Morning').timeBased().everyDays(1).atHour(7).create();
-  console.log('HELP 868 morning set for 7am each day. Mode: ' + (help868Prop_('HELP868_ACTIONS') || 'preview') + '.');
+  ScriptApp.newTrigger('help868Warm').timeBased().everyMinutes(10).create();
+  help868Warm();
+  console.log('HELP 868 morning set for 7am each day, and the report kept ready every ten minutes. Mode: ' + (help868Prop_('HELP868_ACTIONS') || 'preview') + '.');
 }
 /** From the editor: run it now (in whatever mode HELP868_ACTIONS says, preview by default). */
 function help868ActionRunNow() { var r = help868ActionRun_(); console.log(JSON.stringify(r)); return r; }

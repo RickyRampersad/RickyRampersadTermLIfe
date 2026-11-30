@@ -113,7 +113,7 @@ The **HELP 868 on WhatsApp** tile (`rroperations/index.html`) opens `wa.me/18684
 (`to: 'm'`). Widen it to `'alsm'` the day the workflow answers more than the test number. Confirm 868-435-7868 is the
 customer-facing number first.
 
-Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) `node tests/test-help868-fresh.js` (16 checks) `node tests/test-help868-client.js` (10 checks) `node tests/test-help868-attention.js` (15 checks) and `node tests/test-help868-actions.js` (20 checks).
+Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) `node tests/test-help868-fresh.js` (16 checks) `node tests/test-help868-client.js` (10 checks) `node tests/test-help868-attention.js` (15 checks) and `node tests/test-help868-actions.js` (20 checks) and `node tests/test-help868-speed.js` (5 checks). The pending report is read through one slim cached copy (`help868ReportGrid_`), refreshed every ten minutes by `help868Warm` (installed with `help868InstallMorning`), because a full read took 7 to 9 seconds and respond.io timed out.
 
 ## Why this cannot disturb the existing scripts
 - The only change to a live file is those three lines. They act only on actions starting `help868.`, are guarded by `typeof`, and sit in
