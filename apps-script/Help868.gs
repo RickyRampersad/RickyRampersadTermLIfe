@@ -60,6 +60,7 @@ function help868Route_(p) {
   if (action === 'help868.case') return help868Case_(p, digits);
   if (action === 'help868.commit') return help868Commit_(p, digits);
   if (action === 'help868.attention') return help868Attention_(p, digits);
+  if (action === 'help868.settle') return help868Settle_(p, digits);
   if (action === 'help868.increases') return help868Increases_(p, digits);
   if (action === 'help868.groups') return help868Groups_(p, digits);
   if (action === 'help868.enquiry') return help868Enquiry_(p, digits);
@@ -306,7 +307,7 @@ function help868Pendings_(p, digits) {
     shown: Math.min(rows.length, H868.MAX_ROWS), cases: rows.slice(0, H868.MAX_ROWS),
     alreadyIssued: gone.length ? gone.slice(0, H868.MAX_ROWS) : undefined,
     canSeeMore: manager && !wide ? (/^um$/.test(String(s.role)) ? 'unit' : 'branch') : undefined,
-    menu: manager ? ['Needs my attention', 'My own cases', /^um$/.test(String(s.role)) ? 'My unit, by agent' : 'The branch, by agent', 'Open a case (four digits)', 'Increases', 'Group policies'] : ['Needs my attention', 'My pendings', 'Open a case (four digits)', 'I sent something', 'Increases', 'Group policies'],
+    menu: manager ? ['Needs my attention', 'My own cases', /^um$/.test(String(s.role)) ? 'My unit, by agent' : 'The branch, by agent', 'Settled and can settle', 'Open a case (four digits)', 'Increases', 'Group policies'] : ['Needs my attention', 'My pendings', 'Settled and can settle', 'Open a case (four digits)', 'I sent something', 'Increases', 'Group policies'],
     dataWarning: help868FreshWarning_() || undefined,
     note: 'Ask which policy they want to look at, by its number or last digits, and use the case call. With byAgent, a manager can name one agent (agent) to see only theirs.' +
       (gone.length ? ' alreadyIssued lists policies that are issued or closed on Guardian\'s own record but still on the pending report: they are NOT pending and are not counted. Tell the agent there is nothing to send for them; the branch has asked head office to clear them.' : '') };
@@ -779,7 +780,7 @@ function help868Attention_(p, digits) {
  *       A case asked of head office twice with no movement copies HELP868_UW_ESC (Ellen Plaza by default). No subject carries a time.
  */
 var H868X = { TAB: 'HELP868 Actions', AGAIN: 2, MAIL_MAX: 40,
-  HEAD: ['Policy', 'Agent', 'Client', 'Owner', 'Owner role', 'Accountable', 'Action', 'Why', 'Urgent', 'Proof', 'Due', 'First raised', 'Last seen', 'Chased', 'Escalated', 'Cleared', 'Days to clear', 'Salesforce follow-up'], SF_QUIET: 3,
+  HEAD: ['Policy', 'Agent', 'Client', 'Owner', 'Owner role', 'Accountable', 'Action', 'Why', 'Urgent', 'Proof', 'Due', 'First raised', 'Last seen', 'Chased', 'Escalated', 'Cleared', 'Days to clear', 'Salesforce follow-up', 'Outcome'], SF_QUIET: 3,
   UW_TO: 'GLOC_UnderwritingSup@myguardiangroup.com, GlocClientAcquisitionQueryTeam@myguardiangroup.com', UW_ESC: 'Ellen.Plaza@myguardiangroup.com' };
 /* The head-office pack waits behind a one-click button (30 Nov 2026: "the ability to click a button"): it is kept on the
  *  "HELP868 Packs" tab with a token, and the branch manager's morning e-mail carries a "Send to underwriting" button that opens the
@@ -891,6 +892,7 @@ function help868ActionRun_(nowArg) {
   var ch = help868Chase_(), owners = {}, follow = {};
   if (ch) ch.rows.forEach(function (r) { var k = String(r[ch.cp] || ''); owners[k] = String(r[ch.co] || ''); follow[k] = { task: Number(r[ch.cop] || 0) > 0, day: ch.cla > -1 ? help868NoteDay_(r[ch.cla], now) : '', by: ch.clb > -1 ? help868First_(r[ch.clb]) : '' }; });
   var subs = help868SubsByPolicy_(), ss = help868Own_(), sh = help868Tab_(ss, H868X.TAB, H868X.HEAD), H = H868X.HEAD, col = function (k) { return H.indexOf(k); }, promised = help868Commitments_();
+  if (sh.getRange(1, 1, 1, H.length).getValues()[0].join('|') !== H.join('|')) sh.getRange(1, 1, 1, H.length).setValues([H]);   // a heading added since the tab was made
   var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, H.length).getValues() : [], at = {};
   rows.forEach(function (r, i) { if (String(r[0]) && !String(r[col('Cleared')] || '')) at[String(r[0])] = { row: i + 2, r: r }; });
   var out = { mode: mode, cases: 0, toHeadOffice: 0, toAgents: 0, toSupport: 0, urgent: 0, missed: 0, escalated: 0, cleared: 0, sent: [] }, items = [];
@@ -909,7 +911,7 @@ function help868ActionRun_(nowArg) {
     var due = d.urgent ? today : Utilities.formatDate(help868AddWork_(new Date(first + 'T12:00:00'), 2), tz, 'yyyy-MM-dd'), pr = promised[pol];
     if (pr && d.role === 'agent') { due = pr.by; d.why.unshift((pr.by < today ? 'promised ' : 'promises ') + (pr.kind === 'client_booked' ? 'client booked for ' : 'by ') + pr.by + (pr.by < today ? ', not on the trail yet' : '')); }
     var chased = cur ? Number(cur.r[col('Chased')] || 0) : 0, missed = due < today, escalate = d.role === 'head office' && chased >= H868X.AGAIN && missed;
-    var line = [pol, x.agent, help868First_(x.client), d.owner, d.role, d.accountable, d.action, d.why.join('; '), d.urgent ? 'Yes' : '', d.proof.join(' | '), due, first, today, chased, cur ? cur.r[col('Escalated')] : '', '', '', d.sf];
+    var line = [pol, x.agent, help868First_(x.client), d.owner, d.role, d.accountable, d.action, d.why.join('; '), d.urgent ? 'Yes' : '', d.proof.join(' | '), due, first, today, chased, cur ? cur.r[col('Escalated')] : '', '', '', d.sf, ''];
     if (cur) sh.getRange(cur.row, 1, 1, H.length).setValues([line]); else { sh.appendRow(line); cur = { row: sh.getLastRow() }; }
     delete at[pol];
     var it = { pol: pol, x: x, d: d, due: due, row: cur.row, chased: chased, missed: missed, escalate: escalate };
@@ -917,9 +919,11 @@ function help868ActionRun_(nowArg) {
     if (d.role === 'head office') out.toHeadOffice++; else if (d.role === 'agent') out.toAgents++; else out.toSupport++;
     if (d.urgent) out.urgent++; if (missed) out.missed++; if (escalate) out.escalated++;
   });
-  Object.keys(at).forEach(function (pol) {   // left the report or issued: cleared
+  var port = Object.keys(at).length ? help868PortMap_() : {};
+  Object.keys(at).forEach(function (pol) {   // left the report or issued: cleared, and why
     var c = at[pol], first = help868Day_(c.r[col('First raised')]);
     sh.getRange(c.row, col('Cleared') + 1).setValue(today);
+    sh.getRange(c.row, col('Outcome') + 1).setValue(help868Outcome_(pol, iss, port));
     if (first) sh.getRange(c.row, col('Days to clear') + 1).setValue(help868Days_(first, today));
     out.cleared++;
   });
@@ -973,13 +977,14 @@ function help868ActionRun_(nowArg) {
     out.supportQuiet = quietBy;
     var byUw = {}; items.filter(function (it) { return it.d.role === 'head office'; }).forEach(function (it) { var u = it.x.uw || 'not assigned';
       var b = byUw[u] = byUw[u] || { uw: u, cases: 0, quiet: 0, oldest: 0 }; b.cases++; if (it.x.quiet !== null && it.x.quiet >= 14) b.quiet++; b.oldest = Math.max(b.oldest, it.x.days); });
+    var wa = []; try { wa = help868Nudges_(now, mode); out.whatsapp = wa.length; out.whatsappSent = wa.filter(function (x) { return x.sent; }).length; } catch (er) { help868Log_('morning WhatsApp: ' + (er && er.message)); }
     out.underwriters = Object.keys(byUw).map(function (k) { return byUw[k]; }).sort(function (a, b) { return b.cases - a.cases; });
     tMsSend_(bm, 'Pendings to action: ' + out.cases + ' cases, ' + out.urgent + ' urgent, ' + out.missed + ' past due',
       wrap('Good morning,', '<p>Data of ' + e(rep.asOf) + '. With head office: <b>' + out.toHeadOffice + '</b> · with agents: <b>' + out.toAgents + '</b> · with support: <b>' + out.toSupport + '</b> · cleared since yesterday: <b>' + out.cleared + '</b>' + (out.escalated ? ' · escalated to Ellen: <b>' + out.escalated + '</b>' : '') + '.</p>' +
         (Object.keys(missedBy).length ? '<p><b>Past due, by who holds it:</b> ' + Object.keys(missedBy).sort(function (a, b) { return missedBy[b] - missedBy[a]; }).map(function (k) { return e(k) + ' ' + missedBy[k]; }).join(' · ') + '</p>' : '<p>Nothing is past due.</p>') +
         (Object.keys(quietBy).length ? '<p><b>No Salesforce follow-up in ' + H868X.SF_QUIET + '+ working days, by who owns the task:</b> ' + Object.keys(quietBy).sort(function (a, b) { return quietBy[b] - quietBy[a]; }).map(function (k) { return e(k) + ' ' + quietBy[k]; }).join(' · ') + '</p>' : '') +
         (out.underwriters.length ? '<p><b>With head office, by underwriter:</b> ' + out.underwriters.slice(0, 6).map(function (u) { return e(u.uw) + ' ' + u.cases + (u.quiet ? ' (' + u.quiet + ' no movement 14+ days)' : '') + ', oldest ' + u.oldest + ' days'; }).join(' · ') + '</p>' : '') +
-        (urgent.length ? '<p><b>Urgent</b></p>' + table(urgent) : '') + (mode !== 'on' ? '<p style="color:#b00">Preview mode: only you received anything today. Set HELP868_ACTIONS to on to send to agents, support and head office.</p>' : (out.packLink ? '<p style="margin:22px 0"><a href="' + e(out.packLink) + '" style="background:#07131f;color:#fff;text-decoration:none;border-radius:8px;padding:14px 22px;font-weight:700;font-size:16px">Send to underwriting (' + ho.length + ')</a></p><p style="color:#666">One click opens the e-mail to head office; check it and press Send. It goes once only.</p>' : ''))), {});
+        help868NudgeHtml_(wa) + (urgent.length ? '<p><b>Urgent</b></p>' + table(urgent) : '') + (mode !== 'on' ? '<p style="color:#b00">Preview mode: only you received anything today. Set HELP868_ACTIONS to on to send to agents, support and head office.</p>' : (out.packLink ? '<p style="margin:22px 0"><a href="' + e(out.packLink) + '" style="background:#07131f;color:#fff;text-decoration:none;border-radius:8px;padding:14px 22px;font-weight:700;font-size:16px">Send to underwriting (' + ho.length + ')</a></p><p style="color:#666">One click opens the e-mail to head office; check it and press Send. It goes once only.</p>' : ''))), {});
   } catch (err) { help868Log_('action run send failed: ' + (err && err.message)); out.error = String(err && err.message || err); }
   if (!out.error) try { PropertiesService.getScriptProperties().setProperty('HELP868_ACTIONS_DAY', today + '|' + mode); } catch (e) {}
   return out;
@@ -1008,11 +1013,12 @@ function help868Morning() {
 /** Run once from the editor: a 7am trigger for help868Morning, replacing any earlier one. */
 function help868InstallMorning() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'help868Morning') ScriptApp.deleteTrigger(t); });
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'help868Warm') ScriptApp.deleteTrigger(t); });
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'help868Warm' || t.getHandlerFunction() === 'help868Weekly') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('help868Weekly').timeBased().onWeekDay(ScriptApp.WeekDay.FRIDAY).atHour(14).create();
   ScriptApp.newTrigger('help868Morning').timeBased().everyDays(1).atHour(7).create();
   ScriptApp.newTrigger('help868Warm').timeBased().everyMinutes(10).create();
   help868Warm();
-  console.log('HELP 868 morning set for 7am each day, and the report kept ready every ten minutes. Mode: ' + (help868Prop_('HELP868_ACTIONS') || 'preview') + '.');
+  console.log('HELP 868 morning set for 7am each day, the Friday report for 2pm, and the report kept ready every ten minutes. Mode: ' + (help868Prop_('HELP868_ACTIONS') || 'preview') + '.');
 }
 /** From the editor: run it now (in whatever mode HELP868_ACTIONS says, preview by default). */
 function help868ActionRunNow() { var r = help868ActionRun_(); console.log(JSON.stringify(r)); return r; }
@@ -1772,5 +1778,210 @@ function help868WatchPass_(nowArg) {
     set('Escalation', String(r[col('Escalation')] || '') + '|' + today); set('Due', help868Stamp_(help868AddWork_(now, 1)));
     set('Status', level === 0 ? 'Missed: support asked again' : 'Escalated to the branch manager (' + (level + 1) + ')');
   }
+  return out;
+}
+
+/* ───────── settled, can settle, the morning WhatsApp and the Friday report (30 Nov 2026) ─────────
+ *  Ricky: "what is a good way being proactive to get all in and cases settled, also an option as to what cases settled or can
+ *  settle, and the managers view and report".
+ *  help868.settle: what settled this week and this month (with the annual premium from the Branch Portfolio), what can settle now
+ *  (the agent's and client's part is done or on the trail: only head office is left), what is one requirement away, and what is
+ *  close (two items or fewer and the next one is the agent's or the client's). Read from the "HELP868 Actions" tab the morning run
+ *  keeps, so it answers inside respond.io's time limit.
+ *  The morning WhatsApp: at the 7am run, every agent on the HELP868 Agents tab with something to move gets ONE message from the
+ *  approved template H868W.TEMPLATE, through the respond.io API (script property HELP868_RIO_TOKEN). A reply opens the chat with the
+ *  HELP 868 assistant. Preview mode shows each message to the branch manager instead. A unit manager's and the branch manager's
+ *  message adds their team's line. Nobody with nothing to move is messaged.
+ *  The Friday report (help868Weekly, 2pm): the branch to the branch manager, each unit to its unit manager: settled this week,
+ *  can settle next week, who holds what, per agent; and a WhatsApp group message ready to paste (the house rules: short, the
+ *  agent addressed, one number, an ask). No subject carries a time. */
+var H868W = { TEMPLATE: 'help868_morning_pendings', LANG: 'en', CHANNEL: 573325, API: 'https://api.respond.io/v2/contact/', CLOSE: 2, SHOW: 8 };
+function help868WeekStart_(now) {
+  var tz = help868Tz_(), u = Number(Utilities.formatDate(now, tz, 'u')) || 1;
+  return Utilities.formatDate(new Date(now.getTime() - (u - 1) * 864e5), tz, 'yyyy-MM-dd');
+}
+/** The Branch Portfolio, per policy: { st, ap }. */
+function help868PortMap_() {
+  var m = {};
+  try {
+    var ss = help868Book_(), pf = ss && help868FindTab_(ss, 'Branch Portfolio', H868I.PORTFOLIO), k = pf && help868Cols_(pf, { pol: 'POLICY_ID', st: 'PORTFOLIO_STATUS', ap: 'ANNUALIZED_PREMIUM' });
+    if (k && k.pol) k.pol.forEach(function (id, i) { var p = String(id).replace(/\D/g, ''); if (p) m[p] = { st: String(k.st ? k.st[i] : '').trim(), ap: help868Num_(k.ap ? k.ap[i] : '') }; });
+  } catch (e) {}
+  return m;
+}
+/** Why a case left the list: Settled (issued, on Ingenium or the portfolio), Closed (not issued), or left the report (not yet confirmed). */
+function help868Outcome_(pol, iss, port) {
+  var i = iss && iss[pol]; if (i) return i.kind === 'issued' ? 'Settled' : 'Closed: ' + (i.shows || 'not issued');
+  var p = port && port[pol]; if (p && p.st) return /^in force/i.test(p.st) ? 'Settled' : 'Closed: ' + p.st;
+  return 'Left the pending report';
+}
+/** Everything settled and settleable inside `test` (an agent-name filter; null for the branch). Full lists, newest data. */
+function help868SettleData_(test, nowArg) {
+  var now = nowArg || new Date(), tz = help868Tz_(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), wk = help868WeekStart_(now), mo = today.slice(0, 8) + '01';
+  var inScope = function (a) { return !test || test(String(a || '')); }, port = help868PortMap_(), out = { asOf: '', today: today, weekFrom: wk,
+    settled: [], settledMonth: 0, premiumWeek: 0, premiumMonth: 0, unconfirmed: 0, closedMonth: 0, canSettleNow: [], oneAway: [], close: [], issuedStillListed: [], pastDue: { 'head office': 0, support: 0, agent: 0 } };
+  var ss = help868Own_(), sh = ss && ss.getSheetByName(H868X.TAB), H = H868X.HEAD, col = function (k) { return H.indexOf(k); }, act = {};
+  var rows = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, H.length).getValues() : [];
+  rows.forEach(function (r) {
+    var pol = String(r[0] || ''); if (!pol || !inScope(r[col('Agent')])) return;
+    var cleared = help868Day_(r[col('Cleared')]);
+    if (!cleared) { act[pol] = r; return; }
+    if (cleared < mo) return;
+    var oc = String(r[col('Outcome')] || ''), p = port[pol];
+    if (/^left/i.test(oc) || !oc) oc = p && p.st ? (/^in force/i.test(p.st) ? 'Settled' : 'Closed: ' + p.st) : 'Left the pending report';   // the portfolio catches up
+    if (/^closed/i.test(oc)) { out.closedMonth++; return; }
+    var ap = p ? p.ap : 0, confirmed = oc === 'Settled'; if (!confirmed) out.unconfirmed++;
+    out.settledMonth++; out.premiumMonth += ap;
+    if (cleared >= wk) { out.premiumWeek += ap; out.settled.push({ policy: '...' + pol.slice(-4), agentName: String(r[col('Agent')] || ''), agent: help868First_(r[col('Agent')]), client: help868First_(r[col('Client')]),
+      day: cleared, daysToSettle: Number(r[col('Days to clear')]) >= 0 && r[col('Days to clear')] !== '' ? Number(r[col('Days to clear')]) : null, premium: Math.round(ap), confirmed: confirmed }); }
+  });
+  var rep = help868Cases_() || { cases: {} }, iss = {}; out.asOf = rep.asOf || '';
+  try { iss = help868Issued_().map; } catch (e) {}
+  Object.keys(rep.cases).forEach(function (pol) {
+    var x = rep.cases[pol]; if (!inScope(x.agent)) return;
+    if (iss[pol]) { if (iss[pol].kind === 'issued') out.issuedStillListed.push({ policy: '...' + pol.slice(-4), agentName: x.agent, agent: help868First_(x.agent), client: help868First_(x.client) }); return; }
+    var r = act[pol], role = r ? String(r[col('Owner role')] || '') : '', proof = r ? String(r[col('Proof')] || '') : '', due = r ? help868Day_(r[col('Due')]) : '';
+    if (r && due && due < today && out.pastDue[role] != null) out.pastDue[role]++;
+    var open = x.agentDo.concat(x.clientDo, x.guardian), b = { policy: '...' + pol.slice(-4), agentName: x.agent, agent: help868First_(x.agent), client: help868First_(x.client), days: x.days, left: open.slice(0, 3) };
+    var mineLeft = x.agentDo.length + x.clientDo.length;
+    if ((role === 'head office' && (proof || !mineLeft)) || (!r && !mineLeft && x.guardian.length)) { b.waitingOn = 'Head office underwriting'; b.agentPartDone = !!proof || !mineLeft; out.canSettleNow.push(b); }
+    else if (x.oneAway) { b.item = x.agentDo[0] || x.clientDo[0] || x.guardian[0] || ''; b.who = x.agentDo.length ? 'the agent' : x.clientDo.length ? 'the client' : 'Guardian'; out.oneAway.push(b); }
+    else if (open.length <= H868W.CLOSE && mineLeft) { b.next = x.agentDo[0] || x.clientDo[0]; b.who = x.agentDo.length ? 'the agent' : 'the client'; out.close.push(b); }
+  });
+  var byDays = function (a, b) { return (b.days || 0) - (a.days || 0); };
+  out.canSettleNow.sort(byDays); out.oneAway.sort(byDays); out.close.sort(byDays);
+  out.settled.sort(function (a, b) { return a.day < b.day ? 1 : -1; });
+  out.premiumWeek = Math.round(out.premiumWeek); out.premiumMonth = Math.round(out.premiumMonth);
+  return out;
+}
+/** Per agent, from the settle data: settled this week, can settle now, one away, close. */
+function help868SettleByAgent_(d) {
+  var by = {}, add = function (list, k) { list.forEach(function (x) { var a = by[x.agentName] = by[x.agentName] || { agent: x.agentName, settled: 0, premium: 0, canSettleNow: 0, oneAway: 0, close: 0 }; a[k]++; if (k === 'settled') a.premium += x.premium || 0; }); };
+  add(d.settled, 'settled'); add(d.canSettleNow, 'canSettleNow'); add(d.oneAway, 'oneAway'); add(d.close, 'close');
+  return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return (b.settled - a.settled) || (b.canSettleNow + b.oneAway - a.canSettleNow - a.oneAway); });
+}
+function help868SettleStrip_(list, n) { return list.slice(0, n || H868W.SHOW).map(function (x) { var o = {}; for (var k in x) if (k !== 'agentName') o[k] = x[k]; return o; }); }
+/** help868.settle: "what settled, what can settle". An agent sees their own; a manager their unit or the branch (or one agent). */
+function help868Settle_(p, digits) {
+  var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
+  var role = String(s.role || 'agent'), manager = /^(bm|abm|staff|um)$/.test(role), own = !manager || /^own$/i.test(String(p.scope || ''));
+  var sc = help868Scope_(s, manager && p.agent ? p.agent : ''); if (sc.refused) return { ok: true, verified: true, refused: true, message: 'That agent is not one you can see.' };
+  var test = own ? function (a) { return help868SameName_(a, s.name); } : sc.test, d = help868SettleData_(test);
+  var out = { ok: true, verified: true, name: help868First_(s.name), scope: own ? 'own' : sc.all ? 'branch' : 'unit', dataAsOf: d.asOf, weekFrom: d.weekFrom,
+    settledThisWeek: { count: d.settled.length, premium: d.premiumWeek, top: help868SettleStrip_(d.settled) },
+    settledThisMonth: { count: d.settledMonth, premium: d.premiumMonth, notYetConfirmed: d.unconfirmed || undefined },
+    canSettleNow: { count: d.canSettleNow.length, top: help868SettleStrip_(d.canSettleNow) },
+    oneAway: { count: d.oneAway.length, top: help868SettleStrip_(d.oneAway) },
+    close: { count: d.close.length, top: help868SettleStrip_(d.close) },
+    issuedStillListed: d.issuedStillListed.length ? help868SettleStrip_(d.issuedStillListed) : undefined,
+    byAgent: !own ? help868SettleByAgent_(d).slice(0, 12) : undefined,
+    pastDue: !own ? d.pastDue : undefined,
+    dataWarning: help868FreshWarning_() || undefined,
+    menu: ['Open a case (four digits)', own ? 'My pendings' : 'Pendings by agent', 'Needs my attention', 'Back to the menu'] };
+  out.note = 'Lead with what settled this week (count, and premium where it is above zero), then CAN SETTLE NOW: the agent\'s part is done and only head office is left, so say the branch is pressing underwriting and nothing is needed from the agent. ' +
+    'Then ONE AWAY: name the one item and who acts (the agent, the client or Guardian). Then CLOSE: what the agent sends or gets the client to do to settle it. Each line: *client first name, ...last4*, days. ' +
+    (own ? '' : 'byAgent: one line per agent, settled first. pastDue: how many are past due with head office, support and agents. ') + 'issuedStillListed: settled already, nothing to send. End with the menu as a numbered list.';
+  return out;
+}
+
+/* the morning WhatsApp */
+function help868NudgeText_(n) {
+  var bits = [], pl = function (k, one, many) { return k + ' ' + (k === 1 ? one : many); };
+  if (n.settled) bits.push(pl(n.settled, 'case settled this week', 'cases settled this week'));
+  if (n.needYou) bits.push(pl(n.needYou, 'case needs', 'cases need') + ' something from you or your client');
+  if (n.oneAway) bits.push(pl(n.oneAway, 'is', 'are') + ' one requirement from settlement');
+  if (n.canSettle) bits.push(pl(n.canSettle, 'is', 'are') + ' waiting only on head office, and we are pressing them');
+  if (n.promised) bits.push(pl(n.promised, 'date you gave us is', 'dates you gave us are') + ' today or past');
+  var t = !bits.length ? '' : bits.length === 1 ? bits[0] + '.' : bits.slice(0, -1).join(', ') + ' and ' + bits[bits.length - 1] + '.';
+  if (n.team) t = (t ? t + ' ' : '') + n.team;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+/** One message per person with something to move. Returns [{ to, name, text, sent, why }]. */
+function help868Nudges_(nowArg, mode) {
+  var now = nowArg || new Date(), today = Utilities.formatDate(now, help868Tz_(), 'yyyy-MM-dd'), out = [];
+  var people = help868Allow_().filter(function (a) { return a.pendings && a.no; }); if (!people.length) return out;
+  var d = help868SettleData_(null, now), promised = help868Commitments_(), ss = help868Own_(), sh = ss && ss.getSheetByName(H868X.TAB), H = H868X.HEAD, col = function (k) { return H.indexOf(k); };
+  var open = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, H.length).getValues().filter(function (r) { return r[0] && !help868Day_(r[col('Cleared')]); }) : [];
+  var token = help868Prop_('HELP868_RIO_TOKEN'), seen = {};
+  people.forEach(function (a) {
+    if (seen[a.digits]) return; seen[a.digits] = 1;
+    var bank = help868Bank_(a.no); if (!bank || !help868SameName_(a.name, bank.name)) return;
+    var me = function (x) { return help868SameName_(x, bank.name); }, cnt = function (list) { return list.filter(function (x) { return me(x.agentName); }).length; };
+    var n = { settled: cnt(d.settled), canSettle: cnt(d.canSettleNow), oneAway: cnt(d.oneAway),
+      needYou: open.filter(function (r) { return String(r[col('Owner role')]) === 'agent' && me(r[col('Agent')]); }).length,
+      promised: Object.keys(promised).filter(function (k) { return me(promised[k].agent) && promised[k].by <= today; }).length };
+    var role = String(bank.role || 'agent');
+    if (/^(bm|abm|um)$/.test(role)) {
+      var sc = help868Scope_({ name: bank.name, role: role, unit: bank.unit || '' }), t = function (list) { return list.filter(function (x) { return sc.test(x.agentName); }).length; };
+      var pd = open.filter(function (r) { return sc.test(String(r[col('Agent')] || '')) && help868Day_(r[col('Due')]) && help868Day_(r[col('Due')]) < today; }).length;
+      n.team = (sc.all ? 'The branch: ' : 'Your unit: ') + t(d.settled) + ' settled this week, ' + t(d.canSettleNow) + ' can settle now, ' + t(d.oneAway) + ' one away, ' + pd + ' past due.';
+    }
+    if (!n.needYou && !n.oneAway && !n.canSettle && !n.promised && !n.team) return;
+    var text = help868NudgeText_(n), first = help868First_(bank.name), r = { to: a.digits, name: first, text: text, sent: false };
+    if (mode !== 'on') r.why = 'preview';
+    else if (!token) r.why = 'no respond.io token yet (HELP868_RIO_TOKEN)';
+    else { var res = help868Rio_(a.digits, first, text); r.sent = res.ok; if (!res.ok) r.why = res.why; }
+    out.push(r);
+  });
+  return out;
+}
+function help868Rio_(digits, first, text) {
+  var tok = help868Prop_('HELP868_RIO_TOKEN'); if (!tok) return { ok: false, why: 'no respond.io token' };
+  try {
+    var res = UrlFetchApp.fetch(H868W.API + 'phone:' + encodeURIComponent('+1' + digits) + '/message', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok },
+      payload: JSON.stringify({ channelId: H868W.CHANNEL, message: { type: 'whatsapp_template', template: { name: H868W.TEMPLATE, languageCode: H868W.LANG,
+        components: [{ type: 'body', parameters: [{ type: 'text', text: first }, { type: 'text', text: String(text).replace(/\s+/g, ' ').slice(0, 900) }] }] } } }) });
+    var c = res.getResponseCode(); return c >= 200 && c < 300 ? { ok: true } : { ok: false, why: 'respond.io answered ' + c };
+  } catch (e) { return { ok: false, why: String(e && e.message || e) }; }
+}
+function help868NudgeHtml_(list) {
+  if (!list || !list.length) return '';
+  var e = help868Esc_, sent = list.filter(function (x) { return x.sent; }).length;
+  return '<p><b>WhatsApp this morning</b> (' + (sent ? sent + ' sent' : 'not sent: ' + e(list[0].why || '')) + '):</p><ul style="font:13px Arial,sans-serif">' +
+    list.map(function (x) { return '<li><b>' + e(x.name) + '</b>: Good morning ' + e(x.name) + '. ' + e(x.text) + (x.sent ? '' : x.why && x.why !== 'preview' ? ' <span style="color:#b00">(' + e(x.why) + ')</span>' : '') + '</li>'; }).join('') + '</ul>';
+}
+
+/* the Friday report */
+function help868GroupText_(d) {
+  var by = help868SettleByAgent_(d).filter(function (a) { return a.settled; }), names = by.slice(0, 3).map(function (a) { return help868First_(a.agent); });
+  var next = d.canSettleNow.length + d.oneAway.length, money = d.premiumWeek ? ' TT$' + d.premiumWeek.toLocaleString() + ' of premium is on the books.' : '';
+  var head = d.settled.length ? '*' + d.settled.length + ' ' + (d.settled.length === 1 ? 'policy' : 'policies') + ' settled this week.' + money + '*' : '*' + next + ' cases can settle next week.*';
+  var p = [head];
+  if (names.length) p.push(names.join(', ').replace(/, ([^,]*)$/, ' and $1') + ': your ' + (names.length === 1 ? 'name is' : 'names are') + ' on it.');
+  if (next) p.push((d.settled.length ? '*' + next + ' more can settle next week.* ' : '') + d.canSettleNow.length + (d.canSettleNow.length === 1 ? ' is' : ' are') + ' waiting only on head office, and we are pressing them. ' + d.oneAway.length + (d.oneAway.length === 1 ? ' is' : ' are') + ' one requirement away, and that one thing is yours or your client\'s.');
+  p.push('Reply with the one case you are closing on Monday.');
+  return p.join('\n\n');
+}
+function help868WeeklyHtml_(test, label, now, withGroup) {
+  var d = help868SettleData_(test, now), e = help868Esc_, money = function (n) { return n ? 'TT$' + Math.round(n).toLocaleString() : '-'; };
+  var t = function (heads, rows) { return '<table cellpadding="6" style="border-collapse:collapse;font:13px Arial,sans-serif"><tr style="background:#07131f;color:#fff">' + heads.map(function (h) { return '<th align="left">' + e(h) + '</th>'; }).join('') + '</tr>' +
+    rows.map(function (r) { return '<tr style="border-bottom:1px solid #ddd">' + r.map(function (c) { return '<td>' + e(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>'; };
+  var card = []; try { card = help868Scorecard_(test, now) || []; } catch (x) {}
+  var by = help868SettleByAgent_(d);
+  var html = '<div style="font:14px/1.55 Arial,sans-serif"><p>Good afternoon,</p><p>' + e(label) + ', week from ' + e(d.weekFrom) + ' (pending data of ' + e(d.asOf) + ').</p>' +
+    '<p style="font-size:16px"><b>Settled this week: ' + d.settled.length + '</b> (' + money(d.premiumWeek) + ' annual premium) · this month: <b>' + d.settledMonth + '</b> (' + money(d.premiumMonth) + ')' +
+    (d.unconfirmed ? ' · ' + d.unconfirmed + ' left the list, not yet on the portfolio' : '') + '<br><b>Can settle now: ' + d.canSettleNow.length + '</b> · one requirement away: <b>' + d.oneAway.length + '</b> · close: <b>' + d.close.length + '</b>' +
+    ' · past due with head office ' + d.pastDue['head office'] + ', support ' + d.pastDue.support + ', agents ' + d.pastDue.agent + '</p>' +
+    (d.settled.length ? '<p><b>Settled this week</b></p>' + t(['Policy', 'Client', 'Agent', 'Days to settle', 'Premium'], d.settled.map(function (x) { return [x.policy, x.client, x.agent, x.daysToSettle == null ? '' : x.daysToSettle, money(x.premium) + (x.confirmed ? '' : ' (to confirm)')]; })) : '') +
+    (d.canSettleNow.length ? '<p><b>Can settle now: only head office is left</b></p>' + t(['Policy', 'Client', 'Agent', 'Days', 'Left'], d.canSettleNow.slice(0, 25).map(function (x) { return [x.policy, x.client, x.agent, x.days, x.left.join('; ')]; })) : '') +
+    (d.oneAway.length ? '<p><b>One requirement from settlement</b></p>' + t(['Policy', 'Client', 'Agent', 'Days', 'The one item', 'Who acts'], d.oneAway.slice(0, 25).map(function (x) { return [x.policy, x.client, x.agent, x.days, x.item, x.who]; })) : '') +
+    (by.length ? '<p><b>By agent</b></p>' + t(['Agent', 'Settled this week', 'Premium', 'Can settle now', 'One away', 'Close'], by.map(function (a) { return [a.agent, a.settled, money(a.premium), a.canSettleNow, a.oneAway, a.close]; })) : '') +
+    (card.length ? '<p><b>Who holds what</b></p>' + t(['Holder', 'Open', 'Past due', 'Cleared this week', 'Average days to clear'], card.map(function (c) { return [c.who, c.open, c.pastDue, c.clearedThisWeek, c.avgDaysToClear == null ? '' : c.avgDaysToClear]; })) : '');
+  if (withGroup) html += '<p><b>For the branch WhatsApp group</b> (copy and paste):</p><pre style="white-space:pre-wrap;font:14px Arial,sans-serif;background:#f4f4f4;padding:12px;border-radius:8px">' + e(help868GroupText_(d)) + '</pre>';
+  html += '<p>Ricky Rampersad Branch</p></div>';
+  return { d: d, html: html, subject: label + ': ' + d.settled.length + ' settled this week, ' + d.canSettleNow.length + ' can settle now' };
+}
+/** Fridays at 2pm (help868InstallMorning). Preview (the default) sends everything to the branch manager only. */
+function help868Weekly(nowArg) {
+  var now = nowArg instanceof Date ? nowArg : new Date(), mode = (help868Prop_('HELP868_ACTIONS') || 'preview').toLowerCase(); if (mode === 'off') return { off: true };
+  var bm = help868List_(help868Prop_('HELP868_FRESH_TO')); if (!bm.length) bm = help868List_(help868Owner_());
+  var out = { mode: mode, sent: [] }, b = help868WeeklyHtml_(null, 'The branch', now, true);
+  tMsSend_(bm, b.subject, b.html); out.sent.push(bm.join(', ')); out.branch = { settled: b.d.settled.length, canSettleNow: b.d.canSettleNow.length, oneAway: b.d.oneAway.length };
+  var ums = []; try { ums = (tTeam_().people || []).filter(function (p) { return p.active && p.email && String(p.role) === 'um'; }); } catch (e) {}
+  ums.forEach(function (u) {
+    var sc = help868Scope_({ name: u.name, role: 'um', unit: u.unit || '' }), w = help868WeeklyHtml_(sc.test, 'Your unit', now, false);
+    if (mode === 'on') { tMsSend_(u.email, w.subject, w.html); out.sent.push(u.email); }
+    else { tMsSend_(bm, 'Preview · would go to ' + u.email + ' · ' + w.subject, '<div style="font:13px Arial;color:#b00">PREVIEW: nothing has been sent to ' + help868Esc_(u.email) + '.</div>' + w.html); out.sent.push('preview:' + u.email); }
+  });
   return out;
 }
