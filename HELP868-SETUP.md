@@ -126,7 +126,7 @@ cases by underwriter in the branch manager's summary.
   - **Left the pending report:** not yet confirmed. It is confirmed when the portfolio catches up.
 - **The morning WhatsApp.** At the 7am run, every person on the HELP868 Agents tab with something to move gets one message. Their reply opens the chat with HELP 868. Managers' messages also carry a line for their unit or the branch.
   - It needs two things:
-    1. The template `help868_morning_pendings` (Utility, English), approved in respond.io. Its body: `Good morning {{1}}. Your pendings today: {{2}} Reply 1 to see them and what moves each one to settlement.`
+    1. The template `help868_morning_pendings` (Utility, English), approved in respond.io. Its body: `Good morning {{1}}. Your pendings today: {{2}}`, with one **Quick reply** button, `▶️ Work my list` (a tap opens the list one case at a time, no number to type).
     2. The script property `HELP868_RIO_TOKEN`: the respond.io API token, from Settings, Integrations, Developer API.
   - In preview, the branch manager's morning e-mail lists each message instead of sending it.
 - **The Friday report** (`help868Weekly`, 2pm, installed by `help868InstallMorning`):
