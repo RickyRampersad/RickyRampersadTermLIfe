@@ -57,14 +57,14 @@ const tab = tabs.find(t => t.getName() === 'HELP868 Actions'), H = env.H868X.HEA
 ok('the Actions tab carries the Outcome heading', tab.rows[0][ci('Outcome')] === 'Outcome');
 ok('preview: the morning WhatsApp is listed for the branch manager, nothing sent', run.whatsapp >= 2 && run.whatsappSent === 0 && calls.length === 0 && mails.some(m => /WhatsApp this morning/.test(m.html) && /Good morning Neil/.test(m.html)), JSON.stringify(run));
 const neil = env.help868Nudges_(MON, 'preview').find(x => x.name === 'Neil'), ricky = env.help868Nudges_(MON, 'preview').find(x => x.name === 'Ricky');
-ok('an agent\'s message names what needs them and what waits on head office', /1 case needs something from you or your client/.test(neil.text) && /waiting only on head office/.test(neil.text) && !/\n/.test(neil.text), neil.text);
+ok('an agent\'s message names what needs them and what waits on head office', /1 case needs something from you or your client/.test(neil.text) && /waiting only on head office/.test(neil.text) && /First: Sam Sample, 5000000502: send Fact find form\./.test(neil.text) && !/\n/.test(neil.text), neil.text);
 ok('the branch manager\'s message adds the branch line', ricky && /The branch: 0 settled this week, \d+ can settle now/.test(ricky.text), ricky && ricky.text);
 // the settle view, as Neil and as Ricky
 const asNeil = env.help868Settle_({}, '8680000002'), asRicky = env.help868Settle_({}, '8680000001');
-ok('Neil sees his own: 501 can settle now (his part on the trail), the issued 505 listed as settled already', asNeil.scope === 'own' && asNeil.canSettleNow.top.some(x => x.policy === '...0501' && x.waitingOn === 'Head office underwriting') && asNeil.issuedStillListed.some(x => x.policy === '...0505') && !asNeil.canSettleNow.top.some(x => /0503|0504|0506/.test(x.policy)), JSON.stringify(asNeil));
-ok('Neil\'s close list: 502 settles when he sends the fact find', asNeil.close.top.some(x => x.policy === '...0502' && x.next === 'Fact find form' && x.who === 'the agent'));
-ok('Ricky sees the branch: 504 one requirement away by the client, by agent and past due', asRicky.scope === 'branch' && asRicky.oneAway.top.some(x => x.policy === '...0504' && x.item === 'Medical exam' && x.who === 'the client') && asRicky.byAgent.length === 2 && asRicky.pastDue);
-ok('no agent name or full policy number leaks into the lists', !JSON.stringify(asNeil).includes('5000000') && !/agentName/.test(JSON.stringify(asRicky)));
+ok('Neil sees his own: 501 can settle now (his part on the trail), the issued 505 listed as settled already', asNeil.scope === 'own' && asNeil.canSettleNow.top.some(x => x.policy === '5000000501' && x.waitingOn === 'Head office underwriting') && asNeil.issuedStillListed.some(x => x.policy === '5000000505') && !asNeil.canSettleNow.top.some(x => /0503|0504|0506/.test(x.policy)), JSON.stringify(asNeil));
+ok('Neil\'s close list: 502 settles when he sends the fact find', asNeil.close.top.some(x => x.policy === '5000000502' && x.next === 'Fact find form' && x.who === 'the agent'));
+ok('Ricky sees the branch: 504 one requirement away by the client, by agent and past due', asRicky.scope === 'branch' && asRicky.oneAway.top.some(x => x.policy === '5000000504' && x.item === 'Medical exam' && x.who === 'the client') && asRicky.byAgent.length === 2 && asRicky.pastDue);
+ok('the agent sees his own client in full and the full policy number; no internal field leaks', asNeil.close.top[0].client === 'Sam Sample' && asNeil.close.top[0].policy === '5000000502' && !/agentName/.test(JSON.stringify(asRicky)));
 ok('an unknown number is asked to sign in', env.help868Settle_({}, '8689999999').needCode === true);
 ok('the route answers help868.settle', /help868\.settle/.test(env.help868Route_.toString()));
 // Tuesday: on, with the token: one template message per person
@@ -80,7 +80,7 @@ run = env.help868ActionRun_(new Date('2026-12-07T07:00:00'));
 const row = p => tab.rows.find(x => x[0] === p);
 ok('cleared: on the portfolio in force is Settled; not on it is left the report', row('5000000503')[ci('Outcome')] === 'Settled' && row('5000000502')[ci('Outcome')] === 'Left the pending report', row('5000000503') + ' / ' + row('5000000502'));
 const wk = env.help868Settle_({}, '8680000001');
-ok('settled this week: counted with its premium; the unconfirmed one flagged', wk.settledThisWeek.count === 2 && wk.settledThisWeek.premium === 12000 && wk.settledThisMonth.notYetConfirmed === 1 && wk.settledThisWeek.top.some(x => x.policy === '...0503' && x.confirmed && x.premium === 12000), JSON.stringify(wk.settledThisWeek));
+ok('settled this week: counted with its premium; the unconfirmed one flagged', wk.settledThisWeek.count === 2 && wk.settledThisWeek.premium === 12000 && wk.settledThisMonth.notYetConfirmed === 1 && wk.settledThisWeek.top.some(x => x.policy === '5000000503' && x.confirmed && x.premium === 12000), JSON.stringify(wk.settledThisWeek));
 // Friday report
 props.setProperty('HELP868_ACTIONS', 'preview'); mails.length = 0;
 env.tTeam_ = (orig => () => { const t = orig(); t.people.push({ name: 'Akaash Kalladeen', no: 'A06869', email: 'akaash@example.com', role: 'um', active: true }); t.people.find(p => p.name === 'Daniel Bhagwandas').unit = 'Akaash Kalladeen'; return t; })(env.tTeam_);

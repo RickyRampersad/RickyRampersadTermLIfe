@@ -135,6 +135,25 @@ cases by underwriter in the branch manager's summary.
   - It includes a WhatsApp group message, ready to paste.
   - In preview, everything goes to the branch manager only.
 
+## 2h. Work my list: one case at a time, every working day (30 Nov 2026)
+
+- **What the agent sees.** Agents see their own client's full name and the full policy number everywhere: pendings, one case, attention, settled and can settle, and the morning message. The morning message names the first case to move.
+- **Work my list.** "One case" with no policy (or `help868.next`) gives the agent the next case to move. Cases come in this order:
+  1. a date the agent gave that is today or past;
+  2. one requirement from settlement;
+  3. client cash held;
+  4. flagged for the branch manager;
+  5. the oldest.
+
+  Anything on the trail is said and never asked again. Each case then gets one question with numbered answers:
+  - **When will you send it?** Today, tomorrow, another day, already sent, or I need help.
+  - **When is the client doing it?** Booked for a date, done, cannot reach, or I need help.
+  - **Has it gone?** Asked once the date the agent gave arrives.
+
+  Every answer is a promise with a date (`help868.commit`) or a report that it was sent (`help868.submitted`). Then comes the next case, until every case has a date. A case whose date is still ahead is left alone until that day, and a case answered today is not asked again today.
+- **A date moved twice.** The earlier dates are marked Missed, and the unit manager (or the branch manager) gets an e-mail asking them to call the agent, with the agent and the Salesforce task owner copied.
+- **"I already sent it".** As before, support is held to it with a due date, the agent and the unit manager are copied, and it escalates while it does not move. The Salesforce Pendings task owner is now copied as well.
+
 ## 3. respond.io (the test copy first)
 Needs the AI agent's **HTTP request** action (not confirmed for your plan). The seven calls are all GET on the Service
 Questionnaire `/exec` with `key=<HELP868_KEY>` and `phone={{$contact.phone}}`; the data inputs are `agentNo`, `code`, `policy`,
@@ -146,7 +165,7 @@ The **HELP 868 on WhatsApp** tile (`rroperations/index.html`) opens `wa.me/18684
 (`to: 'm'`). Widen it to `'alsm'` the day the workflow answers more than the test number. Confirm 868-435-7868 is the
 customer-facing number first.
 
-Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) `node tests/test-help868-fresh.js` (16 checks) `node tests/test-help868-client.js` (10 checks) `node tests/test-help868-attention.js` (15 checks) and `node tests/test-help868-actions.js` (20 checks) `node tests/test-help868-speed.js` (5 checks) and `node tests/test-help868-trail.js` (12 checks) and `node tests/test-help868-settle.js` (20 checks). The pending report is read through one slim cached copy (`help868ReportGrid_`), refreshed every ten minutes by `help868Warm` (installed with `help868InstallMorning`), because a full read took 7 to 9 seconds and respond.io timed out.
+Tests: `node tests/test-help868.js` (69 checks) `node tests/test-help868-issued.js` (26 checks) `node tests/test-help868-fresh.js` (16 checks) `node tests/test-help868-client.js` (10 checks) `node tests/test-help868-attention.js` (15 checks) and `node tests/test-help868-actions.js` (20 checks) `node tests/test-help868-speed.js` (5 checks) and `node tests/test-help868-trail.js` (12 checks) and `node tests/test-help868-settle.js` (20 checks) and `node tests/test-help868-next.js` (12 checks). The pending report is read through one slim cached copy (`help868ReportGrid_`), refreshed every ten minutes by `help868Warm` (installed with `help868InstallMorning`), because a full read took 7 to 9 seconds and respond.io timed out.
 
 ## Why this cannot disturb the existing scripts
 - The only change to a live file is those three lines. They act only on actions starting `help868.`, are guarded by `typeof`, and sit in

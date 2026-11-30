@@ -61,8 +61,8 @@ ok('the BM can ask for the branch', call('8685550001', 'help868.pendings', { sco
 
 // needs my attention: the branch
 const bm = call('8685550001', 'help868.attention');
-ok('BM: branch scope, issued kept apart', bm.scope === 'branch' && bm.pending.cases === 3 && bm.pending.issuedStillListed.length === 1 && bm.pending.issuedStillListed[0].policy === '...0404', JSON.stringify(bm.pending && bm.pending.issuedStillListed));
-ok('BM: escalated to the Branch Manager, one from settlement, cash held', bm.pending.escalatedToBranchManager.count === 1 && bm.pending.escalatedToBranchManager.top[0].policy === '...0401' && bm.pending.oneFromSettlement.count === 2 && bm.pending.cashHeld.count === 1 && bm.pending.cashHeld.total === 851, JSON.stringify(bm.pending).slice(0, 300));
+ok('BM: branch scope, issued kept apart', bm.scope === 'branch' && bm.pending.cases === 3 && bm.pending.issuedStillListed.length === 1 && bm.pending.issuedStillListed[0].policy === '5000000404' && bm.pending.issuedStillListed[0].client === 'Sam Sample', JSON.stringify(bm.pending && bm.pending.issuedStillListed));
+ok('BM: escalated to the Branch Manager, one from settlement, cash held', bm.pending.escalatedToBranchManager.count === 1 && bm.pending.escalatedToBranchManager.top[0].policy === '5000000401' && bm.pending.escalatedToBranchManager.top[0].client === 'Sam Sample' && bm.pending.oneFromSettlement.count === 2 && bm.pending.cashHeld.count === 1 && bm.pending.cashHeld.total === 851, JSON.stringify(bm.pending).slice(0, 300));
 ok('BM: what agents must do', bm.pending.agentMustDo.count === 2);
 ok('BM: save window 61 to 120 days, in force only, with agents who left', bm.portfolio.saveWindow.count === 3 && bm.portfolio.saveWindow.annualPremium === 21000 && bm.portfolio.saveWindow.withAgentsWhoLeft === 1 && bm.portfolio.saveWindow.topAgents[0].agent === 'Neil Ramnanan', JSON.stringify(bm.portfolio.saveWindow));
 ok('BM: clawback at risk and large suspense', bm.portfolio.clawbackAtRisk.count === 2 && bm.portfolio.clawbackAtRisk.commission === 3400 && bm.portfolio.largeSuspense.count === 1, JSON.stringify(bm.portfolio));
