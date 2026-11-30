@@ -31,7 +31,7 @@ const report = sheet('Branch Pendings_2026-11-30-0800', [RH,
 const chase = sheet('Pendings Chase', [['Policy', 'Agent', 'Task', 'Owner', 'Due', 'Open tasks', 'Overdue', 'Last note at', 'Last note by', 'Last note', 'Earlier notes', 'Updated'],
   ['5000000501', 'Neil Ramnanan', 'x', 'Azariah Griffith', '', 1, 0, '', '', '', '[]', ''], ['5000000503', 'Daniel Bhagwandas', 'x', 'Sasha Lalla', '', 1, 0, '', '', '', '[]', '']]);
 const SH = env.H868S.HEAD, subs = sheet('HELP868 Submissions', [SH, SH.map(k => ({ Reference: 'H8S-261126-001', When: '2026-11-26 10:00', Agent: 'Neil Ramnanan', Policy: '5000000501', Items: 'Proof of address (utility bill)', How: 'Log Book', Status: 'Sent to underwriting' })[k] || '')]);
-const allow = sheet('HELP868 Agents', [['Agent no', 'Name', 'WhatsApp number', 'Active', 'Pendings'], ['A00427', 'Ricky Rampersad', '8680000001', 'Yes', 'Yes'], ['A10024', 'Neil Ramnanan', '8680000002', 'Yes', 'Yes'], ['A13682', 'Daniel Bhagwandas', '8680000003', 'Yes', 'Yes']]);
+const allow = sheet('HELP868 Agents', [['Agent no', 'Name', 'WhatsApp number', 'Active', 'Pendings'], ['A00427', 'Ricky Rampersad', '8680000001', 'Yes', 'Yes'], ['A10024', 'Neil Ramnanan', '8680000002', 'Yes', 'Yes'], ['A13682', 'Daniel Bhagwandas', '8680000003', 'Yes', 'Yes'], ['S1', 'Azariah Griffith', '8680000004', 'Yes', 'Yes']]);
 const port = sheet('Branch Portfolio 2026-12-06', [['POLICY_ID', 'PORTFOLIO_STATUS', 'ANNUALIZED_PREMIUM', 'DAYS_PAST_PAID_TO_DATE', 'WRITING_AGENT_NAME'], ['5000000999', 'In force', '1', '0', 'Someone Else']]);
 const tabs = [chase, report, subs, allow, port];
 const ss = { getSheets: () => tabs, getSheetByName: n => tabs.find(t => t.getName() === n) || null, insertSheet: n => { const s = sheet(n, []); tabs.push(s); return s; } };
@@ -45,7 +45,7 @@ env.tSameClient_ = (a, b) => String(a).toLowerCase() === String(b).toLowerCase()
 env.tSupportFor_ = n => ({ name: /Daniel/.test(n) ? 'Sasha Lalla' : 'Azariah Griffith' });
 env.help868LogBook_ = () => []; env.help868Mailbox_ = p => p === '5000000506' ? [{ day: '2026-11-25', gist: 'Signed acceptance attached for review' }] : [];
 const realFmt = env.Utilities.formatDate;
-env.Utilities.formatDate = (d, tz, f) => { const p2 = n => ('0' + n).slice(-2); if (f === 'yyyy-MM-dd') return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); return realFmt(d, tz, f); };
+env.Utilities.formatDate = (d, tz, f) => { const p2 = n => ('0' + n).slice(-2); if (f === 'yyyy-MM-dd') return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); if (f === 'd MMM') return d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; return realFmt(d, tz, f); };
 const mails = [], drafts = []; env.tMsSend_ = (to, subject, html, o) => mails.push({ to: [].concat(to).join(','), subject, html, o }); env.help868MsDraft_ = (to, subject, html, o) => drafts.push({ to: [].concat(to).join(','), subject, html, o });
 const props = env.PropertiesService.getScriptProperties(); props.setProperty('HELP868_FRESH_TO', 'ricky@example.com');
 const MON = new Date('2026-11-30T07:00:00'), TUE = new Date('2026-12-01T07:00:00'), THU = new Date('2026-12-03T07:00:00'), FRI = new Date('2026-12-04T07:00:00'), SAT = new Date('2026-12-05T07:00:00');
@@ -81,6 +81,23 @@ props.setProperty('HELP868_APPROVER', 'kamla@example.com'); mails.length = 0;
 const sub = call('help868.submitted', { policy: '0501', items: 'Proof of address', how: 'Log Book', to: 'front desk', on: '28 Nov' });
 const hand = mails.find(m => /reports 5000000501 done/.test(m.subject));
 ok('"already sent": support has it with a due date, the task owner (Azariah) and Akaash copied', sub.ok && sub.salesforceOwner === 'Azariah' && hand && hand.o && /azariah@example.com/.test(hand.o.cc.join(",")) && /akaash@example.com/.test(hand.o.cc.join(",")), JSON.stringify(sub) + ' ' + JSON.stringify(hand && hand.o));
+
+// the branch manager's 6am post for the group: first names and the last four only
+const post = env.help868GroupPost_(new Date('2026-12-01T05:45:00'));
+ok('the group post: dated headline, by agent, first name and last four only, the issued one left out', /^\*Branch Pending · Tue 1 Dec\*/.test(post) && /\*Neil\* \(1\): Sam ·0502 fact find form \(date given: \d+ [A-Z][a-z]{2}\)/.test(post) && !/0501/.test(post) && /2 are with the branch and head office/.test(post) && /Sam ·0504 medical exam \(one from settlement\)/.test(post) && !/5000000/.test(post) && !/0505/.test(post) && !/Sample/.test(post), post);
+ok('the group post: where to take a concern, and an ask', /Message HELP 868 and say \*work my list\*/.test(post) && /Reply here with the one case you are closing today\.$/.test(post));
+const fetched = []; env.UrlFetchApp.fetch = (url, o) => { fetched.push({ url, body: JSON.parse(o.payload) }); return { getResponseCode: () => 200 }; };
+props.setProperty('HELP868_RIO_TOKEN', 'tok'); mails.length = 0;
+const bp = env.help868BmPost(new Date('2026-12-01T05:45:00'));
+ok('at 5:45 the post goes to the branch manager on WhatsApp as text, and by e-mail', bp.whatsapp && bp.mailed && fetched.some(f => /phone:%2B18680000001\/message$/.test(f.url) && f.body.message.type === 'text' && /Branch Pending/.test(f.body.message.text)) && mails.some(m => m.subject === 'Branch Pending post for the group'), JSON.stringify(bp));
+ok('not at the weekend', env.help868BmPost(new Date('2026-12-05T05:45:00')).weekend === true);
+const ap = env.help868Route_({ key: 'k', phone: '8680000001', action: 'help868.attention', post: 'yes' }), an = env.help868Route_({ key: 'k', phone: NEIL, action: 'help868.attention', post: 'yes' });
+ok('"post" from the branch manager returns the group post; an agent gets the normal view', /^\*Branch Pending/.test(ap.post) && !an.post && an.scope === 'own');
+
+// support: "needs my attention" leads with what is theirs
+props.deleteProperty('HELP868_ACTIONS_DAY'); env.help868ActionRun_(new Date('2026-12-02T07:00:00'));
+const az = env.help868Route_({ key: 'k', phone: '8680000004', action: 'help868.attention' });
+ok('staff: their own Salesforce cases first, with the full policy, and what agents say they sent waiting on them', az.yours && az.yours.cases >= 1 && az.yours.top.some(x => x.policy === '5000000501') && az.yours.agentSaysSent.some(x => x.policy === '5000000501' && x.agent === 'Neil'), JSON.stringify(az.yours));
 
 // a name declared twice in one Apps Script project overwrites the first (30 Nov 2026: a second H868W broke the watch)
 const src = require('fs').readFileSync(__dirname + '/../apps-script/Help868.gs', 'utf8'), names = [...src.matchAll(/^(?:var|function)\s+([A-Za-z0-9_$]+)/gm)].map(m => m[1]);
