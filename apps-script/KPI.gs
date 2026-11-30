@@ -29,7 +29,7 @@
    So the script now says who it is. Bump this in the same commit as any
    change to this file, and /redeploy will tell whoever did the deployment
    whether it worked, without them having to ask anybody. */
-var SCRIPT_VERSION = '2026-11-27z9';
+var SCRIPT_VERSION = '2026-11-30a';
 
 var CONFIG = {
   TZ: 'America/Port_of_Spain',
@@ -10673,7 +10673,20 @@ function agentInPilot_(a) {
 var AGENT_DAY_OFF = ['Darryl Manick', 'Stephanie Rajkumar', 'Daniel Bhagwandas',
                      'Faizal Mohammed', 'Felicia Rampersad', 'Varun Seegolam',
                      'Malcolm Sooknanan', 'Petra Chadee', 'Richard Ramdwar', 'Steven Blanc',
-                     'Narissa Mohammed', 'Jamil Sean Khan', 'Randolph Gonzales', 'Meera Persad Khan'];
+                     'Narissa Mohammed', 'Randolph Gonzales'];
+/* 30 Nov 2026 (Ricky: "fix Meera, Jamil ... put them back onto their days, so remove the fact find from them ...
+ * because they are logging in. Leave the others"): Meera Persad Khan and Jamil Sean Khan are back on My workday and
+ * their e-mails, with no fact-find card, no fact-find section in the morning e-mail and no fact-find chase.
+ * Script Property AGENT_FF_OFF (names or agent numbers, comma separated) replaces the list; "none" clears it. */
+var AGENT_FF_OFF = ['Meera Persad Khan', 'Jamil Sean Khan'];
+function agentFFOff_(a) {
+  if (!a) return false;
+  var p = ''; try { p = PropertiesService.getScriptProperties().getProperty('AGENT_FF_OFF') || ''; } catch (e) {}
+  if (/^\s*none\s*$/i.test(p)) return false;
+  var list = p ? p.split(',').map(function (x) { return x.trim(); }).filter(String) : AGENT_FF_OFF;
+  var code = String(a.code || a.agentId || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), nk = bkNk_(a.agentName || a.name || '');
+  return list.some(function (x) { var c = String(x).toUpperCase().replace(/[^A-Z0-9]/g, ''); return (code && c === code) || (nk && bkNk_(x) === nk); });
+}
 function agentDayOffList_() {
   var p = ''; try { p = PropertiesService.getScriptProperties().getProperty('AGENT_DAY_OFF') || ''; } catch (e) {}
   if (/^\s*none\s*$/i.test(p)) return [];
@@ -13789,7 +13802,7 @@ function ffChaseTick_(day, mins) {
   }
   if (!list) return [];
   var people = agentPeople_(), resp = null, sent = 0;
-  list = list.filter(function (x) { return !agentDayOff_(people[x.k]); });   // off the platform: no chase (24 Nov 2026)
+  list = list.filter(function (x) { return !agentDayOff_(people[x.k]) && !agentFFOff_(people[x.k]); });   // off the platform, or no fact finds: no chase
   if (dow === 1 || dow === 2) {
     if (mode === 'preview') {
       if (dow !== 1 || props.getProperty('ff_prev_' + week) || !list.length) return [];
@@ -20342,6 +20355,7 @@ function agentDayModel_(a, day, opt) {
   m.absentAt = twelve_(mmText_(AGENT_ABSENT_AT)); m.lateForPlan = !m.project.done && nowM >= AGENT_ABSENT_AT;
   // The coach (2 Nov 2026, 2026-10-29h): goals first, what to do first, the midday check-in; a manager may look, not save.
   if (agCoachOn_(a, opt)) {
+    if (agentFFOff_(a)) m.noFF = true;
     try { m.coach = agCoachModel_(a, day, opt); m.v2 = true; } catch (e) { m.coachError = String(e && e.message || e).slice(0, 140); }
     try { m.wed = wedModel_(a, day, m.coach && m.coach.coach); } catch (e) {}
     var mid = {}; try { mid = agRows_(a.key, day, 'mid'); } catch (e) {}
@@ -20825,7 +20839,7 @@ function agentMorningMail2_(a, day, data, cm) {
     (oppHtml ? sectionLabel_('Your opportunities (' + op.open.length + ')') + agCard_(AGM_GOLD, oppHtml) : '') +
     (calls ? sectionLabel_('Your calls today') + agCard_(AGM_GOLD, calls) : '') +
     sectionLabel_('Your goal') + agCard_(AGM_GOLD, goal) +
-    sectionLabel_('Fact finds') + agCard_(MAIL.navy, ff) +
+    (agentFFOff_(a) ? '' : sectionLabel_('Fact finds') + agCard_(MAIL.navy, ff)) +
     (orp ? sectionLabel_('Orphan clients we gave you') + agCard_(MAIL.amber, orp) : '') +
     (work.html ? sectionLabel_('Who is working for you (' + work.n + ')') + work.html : '') +
     (pen ? sectionLabel_('Pendings: what should settle') + agCard_(MAIL.green, pen) : '') +

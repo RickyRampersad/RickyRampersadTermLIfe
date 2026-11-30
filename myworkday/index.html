@@ -935,6 +935,7 @@
     return '<div class="card" id="cxgoal"><div class="ch"><h2>1 · Your goal</h2><span class="n">' + (g ? cxMoney(g.api) + (g.title ? " · " + esc(g.title) : "") : "") + "</span></div>" + h + "</div>";
   }
   function cxFF(m) {
+    if (m.noFF) return "";
     var c = m.coach || {}, f = c.f3 || {}, cs = c.cases, h = '<div class="cxl"><span>This week · month · year</span><b>' + (f.week || 0) + " · " + (f.month || 0) + " · " + (f.year || 0) + "</b></div>" +
       (f.pipeline ? '<div class="cxl"><span>Pipeline</span><b>' + cxMoney(f.pipeline) + "</b></div>" : "");
     if (cs && cs.open && cs.open.length) h += '<div class="cxm" style="margin-top:6px">Open cases waiting on an answer (' + (cs.openN || cs.open.length) + "):</div>" + cs.open.map(function (x) {
