@@ -776,6 +776,24 @@ function help868Attention_(p, digits) {
 var H868X = { TAB: 'HELP868 Actions', AGAIN: 2, MAIL_MAX: 40,
   HEAD: ['Policy', 'Agent', 'Client', 'Owner', 'Owner role', 'Accountable', 'Action', 'Why', 'Urgent', 'Proof', 'Due', 'First raised', 'Last seen', 'Chased', 'Escalated', 'Cleared', 'Days to clear'],
   UW_TO: 'GLOC_UnderwritingSup@myguardiangroup.com, GlocClientAcquisitionQueryTeam@myguardiangroup.com', UW_ESC: 'Ellen.Plaza@myguardiangroup.com' };
+/* The head-office pack waits behind a one-click button (30 Nov 2026: "the ability to click a button"): it is kept on the
+ *  "HELP868 Packs" tab with a token, and the branch manager's morning e-mail carries a "Send to underwriting" button that opens the
+ *  same review page as an agent's submission (action h868s.view, so Service.gs needs no change). Sent once only. */
+var H868P = { TAB: 'HELP868 Packs', HEAD: ['Reference', 'Created', 'To', 'Cc', 'Subject', 'Html', 'Token', 'Sent at', 'Sent by'] };
+function help868PackSave_(to, cc, subject, html, now) {
+  var sh = help868Tab_(help868Own_(), H868P.TAB, H868P.HEAD), day = Utilities.formatDate(now || new Date(), help868Tz_(), 'yyMMdd');
+  var n = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().filter(function (r) { return String(r[0]).indexOf('H8P-' + day) === 0; }).length : 0;
+  var ref = 'H8P-' + day + '-' + ('00' + (n + 1)).slice(-3), token = Utilities.getUuid().replace(/-/g, '');
+  sh.appendRow([ref, help868Stamp_(now || new Date()), [].concat(to).join(', '), [].concat(cc || []).join(', '), subject, html, token, '', '']);
+  return { ref: ref, token: token };
+}
+function help868PackRow_(ref) {
+  var ss = help868Own_(), sh = ss && ss.getSheetByName(H868P.TAB); if (!sh || sh.getLastRow() < 2) return null;
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, H868P.HEAD.length).getValues();
+  for (var i = 0; i < v.length; i++) if (String(v[i][0]) === ref) { var o = { row: i + 2 }; H868P.HEAD.forEach(function (k, j) { o[k] = v[i][j]; }); return o; }
+  return null;
+}
+function help868PackLink_(x) { try { return ScriptApp.getService().getUrl() + '?action=h868s.view&ref=' + encodeURIComponent(x.ref) + '&t=' + x.token; } catch (e) { return ''; } }
 function help868MsDraft_(to, subject, html, o) {
   o = o || {};
   var msg = { subject: subject, body: { contentType: 'HTML', content: html }, toRecipients: tAddr_([].concat(to)) };
@@ -903,10 +921,11 @@ function help868ActionRun_(nowArg) {
     if (ho.length) {
       var esc = ho.filter(function (it) { return it.escalate; }), uwTo = help868List_(help868Prop_('HELP868_UW_TO') || H868X.UW_TO), uwEsc = help868List_(help868Prop_('HELP868_UW_ESC') || H868X.UW_ESC);
       var direct = /^y/i.test(help868Prop_('HELP868_UW_DIRECT'));
-      send(uwTo, 'Ricky Rampersad Branch: ' + ho.length + ' polic' + (ho.length === 1 ? 'y' : 'ies') + ' for review and settlement',
-        wrap('Good day,', '<p>The cases below are with underwriting. For most, the agent has already sent what was asked; what was sent and when is shown beside each. Please review and settle, or tell us exactly what is still needed.</p>' + table(ho) +
-          '<p>Please action this and reply to all with: the policies settled, and for any that cannot settle yet, what is still needed.</p>'),
-        { cc: bm.concat(esc.length ? uwEsc : []), draft: !direct });
+      var uwSubj = 'Ricky Rampersad Branch: ' + ho.length + ' polic' + (ho.length === 1 ? 'y' : 'ies') + ' for review and settlement';
+      var uwHtml = wrap('Good day,', '<p>The cases below are with underwriting. For most, the agent has already sent what was asked; what was sent and when is shown beside each. Please review and settle, or tell us exactly what is still needed.</p>' + table(ho) +
+          '<p>Please action this and reply to all with: the policies settled, and for any that cannot settle yet, what is still needed.</p>'), uwCc = bm.concat(esc.length ? uwEsc : []);
+      if (mode === 'on' && !direct) { var pk = help868PackSave_(uwTo, uwCc, uwSubj, uwHtml, now); out.pack = pk.ref; out.packLink = help868PackLink_(pk); }
+      else send(uwTo, uwSubj, uwHtml, { cc: uwCc });
       if (esc.length) esc.forEach(function (it) { sh.getRange(it.row, col('Escalated') + 1).setValue(today); });
       mark(ho);
     }
@@ -931,7 +950,7 @@ function help868ActionRun_(nowArg) {
     tMsSend_(bm, 'Pendings to action: ' + out.cases + ' cases, ' + out.urgent + ' urgent, ' + out.missed + ' past due',
       wrap('Good morning,', '<p>Data of ' + e(rep.asOf) + '. With head office: <b>' + out.toHeadOffice + '</b> · with agents: <b>' + out.toAgents + '</b> · with support: <b>' + out.toSupport + '</b> · cleared since yesterday: <b>' + out.cleared + '</b>' + (out.escalated ? ' · escalated to Ellen: <b>' + out.escalated + '</b>' : '') + '.</p>' +
         (Object.keys(missedBy).length ? '<p><b>Past due, by who holds it:</b> ' + Object.keys(missedBy).sort(function (a, b) { return missedBy[b] - missedBy[a]; }).map(function (k) { return e(k) + ' ' + missedBy[k]; }).join(' · ') + '</p>' : '<p>Nothing is past due.</p>') +
-        (urgent.length ? '<p><b>Urgent</b></p>' + table(urgent) : '') + (mode !== 'on' ? '<p style="color:#b00">Preview mode: only you received anything today. Set HELP868_ACTIONS to on to send to agents, support and head office.</p>' : (ho && ho.length && !/^y/i.test(help868Prop_('HELP868_UW_DIRECT')) ? '<p>The head-office e-mail is waiting in support@ Drafts: open it and press Send.</p>' : ''))), {});
+        (urgent.length ? '<p><b>Urgent</b></p>' + table(urgent) : '') + (mode !== 'on' ? '<p style="color:#b00">Preview mode: only you received anything today. Set HELP868_ACTIONS to on to send to agents, support and head office.</p>' : (out.packLink ? '<p style="margin:22px 0"><a href="' + e(out.packLink) + '" style="background:#07131f;color:#fff;text-decoration:none;border-radius:8px;padding:14px 22px;font-weight:700;font-size:16px">Send to underwriting (' + ho.length + ')</a></p><p style="color:#666">One click opens the e-mail to head office; check it and press Send. It goes once only.</p>' : ''))), {});
   } catch (err) { help868Log_('action run send failed: ' + (err && err.message)); out.error = String(err && err.message || err); }
   if (!out.error) try { PropertiesService.getScriptProperties().setProperty('HELP868_ACTIONS_DAY', today + '|' + mode); } catch (e) {}
   return out;
@@ -1491,8 +1510,18 @@ function help868Submitted_(p, digits) {
 }
 /** The review page behind Azariah's link: the draft and a Send button. A GET never sends. */
 function help868SubmitPage_(p) {
-  var x = help868SubRow_(String(p.ref || '')), e = help868Esc_;
+  var e = help868Esc_;
   var page = function (body) { return HtmlService.createHtmlOutput('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><div style="font:15px/1.55 Arial,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1F2430">' + body + '</div>').setTitle('Submission to underwriting'); };
+  if (/^H8P-/.test(String(p.ref || ''))) {
+    var k = help868PackRow_(String(p.ref));
+    if (!k || !p.t || String(k.Token) !== String(p.t)) return page('<p>This link is not valid.</p>');
+    if (k['Sent at']) return page('<p><b>' + e(k.Reference) + '</b> was already sent to underwriting on ' + e(String(k['Sent at'])) + '.</p>');
+    return page('<p><b>' + e(k.Reference) + '</b></p><p>To: <b>' + e(k.To) + '</b><br>Cc: ' + e(k.Cc) + '<br>Subject: ' + e(k.Subject) + '</p><div style="border:1px solid #ddd;border-radius:10px;padding:14px">' + k.Html + '</div>' +
+      '<p><label>Add a line of your own (optional)<br><textarea id="n" rows="3" style="width:100%"></textarea></label></p><p><button id="b" style="background:#07131f;color:#fff;border:0;border-radius:8px;padding:14px 20px;font-weight:700;font-size:16px">Send to underwriting</button> <span id="m"></span></p>' +
+      '<script>var b=document.getElementById("b");b.onclick=function(){b.disabled=true;document.getElementById("m").textContent="Sending…";google.script.run.withSuccessHandler(function(r){document.getElementById("m").textContent=r.message;}).withFailureHandler(function(err){b.disabled=false;document.getElementById("m").textContent="Not sent: "+err.message;})' +
+      '.help868SubmitSend(' + JSON.stringify(String(k.Reference)) + ',' + JSON.stringify(String(p.t)) + ',document.getElementById("n").value);};</script>');
+  }
+  var x = help868SubRow_(String(p.ref || ''));
   if (!x || !p.t || String(x.Token) !== String(p.t)) return page('<p>This link is not valid.</p>');
   if (x['Sent at']) return page('<p><b>' + e(x.Reference) + '</b> was already sent on ' + e(String(x['Sent at'])) + '.</p>');
   if (!x.Draft) return page('<p><b>' + e(x.Reference) + '</b>: nothing was drafted. ' + e(x.Status) + '.</p>');
@@ -1508,6 +1537,17 @@ function help868SubmitPage_(p) {
 }
 /** The Send button. Checks the token again, sends from support@ with Azariah copied and as the reply-to, and notes it everywhere. */
 function help868SubmitSend(ref, token, note) {
+  if (/^H8P-/.test(String(ref || ''))) {
+    var k = help868PackRow_(String(ref));
+    if (!k || !token || String(k.Token) !== String(token)) return { ok: false, message: 'This link is not valid.' };
+    if (k['Sent at']) return { ok: true, message: 'Already sent on ' + k['Sent at'] + '.' };
+    var add = help868Clean_(note).slice(0, 600), body = String(k.Html);
+    if (add) body = body.replace('<p>Good day,</p>', '<p>Good day,</p><p>' + help868Esc_(add) + '</p>');
+    tMsSend_(help868List_(k.To), String(k.Subject), body, { cc: help868List_(k.Cc) });
+    var sat = help868Stamp_(new Date()), sh = help868Own_().getSheetByName(H868P.TAB);
+    sh.getRange(k.row, H868P.HEAD.indexOf('Sent at') + 1).setValue(sat); sh.getRange(k.row, H868P.HEAD.indexOf('Sent by') + 1).setValue('button');
+    return { ok: true, message: 'Sent to underwriting at ' + sat + '. You are copied, and replies come to everyone on it.' };
+  }
   var x = help868SubRow_(String(ref || ''));
   if (!x || !token || String(x.Token) !== String(token)) return { ok: false, message: 'This link is not valid.' };
   if (x['Sent at']) return { ok: true, message: 'Already sent on ' + x['Sent at'] + '.' };

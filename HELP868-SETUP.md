@@ -96,7 +96,7 @@ the case is one requirement from settlement or holding client cash; otherwise th
 support person. Everything is kept on **HELP868 Actions** (due, chased, escalated, cleared, days to clear).
 
 `HELP868_ACTIONS`: `preview` (default) sends Ricky alone everything, marked with who it would have gone to; `on` e-mails each agent
-and support person their list, puts the head-office pack in **support@ Drafts** (one tap: open, Send) or sends it when
+and support person their list, keeps the head-office pack on **HELP868 Packs** behind a **Send to underwriting** button in the branch manager's morning e-mail (the review page is `h868s.view`; one click, sent once only) or sends it when
 `HELP868_UW_DIRECT` = `yes`, and e-mails the branch manager the summary with who has what past due; `off` stops it. Head office is
 `HELP868_UW_TO` (default GLOC_UnderwritingSup@ and GlocClientAcquisitionQueryTeam@myguardiangroup.com); asked twice with no
 movement copies `HELP868_UW_ESC` (default Ellen Plaza). Once a working day. No subject carries a time. Managers' "needs my
