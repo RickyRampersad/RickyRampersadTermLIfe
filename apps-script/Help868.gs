@@ -46,7 +46,7 @@ function help868Route_(p) {
   var action = String(p.action || '');
   if (action === 'help868.ping') return { ok: true, on: help868On_(), agents: help868Allow_().length, salesforce: help868SfOn_(), salesforceReady: help868SfReady_(),
     claudeReady: help868AiReady_(), mailReady: help868MailReady_(), pendingReport: help868ReportFound_(), pendingsChase: !!help868Chase_(), issuedCheck: help868IssuedPing_(), booksCurrent: !help868FreshWarning_(),
-    submissions: { underwritingTo: !!help868Prop_('HELP868_UW_TO'), approver: !!help868ApproverMail_(), logBook: !!help868Prop_('LOGBOOK_SHEET_ID') } };
+    submissions: { underwritingTo: !!help868Prop_('HELP868_UW_TO'), approver: !!help868ApproverMail_(), logBook: !!help868LogBookId_() } };
   if (action === 'help868.xllead') return help868XlLead_(p);   // its own key (XL_LEAD_KEY): the Xpress Life lead needs none of the agent side
   if (!help868On_()) return { ok: false, error: 'HELP 868 is not switched on.' };
   if (!help868KeyOk_(p.key)) return { ok: false, error: 'Not allowed.' };
@@ -1615,15 +1615,17 @@ function help868ApproverMail_() {
   try { var hit = (tTeam_().people || []).filter(function (b) { return b.active && b.email && help868NameKey_(b.name)[0] === 'azariah'; })[0]; return hit ? hit.email : ''; } catch (e) { return ''; }
 }
 /** Log Book lines naming the policy in the last LB_DAYS days: [{ doc, logged, received, sent, transmittal, dept, by }]. */
+/** The Log Book: LOGBOOK_SHEET_ID if set, otherwise the LOG & DELIVERY BOOK the pendings wall already reads (T_PEND.LOGBOOK). */
+function help868LogBookId_() { var id = help868Prop_('LOGBOOK_SHEET_ID'); if (id) return id; try { return String(T_PEND.LOGBOOK || ''); } catch (e) { return ''; } }
 function help868LogBook_(policy) {
-  var id = help868Prop_('LOGBOOK_SHEET_ID'), num = String(policy || '').replace(/\D/g, ''); if (!id || num.length < 7) return [];
+  var id = help868LogBookId_(), num = String(policy || '').replace(/\D/g, ''); if (!id || num.length < 7) return [];
   try {
     var sh = SpreadsheetApp.openById(id).getSheetByName('Log Book'); if (!sh || sh.getLastRow() < 2) return [];
     var v = sh.getDataRange().getValues(), h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
-    var c = { pol: ix('Policy #'), doc: ix('Document'), lo: ix('Logged At'), rc: ix('Received At'), rb: ix('Received By'), se: ix('Sent At'), tr: ix('Transmittal'), de: ix('Department'), ag: ix('Agent') };
+    var c = { st: ix('Status'), pol: ix('Policy #'), doc: ix('Document'), lo: ix('Logged At'), rc: ix('Received At'), rb: ix('Received By'), se: ix('Sent At'), tr: ix('Transmittal'), de: ix('Department'), ag: ix('Agent') };
     if (c.pol < 0) return [];
     var since = new Date(Date.now() - H868S.LB_DAYS * 864e5), d = function (x) { return x instanceof Date ? Utilities.formatDate(x, help868Tz_(), 'd MMM yyyy, h:mm a') : String(x || ''); };
-    return v.slice(1).filter(function (r) { return String(r[c.pol]).replace(/\D/g, '').slice(-num.length) === num && (!(r[c.lo] instanceof Date) || r[c.lo] >= since); })
+    return v.slice(1).filter(function (r) { return String(r[c.pol]).replace(/\D/g, '').slice(-num.length) === num && !(c.st >= 0 && /cancel/i.test(String(r[c.st] || ''))) && (!(r[c.lo] instanceof Date) || r[c.lo] >= since); })
       .map(function (r) { return { doc: String(r[c.doc] || ''), logged: d(r[c.lo]), received: d(r[c.rc]), receivedBy: help868First_(r[c.rb]), sent: d(r[c.se]), transmittal: String(r[c.tr] || ''), dept: String(r[c.de] || ''),
         day: help868Day_(r[c.lo]), sentDay: help868Day_(r[c.se]) }; })
       .slice(-12);
