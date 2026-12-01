@@ -508,32 +508,40 @@ const calls = []; let requests = []; let NEWME = null; let PINGV = '2026-12-01a'
   ok('the done screen says the agent is the producer and how the client takes it', /Mala Madeup is the producer/.test(await txt('#doneMsg')) && /their own e-mail/.test(await txt('#doneMsg')));
   ok('nothing runs wider than the phone for an agent', await wide());
 
-  /* ── the link with no code (1 Dec 2026): ?quote=1 opens the quick quote at once; the invoice and the permit fill it ── */
+  /* ── the link with no code (1 Dec 2026): ?apply=1 opens the full motor form at once, papers first; the invoice and the permit fill it ── */
   await page.click('#who button').catch(() => {}); await page.waitForTimeout(200);
   await page.evaluate(() => { localStorage.removeItem('rrb-mq-session'); localStorage.removeItem('rrb-mq-draft'); });
   calls.length = 0;
-  await page.goto(base + '/motor-quote/?quote=1', { waitUntil: 'domcontentloaded' });
+  await page.goto(base + '/motor-quote/?apply=1', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#s-form:not(.hide)');
-  ok('no code: the link opens the quote form at once, asking for her e-mail', await page.isVisible('[data-k=email]') && !(await page.isVisible('#s-signin')));
+  ok('no code: the link opens the full form at once, on the papers', /Start with your papers/.test(await txt('#step')) && !(await page.isVisible('#s-signin')) && (await page.$$eval('#steps i', e => e.length)) === 7);
   await page.setInputFiles('#step input.invIn', { name: 'invoice.png', mimeType: 'image/png', buffer: png });
-  await page.waitForFunction(() => document.querySelector('select[data-k=make]') && document.querySelector('select[data-k=make]').value === 'MG', null, { timeout: 15000 });
+  await page.waitForFunction(() => /We read the/.test(document.getElementById('step').textContent), null, { timeout: 15000 });
   const inv = calls.find(c => c.action === 'readInvoice');
-  ok('the invoice is read with no token, under the device', inv && !inv.token && inv.guest && inv.guest.device && inv.guest.device.length >= 8);
+  ok('the invoice is read with no token, under the device, and the form stays the full one', inv && !inv.token && inv.guest && inv.guest.device && inv.guest.device.length >= 8 && /Start with your papers/.test(await txt('#step')));
   await page.setInputFiles('#step input.tdocIn[data-kind=permit]', { name: 'permit.png', mimeType: 'image/png', buffer: png });
-  await page.waitForFunction(() => document.querySelector('[data-k=permit]') && document.querySelector('[data-k=permit]').value === 'DP000000', null, { timeout: 15000 });
-  ok('the permit fills the number, the expiry and her name', await page.inputValue('[data-k=permitExpires]') === '2030-05-01' && /Anika Pretend/i.test(await page.inputValue('[data-k=name]')));
+  await page.waitForFunction(() => /DP000000/.test(document.getElementById('step').textContent), null, { timeout: 15000 });
+  await page.click('#btnNext'); await page.waitForSelector('[data-k=email]');
+  ok('the permit fills her name on About you, which asks her e-mail', /Anika Pretend/i.test(await page.inputValue('[data-k=name]')));
   await page.fill('[data-k=mobile]', '868-555-0110');
-  await page.click('.opts button:has-text("Comprehensive")'); await page.selectOption('select[data-k=drivingYears]', '5');
-  await pk3('accidents', 'No'); await pk3('young', 'No');
   await page.click('#btnNext'); await page.waitForFunction(() => /your e-mail/i.test(document.getElementById('formErr').textContent));
   ok('without her e-mail it does not go on', /your e-mail/i.test(await txt('#formErr')));
   await page.fill('[data-k=email]', 'Anika.Guest@Example.com');
+  await page.click('#btnNext'); await page.waitForSelector('select[data-k=make]');
+  ok('the vehicle is filled from the invoice', await page.inputValue('select[data-k=make]') === 'MG' && /ZS/.test(await page.inputValue('[data-k=model]')));
+  if (!(await page.inputValue('[data-k=reg]'))) await page.check('[data-k=newUnreg]');
+  await page.click('#btnNext'); await page.waitForSelector('select[data-k=drivingYears]');
+  await page.click('.opts button:has-text("Comprehensive")'); await page.selectOption('select[data-k=drivingYears]', '5');
+  await page.click('#btnNext'); await page.waitForSelector('[data-k=permit]');
+  ok('the permit number and expiry are filled on The driver', await page.inputValue('[data-k=permit]') === 'DP000000' && await page.inputValue('[data-k=permitExpires]') === '2030-05-01');
+  await pk3('accidents', 'No'); await pk3('young', 'No');
+  await page.click('#btnNext'); await page.waitForSelector('#files');
   await page.click('#btnNext'); await page.waitForFunction(() => /Check it over/.test(document.getElementById('step').textContent));
   ok('the review sends the receipt to the e-mail she typed', /receipt comes to anika\.guest@example\.com/.test(await txt('#step')));
   await page.check('#agree'); await page.click('#btnNext'); await page.waitForSelector('#s-done:not(.hide)', { timeout: 20000 });
   const lsub = calls.filter(c => c.action === 'submit').pop();
-  ok('the request goes with no token, her typed e-mail, the quick flow, the invoice and the permit attached', lsub && !lsub.token && lsub.guest && lsub.guest.email === 'anika.guest@example.com' &&
-    lsub.quote.flow === 'quick' && lsub.quote.permit === 'DP000000' && ['invoice', 'permit'].every(k => lsub.files.some(f => f.kind === k)));
+  ok('the request goes with no token, her typed e-mail, the full form, the invoice and the permit attached', lsub && !lsub.token && lsub.guest && lsub.guest.email === 'anika.guest@example.com' &&
+    lsub.quote.flow === 'full' && lsub.quote.permit === 'DP000000' && ['invoice', 'permit'].every(k => lsub.files.some(f => f.kind === k)));
   ok('the done screen offers another quote, not a home she has none of', /Start another quote/.test(await txt('#doneBack')));
   ok('nothing runs wider than the phone on the link', await wide());
   ok('no page errors', errors.length === 0, errors.join(' | '));
