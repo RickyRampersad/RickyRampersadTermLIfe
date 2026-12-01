@@ -1096,6 +1096,14 @@ function help868Morning() {
     try { this[f](); } catch (e) { help868Log_(f + ': ' + (e && e.message)); }
   }, this);
 }
+/** Run once from the editor: Penny's morning once more today at 8am (Ricky, 1 Dec 2026: "I want her first auto run at 8am
+ *  today"). The daily 7am trigger is left as it is. Refuses if 8am has already passed. */
+function help868MorningAt8Today() {
+  var tz = help868Tz_(), now = new Date(), at = new Date(Utilities.formatDate(now, tz, "yyyy-MM-dd'T'08:00:00XXX"));
+  if (at <= now) throw new Error('8am has already passed today. Run help868Morning to send now instead.');
+  ScriptApp.newTrigger('help868Morning').timeBased().at(at).create();
+  console.log('HELP 868: Penny runs once at ' + Utilities.formatDate(at, tz, 'h:mm a') + ' today. Mode: ' + (help868Prop_('HELP868_ACTIONS') || 'preview') + '.');
+}
 /** Run once from the editor: a 7am trigger for help868Morning, replacing any earlier one. */
 function help868InstallMorning() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'help868Morning') ScriptApp.deleteTrigger(t); });
