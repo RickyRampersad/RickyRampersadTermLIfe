@@ -264,9 +264,11 @@ const calls = []; let requests = []; let NEWME = null; let PINGV = '2026-12-01a'
   const qrev = await txt('.rev');
   ok('the review never prints "undefined" for a question not asked', !/undefined/.test(qrev), (qrev.match(/.{30}undefined/) || [''])[0]);
   ok('the review offers Guardian\'s request form to preview', /Motor Quotation Request/.test(await txt('.formcard')) && await page.isVisible('.formcard button'));
-  const rpop = page.waitForEvent('popup'); await page.click('.formcard button'); const rp = await rpop;
-  await rp.waitForURL(/^blob:/, { timeout: 15000 }).catch(() => {});
-  ok('"Preview the form" opens the filled PDF', /^blob:/.test(rp.url())); await rp.close();
+  await page.click('.formcard button');
+  await page.waitForSelector('#pv:not(.hide) canvas.pvpage', { timeout: 30000 }).catch(() => {});
+  if (process.env.SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: path.join(process.env.SHOTS, 'preview-request.png') }); }
+  ok('"Preview the form" draws the filled form on the page, with a download', await page.isVisible('#pv canvas.pvpage') && /^blob:/.test(await page.getAttribute('#pvDl', 'href') || '') && await page.isVisible('#pvDl'), await txt('#pvPages'));
+  await page.click('#pvX'); ok('closing the preview goes back to the form', !(await page.isVisible('#pv')) && await page.isVisible('.rev'));
   ok('the review says new quote (quick), read from the dealer\'s document, not registered yet', /New quote \(quick\)/.test(qrev) && /Sample Motors/.test(qrev) && /Not registered yet/.test(qrev) && /TT\$ 212,645/.test(qrev));
   await page.check('#agree'); await page.click('#btnNext'); await page.waitForSelector('#s-done:not(.hide)');
   const qsub = calls.filter(c => c.action === 'submit').pop();
@@ -294,6 +296,11 @@ const calls = []; let requests = []; let NEWME = null; let PINGV = '2026-12-01a'
   ok('a quick quote with no invoice starts clean, offers the upload, and keeps her details', !(await page.$('.docnote')) && (await page.$('#step input.invIn')) !== null && await page.inputValue('[data-k=name]') === 'Anika Pretend' && !(await page.inputValue('[data-k=model]')));
   await page.selectOption('select[data-k=make]', 'Honda'); await page.fill('[data-k=model]', 'Fit'); await page.selectOption('select[data-k=year]', '2018'); await page.fill('[data-k=value]', '70000');
   await page.click('.opts button:has-text("Third Party Only")'); await page.selectOption('select[data-k=drivingYears]', '5');
+  await page.click('button:has-text("See what each cover gives you")');
+  await page.waitForFunction(() => [...document.querySelectorAll('#pv img.pvpage')].length === 2 && [...document.querySelectorAll('#pv img.pvpage')].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 15000 }).catch(() => {});
+  if (process.env.SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: path.join(process.env.SHOTS, 'preview-brochure.png') }); }
+  ok('the cover offers Guardian\'s MotorGuard brochure, drawn on the page', (await page.$$eval('#pv img.pvpage', a => a.filter(i => i.naturalWidth > 0).length)) === 2 && /MotorGuard/.test(await txt('#pvTitle')));
+  await page.click('#pv .pvfoot button'); ok('"Back to my form" keeps her answers', !(await page.isVisible('#pv')) && await page.inputValue('[data-k=model]') === 'Fit');
   await page.click('#btnNext'); await page.waitForFunction(() => document.getElementById('formErr').textContent);
   ok('without a number or the tick it asks for one or the other', /registration number, or tick/.test(await txt('#formErr')));
   await page.click('#btnBack'); await page.waitForSelector('#s-home:not(.hide)');
@@ -418,9 +425,10 @@ const calls = []; let requests = []; let NEWME = null; let PINGV = '2026-12-01a'
   for (let i = 1; i <= 12; i++) await page.mouse.move(box.x + 20 + i * 22, box.y + box.height / 2 + (i % 2 ? -18 : 18));
   await page.mouse.up();
   ok('signing clears the "please sign" warning', !/sign in the box/.test(await txt('#formErr')));
-  const [popup] = await Promise.all([page.waitForEvent('popup'), page.click('button:has-text("Preview the proposal")')]);
-  await popup.waitForURL(/^blob:/, { timeout: 15000 }).catch(() => {});
-  ok('"Preview the proposal" opens the filled PDF', /^blob:/.test(popup.url())); await popup.close();
+  await page.click('button:has-text("Preview the proposal")');
+  await page.waitForSelector('#pv:not(.hide) canvas.pvpage', { timeout: 30000 }).catch(() => {});
+  ok('"Preview the proposal" draws every page of the filled proposal', (await page.$$('#pv canvas.pvpage')).length >= 1 && /proposal[.]pdf/.test(await page.getAttribute('#pvDl', 'download') || ''), await txt('#pvPages'));
+  await page.keyboard.press('Escape'); ok('Escape closes the preview', !(await page.isVisible('#pv')));
   await page.click('#btnNext'); await page.waitForSelector('#s-done:not(.hide)', { timeout: 20000 }).catch(async e => { console.log('SEND ERR:', await txt('#formErr'), '| btn:', await txt('#btnNext'), '| errors:', errors.join(' / ')); throw e; });
   const pr = calls.filter(c => c.action === 'propose').pop();
   ok('the proposal is sent with the quote it takes, all five documents, the two forms as PDFs', pr && pr.quoteRef === qref && pr.files.map(f => f.kind).join() === 'quote,certified,permit,proposal,kyp' &&

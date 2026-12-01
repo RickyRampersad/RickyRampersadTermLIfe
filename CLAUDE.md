@@ -7674,6 +7674,14 @@ quote as this goes to CRMSQuotes@guardianonline.onmicrosoft.com". `MOTOR-QUOTE-S
       a little more" (optional). The fold opens by itself when any of it is already known.
   - The client can preview the filled form on the review step. It travels to the desk as `motor-quotation-request.pdf`,
     still fillable, with a green note saying so.
+  - **Every preview is drawn on the page, never opened in a new tab** (1 December 2026: "not able to preview guardian
+    forms"). A blob PDF in a new tab is blank on most phones: Android downloads it, and an iPhone will not load a blob
+    made in another tab. The request form, the proposal and Know Your Policy now open in an in-page viewer (`viewOpen`,
+    `viewPdf`): pdf.js 3.11.174 from cdnjs draws each page to a canvas, with Download the PDF and Back to my form beside
+    it. Its class is `mqv`, because `.pv` was already the permit line on the home screen and the two collided.
+  - **Guardian's MotorGuard brochure sits under the cover choice** ("See what each cover gives you", `viewBrochure`),
+    as two JPEGs (`motor-quote/forms/motorguard-1.jpg`, `-2.jpg`), rendered from the 8.4 MB brochure the branch manager
+    sent, with its words in the alt text. The three cover lines now follow the brochure.
   - A renewal never carries it. Nor does a request form that is not a PDF, which the script drops. A form that cannot be
     filled never stops the request.
   - The answers are on new columns at the end of **Motor Quotes**, ending with "Request form" (attached).
