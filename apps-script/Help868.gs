@@ -63,6 +63,7 @@ function help868Route_(p) {
   if (action === 'help868.commit') return help868Commit_(p, digits);
   if (action === 'help868.attention') return help868Attention_(p, digits);
   if (action === 'help868.settle') return help868Settle_(p, digits);
+  if (action === 'help868.settlesync') return help868SettleSyncRoute_(p, digits);
   if (action === 'help868.increases') return help868Increases_(p, digits);
   if (action === 'help868.groups') return help868Groups_(p, digits);
   if (action === 'help868.enquiry') return help868Enquiry_(p, digits);
@@ -2262,4 +2263,155 @@ function help868RelDay_(txt, now) {
   if (t === 'later this week') return u <= 3 ? f(new Date(now.getTime() + (5 - u) * 864e5)) : f(help868AddWork_(now, 2));   // Friday, or two working days on from a Thursday or Friday
   if (t === 'next week') return f(new Date(now.getTime() + (10 - u) * 864e5));   // Wednesday of next week
   return '';
+}
+
+/* ───────── settled on Guardian's record, written into Salesforce, and the pending tasks closed (1 December 2026) ─────────
+ *  Ricky, 1 Dec 2026: "update all the policy from the production sheet or branch portfolio. Once there's an issue date and a premium
+ *  paying status ... update the sales force because the staff don't do that ... close off any task that the policy has settled."
+ *  Month end showed why: three policies Guardian settled on 30 Nov still read "Underwriting incomplete" (or nothing) in Salesforce, so
+ *  November counted 29 where the true figure was 32, and their pending tasks stayed open for somebody to chase.
+ *
+ *  A policy is SETTLED here when the newest Branch Production tab, or the Branch Portfolio, carries an issue date AND a status that
+ *  says premium paying / in force / code 1 ("Not in force" never counts). Its CLIENT_PORTFOLIO__c record (matched on the ten-digit
+ *  policy number, "-D" joint rows included) then gets, only where it is blank or behind:
+ *    Date_Settled__c = the issue date (left for a person, and listed, when the issue date is earlier than the application: a
+ *                      backdated or replacement case, where the issue date is not the settlement date);
+ *    ISSUE_DATE__c, Policy_Status_Code__c = '1', Policy_Status_Description__c = 'Premium Paying'.
+ *  Its open pending tasks are closed with the reason written in the task's Description (no Chatter post: house rule). A delivery,
+ *  clawback, SQ, renewal or claim task is never closed, and neither is a task that also names a policy still pending.
+ *  Preview by default: help868SettleSyncPreview() lists what it would do; help868SettleSyncNow() does it. Every row goes to the
+ *  "HELP868 Settled Sync" tab. H868Y.MAX caps the writes in one run so a run finishes inside Apps Script's six minutes. */
+var H868Y = {
+  TAB: 'HELP868 Settled Sync', MAX: 150, BATCH: 20, LOOKBACK_DAYS: 400,
+  HEAD: ['Run at', 'Mode', 'Policy', 'Agent', 'Salesforce record', 'Issued', 'Source', 'Set', 'Tasks closed', 'Note'],
+  OK_ST: /^0*1(\.0+)?$|premium paying|^in.?force|paid.?up/i, NOT_ST: /not in.?force|lapse|surrender|cancel|declin|not taken|postpon/i,
+  PEND: /settle|pending|\buw\b|underwrit|requirement|reqt|pcaf|fact ?find|first prem|future prem|premium|medical|blood|\bbp\b|\bdci\b|verif|outstanding|rated|rating|accept/i,
+  NEVER: /^\s*dd\b|deliver|contract|clawback|\bsq\b|renewal|birthday|reinstat|claim|orphan|increase|\back\b|acknowledg|upsell|review/i
+};
+function help868PolBase_(p) { var m = /(\d{10})/.exec(String(p == null ? '' : p)); return m ? m[1] : ''; }
+/** { pol: { issue, source } } from the production report and the portfolio: an issue date and a premium-paying status, both. */
+function help868SettledMap_(ss) {
+  var out = {}, src = { production: '', portfolio: '' }, today = help868Today_();
+  var add = function (pol, issue, source) { pol = help868PolBase_(pol); if (!pol || !issue || issue > today) return; if (!out[pol]) out[pol] = { issue: issue, source: source }; };
+  try {
+    var pt = typeof tReportTabs_ === 'function' ? tReportTabs_(ss.getSheets(), 'Branch Production') : [];
+    if (pt.length) {
+      var v = pt[0].getDataRange().getValues(), h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
+      var cp = ix('POLICY_ID') > -1 ? ix('POLICY_ID') : ix('POLICY'), ci = ix('ISSUE_DATE'), cs = -1;
+      for (var i = 0; i < h.length; i++) if (/^(policy.?)?status(.?(code|desc|description))?$/i.test(h[i])) { cs = i; break; }
+      if (cp > -1 && ci > -1) {
+        src.production = pt[0].getName();
+        v.slice(1).forEach(function (r) {
+          var st = cs > -1 ? String(r[cs] == null ? '' : r[cs]).trim() : '';
+          if (cs > -1 && (!H868Y.OK_ST.test(st) || H868Y.NOT_ST.test(st))) return;   // a status column that does not say premium paying: not settled
+          add(r[cp], help868Day_(r[ci]), 'Branch Production (' + pt[0].getName() + ')');
+        });
+      }
+    }
+  } catch (e) { help868Log_('settled sync, production: ' + (e && e.message)); }
+  try {
+    var pf = help868FindTab_(ss, 'Branch Portfolio', H868I.PORTFOLIO);
+    if (pf) {
+      var k = help868Cols_(pf, { pol: 'POLICY_ID', st: 'PORTFOLIO_STATUS', iss: 'ISSUE_DATE' });
+      if (k && k.pol && k.iss) {
+        src.portfolio = pf.getName();
+        k.pol.forEach(function (p, j) { var st = String(k.st[j] == null ? '' : k.st[j]).trim(); if (!H868Y.OK_ST.test(st) || H868Y.NOT_ST.test(st)) return;
+          add(p, help868Day_(k.iss[j]), 'Branch Portfolio (' + pf.getName() + ')'); });
+      }
+    }
+  } catch (e) { help868Log_('settled sync, portfolio: ' + (e && e.message)); }
+  return { map: out, sources: src };
+}
+/** Preview (write = false) or do it (write = true). Returns { mode, sources, settledOnRecord, checked, updated, tasksClosed, left, rows }. */
+function help868SettleSync_(write, nowArg) {
+  var now = nowArg || new Date(), today = Utilities.formatDate(now, help868Tz_(), 'yyyy-MM-dd'), stamp = Utilities.formatDate(now, help868Tz_(), 'yyyy-MM-dd HH:mm');
+  var out = { mode: write ? 'run' : 'preview', sources: {}, settledOnRecord: 0, checked: 0, updated: 0, tasksClosed: 0, held: 0, left: 0, rows: [] };
+  if (!help868SfReady_()) { out.error = 'Salesforce is not connected in this project.'; return out; }
+  var ss = help868Book_(); if (!ss) { out.error = 'The Branch Portfolio would not open.'; return out; }
+  var S = help868SettledMap_(ss); out.sources = S.sources; out.settledOnRecord = Object.keys(S.map).length;
+  if (!out.settledOnRecord) { out.error = 'Neither the production report nor the portfolio gave a policy with an issue date and a premium-paying status.'; return out; }
+  // Salesforce records still behind: no settled date, no issue date, or not yet Premium Paying.
+  var recs = tSfQuery_("SELECT Id, POLICY__c, Date_Settled__c, ISSUE_DATE__c, Policy_Status_Code__c, Policy_Status_Description__c, App_Received_Date__c, AGENT__r.Name FROM CLIENT_PORTFOLIO__c " +
+    "WHERE CreatedDate = LAST_N_DAYS:" + H868Y.LOOKBACK_DAYS + " AND POLICY__c != null AND (Date_Settled__c = null OR ISSUE_DATE__c = null OR Policy_Status_Description__c != 'Premium Paying') LIMIT 5000") || [];
+  var hits = recs.filter(function (r) { return S.map[help868PolBase_(r.POLICY__c)]; });
+  out.checked = hits.length;
+  var settledPols = {}; Object.keys(S.map).forEach(function (p) { settledPols[p] = 1; });
+  var writes = 0, byPol = {};
+  hits.forEach(function (r) {
+    var pol = help868PolBase_(r.POLICY__c), x = S.map[pol], body = {}, note = [];
+    if (!r.Date_Settled__c) {
+      if (r.App_Received_Date__c && x.issue < String(r.App_Received_Date__c).slice(0, 10)) { note.push('issue date ' + x.issue + ' is before the application (' + String(r.App_Received_Date__c).slice(0, 10) + '): settled date left for a person'); out.held++; }
+      else body.Date_Settled__c = x.issue;
+    }
+    if (!r.ISSUE_DATE__c) body.ISSUE_DATE__c = x.issue;
+    if (r.Policy_Status_Description__c !== 'Premium Paying') { body.Policy_Status_Description__c = 'Premium Paying'; body.Policy_Status_Code__c = '1'; }
+    if (!Object.keys(body).length) return;
+    var row = { policy: String(r.POLICY__c), pol: pol, agent: (r.AGENT__r && r.AGENT__r.Name) || '', id: r.Id, issued: x.issue, source: x.source, set: Object.keys(body).join(', '), tasks: 0, note: note.join('; ') };
+    if (write && writes >= H868Y.MAX) { out.left++; return; }
+    if (write) {
+      try { tSfSend_('patch', '/sobjects/CLIENT_PORTFOLIO__c/' + r.Id, body); writes++; out.updated++; }
+      catch (e) { row.note = (row.note ? row.note + '; ' : '') + 'not written: ' + (e && e.message); row.set = ''; }
+    } else out.updated++;
+    out.rows.push(row); (byPol[pol] = byPol[pol] || { ids: [], rows: [] }).ids.push(r.Id); byPol[pol].rows.push(row);
+  });
+  // Every settled policy on the record whose Salesforce record was already right can still have pending tasks open: look at those too.
+  hits.forEach(function (r) { var pol = help868PolBase_(r.POLICY__c); if (!byPol[pol]) byPol[pol] = { ids: [r.Id], rows: [] }; });
+  // The pending tasks, in batches: by the record they hang off, or by the policy number in the subject.
+  var pols = Object.keys(byPol);
+  for (var b = 0; b < pols.length; b += H868Y.BATCH) {
+    var part = pols.slice(b, b + H868Y.BATCH), ids = [];
+    part.forEach(function (p) { ids = ids.concat(byPol[p].ids); });
+    var where = ['WhatId IN (' + ids.map(function (i) { return "'" + i + "'"; }).join(',') + ')'].concat(part.map(function (p) { return "Subject LIKE '%" + p + "%'"; }));
+    var tasks = [];
+    try { tasks = tSfQuery_('SELECT Id, Subject, Description, Task_Type__c, WhatId, Owner.Name FROM Task WHERE IsClosed = false AND (' + where.join(' OR ') + ') LIMIT 500') || []; }
+    catch (e) { help868Log_('settled sync, tasks: ' + (e && e.message)); continue; }
+    tasks.forEach(function (t) {
+      var subj = String(t.Subject || ''), pol = '';
+      part.forEach(function (p) { if (!pol && (subj.indexOf(p) > -1 || byPol[p].ids.indexOf(t.WhatId) > -1)) pol = p; });
+      if (!pol || H868Y.NEVER.test(subj)) return;
+      if (!(String(t.Task_Type__c || '') === 'Pendings' || H868Y.PEND.test(subj))) return;
+      var others = (subj.match(/\d{10}/g) || []).filter(function (n) { return n !== pol && !settledPols[n]; });
+      var row = byPol[pol].rows[0];
+      if (!row) { var r0 = hits.filter(function (r) { return help868PolBase_(r.POLICY__c) === pol; })[0];
+        row = { policy: pol, pol: pol, agent: (r0 && r0.AGENT__r && r0.AGENT__r.Name) || '', id: r0 ? r0.Id : '', issued: S.map[pol].issue, source: S.map[pol].source, set: '', tasks: 0, note: '' };
+        byPol[pol].rows.push(row); out.rows.push(row); }
+      if (others.length) { row.note = (row.note ? row.note + '; ' : '') + 'task "' + subj.slice(0, 60) + '" also names ' + others.join(', ') + ', still pending: left open'; return; }
+      if (write && writes >= H868Y.MAX) { out.left++; return; }
+      if (write) {
+        var why = 'Closed by the branch system, ' + today + ': policy ' + pol + ' is settled (issued ' + S.map[pol].issue + ', premium paying, per ' + S.map[pol].source + ').';
+        try { tSfSend_('patch', '/sobjects/Task/' + t.Id, { Status: 'Completed', Description: (t.Description ? String(t.Description) + '\n\n' : '') + why }); writes++; }
+        catch (e) { row.note = (row.note ? row.note + '; ' : '') + 'task not closed: ' + (e && e.message); return; }
+      }
+      row.tasks++; out.tasksClosed++;
+      row.closed = (row.closed ? row.closed + ' | ' : '') + subj.slice(0, 80) + ' (' + ((t.Owner && t.Owner.Name) || '') + ')';
+    });
+  }
+  // The log, one row a policy.
+  try {
+    var own = help868Own_();
+    if (own && out.rows.length) {
+      var sh = help868Tab_(own, H868Y.TAB, H868Y.HEAD);
+      var vals = out.rows.map(function (x) { return [stamp, out.mode, x.policy, x.agent, x.id, x.issued, x.source, x.set, x.tasks + (x.closed ? ': ' + x.closed : ''), x.note]; });
+      sh.getRange(sh.getLastRow() + 1, 1, vals.length, H868Y.HEAD.length).setValues(vals);
+    }
+  } catch (e) { help868Log_('settled sync, log: ' + (e && e.message)); }
+  return out;
+}
+/** From the editor: what it would do, written to the "HELP868 Settled Sync" tab, nothing changed in Salesforce. */
+function help868SettleSyncPreview() { var r = help868SettleSync_(false); console.log(JSON.stringify(r, null, 1).slice(0, 20000)); return r; }
+/** From the editor (and the daily trigger): do it. */
+function help868SettleSyncNow() { var r = help868SettleSync_(true); console.log(JSON.stringify(r, null, 1).slice(0, 20000)); return r; }
+/** Once: every weekday at about 8:30 and 3:30, after the morning and afternoon uploads. */
+function help868InstallSettleSync() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'help868SettleSyncNow') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('help868SettleSyncNow').timeBased().everyDays(1).atHour(8).nearMinute(30).create();
+  ScriptApp.newTrigger('help868SettleSyncNow').timeBased().everyDays(1).atHour(15).nearMinute(30).create();
+  console.log('Settled sync: Salesforce brought up to date from the production report and the portfolio at about 8:30am and 3:30pm.');
+}
+/** help868.settlesync: the branch manager only. run=yes writes; anything else previews. */
+function help868SettleSyncRoute_(p, digits) {
+  var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
+  if (!/^(bm|abm)$/.test(String(s.role || ''))) return { ok: false, error: 'Only the branch manager can run this.' };
+  var r = help868SettleSync_(/^(y|yes|run|true|1)$/i.test(String(p.run || '').trim()));
+  r.ok = !r.error; r.rows = r.rows.slice(0, 80); return r;
 }
