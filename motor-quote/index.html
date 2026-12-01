@@ -545,6 +545,18 @@
   @keyframes stamp{0%{transform:scale(1.7) rotate(-5deg);opacity:0}100%{transform:none;opacity:1}}
   @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
   @media (prefers-reduced-motion:reduce){.band .badge path{stroke-dashoffset:0}.tick path{stroke-dashoffset:0}.sr{opacity:1!important;transform:none!important}}
+  /* the form viewer: Guardian's forms drawn on the page, so a phone never has to open a PDF tab */
+  .mqv{position:fixed;inset:0;z-index:60;background:rgba(10,30,60,.55);display:flex;align-items:flex-end;justify-content:center}
+  .mqv .pvbox{background:#fff;width:100%;max-width:920px;max-height:94vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(10,30,60,.25)}
+  @media (min-width:700px){.mqv{align-items:center}.mqv .pvbox{border-radius:18px;max-height:90vh}}
+  .pvhead{display:flex;align-items:flex-start;gap:10px;padding:14px 16px;border-bottom:1px solid #E3ECF7}
+  .pvhead>div{flex:1;min-width:0}.pvhead b{display:block;color:var(--ink);font-size:16px}.pvhead small{color:var(--dim);font-size:13px}
+  .pvhead .ghost{width:auto;margin:0;padding:8px 14px;min-height:44px}
+  .pvpages{overflow:auto;-webkit-overflow-scrolling:touch;padding:12px;background:#EEF3FA;flex:1}
+  .pvpage{display:block;width:100%;height:auto;background:#fff;margin:0 0 12px;border-radius:6px;box-shadow:0 2px 10px rgba(10,30,60,.12)}
+  .pvfoot{display:flex;gap:10px;padding:12px 16px;border-top:1px solid #E3ECF7}
+  .pvfoot a,.pvfoot button{flex:1;margin:0;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+  .pvwait{padding:30px 10px;text-align:center}
 </style>
 </head>
 <body>
@@ -672,6 +684,11 @@
   <b id="readingT">Reading your document…</b><small id="readingMsg">This takes a few seconds.</small></div></div>
 <footer>Ricky Rampersad Branch · Guardian Group · Chaguanas · <a href="tel:+18682266461">(868) 226-6461</a><br>Your information is used only to prepare and look after your cover, and is never sold or disclosed without your express consent.</footer>
 
+<div class="mqv hide" id="pv" role="dialog" aria-modal="true" aria-labelledby="pvTitle"><div class="pvbox">
+  <div class="pvhead"><div><b id="pvTitle"></b><small id="pvSub"></small></div><button type="button" class="ghost" id="pvX" onclick="viewClose()">Close</button></div>
+  <div class="pvpages" id="pvPages"></div>
+  <div class="pvfoot"><a class="ghost hide" id="pvDl" href="#" download>Download the PDF</a><button type="button" class="ghost" onclick="viewClose()">Back to my form</button></div>
+</div></div>
 <script src="/motor-quote/forms.js"></script>
 <script>
 const CONFIG = {
@@ -693,7 +710,7 @@ try { session = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) {}
 try { draft = JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) {}
 
 /* The lists behind the drop-downs. "Other" is always there, and a typed answer is kept. */
-const COVERS = [['Comprehensive', 'Your own vehicle, and damage to others'], ['Third Party, Fire & Theft', 'Others, plus fire and theft of yours'], ['Third Party Only', 'Damage to others only']];
+const COVERS = [['Comprehensive', 'Your own vehicle and others, with medical expenses and personal accident included'], ['Third Party, Fire & Theft', 'Others, plus fire, theft and break-in to yours'], ['Third Party Only', 'Injury or damage to others, up to the policy limits']];
 const MAKES = ['Toyota', 'Nissan', 'Honda', 'Hyundai', 'Kia', 'Suzuki', 'Mazda', 'Mitsubishi', 'Ford', 'Chevrolet', 'Volkswagen', 'Mercedes-Benz', 'BMW', 'Audi', 'Lexus', 'Subaru', 'Isuzu', 'Jeep', 'Land Rover', 'Peugeot', 'Haval', 'BYD', 'MG', 'Chery', 'Other'];
 const BODIES = ['Sedan', 'Hatchback', 'SUV', 'Pickup', 'Van', 'Truck', 'Motorcycle', 'Other'];
 const SEATS = ['2', '4', '5', '6', '7', '8', '9 or more'];
@@ -1380,7 +1397,7 @@ function stepQuick(d) {
     inp('reg', 'Registration number', { ph: 'e.g. PDX 1234', max: 20 }) +
     '<label class="chk" style="margin:-6px 0 14px"><input type="checkbox" data-k="newUnreg"' + (d.newUnreg === 'Yes' ? ' checked' : '') + '> <span>New vehicle, not registered yet' + tag('newUnreg') + '</span></label>' +
     sec('<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l8 2.9v6.1c0 5.1-3.4 9.3-8 11-4.6-1.7-8-5.9-8-11V5.7z"/><path d="M8.6 12.2l2.4 2.4 4.6-4.8"/></svg>', 'The cover') +
-    opts('cover', 'The cover you want', COVERS, '', true) +
+    opts('cover', 'The cover you want', COVERS, '', true) + brochureCard() +
     '<div class="row">' + sel('drivingYears', 'Years driving', DRIVING, { req: 1 }) + sel('ncd', 'No claim discount', NCDS) + '</div>' +
     opts('mortgaged', 'On a loan or hire purchase?', ['Yes', 'No']) +
     '<div id="instBox" class="' + (d.mortgaged === 'Yes' ? '' : 'hide') + '">' + sel('institution', 'Financial institution', BANKS) + '</div>' +
@@ -1769,10 +1786,55 @@ async function buildForms() {
   return { A, proposal: await MQForms.fillProposal(L, tp, A, sig), kyp: await MQForms.fillKyp(L, tk, A, sig) };
 }
 async function previewForm(which) {
-  const w = window.open('', '_blank');
-  try { collect(); const f = await buildForms(); const url = URL.createObjectURL(new Blob([f[which]], { type: 'application/pdf' })); if (w) w.location = url; else location.href = url; }
-  catch (e) { if (w) w.close(); $('formErr').textContent = e.message; }
+  viewOpen(which === 'kyp' ? 'Know Your Policy, filled in' : "Guardian's motor proposal, filled in", 'From your answers, with your signature. This is the copy that goes to the desk.');
+  try { collect(); const f = await buildForms(); await viewPdf(f[which], which === 'kyp' ? 'know-your-policy.pdf' : 'proposal.pdf'); }
+  catch (e) { viewErr(e); }
 }
+/* The viewer. A PDF opened in a new tab is blank on most phones (Android downloads it, iPhone refuses a blob from another tab),
+   so every form is drawn on the page itself with pdf.js, page by page, with a download beside it. */
+const PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+let pdfJsP = null, viewUrl = '', viewFrom = null;
+function pdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (!pdfJsP) pdfJsP = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = PDFJS_URL; s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; ok(window.pdfjsLib); }; s.onerror = () => { pdfJsP = null; bad(new Error('The preview could not load here. Tap Download the PDF to open it.')); }; document.head.appendChild(s); });
+  return pdfJsP;
+}
+function viewOpen(title, sub) {
+  viewFrom = document.activeElement;
+  if (viewUrl) { URL.revokeObjectURL(viewUrl); viewUrl = ''; }
+  $('pvTitle').textContent = title; $('pvSub').textContent = sub || '';
+  $('pvPages').innerHTML = '<p class="muted pvwait">Filling in the form…</p>'; $('pvDl').classList.add('hide');
+  $('pv').classList.remove('hide'); document.body.style.overflow = 'hidden'; $('pvX').focus();
+}
+function viewClose() {
+  $('pv').classList.add('hide'); document.body.style.overflow = ''; $('pvPages').innerHTML = '';
+  if (viewUrl) { URL.revokeObjectURL(viewUrl); viewUrl = ''; }
+  if (viewFrom && viewFrom.focus) viewFrom.focus();
+}
+function viewErr(e) { $('pvPages').innerHTML = '<p class="err pvwait">' + esc(e && e.message || 'The form could not be shown.') + '</p>'; }
+async function viewPdf(bytes, name) {
+  viewUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  const a = $('pvDl'); a.href = viewUrl; a.download = name; a.classList.remove('hide');
+  const L = await pdfJs(), doc = await L.getDocument({ data: new Uint8Array(bytes) }).promise, box = $('pvPages');
+  box.innerHTML = '';
+  const W = Math.min(box.clientWidth - 24 || 700, 900), dpr = Math.min(2, window.devicePixelRatio || 1);
+  for (let i = 1; i <= doc.numPages; i++) {
+    if ($('pv').classList.contains('hide')) return;
+    const p = await doc.getPage(i), v = p.getViewport({ scale: W / p.getViewport({ scale: 1 }).width * dpr }), c = document.createElement('canvas');
+    c.width = Math.round(v.width); c.height = Math.round(v.height); c.className = 'pvpage'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Page ' + i + ' of ' + doc.numPages);
+    box.appendChild(c);
+    await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+  }
+}
+function viewBrochure() {
+  viewOpen('MotorGuard: what each cover gives you', "Guardian General's own brochure for its private motor policy. Pinch to zoom in.");
+  $('pvPages').innerHTML = '<img class="pvpage" src="/motor-quote/forms/motorguard-2.jpg" alt="Third Party pays for injury to others and damage to their property: TT$1 million any one person and TT$2.5 million a series of claims for property, TT$2 million and TT$4 million for death or injury, with windscreen cover optional. Third Party, Fire and Theft adds fire, explosion, self-ignition or lightning, burglary, housebreaking, theft or attempted theft. Comprehensive adds loss of or damage to your own vehicle by accident, and includes damage at a garage by fire, medical expenses, personal accident for you and your spouse, and luggage and personal effects. Optional on Comprehensive: special perils, windscreen, personal accident to unnamed passengers, courtesy car or loss of use, agreed value, hospitalisation, increased legal expenses, increased third party limits, waiver of excess, mechanical repair cover and survivor\'s benefit.">' +
+    '<img class="pvpage" src="/motor-quote/forms/motorguard-1.jpg" alt="MotorGuard, Geared for Protection, Driven by Satisfaction. Guardian General Insurance Limited, head office Newtown Centre, 30-34 Maraval Road, St Clair, and branch office 31-33 Independence Avenue, San Fernando; telephone (868) 226-myGG (6944). Guardian General also offers cover on commercial vehicles.">';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pv').classList.contains('hide')) viewClose(); });
+$('pv').addEventListener('click', e => { if (e.target === $('pv')) viewClose(); });
+const brochureCard = () => '<div class="formcard"><span class="ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l8 2.9v6.1c0 5.1-3.4 9.3-8 11-4.6-1.7-8-5.9-8-11V5.7z"/><path d="M8.6 12.2l2.4 2.4 4.6-4.8"/></svg></span><span><b>Not sure which cover?</b><small>Guardian\'s MotorGuard brochure sets out what each one pays for.</small></span>' +
+  '<button type="button" class="ghost" onclick="viewBrochure()">See what each cover gives you</button></div>';
 async function submitTake() {
   if (!draft.sigData || !sigDirty) { $('formErr').textContent = 'Please sign in the box.'; return; }
   if (!$('agree') || !$('agree').checked) { $('formErr').textContent = 'Please tick the box to sign and send.'; return; }
@@ -1883,7 +1945,7 @@ function stepVehicle(d) {
     '<div id="instBox" class="' + (d.mortgaged === 'Yes' ? '' : 'hide') + '">' + sel('institution', 'Financial institution', BANKS) + '</div>';
 }
 function stepCover(d) {
-  return opts('cover', 'The cover you want', COVERS, '', true) +
+  return opts('cover', 'The cover you want', COVERS, '', true) + brochureCard() +
     opts('windscreen', 'Add windscreen cover?', ['Yes', 'No']) +
     when('windscreen=Yes', inp('windscreenLimit', 'Windscreen limit you want (TT$)', { mode: 'numeric', ph: 'e.g. 10000' })) +
     sec('<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M14 10h4.5M14 13.5h3"/></svg>', 'Your driving record') +
@@ -1973,9 +2035,9 @@ async function buildRequest() {
   return MQForms.fillRequest(L, t, Object.assign({}, draft, { email: isAgent() ? draft.clientEmail : myEmail(), agent: isAgent() ? me.agent.name : draft.agent }));
 }
 async function previewRequest() {
-  const w = window.open('', '_blank');
-  try { collect(); const b = await buildRequest(); const url = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })); if (w) w.location = url; else location.href = url; }
-  catch (e) { if (w) w.close(); $('formErr').textContent = e.message; }
+  viewOpen("Guardian's Motor Quotation Request, filled in", 'From your answers. This is the copy that goes to the quotes desk with your request.');
+  try { collect(); await viewPdf(await buildRequest(), 'motor-quotation-request.pdf'); }
+  catch (e) { viewErr(e); }
 }
 async function submit() {
   if (!$('agree') || !$('agree').checked) { $('formErr').textContent = 'Please tick the box to send.'; return; }
