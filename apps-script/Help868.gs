@@ -853,14 +853,17 @@ function help868Cases_() {
   var h = v[0].map(function (x) { return String(x).trim(); }), ix = function (n) { return h.indexOf(n); };
   var c = { pol: ix('POLICY'), agent: ix('Agent Name') > -1 ? ix('Agent Name') : ix('AGENT_NAME_CLEAN'), client: ix('Client Name'), name: ix('requirement_name'), st: ix('REQUIREMENT_STATUS'),
     who: ix('WHO_ACTS_NEXT'), esc: ix('ESCALATION_LEVEL'), ready: ix('SETTLEMENT_READINESS'), days: ix('DAYS_SINCE_SUBMISSION'), quiet: ix('DAYS_SINCE_LAST_ACTIVITY'),
-    cash: ix('CASH_COMPLAINT_RISK'), susp: ix('SUSPENDED_AMOUNT'), fu: ix('FOLLOWUP_OVERDUE'), pace: ix('PACE_VS_TYPE'), vs: ix('DAYS_VS_TYPE_AVERAGE'), cat: ix('REQUIREMENT_CATEGORY'), src: ix('FEED_LATEST_POLICY_UPDATE'), uw: ix('underwriter_id') };
+    cash: ix('CASH_COMPLAINT_RISK'), susp: ix('SUSPENDED_AMOUNT'), fu: ix('FOLLOWUP_OVERDUE'), pace: ix('PACE_VS_TYPE'), vs: ix('DAYS_VS_TYPE_AVERAGE'), cat: ix('REQUIREMENT_CATEGORY'), src: ix('FEED_LATEST_POLICY_UPDATE'), uw: ix('underwriter_id'),
+    cmt: ix('requirement_comment'), rdate: ix('REQUIREMENT_DATE'), odate: ix('ordered_date'), dec: ix('DecisionType'), sa: ix('service_associate_id') };
   if (c.pol < 0) return null;
   var cell = function (r, i) { return i > -1 && r[i] != null ? String(r[i]).trim() : ''; }, closedRe = /closed|received|waived|complete|cancel/i, out = { asOf: '', cases: {} };
   v.slice(1).forEach(function (r) {
     var id = cell(r, c.pol); if (!id) return; if (!out.asOf) out.asOf = cell(r, c.src).slice(0, 10);
     var x = out.cases[id] = out.cases[id] || { policy: id, agent: cell(r, c.agent), client: cell(r, c.client), days: 0, quiet: null, agentDo: [], clientDo: [], guardian: [], cats: [],
-      oneAway: false, cashRisk: false, cash: 0, escBM: false, followOverdue: false, slower: 0, uw: '' };
+      oneAway: false, cashRisk: false, cash: 0, escBM: false, followOverdue: false, slower: 0, uw: '', officer: '', decision: '', items: {} };
     if (!x.uw && cell(r, c.uw)) x.uw = cell(r, c.uw);
+    if (!x.officer && cell(r, c.sa)) x.officer = cell(r, c.sa);
+    if (!x.decision && cell(r, c.dec)) x.decision = cell(r, c.dec);
     x.days = Math.max(x.days, Number(cell(r, c.days)) || 0);
     var q = Number(cell(r, c.quiet)); if (!isNaN(q) && cell(r, c.quiet) !== '') x.quiet = x.quiet === null ? q : Math.min(x.quiet, q);
     if (/^one requirement/i.test(cell(r, c.ready))) x.oneAway = true;
@@ -872,9 +875,52 @@ function help868Cases_() {
     var nm = cell(r, c.name); if (!nm || closedRe.test(cell(r, c.st))) return;
     var side = help868WhoSide_(cell(r, c.who)), list = side === 'agent' ? x.agentDo : side === 'you' ? x.clientDo : x.guardian;
     if (list.indexOf(nm) < 0) list.push(nm);
+    var it = x.items[nm] = x.items[nm] || { since: '', note: '' };
+    var since = help868Day_(c.rdate > -1 ? r[c.rdate] : '') || help868Day_(c.odate > -1 ? r[c.odate] : '');
+    if (since && (!it.since || since < it.since)) it.since = since;
+    var note = cell(r, c.cmt).replace(/[\u2022\t]+/g, ' ').replace(/\s+/g, ' ').trim(); if (note && !it.note) it.note = note;
     var cat = cell(r, c.cat); if (cat && x.cats.indexOf(cat) < 0) x.cats.push(cat);
   });
   return out;
+}
+/* ───────── how to clear each requirement: one plain line on the agent's case card (1 Dec 2026) ─────────
+ *  Ricky: "the entire policy number and deep insights, which underwriter if needed, comments ... and guidance". The underwriter's
+ *  own note goes on the card as written; this adds what the agent does about it. First match wins; nothing matched, no line. */
+var H868H = [
+  [/fact ?find/i, 'Complete every section (income, occupation, employment status), have the client sign, and hand it to support through the Log Book.'],
+  [/fatca|crs/i, 'The FATCA and CRS form, completed and signed by the policy owner.'],
+  [/pcaf|product charges/i, 'The Product Charges form (PCAF), signed by the policy owner.'],
+  [/oft/i, 'The OFT authorisation form, signed by the client.'],
+  [/declaration/i, 'The declaration, signed and dated by the client.'],
+  [/proof of address/i, 'A recent utility bill or bank statement showing the client\'s name and address.'],
+  [/proof of (identity|id)|identification/i, 'A clear copy of the client\'s valid ID.'],
+  [/acceptance|rating/i, 'Sit with the client, explain the rating, and get the acceptance signed and any difference paid the same day.'],
+  [/future premium|first prem|premium payment|\bprem\b/i, 'Collect the premium and give support the receipt number the same day.'],
+  [/verif/i, 'Usually a clear copy of the client\'s ID, or a signed name change form; your support person can confirm which.'],
+  [/questionnaire/i, 'The questionnaire, completed and signed by the client.'],
+  [/copy of|copy\b/i, 'Get the copy from the client or their doctor and hand it to support.'],
+  [/blood pressure|medical|urinalysis|blood|lipid|ecg|oral fluid|doctor|exam|hba1c|glyco|psa/i, 'Book the client\'s appointment and tell me the date, so it is followed up on that day.'],
+  [/correspondence|other/i, 'If the line above does not say what is wanted, ask your support person to read head office\'s note to you.']
+];
+/* What the underwriter's note MEANS, in one plain line (1 Dec 2026, Ricky: "not to show but you are to build intelligence"). The note
+ *  itself, the underwriter and the case officer are never put in front of the agent: they are read here and turned into what to do. */
+var H868U = [
+  [/differs? from|surname|name (change|verif)|data entered as/i, 'The name on the ID does not match the application: confirm the client\'s legal name, and get a name change form signed if it must change.'],
+  [/more than 90 days|\bDCI\b|continued insurability/i, 'The case is past 90 days: head office also wants a declaration of continued insurability (DCI).'],
+  [/new premium|rating|rated|loading|exclusion/i, 'Underwriting has rated the case: the client must accept the new terms in writing and pay any difference.'],
+  [/occupation/i, 'The occupation on file does not match the form: get the client\'s current occupation confirmed in writing.'],
+  [/monthly income|employment status|income/i, 'Head office wants the client\'s income, occupation and employment status completed on the Fact Find.'],
+  [/1st prem|first prem/i, 'Only the first premium is missing: once it is paid, the case can settle.'],
+  [/\bprem\b|premium/i, 'A premium payment is what is holding it.'],
+  [/owner of the poli|signed by the owner|filled out by the owner/i, 'Every form must be completed and signed by the policy OWNER, not the life insured.'],
+  [/medical|blood|urinalysis|lipid|ecg|exam/i, 'Medical evidence is still owed: book it and confirm the date.']
+];
+function help868Insight_(note) { var n = String(note || ''); if (!n) return ''; for (var i = 0; i < H868U.length; i++) if (H868U[i][0].test(n)) return H868U[i][1]; return ''; }
+function help868How_(item) { for (var i = 0; i < H868H.length; i++) if (H868H[i][0].test(String(item || ''))) return H868H[i][1]; return ''; }
+/** "10 Aug (112 days)" from yyyy-MM-dd, or ''. */
+function help868Since_(day, now) {
+  if (!day) return ''; var d = new Date(day + 'T12:00:00'); if (isNaN(d)) return '';
+  var n = Math.max(0, Math.round((now - d) / 864e5)); return Utilities.formatDate(d, help868Tz_(), 'd MMM') + ' (' + n + ' day' + (n === 1 ? '' : 's') + ')';
 }
 /** What the agent already did, from the trail: [{ day, what }] newest first. */
 /** "1 Nov, 9:00 AM", "2026-11-01", a Date: the day as yyyy-MM-dd, or ''. */
@@ -2072,6 +2118,36 @@ function help868TaskOwner_(pol) {
 }
 function help868TaskOwnerMail_(pol) { var o = help868TaskOwner_(pol); return o ? help868StaffMail_(o) : ''; }
 function help868DayText_(d) { return Utilities.formatDate(d, help868Tz_(), 'd MMM'); }
+/** The case card an agent gets on WhatsApp: full policy number, the file's facts, each item with its date, the underwriter's note and
+ *  how to clear it, support's last note, then the question. WhatsApp caps an interactive message at 1,024 characters, so the card
+ *  is built to fit: notes are shortened first, then the "how" lines go, and the question always stays. */
+function help868CaseCard_(pol, x, client, picked, owner, fu, question, now) {
+  var money = function (n) { return 'TT$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var head = '*' + client + ', ' + pol + '* · ' + x.days + ' days' + (x.oneAway ? ' · *one requirement from settlement*' : '');
+  // what the file tells us, as alerts: never the underwriter's id, the case officer or the note itself
+  var alerts = [];
+  if (x.days >= 90) alerts.push('⚠️ Past 90 days: head office can now ask for a DCI as well, so every day adds paper.');
+  else if (x.days >= 75) { var d90 = new Date(now.getTime() + (90 - x.days) * 864e5); alerts.push('⚠️ Crosses 90 days on ' + Utilities.formatDate(d90, help868Tz_(), 'EEE d MMM') + '. After that head office can ask for a DCI.'); }
+  if (x.cash) alerts.push('💰 ' + money(x.cash) + ' of the client\'s money is held on this case. Settling it protects the client and you.');
+  else if (x.cashRisk) alerts.push('💰 The client\'s money is held on this case.');
+  if (x.quiet !== null && x.quiet !== undefined && x.quiet >= 14) alerts.push('No movement on the file for ' + x.quiet + ' days.');
+  if (x.slower) alerts.push('Running ' + x.slower + ' days slower than this kind of case usually takes.');
+  var tail = (owner ? '\n' + help868First_(owner) + ' has the Salesforce task' + (fu ? '; last note ' + help868DayText_(new Date(fu + 'T12:00:00')) : '; no note yet') + '.' : '') + '\n\n*' + question + '*';
+  var build = function (withHow, withAlerts) {
+    var lines = picked.left.map(function (l) {
+      var d = x.items[l.item] || {}, since = help868Since_(d.since, now), means = help868Insight_(d.note), how = withHow ? help868How_(l.item) : '';
+      if (means && /correspondence|other/i.test(l.item)) how = '';   // the meaning already says what is wanted
+      return '• *' + l.item + '*' + (l.who === 'you' ? '' : ' (the client)') + (since ? ', since ' + since : '') +
+        (means ? '\n  ' + means : '') + (how ? '\n  How: ' + how : '');
+    });
+    return head + (withAlerts && alerts.length ? '\n' + alerts.join('\n') : '') +
+      (picked.done.length ? '\n\nAlready done: ' + picked.done.join('; ') + '. I won\'t ask for it again.' : '') +
+      (lines.length ? '\n\nStill needed:\n' + lines.join('\n') : '') + tail;
+  };
+  var tries = [[true, true], [false, true], [false, false]], out = '';
+  for (var i = 0; i < tries.length; i++) { out = build(tries[i][0], tries[i][1]); if (out.length <= 1000) return out; }
+  return head + '\n\nStill needed: ' + picked.left.map(function (l) { return l.item; }).join('; ') + '.' + tail;
+}
 function help868Next_(p, digits) {
   var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
   var now = new Date(), tz = help868Tz_(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), me = function (a) { return help868SameName_(a, s.name); };
@@ -2120,14 +2196,13 @@ function help868Next_(p, digits) {
   out.ask.options = H868K.SETS[out.ask.kind].map(function (o) { return o[0]; });
   out.ask.answers = {}; H868K.SETS[out.ask.kind].forEach(function (o) { out.ask.answers[o[0]] = o[1]; });
   /* the case and its answers go to the chat as tap buttons (30 Nov 2026, Ricky: "Neil needs to click the options") */
-  var body = '*' + client + ', ' + it2.pol + '* · ' + x.days + ' days' + (x.oneAway ? ' · *one requirement from settlement*' : '') + (x.cashRisk ? ' · client cash held' : '') +
-    (picked.done.length ? '\n\nAlready done: ' + picked.done.join('; ') + '. I won\'t ask for it again.' : '') +
-    (picked.left.length ? '\n\nStill needed: ' + picked.left.map(function (l) { return l.item + (l.who === 'you' ? '' : ' (the client)'); }).join('; ') + '.' : '') +
-    (owner ? '\n' + help868First_(owner) + ' has the Salesforce task' + (fu ? '; last note ' + help868DayText_(new Date(fu + 'T12:00:00')) : '; no note yet') + '.' : '') +
-    '\n\n*' + out.ask.question + '*';
+  var body = help868CaseCard_(it2.pol, x, client, picked, owner, fu, out.ask.question, now);
+  out.case.cashHeld = x.cash || undefined; out.case.daysSinceFileActivity = x.quiet === null ? undefined : x.quiet;
+  out.case.ninetyDayLine = x.days >= 90 ? 'passed' : x.days >= 75 ? (90 - x.days) + ' days away' : undefined;
+  out.case.items = picked.left.map(function (l) { var d = x.items[l.item] || {}; return { item: l.item, who: l.who, since: d.since || undefined, whatItMeans: help868Insight_(d.note) || undefined, how: help868How_(l.item) || undefined }; });
   out.sentToChat = help868Buttons_(digits, body, out.ask.options);
   out.note = (out.sentToChat ? 'The case and its tap buttons are ALREADY in the chat. Reply with one short line only (for example: Tap your answer above.). Do not repeat the case or the options. ' :
-    'Say *' + client + ', ' + it2.pol + '*, the days and why it matters; alreadyDone first, never ask for it; then ask.question, with the options as words, never numbers. ') +
+    'Say *' + client + ', ' + it2.pol + '*, the days, cash held and the 90-day line; alreadyDone first, never ask for it; then each item in case.items with its since date, whatItMeans and how. Never quote an underwriter\'s note or give an underwriter or case officer id. Then ask.question, with the options as words, never numbers. ') +
     'When they tap or type an answer, ask.answers says what to do: Promise or update with that kind and by (the words, e.g. Tomorrow, are fine), or Reported done (then call this with buttons = how, then whom, then day, one at a time), or client_done, cannot_reach, need_help. ' +
     'A new date for a promise: call this with buttons = when. Then call this again with no policy for the next case, until found is false. If they want to stop, stop.';
   return out;
