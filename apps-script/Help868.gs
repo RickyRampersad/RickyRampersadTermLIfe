@@ -934,8 +934,9 @@ function help868NoteDay_(v, now) {
 function help868Proof_(policy, subs) {
   var p = [];
   (subs[policy] || []).forEach(function (s) { p.push({ day: String(s.when).slice(0, 10), what: 'told HELP 868 it was sent: ' + s.items + (s.how ? ' (' + s.how + ')' : '') }); });
-  try { help868LogBook_(policy).forEach(function (l) { p.push({ day: '', what: 'Log Book: ' + l.doc + ' logged ' + l.logged + (l.sent ? ', sent ' + l.sent : '') }); }); } catch (e) {}
-  try { help868Mailbox_(policy).forEach(function (m) { p.push({ day: m.day, what: 'a support@ e-mail of ' + m.day + ' names this policy', match: String(m.gist || '') }); }); } catch (e) {}   // the words are matched, never shown
+  try { help868LogBook_(policy).forEach(function (l) { p.push({ day: l.day || '', kind: 'logbook', staff: l.receivedBy || '', transmittal: l.transmittal || '', sentDay: l.sentDay || '', doc: l.doc,
+    what: 'Log Book: ' + l.doc + ' logged ' + l.logged + (l.receivedBy ? ', received by ' + l.receivedBy : '') + (l.transmittal ? ', transmittal ' + l.transmittal : '') + (l.sent ? ', sent ' + l.sent : '') }); }); } catch (e) {}
+  try { help868Mailbox_(policy).forEach(function (m) { p.push({ day: m.day, kind: 'mail', what: 'a support@ e-mail of ' + m.day + ' names this policy', match: String(m.gist || '') }); }); } catch (e) {}   // the words are matched, never shown
   return p.sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; });
 }
 function help868SubsByPolicy_() {
@@ -1623,7 +1624,8 @@ function help868LogBook_(policy) {
     if (c.pol < 0) return [];
     var since = new Date(Date.now() - H868S.LB_DAYS * 864e5), d = function (x) { return x instanceof Date ? Utilities.formatDate(x, help868Tz_(), 'd MMM yyyy, h:mm a') : String(x || ''); };
     return v.slice(1).filter(function (r) { return String(r[c.pol]).replace(/\D/g, '').slice(-num.length) === num && (!(r[c.lo] instanceof Date) || r[c.lo] >= since); })
-      .map(function (r) { return { doc: String(r[c.doc] || ''), logged: d(r[c.lo]), received: d(r[c.rc]), receivedBy: help868First_(r[c.rb]), sent: d(r[c.se]), transmittal: String(r[c.tr] || ''), dept: String(r[c.de] || '') }; })
+      .map(function (r) { return { doc: String(r[c.doc] || ''), logged: d(r[c.lo]), received: d(r[c.rc]), receivedBy: help868First_(r[c.rb]), sent: d(r[c.se]), transmittal: String(r[c.tr] || ''), dept: String(r[c.de] || ''),
+        day: help868Day_(r[c.lo]), sentDay: help868Day_(r[c.se]) }; })
       .slice(-12);
   } catch (e) { help868Log_('Log Book read failed: ' + (e && e.message)); return []; }
 }
@@ -2118,6 +2120,55 @@ function help868TaskOwner_(pol) {
 }
 function help868TaskOwnerMail_(pol) { var o = help868TaskOwner_(pol); return o ? help868StaffMail_(o) : ''; }
 function help868DayText_(d) { return Utilities.formatDate(d, help868Tz_(), 'd MMM'); }
+/* ───────── handed in, but not showing on head office's report: ask the person who received it (1 December 2026) ─────────
+ *  Ricky: "she scrubs the e-mails and sees transmittals, so build intelligence to see it was submitted to which staff, and ask the
+ *  staff why it's not showing, by a recorded e-mail, or the agent can ask". When the Log Book (or a support@ e-mail) shows an item
+ *  was handed in, and the newest pending report still has it open H868N.AFTER working days later, the staff member who received it
+ *  (the Log Book's Received By; otherwise the Salesforce task owner) is e-mailed, copying the agent and the branch manager, and it
+ *  goes on the "HELP868 Not Showing" tab. Asked again every H868N.AGAIN working days until it clears. HELP868_ACTIONS preview (the
+ *  default) sends it to the branch manager only, saying who it would have gone to. Subjects carry no time (house rule). */
+var H868N = { TAB: 'HELP868 Not Showing', AFTER: 3, AGAIN: 3, PER_CALL: 3,
+  HEAD: ['Policy', 'Item', 'Client', 'Agent', 'Staff', 'Evidence', 'Handed in', 'First asked', 'Last asked', 'Times asked', 'Cleared'] };
+/** A staff member by first name (as the Log Book writes it): { name, email } or null. */
+function help868StaffFirst_(first) {
+  var f = String(first || '').trim().toLowerCase(); if (!f) return null;
+  try { var t = tTeam_(), hit = (t.people || t || []).filter(function (x) { return String(x.name || '').trim().toLowerCase().split(/\s+/)[0] === f && x.email; })[0];
+    return hit ? { name: hit.name, email: hit.email } : null; } catch (e) { return null; }
+}
+/** Ask, or say who was asked. Returns null when it is too soon, or { staff, line, sent }. */
+function help868NotShowing_(pol, client, agentName, item, hit, nowArg) {
+  var now = nowArg || new Date(), tz = help868Tz_(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+  var day = hit && (hit.sentDay || hit.day) || ''; if (!day) return null;
+  if (help868AddWork_(new Date(day + 'T12:00:00'), H868N.AFTER) > now) return null;   // give head office time first
+  var staff = hit.staff ? help868StaffFirst_(hit.staff) : null;
+  if (!staff) { var o = help868TaskOwner_(pol), m = o ? help868StaffMail_(o) : ''; if (o && m) staff = { name: o, email: m }; }
+  if (!staff) return null;
+  var first = help868First_(staff.name), age = help868Days_(day, today), who = help868Title_(client), sh = null, row = 0, last = '', times = 0;
+  var H = H868N.HEAD, col = function (k) { return H.indexOf(k); };
+  try { var own = help868Own_(); sh = own ? help868Tab_(own, H868N.TAB, H) : null; } catch (e) { sh = null; }
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, H.length).getValues().forEach(function (r, i) {
+    if (String(r[col('Policy')]) === String(pol) && String(r[col('Item')]) === String(item) && !String(r[col('Cleared')] || '')) { row = i + 2; last = help868Day_(r[col('Last asked')]) || String(r[col('Last asked')] || '').slice(0, 10); times = Number(r[col('Times asked')]) || 0; } });
+  var line = 'Not showing on head office\'s report ' + age + ' days after it was handed in: I have asked ' + first + ' in writing why' + (agentName ? ', and copied you' : '') + '.';
+  if (last && help868AddWork_(new Date(last + 'T12:00:00'), H868N.AGAIN) > now) return { staff: first, line: line.replace('I have asked', 'I asked').replace(' in writing why', ' in writing on ' + help868DayText_(new Date(last + 'T12:00:00')) + ' why'), sent: false };
+  var evidence = hit.kind === 'logbook' ? 'The Log Book shows the ' + (hit.doc || item) + (hit.day ? ' logged on ' + help868DayText_(new Date(hit.day + 'T12:00:00')) : '') + (hit.staff ? ', received by ' + first : '') + (hit.transmittal ? ', transmittal ' + hit.transmittal : '') + (hit.sentDay ? ', sent on ' + help868DayText_(new Date(hit.sentDay + 'T12:00:00')) : '') + '.'
+    : 'A support@ e-mail of ' + help868DayText_(new Date(day + 'T12:00:00')) + ' shows it was sent.';
+  var e = help868Esc_, html = '<div style="font:14px/1.55 Arial,sans-serif"><p>Dear ' + e(first) + ',</p>' +
+    '<p>' + e(agentName || 'The agent') + ' handed in the <b>' + e(item) + '</b> for <b>' + e(who) + ', ' + e(pol) + '</b>. ' + e(evidence) + '</p>' +
+    '<p>Today\'s pending report still shows it outstanding, <b>' + age + ' days</b> later.' + (times ? ' This is request ' + (times + 1) + '.' : '') + '</p>' +
+    '<p>Please action this and reply to all with:</p><ol><li>whether head office received it: who, and on which day;</li><li>why it is not showing as received on the pending report;</li><li>what you have done to have it cleared, and the date you expect it to clear.</li></ol>' +
+    '<p>Please post the same on the Salesforce task.</p><p>Ricky Rampersad Branch</p></div>';
+  var subject = 'Not showing on the pending report: ' + who + ', ' + pol + ' (' + item + ')';
+  var cc = []; var am = agentName ? help868StaffMail_(agentName) : ''; if (am) cc.push(am);
+  var bm = help868List_(help868Prop_('HELP868_FRESH_TO')); if (!bm.length) bm = help868List_(help868Owner_()); cc = cc.concat(bm);
+  var mode = (help868Prop_('HELP868_ACTIONS') || 'preview').toLowerCase(); if (mode === 'off') return null;
+  if (mode !== 'on') tMsSend_(bm.join(','), 'Preview · would go to ' + staff.email + ' · ' + subject, '<div style="font:13px Arial;color:#b00">PREVIEW: nothing has been sent to ' + e(staff.email) + '. Set HELP868_ACTIONS to on when this looks right.</div>' + html);
+  else tMsSend_(staff.email, subject, html, { cc: cc.join(',') });
+  if (sh) {
+    if (row) { sh.getRange(row, col('Last asked') + 1).setValue(today); sh.getRange(row, col('Times asked') + 1).setValue(times + 1); }
+    else sh.getRange(sh.getLastRow() + 1, 1, 1, H.length).setValues([[pol, item, who, agentName || '', staff.name, evidence, day, today, today, 1, '']]);
+  }
+  return { staff: first, line: line, sent: mode === 'on' };
+}
 /** The case card an agent gets on WhatsApp: full policy number, the file's facts, each item with its date, the underwriter's note and
  *  how to clear it, support's last note, then the question. WhatsApp caps an interactive message at 1,024 characters, so the card
  *  is built to fit: notes are shortened first, then the "how" lines go, and the question always stays. */
@@ -2165,18 +2216,22 @@ function help868Next_(p, digits) {
     list.push({ pol: pol, x: x, pr: pr && pr.by <= today ? pr : null, rank: pr && pr.by <= today ? 0 : x.oneAway ? 1 : x.cashRisk ? 2 : x.escBM ? 3 : 4 });
   });
   list.sort(function (a, b) { return a.rank - b.rank || b.x.days - a.x.days; });
-  var subs = help868SubsByPolicy_(), picked = null, cleared = [];
+  var subs = help868SubsByPolicy_(), picked = null, cleared = [], asks = 0, askedNotes = [];
   for (var i = 0; i < list.length && !picked; i++) {
     var it = list[i], proof = []; try { proof = help868Proof_(it.pol, subs); } catch (e) {}
     var need = it.x.agentDo.map(function (n) { return { item: n, who: 'you' }; }).concat(it.x.clientDo.map(function (n) { return { item: n, who: 'the client' }; }));
-    var done = [], left = [];
-    need.forEach(function (q) { var hit = help868OnTrail_(q.item, proof); if (hit) done.push(q.item + ': ' + hit.what); else left.push(q); });
+    var done = [], left = [], hits = [];
+    need.forEach(function (q) { var hit = help868OnTrail_(q.item, proof); if (hit) { done.push(q.item + ': ' + hit.what); hits.push({ item: q.item, hit: hit }); } else left.push(q); });
+    // on the trail but still open on head office's report: ask the staff member who received it, in writing (1 Dec 2026)
+    hits.forEach(function (h, k) { if (asks >= H868N.PER_CALL) return; var a = null; try { a = help868NotShowing_(it.pol, it.x.client, it.x.agent, h.item, h.hit, now); } catch (e) { help868Log_('not showing: ' + (e && e.message)); }
+      if (a) { asks++; askedNotes.push(a); done[k] += '. ' + a.line; } });
     if (!left.length && !it.pr) { cleared.push(it.pol); continue; }   // the agent's part is on the trail: support's to push, not the agent's
     picked = { it: it, done: done, left: left };
   }
   var dates = { today: help868DayText_(now), tomorrow: help868DayText_(help868AddWork_(now, 1)) };
   if (!picked) return { ok: true, verified: true, found: false, name: help868First_(s.name), waitingOnADate: waiting, agentPartDone: cleared.length,
-    message: 'Every case of yours has a date or is with the branch and head office now.' + (waiting ? ' ' + waiting + ' have a date you gave; I will check on that day.' : '') + (cleared.length ? ' ' + cleared.length + ' have your part on the trail: support is pushing head office.' : ''),
+    message: 'Every case of yours has a date or is with the branch and head office now.' + (waiting ? ' ' + waiting + ' have a date you gave; I will check on that day.' : '') + (cleared.length ? ' ' + cleared.length + ' have your part on the trail: support is pushing head office.' : '') +
+      (askedNotes.length ? ' ' + askedNotes.map(function (a) { return a.line; }).join(' ') : ''),
     menu: ['Settled and can settle', 'My pendings', 'Needs my attention', 'Back to the menu'] };
   var it2 = picked.it, x = it2.x, client = help868Title_(x.client), owner = help868TaskOwner_(it2.pol), q = picked.left[0], out;
   var fu = ''; try { var ch = help868Chase_(), row = ch && ch.rows.filter(function (r) { return String(r[ch.cp] || '') === it2.pol; })[0]; if (row && ch.cla > -1) fu = help868NoteDay_(row[ch.cla], now); } catch (e) {}
