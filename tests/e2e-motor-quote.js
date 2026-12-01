@@ -61,7 +61,7 @@ const DOCS = {
   certified: { reg: 'PDZ 9999', make: 'MG', model: 'ZS', description: '', colour: 'Black', chassis: 'LSJ0000000000TEST', engine: 'EN0000TEST', cc: '1600', seating: '5', year: '2026',
     body: 'SUV', fuel: 'Gas', ownerName: 'ANIKA PRETEND', ownerAddress: '', notes: '' },
   permit: { permitNo: 'DP000000', name: 'ANIKA PRETEND', dob: '1988-04-12', issued: '2010-05-01', expires: '2030-05-01', classes: '1, 2', notes: '' } };
-const calls = []; let requests = []; let NEWME = null;
+const calls = []; let requests = []; let NEWME = null; let PINGV = '2026-12-01a';
 (async () => {
   await new Promise(r => server.listen(0, r));
   const base = 'http://127.0.0.1:' + server.address().port;
@@ -75,6 +75,7 @@ const calls = []; let requests = []; let NEWME = null;
     const b = JSON.parse(route.request().postData() || '{}'); calls.push(b);
     const reply = o => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     if (b.siteKey !== 'rrb-motor-quote-1') return reply({ ok: false, error: 'out of date' });
+    if (b.action === 'ping') return reply({ ok: true, version: PINGV, mode: 'test' });
     if (b.action === 'requestCode') return reply({ ok: true, sent: true, message: 'Your sign-in code is on its way to ' + b.email + '.' });
     if (b.action === 'verifyCode') return b.code === '211110' ? reply({ ok: true, token: 'T'.repeat(40), me: NEWME || ME, requests: NEWME ? [] : requests, mode: 'test' }) : reply({ ok: false, error: 'That code did not match.' });
     if (b.action === 'me') return reply({ ok: true, me: ME, requests, mode: 'test' });
@@ -93,9 +94,20 @@ const calls = []; let requests = []; let NEWME = null;
   });
   const wide = async () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   const txt = async sel => (await page.textContent(sel)) || '';
+  /* The first screen is the quote with no code; the e-mail sign-in is one tap away. */
+  const toEmail = async () => { if (!(await page.isVisible('#email'))) await page.click('#guestBox .linkbtn'); };
 
+  /* Until the new backend is published, the page keeps the e-mail sign-in and offers no code-free door. */
+  PINGV = '2026-10-29a';
+  await page.goto(base + '/motor-quote/?quote=1', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#email', { state: 'visible' });
+  ok('with the older backend the link falls back to the e-mail sign-in, never a form it would refuse', await page.isVisible('#s-signin') && !(await page.isVisible('#s-form')));
+  PINGV = '2026-12-01a';
   await page.goto(base + '/motor-quote/', { waitUntil: 'domcontentloaded' });
-  ok('opens on the sign-in, no "being connected" notice once wired', await page.isVisible('#s-signin') && !(await page.isVisible('#notice')));
+  await page.waitForTimeout(300);
+  ok('opens on the sign-in, no "being connected" notice once wired', await page.isVisible('#s-signin') && !/being connected/.test(await page.textContent('#notice')));
+  ok('the first screen offers the quote with no code, the e-mail sign-in one tap away', await page.isVisible('#btnGuest') && !(await page.isVisible('#email')));
+  await toEmail();
   await page.fill('#email', 'Anika@Example.com'); await page.click('#btnCode');
   await page.waitForSelector('#codeBox:not(.hide)');
   ok('asks for the code and names the inbox', /anika@example.com/.test(await txt('#codeMsg')));
@@ -236,7 +248,7 @@ const calls = []; let requests = []; let NEWME = null;
   ok('a new vehicle with no number is ticked "not registered yet", and New is chosen', await page.isChecked('[data-k=newUnreg]') && (await page.$('.opts button.on:has-text("New")')) !== null);
   ok('each field read is marked "from your document", and the note names the dealer', (await page.$$('.fromdoc')).length >= 5 && /Sample Motors Ltd/.test(await txt('.docnote')));
   ok('her own name stands: the buyer on the document never replaces it', await page.inputValue('[data-k=name]') === 'Anika Pretend' && await page.inputValue('[data-k=mobile]') === '868-555-0101');
-  ok('the document is listed to go with the request, as the dealer\'s invoice', /The dealer's invoice/.test(await txt('#step .files')) && /New quote/.test(await txt('#flowTag')) && /dealer's invoice/.test(await txt('#flowTag')));
+  ok('the document is listed to go with the request, as the dealer\'s invoice', /The dealer's invoice/.test(await txt('#step')) && /New quote/.test(await txt('#flowTag')) && /dealer's invoice/.test(await txt('#flowTag')));
   ok('nothing runs wider than the phone on the quick quote', await wide());
   await page.click('#btnNext'); await page.waitForFunction(() => document.getElementById('formErr').textContent);
   ok('the quick quote still needs the cover and the years driving', /cover/.test(await txt('#formErr')) && /driving/.test(await txt('#formErr')));
@@ -431,7 +443,7 @@ const calls = []; let requests = []; let NEWME = null;
   /* ── someone we did not find is asked once whether they are with us ── */
   NEWME = { found: false, email: 'new@example.com', contactId: '', name: '', first: '', last: '', mobile: '', occupation: '', dob: '', vehicles: [], policies: [], salesforce: true };
   await page.evaluate(() => localStorage.removeItem('rrb-mq-draft'));
-  await page.fill('#email', 'new@example.com'); await page.click('#btnCode'); await page.waitForSelector('#codeBox:not(.hide)');
+  await toEmail(); await page.fill('#email', 'new@example.com'); await page.click('#btnCode'); await page.waitForSelector('#codeBox:not(.hide)');
   await page.fill('#code', '211110'); await page.click('#btnVerify'); await page.waitForSelector('#s-home:not(.hide)');
   ok('someone not on file is asked "Are you already a Guardian client?"', /Are you already a Guardian client/.test(await txt('#meCard')) && /new@example.com/.test(await txt('#meCard')));
   await page.click('#meCard button:has-text("Yes, I am")');
@@ -464,7 +476,7 @@ const calls = []; let requests = []; let NEWME = null;
   NEWME = { found: false, email: 'mala.madeup@example.com', contactId: '', name: '', first: '', last: '', mobile: '', occupation: '', dob: '', vehicles: [], policies: [], salesforce: true,
     agent: { name: 'Mala Madeup', first: 'Mala' } };
   await page.evaluate(() => localStorage.removeItem('rrb-mq-draft'));
-  await page.fill('#email', 'mala.madeup@example.com'); await page.click('#btnCode'); await page.waitForSelector('#codeBox:not(.hide)');
+  await toEmail(); await page.fill('#email', 'mala.madeup@example.com'); await page.click('#btnCode'); await page.waitForSelector('#codeBox:not(.hide)');
   await page.fill('#code', '211110'); await page.click('#btnVerify'); await page.waitForSelector('#s-home:not(.hide)');
   ok('an agent is greeted as an agent, the producer on every quote', /Good day, Mala/.test(await txt('#homeTitle')) && /Signed in as agent Mala Madeup/.test(await txt('#meCard')) &&
     /producer/.test(await txt('#homeLead')) && /Mala Madeup/.test(await txt('#whoName')));
@@ -495,6 +507,35 @@ const calls = []; let requests = []; let NEWME = null;
   ok('the request carries the client\'s e-mail and that they are new', asub.quote.clientEmail === 'dev.client@example.com' && asub.quote.clientStatus === 'new' && asub.quote.name === 'Dev Madeup');
   ok('the done screen says the agent is the producer and how the client takes it', /Mala Madeup is the producer/.test(await txt('#doneMsg')) && /their own e-mail/.test(await txt('#doneMsg')));
   ok('nothing runs wider than the phone for an agent', await wide());
+
+  /* ── the link with no code (1 Dec 2026): ?quote=1 opens the quick quote at once; the invoice and the permit fill it ── */
+  await page.click('#who button').catch(() => {}); await page.waitForTimeout(200);
+  await page.evaluate(() => { localStorage.removeItem('rrb-mq-session'); localStorage.removeItem('rrb-mq-draft'); });
+  calls.length = 0;
+  await page.goto(base + '/motor-quote/?quote=1', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#s-form:not(.hide)');
+  ok('no code: the link opens the quote form at once, asking for her e-mail', await page.isVisible('[data-k=email]') && !(await page.isVisible('#s-signin')));
+  await page.setInputFiles('#step input.invIn', { name: 'invoice.png', mimeType: 'image/png', buffer: png });
+  await page.waitForFunction(() => document.querySelector('select[data-k=make]') && document.querySelector('select[data-k=make]').value === 'MG', null, { timeout: 15000 });
+  const inv = calls.find(c => c.action === 'readInvoice');
+  ok('the invoice is read with no token, under the device', inv && !inv.token && inv.guest && inv.guest.device && inv.guest.device.length >= 8);
+  await page.setInputFiles('#step input.tdocIn[data-kind=permit]', { name: 'permit.png', mimeType: 'image/png', buffer: png });
+  await page.waitForFunction(() => document.querySelector('[data-k=permit]') && document.querySelector('[data-k=permit]').value === 'DP000000', null, { timeout: 15000 });
+  ok('the permit fills the number, the expiry and her name', await page.inputValue('[data-k=permitExpires]') === '2030-05-01' && /Anika Pretend/i.test(await page.inputValue('[data-k=name]')));
+  await page.fill('[data-k=mobile]', '868-555-0110');
+  await page.click('.opts button:has-text("Comprehensive")'); await page.selectOption('select[data-k=drivingYears]', '5');
+  await pk3('accidents', 'No'); await pk3('young', 'No');
+  await page.click('#btnNext'); await page.waitForFunction(() => /your e-mail/i.test(document.getElementById('formErr').textContent));
+  ok('without her e-mail it does not go on', /your e-mail/i.test(await txt('#formErr')));
+  await page.fill('[data-k=email]', 'Anika.Guest@Example.com');
+  await page.click('#btnNext'); await page.waitForFunction(() => /Check it over/.test(document.getElementById('step').textContent));
+  ok('the review sends the receipt to the e-mail she typed', /receipt comes to anika\.guest@example\.com/.test(await txt('#step')));
+  await page.check('#agree'); await page.click('#btnNext'); await page.waitForSelector('#s-done:not(.hide)', { timeout: 20000 });
+  const lsub = calls.filter(c => c.action === 'submit').pop();
+  ok('the request goes with no token, her typed e-mail, the quick flow, the invoice and the permit attached', lsub && !lsub.token && lsub.guest && lsub.guest.email === 'anika.guest@example.com' &&
+    lsub.quote.flow === 'quick' && lsub.quote.permit === 'DP000000' && ['invoice', 'permit'].every(k => lsub.files.some(f => f.kind === k)));
+  ok('the done screen offers another quote, not a home she has none of', /Start another quote/.test(await txt('#doneBack')));
+  ok('nothing runs wider than the phone on the link', await wide());
   ok('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close(); server.close();
   console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');

@@ -65,7 +65,7 @@
  */
 
 var MQ = {
-  VERSION: '2026-10-29c',
+  VERSION: '2026-12-01a',
   BRAND: 'Ricky Rampersad Branch',
   LOGO: 'https://rickyrampersadbranch.com/orphan-transition/board-mark.png',   // the blue shield (the manager's choice, 21 Oct 2026); hosted PNG: Gmail strips SVG and data URIs
   SITE: 'https://rickyrampersadbranch.com/motor-quote/',
@@ -98,6 +98,11 @@ var MQ = {
      AI_READS_PER_DAY documents read, which bounds the cost. */
   AI_MODEL: 'claude-sonnet-5-5',
   AI_READS_PER_DAY: 15,
+  /* The link with no sign-in (1 December 2026: "i dont want a code", for a link sent on WhatsApp through
+     Respond.io). A new quote only, never a renewal or a record shown. A device may have GUEST_AI_PER_DAY
+     documents read, the whole page GUEST_AI_ALL a day; one e-mail may send GUEST_SENDS_PER_HOUR requests,
+     the page GUEST_SENDS_ALL a day. */
+  GUEST_AI_PER_DAY: 8, GUEST_AI_ALL: 120, GUEST_SENDS_PER_HOUR: 3, GUEST_SENDS_ALL: 80,
 
   /* The renewal comes first when the cover ends within RENEW_AHEAD days, or
      ended no more than RENEW_BACK days ago. */
@@ -107,6 +112,8 @@ var MQ = {
      2026): GENERAL INSURANCE, "OPP Motor - <client>", the contact in Contact__c,
      the owner MQ_SF_OWNER and the producer MQ_SF_PRODUCER (a Contact id).
      Taking the quote moves it to Negotiation/Review. */
+  /* What taking the quote creates in Salesforce: the record types the branch keys by hand. */
+  BIND: { TRANS_RT: 'T-MOTOR', RISK_RT: 'Motor', TASK_TYPE: 'Renewa/PDl/Bill' },
   OPP_RT: 'GENERAL_INSURANCE', OPP_STAGE: 'Proposal/Price Quote', OPP_STAGE_TAKEN: 'Negotiation/Review', OPP_CLOSE_DAYS: 30,
   /* The permit on the Contact: shown to the client, and how it may be changed (mqPermitUpdate_). */
   PERMIT_SOON_DAYS: 60,
@@ -385,6 +392,25 @@ function mqSession_(token) {
   return null;
 }
 
+/** The link with no sign-in: who it is, as far as the page says. Nothing is
+ *  ever read back to it: no record, no requests, no vehicles. Its e-mail is
+ *  only what was typed, so the request says so, and a record found by that
+ *  e-mail only has blanks filled, never anything replaced. */
+function mqGuest_(b, email) {
+  var g = b && b.guest;
+  if (!g || typeof g !== 'object') return null;
+  var device = mqClean_(g.device, 60).replace(/[^A-Za-z0-9_-]/g, '');
+  if (device.length < 8) return null;
+  return { email: mqNormEmail_(email != null ? email : g.email), contactId: '', name: '', guest: true, device: device };
+}
+/** A counter in the cache, refused past its limit. */
+function mqBump_(key, limit, secs) {
+  var cache = CacheService.getScriptCache(), n = Number(cache.get(key) || 0);
+  if (n >= limit) return false;
+  cache.put(key, String(n + 1), secs);
+  return true;
+}
+
 function mqPruneSessions_() {
   var sh = mqSessionsSheet_();
   if (sh.getLastRow() < 200) return;
@@ -447,7 +473,9 @@ function mqSfFetch_(path, opts) {
     var text = res.getContentText();
     if (code >= 300) {
       var msg = text;
-      try { var e = JSON.parse(text); msg = (e[0] && e[0].message) || e.message || msg; } catch (x) {}
+      try { var e = JSON.parse(text); msg = (e[0] && e[0].message) || e.message || msg;
+        /* A refused picklist names the field by its label in the message and by its API name in fields: carry both. */
+        if (e[0] && e[0].fields && e[0].fields.length) msg += ' [' + e[0].fields.join(', ') + ']'; } catch (x) {}
       throw new Error('Salesforce: ' + String(msg).slice(0, 300));
     }
     return text ? JSON.parse(text) : {};
@@ -768,7 +796,7 @@ function mqPermitKey_(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-
  *   - a different permit number is never written over the one on file: it
  *     goes to staff to confirm, and nothing else changes with it.
  *  Returns { body, notes, summary }: body is what would be written. */
-function mqPermitPlan_(given, onFile) {
+function mqPermitPlan_(given, onFile, blanksOnly) {
   var body = {}, notes = [], f = onFile || { number: '', issued: '', expires: '' };
   var num = mqClean_(given.permit, 20), iss = mqDateOk_(given.permitIssued) ? given.permitIssued : '', exp = mqDateOk_(given.permitExpires) ? given.permitExpires : '';
   if (iss && exp && exp <= iss) { notes.push('The expiry given (' + exp + ') is not after the issue date (' + iss + '): nothing changed.'); return { body: {}, notes: notes, summary: notes[0] }; }
@@ -779,20 +807,21 @@ function mqPermitPlan_(given, onFile) {
   if (num && !f.number) { body.DP__c = num; notes.push('Permit number added: ' + num + '.'); }
   if (exp) {
     if (!f.expires) { body.Driver_s_Permit_Expiry__c = exp; notes.push('Permit expiry added: ' + exp + '.'); }
+    else if (exp > f.expires && blanksOnly) notes.push('The client gave a later expiry (' + exp + ') than the Contact holds (' + f.expires + '). Not changed, because it came from the link with no sign-in: confirm and update by hand.');
     else if (exp > f.expires) { body.Driver_s_Permit_Expiry__c = exp; notes.push('Permit expiry renewed: ' + f.expires + ' to ' + exp + '.'); }
     else if (exp < f.expires) notes.push('The client gave an earlier expiry (' + exp + ') than the Contact holds (' + f.expires + '): kept as it is.');
   }
   if (iss) {
     if (!f.issued) { body.Drivers_Permit_Issue_Date__c = iss; notes.push('Permit issue date added: ' + iss + '.'); }
-    else if (iss > f.issued && body.Driver_s_Permit_Expiry__c) { body.Drivers_Permit_Issue_Date__c = iss; notes.push('Permit issue date updated with the renewal: ' + f.issued + ' to ' + iss + '.'); }
+    else if (iss > f.issued && body.Driver_s_Permit_Expiry__c && !blanksOnly) { body.Drivers_Permit_Issue_Date__c = iss; notes.push('Permit issue date updated with the renewal: ' + f.issued + ' to ' + iss + '.'); }
   }
   return { body: body, notes: notes, summary: notes.join(' ') || (num || exp || iss ? 'Matches what the Contact holds.' : '') };
 }
 
 /** Applies the plan to the Contact. Never in test mode: there it says what it
  *  would have written. */
-function mqPermitUpdate_(contactId, given, onFile) {
-  var plan = mqPermitPlan_(given, onFile);
+function mqPermitUpdate_(contactId, given, onFile, blanksOnly) {
+  var plan = mqPermitPlan_(given, onFile, blanksOnly);
   if (!Object.keys(plan.body).length) return plan;
   if (!contactId || !mqIsSfId_(contactId)) { plan.summary = 'No Contact to update. ' + plan.summary; return plan; }
   if (mqMode_() !== 'live') { plan.summary = 'Would update (test mode): ' + plan.summary; return plan; }
@@ -916,7 +945,7 @@ function mqAgentsByName_(q) {
 /** The "Your agent" box: the active agents whose name matches what is typed.
  *  Names only, never an agent's e-mail or number. */
 function mqAgentSearch_(b) {
-  var s = mqSession_(b.token);
+  var s = mqSession_(b.token) || mqGuest_(b, '');
   if (!s) return { ok: false, error: 'Please sign in again.', signedOut: true };
   var q = mqClean_(b.q, 60);
   if (q.replace(/\s/g, '').length < 2) return { ok: true, agents: [] };
@@ -964,7 +993,7 @@ function mqEnsureContact_(d, s) {
     if (mqMode_() !== 'live') return { id: '', action: 'Would be created (test mode)', existing: false };
     var parts = d.name.split(/\s+/), first = parts.length > 1 ? parts.slice(0, -1).join(' ') : '', last = parts[parts.length - 1];
     var body = { FirstName: first.slice(0, 40), LastName: last.slice(0, 80), Email: d.email, Contact_Type__c: 'Prospect',
-                 Description: 'Created from the motor quote page, ' + mqDate_() + '.' };
+                 Description: 'Created from the motor quote page' + (d.guest ? ' link, with no sign-in: the e-mail was typed, not confirmed' : '') + ', ' + mqDate_() + '.' };
     if (d.mobile) body.MobilePhone = d.mobile;
     if (d.occupation) body.Title = d.occupation.slice(0, 128);
     if (d.dob && /^\d{4}-\d{2}-\d{2}$/.test(d.dob)) body.Birthdate = d.dob;
@@ -1033,6 +1062,95 @@ function mqOpp_(d, ref, contact, stage) {
   } catch (e) { mqLog_('(opp)', 'opp-failed', String(e)); return { id: '', note: 'Not created: ' + String(e.message || e).slice(0, 120) }; }
 }
 
+/* ============== taking the quote: the transaction, the risk and the task ==============
+ * 1 December 2026 ("so create a transaction and a risk ok and relevant task?"). When the client
+ * takes the quote, the records go into Salesforce the way the branch keys a new motor policy by
+ * hand: the client's MOTOR portfolio (their newest one, else a new one), a T-MOTOR transaction on
+ * it, a Motor risk with what Guardian's quote says (policy number, period, cover, sum insured,
+ * premium) and the vehicle, and a task on the transaction to collect the premium and deliver.
+ * Not at the quote request: a request has no policy number or period yet, and a risk with no
+ * dates would sit among the renewals. Live only; a field the org refuses is left off and named. */
+function mqRtId_(sobject, name) {
+  var key = 'mq_rt_' + sobject + '_' + name, have = mqProp_(key);
+  if (have) return have;
+  try {
+    var r = mqSoql_("SELECT Id FROM RecordType WHERE SobjectType = " + mqQ_(sobject) + ' AND Name = ' + mqQ_(name) + ' LIMIT 1')[0];
+    if (r && r.Id) { mqProps_().setProperty(key, r.Id); return r.Id; }
+  } catch (e) { mqLog_('(bind)', 'record-type-failed', sobject + ' ' + name + ': ' + String(e)); }
+  return '';
+}
+/** Creates a record; a field Salesforce refuses is dropped and the rest tried again, up to five times. */
+function mqSfCreate_(sobject, body, dropped) {
+  for (var tries = 0; tries < 6; tries++) {
+    try { return mqSfFetch_('/sobjects/' + sobject, { method: 'post', body: body }).id || ''; }
+    catch (e) {
+      var msg = String(e && e.message || e), hit = Object.keys(body).filter(function (k) { return k !== 'RecordTypeId' && msg.indexOf(k) > -1; })[0];
+      if (!hit && /RecordType/i.test(msg) && body.RecordTypeId) hit = 'RecordTypeId';
+      if (!hit) throw e;
+      dropped.push(sobject + '.' + hit); delete body[hit];
+    }
+  }
+  throw new Error('Salesforce refused ' + sobject);
+}
+/** The quote's cover as the branch's picklist has it (the proposal is Private Motor). */
+function mqBindCover_(c) {
+  c = String(c || '');
+  return /compre/i.test(c) ? 'Private Comprehensive' : /fire|theft/i.test(c) ? 'Private Third Party Fire & Theft' : /third/i.test(c) ? 'Private Third Party' : '';
+}
+function mqBind_(A, ref, contactId, email) {
+  var out = { trans: '', risk: '', task: '', shell: '', note: '', dropped: [] };
+  if (!mqSfReady_()) { out.note = 'Salesforce not linked'; return out; }
+  if (mqMode_() !== 'live') { out.note = 'Would create the transaction, the risk and the task (test mode)'; return out; }
+  try {
+    if (!contactId && mqEmailOk_(email)) {
+      var c = mqSoql_('SELECT Id FROM Contact WHERE Email = ' + mqQ_(email) + ' OR Preferred_Email__c = ' + mqQ_(email) + ' ORDER BY LastModifiedDate DESC LIMIT 1')[0];
+      if (c) contactId = c.Id;
+    }
+    if (!contactId || !mqIsSfId_(contactId)) { out.note = 'No Contact found for ' + email + ': create the transaction and the risk by hand'; return out; }
+    var acct = (mqSoql_('SELECT AccountId FROM Contact WHERE Id = ' + mqQ_(contactId) + ' LIMIT 1')[0] || {}).AccountId || '';
+    /* The client's MOTOR portfolio: the newest they hold, else a new one (as Pawan makes for a new client). */
+    var shell = mqSoql_("SELECT Id FROM CLIENT_PORTFOLIO__c WHERE Contact__c IN (" + mqQ_(contactId) + ") AND RecordType.Name IN ('MOTOR') ORDER BY CreatedDate DESC LIMIT 1")[0];
+    out.shell = shell ? shell.Id : mqSfCreate_('CLIENT_PORTFOLIO__c', (function () {
+      var b = { Contact__c: contactId }, rt = mqRtId_('CLIENT_PORTFOLIO__c', 'MOTOR'); if (rt) b.RecordTypeId = rt; return b; })(), out.dropped);
+    var day = function (v) { return mqDateOk_(v) ? v : ''; }, from = day(A.from), to = day(A.to);
+    var tr = { INSURANCE_PORTFOLIO__c: out.shell, Renewal_Date__c: from };
+    var trt = mqRtId_('TRANSACTIONS__c', MQ.BIND.TRANS_RT); if (trt) tr.RecordTypeId = trt;
+    if (acct) tr.Account__c = acct;
+    if (!from) delete tr.Renewal_Date__c;
+    out.trans = mqSfCreate_('TRANSACTIONS__c', tr, out.dropped);
+    var mm = String(A.makeModel || '').trim().split(/\s+/), num = function (v) { var n = mqNum_(v); return n ? n : null; };
+    var risk = { TRANSACTIONS__c: out.trans, Client_Portfolio_Look_Up__c: out.shell, Insured__c: contactId, Carrier__c: 'Guardian General',
+      Risk_Classification__c: 'New Business', Policy__c: mqClean_(A.policyNo, 40), From__c: from, To__c: to,
+      Vehicle__c: mqClean_(A.reg, 20).toUpperCase(), Vehicle_Make__c: mm[0] || '', Model__c: mm.slice(1).join(' '), Year_of_Manufacture__c: num(A.year),
+      Chassis__c: mqClean_(A.chassis, 40), Engine__c: mqClean_(A.engine, 40), Motor_Vehicle_Coverage_Type__c: mqBindCover_(A.cover),
+      Cover1__c: num(A.sumInsured), Premium_01_Cover_01__c: num(A.quoteTotal),
+      Asset_Description__c: ('Taken online: the client signed proposal ' + ref + ' on the branch website (' + MQ.SITE + '), ' + mqDate_() + '. Check the policy number and the period against Guardian General\'s schedule.').slice(0, 255) };
+    var rrt = mqRtId_('Risk_Details__c', MQ.BIND.RISK_RT); if (rrt) risk.RecordTypeId = rrt;
+    if (acct) risk.Account_Relation__c = acct;
+    Object.keys(risk).forEach(function (k) { if (risk[k] === '' || risk[k] == null) delete risk[k]; });
+    out.risk = mqSfCreate_('Risk_Details__c', risk, out.dropped);
+    /* The task on the transaction: collect the premium, issue, deliver. */
+    var due = new Date(), n = 0;
+    while (n < MQ.TASK_DUE_DAYS) { due.setDate(due.getDate() + 1); if (due.getDay() !== 0 && due.getDay() !== 6) n++; }
+    var who = (mqSoql_('SELECT Name FROM Contact WHERE Id = ' + mqQ_(contactId) + ' LIMIT 1')[0] || {}).Name || [A.first, A.surname].join(' ');
+    var task = { Subject: ('NEW BUSINESS – ' + String(who).toUpperCase() + ' – MOTOR – ' + (A.policyNo ? 'Policy # ' + A.policyNo + ' – ' : '') + mqClean_(A.reg, 20).toUpperCase() +
+        (from ? ' – from ' + mqLong_(from) : '') + ' (' + ref + ')').slice(0, 255),
+      WhatId: out.trans, WhoId: contactId, Status: 'In Progress', Priority: 'High', ActivityDate: Utilities.formatDate(due, mqTz_(), 'yyyy-MM-dd'),
+      Task_Type__c: mqProp_('MQ_SF_BIND_TASK_TYPE', MQ.BIND.TASK_TYPE),
+      Description: ('The client took the quote online and signed proposal ' + ref + ' and the Know Your Policy form, ' + mqDate_() + '.\n' +
+        'Policy ' + (A.policyNo || '(not on the quote)') + ' · ' + [A.year, A.makeModel].filter(Boolean).join(' ') + ' (' + A.reg + ') · ' + (A.cover || '') +
+        (A.sumInsured ? ' · sum insured TT$ ' + A.sumInsured : '') + (A.quoteTotal ? ' · premium TT$ ' + A.quoteTotal : '') + (from ? ' · ' + from + ' to ' + to : '') + '.\n\n' +
+        'Collect the premium, have the policy issued, check the risk record against the schedule, and deliver the documents. Close this task when the client has them.').slice(0, 31000) };
+    var owner = mqProp_('MQ_SF_BIND_OWNER') || mqProp_('MQ_SF_OWNER'); if (mqIsSfId_(owner)) task.OwnerId = owner;
+    out.task = mqSfCreate_('Task', task, out.dropped);
+    out.note = 'Transaction ' + out.trans + ', risk ' + out.risk + ', task ' + out.task + (out.dropped.length ? ' (left off: ' + out.dropped.join(', ') + ')' : '');
+  } catch (e) {
+    mqLog_(ref, 'bind-failed', String(e));
+    out.note = 'Stopped at ' + (out.risk ? 'the task' : out.trans ? 'the risk' : out.shell ? 'the transaction' : 'the portfolio') + ': ' + String(e.message || e).slice(0, 140);
+  }
+  return out;
+}
+
 /** Taking the quote moves its Opportunity on. */
 function mqOppTaken_(oppId, ref) {
   if (!oppId || !mqIsSfId_(oppId) || !mqSfReady_() || mqMode_() !== 'live') return false;
@@ -1088,9 +1206,19 @@ function mqTask_(d, ref, contactId, whatId) {
 
 function mqSubmit_(b) {
   var s = mqSession_(b.token);
+  /* The link with no sign-in: a new quote, from the e-mail typed on it. */
+  if (!s && b.guest) {
+    s = mqGuest_(b, (b.quote || {}).email);
+    if (!s) return { ok: false, error: 'Please reload the page and try again.' };
+    if (!mqEmailOk_(s.email)) return { ok: false, error: 'Please give your e-mail, so your receipt and your quote reach you.' };
+    if (!/^(quick|full)$/.test(mqClean_((b.quote || {}).flow, 10))) return { ok: false, error: 'Please sign in to ask for a renewal.' };
+    if (!mqBump_('mq.gsend.' + mqHash_(s.email), MQ.GUEST_SENDS_PER_HOUR, 3600) ||
+        !mqBump_('mq.gsend.all.' + mqDate_(new Date(), 'yyyyMMdd'), MQ.GUEST_SENDS_ALL, 86400))
+      return { ok: false, error: 'We have had a few requests from this e-mail already. Please call the branch on (868) 226-6461.' };
+  }
   if (!s) return { ok: false, error: 'Your sign-in has expired. Sign in again; what you typed is kept on this device.', signedOut: true };
   /* Who places it: an active agent for a client, or the client themself. */
-  var placer = mqAgentByEmail_(s.email);
+  var placer = s.guest ? null : mqAgentByEmail_(s.email);
   var d = mqRead_(b.quote || {}, s, placer);
   /* A renewal is asked for here, vehicle first (29 October 2026: sending the client to the renewal portal with no
      vehicle asked for "is very confusing … cannot find"). It goes to the renewals desk as a request; a vehicle not on
@@ -1129,7 +1257,7 @@ function mqSubmit_(b) {
     var onFile = contact.id && contact.action !== 'Created' ? mqPermitOnFile_(contact.id) : null;
     if (onFile) contact.accountId = onFile.accountId;
     d.permitOnFileText = contact.action === 'Created' ? 'New Contact' : mqPermitText_(onFile);
-    d.permitNote = contact.action === 'Created' ? (contact.permit || '') : onFile ? mqPermitUpdate_(contact.id, d, onFile).summary : '';
+    d.permitNote = contact.action === 'Created' ? (contact.permit || '') : onFile ? mqPermitUpdate_(contact.id, d, onFile, s.guest).summary : '';
     d.clientSaysLine = mqClientSays_(d);
     var folder = mqStoreFiles_(ref, d, files);
     var row = mqRow_(ref, d, contact, files, folder);
@@ -1140,7 +1268,7 @@ function mqSubmit_(b) {
     MQ_COLS.forEach(function (c) { if (c in hm) line[hm[c]] = row[c] == null ? '' : row[c]; });
     qs.appendRow(line);
   } finally { lock.releaseLock(); }
-  mqLog_(ref, 'received', d.flow + ' · ' + d.email + ' · ' + d.reg + ' · ' + (d.cover || d.renewChoice));
+  mqLog_(ref, 'received', (s.guest ? 'link, no sign-in · ' : '') + d.flow + ' · ' + d.email + ' · ' + d.reg + ' · ' + (d.cover || d.renewChoice));
 
   /* The e-mail to the desk, with the documents attached. */
   var renew = d.flow === 'renew', deskTo = renew ? mqRenewTo_() : mqQuotesTo_();
@@ -1172,7 +1300,7 @@ function mqSubmit_(b) {
   mqLog_(ref, 'sent', sent + (opp.id ? ' · opportunity ' + opp.id : '') + (taskId ? ' · task ' + taskId : ''));
 
   return { ok: true, ref: ref, mode: mqMode_(), sentTo: deskTo, flow: d.flow, contact: contact.action, mail: sent,
-           producer: d.producer.agent ? d.producer.name : '', requests: mqRequests_(s.email) };
+           producer: d.producer.agent ? d.producer.name : '', requests: s.guest ? [] : mqRequests_(s.email), guest: !!s.guest };
 }
 
 /** What the page sent, cleaned. The signed-in e-mail is the client's e-mail,
@@ -1234,6 +1362,10 @@ function mqRead_(q, s, placer) {
     d.email = mqNormEmail_(g('clientEmail', 120));
     d.placedBy = placer; d.agent = placer.name; d.agentEmail = placer.email; d.agentId = '';
     d.placedByLine = 'The agent ' + placer.name + ', signed in as ' + placer.email;
+  }
+  if (s.guest) {
+    d.guest = true;
+    d.flowLabel += ' · sent from the link, no sign-in: the e-mail was typed, not confirmed';
   }
   d.first = d.name.split(/\s+/)[0] || '';
   return d;
@@ -1584,8 +1716,9 @@ var MQ_DOC_KINDS = {
  *  stored here: the document is attached to the request when it is sent. */
 function mqReadInvoice_(b) { return mqReadDoc_(b, 'invoice'); }
 function mqReadDoc_(b, kind) {
-  var s = mqSession_(b.token);
+  var s = mqSession_(b.token) || mqGuest_(b, '');
   if (!s) return { ok: false, error: 'Please sign in again.', signedOut: true };
+  if (s.guest && kind !== 'invoice' && kind !== 'permit') return { ok: false, error: 'Please sign in to send that document.' };
   var K = MQ_DOC_KINDS[kind];
   if (!K) return { ok: false, error: 'Unknown document.' };
   var f = b.file || {};
@@ -1595,16 +1728,17 @@ function mqReadDoc_(b, kind) {
   var none = function (why, message) { return { ok: true, read: false, kind: kind, why: why, message: message }; };
   if (!mqAiReady_()) return none('nokey', 'We attached your document. Please fill in the details below.');
   if (!/^(image\/(jpeg|png|webp|gif)|application\/pdf)$/.test(type)) return none('type', 'We attached it, but could not read that kind of photo. Please fill in the details below.');
-  var cache = CacheService.getScriptCache(), slot = 'mq.ai.' + mqHash_(s.email), used = Number(cache.get(slot) || 0);
-  if (used >= MQ.AI_READS_PER_DAY) return none('limit', 'We attached it. Please fill in the details below.');
+  var cache = CacheService.getScriptCache(), slot = 'mq.ai.' + mqHash_(s.guest ? 'g:' + s.device : s.email), used = Number(cache.get(slot) || 0);
+  if (used >= (s.guest ? MQ.GUEST_AI_PER_DAY : MQ.AI_READS_PER_DAY)) return none('limit', 'We attached it. Please fill in the details below.');
+  if (s.guest && !mqBump_('mq.ai.guest.' + mqDate_(new Date(), 'yyyyMMdd'), MQ.GUEST_AI_ALL, 21600 * 4)) return none('limit', 'We attached it. Please fill in the details below.');
   cache.put(slot, String(used + 1), 21600);
   var fields;
   try { fields = K.clean(mqClaudeRead_(type, data, K.fields(), K.what)); }
   catch (e) {
-    mqLog_('(' + kind + ')', 'read-failed', s.email + ' · ' + String(e && e.message || e));
+    mqLog_('(' + kind + ')', 'read-failed', (s.guest ? 'link ' + s.device : s.email) + ' · ' + String(e && e.message || e));
     return none('failed', 'We could not read it this time. It is attached: please fill in the details below.');
   }
-  mqLog_('(' + kind + ')', 'read', s.email + ' · ' + [fields.docType, fields.year, fields.make, fields.model, fields.policyNo].filter(Boolean).join(' '));
+  mqLog_('(' + kind + ')', 'read', (s.guest ? 'link ' + s.device : s.email) + ' · ' + [fields.docType, fields.year, fields.make, fields.model, fields.policyNo].filter(Boolean).join(' '));
   return { ok: true, read: true, kind: kind, fields: fields };
 }
 
@@ -1690,7 +1824,9 @@ var MQ_PCOLS = ['Ref', 'Received', 'Status', 'Quote ref', 'Client', 'Email', 'Mo
   'Chassis', 'Engine', 'Cover', 'Sum insured', 'Period', 'Premium total', 'Needs attention', 'KYP not understood', 'Files', 'Drive folder',
   'Mail result', 'SF task', 'Answers',
   /* Added 26 October 2026. */
-  'SF opportunity'];
+  'SF opportunity',
+  /* Added 1 December 2026: the transaction, risk and task taking the quote creates. */
+  'SF records'];
 
 /* Every yes/no the client must answer themselves: Guardian's declarations, never pre-ticked. */
 var MQ_P_YN = ['pep', 'otherGG', 'q3a', 'q3b', 'q4', 'acc', 'q6', 'q7b', 'q7c', 'q7d', 'q7e', 'q8', 'q9', 'q11', 'q12', 'q13',
@@ -1804,8 +1940,10 @@ function mqPropose_(b) {
   if (oppNote) mqPSet_(ref, 'SF opportunity', oppNote);
   var taskId = mqTask_({ flow: 'proposal', year: A.year, make: '', model: A.makeModel, reg: A.reg, cover: A.cover, name: name, email: s.email }, ref, s.contactId, mqIsSfId_(oppId) ? oppId : '');
   if (taskId) mqPSet_(ref, 'SF task', taskId);
-  mqLog_(ref, 'proposal', s.email + ' · ' + A.reg + ' · ' + sent);
-  return { ok: true, ref: ref, mode: mqMode_(), sentTo: deskTo, flags: flags.length, kypNo: kypNo.length, requests: mqRequests_(s.email) };
+  var bind = mqBind_(A, ref, s.contactId, s.email);
+  mqPSet_(ref, 'SF records', bind.note);
+  mqLog_(ref, 'proposal', s.email + ' · ' + A.reg + ' · ' + sent + ' · ' + bind.note);
+  return { ok: true, ref: ref, mode: mqMode_(), sentTo: deskTo, flags: flags.length, kypNo: kypNo.length, requests: mqRequests_(s.email), sf: bind.note };
 }
 
 function mqPSet_(ref, col, value) {

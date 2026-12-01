@@ -28,7 +28,7 @@ function world(props, opts) {
     contacts: [{ Id: '003000000000001AAA', Name: 'Anika Pretend', FirstName: 'Anika', LastName: 'Pretend', Email: 'anika@example.com',
       Preferred_Email__c: null, MobilePhone: '868-555-0101', Phone: null, Title: 'TEACHER', Birthdate: '1988-04-12', Contact_Type__c: 'Client',
       AccountId: '001000000000001AAA', DP__c: 'DP-000000', Drivers_Permit_Issue_Date__c: null, Driver_s_Permit_Expiry__c: '2025-05-01' }],
-    portfolios: [{ POLICY__c: 'TTMV00000001', Product_Name__c: 'Private Motor', Expiry_Date__c: '2027-01-31', Date_Of_Birth__c: '1988-04-12',
+    portfolios: [{ Id: 'a02000000000001AAA', POLICY__c: 'TTMV00000001', Product_Name__c: 'Private Motor', Expiry_Date__c: '2027-01-31', Date_Of_Birth__c: '1988-04-12',
       Occupation__c: null, Contact__c: '003000000000001AAA', RecordType: { Name: 'MOTOR' } }],
     risks: [
       { Policy__c: 'TTMV00000001', Vehicle__c: 'PDX 1234', Vehicle_Make__c: 'Toyota', Model__c: 'Aqua', Year_of_Manufacture__c: 2019, Chassis__c: null,
@@ -87,6 +87,9 @@ function world(props, opts) {
     if (p === '/sobjects/Contact' && o.method === 'post') { const b = JSON.parse(o.payload); SF.created.push({ obj: 'Contact', body: b }); return res(201, { id: '003000000000009AAA' }); }
     if (p === '/sobjects/Opportunity' && o.method === 'post') { const b = JSON.parse(o.payload); SF.created.push({ obj: 'Opportunity', body: b }); return res(201, { id: '006000000000001AAA' }); }
     if (/^\/sobjects\/(Contact|Opportunity)\/\w+$/.test(p) && o.method === 'patch') { const b = JSON.parse(o.payload); SF.created.push({ obj: p.split('/')[2] + ' update', id: p.split('/')[3], body: b }); return res(204, ''); }
+    if (/^\/sobjects\/(TRANSACTIONS__c|Risk_Details__c|CLIENT_PORTFOLIO__c)$/.test(p) && o.method === 'post') { const b = JSON.parse(o.payload), obj = p.split('/')[2];
+      if (SF.refuse && b[SF.refuse] !== undefined) return res(400, [{ message: 'bad value for restricted picklist field: ' + b[SF.refuse], errorCode: 'INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST', fields: [SF.refuse] }]);
+      SF.created.push({ obj, body: b }); return res(201, { id: { TRANSACTIONS__c: 'a03000000000001AAA', Risk_Details__c: 'a0G000000000001AAA', CLIENT_PORTFOLIO__c: 'a02000000000009AAA' }[obj] }); }
     if (p === '/sobjects/Task' && o.method === 'post') { const b = JSON.parse(o.payload); SF.created.push({ obj: 'Task', body: b }); return res(201, { id: '00T000000000001AAA' }); }
     return res(404, [{ message: 'no route ' + p }]);
   } };
@@ -241,6 +244,31 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex').toString('bas
   const tok = post(env, { action: 'verifyCode', email: 'anika@example.com', code: '211110' }).token;
   const r = post(env, { action: 'submit', token: tok, quote: GOOD });
   ok('an existing client keeps their Contact: nothing new is created on it', r.ok && r.contact === 'Existing' && !SF.created.some(c => c.obj === 'Contact'));
+}
+
+/* ── the link with no code (1 Dec 2026): a new quote only, its e-mail typed, never a record read back ── */
+{
+  const G = { device: 'dev0123456789ab' };
+  const GQ = { flow: 'quick', name: 'Anika Pretend', email: 'Anika@Example.com', mobile: '868-555-0101', make: 'MG', model: 'ZS', year: '2026', value: '212645',
+    newUnreg: 'Yes', cover: 'Comprehensive', drivingYears: '5', accidents: 'No', young: 'No', permit: 'DP-000000', permitIssued: '2010-05-01', permitExpires: '2030-05-01' };
+  const { env, SF, mails } = world(Object.assign({}, SFPROPS, { MQ_MODE: 'live' }));
+  ok('no device, no request', post(env, { action: 'submit', guest: {}, quote: GQ }).ok === false);
+  ok('no e-mail, no request', /your e-mail/.test(post(env, { action: 'submit', guest: G, quote: Object.assign({}, GQ, { email: '' }) }).error || ''));
+  ok('never a renewal from the link', /sign in/i.test(post(env, { action: 'submit', guest: G, quote: Object.assign({}, GQ, { flow: 'renew', renewChoice: 'Renew as it is' }) }).error || ''));
+  ok('the link cannot read a certified copy', /sign in/i.test(post(env, { action: 'readDoc', kind: 'certified', guest: G, file: { name: 'c.jpg', type: 'image/jpeg', data: PNG } }).error || ''));
+  const r = post(env, { action: 'submit', guest: G, quote: GQ, files: [{ kind: 'permit', name: 'permit.jpg', type: 'image/jpeg', data: PNG }] });
+  ok('the link sends a quick quote, and nothing comes back but the reference', r.ok && r.guest === true && Array.isArray(r.requests) && r.requests.length === 0 && /^MQ-/.test(r.ref));
+  ok('Salesforce is checked by the e-mail: her Contact is found, not created again', r.contact === 'Matched by e-mail' && !SF.created.some(c => c.obj === 'Contact'));
+  const upd = SF.created.filter(c => c.obj === 'Contact update');
+  ok('on a record found from the link only a blank is filled: the issue date, never the expiry', upd.length === 1 && upd[0].body.Drivers_Permit_Issue_Date__c === '2010-05-01' && !('Driver_s_Permit_Expiry__c' in upd[0].body));
+  const opp = SF.created.find(c => c.obj === 'Opportunity'), task = SF.created.find(c => c.obj === 'Task');
+  ok('the Opportunity and the task go on her Contact, and say the e-mail was typed, not confirmed', opp && opp.body.Contact__c === '003000000000001AAA' && task && task.body.WhoId === '003000000000001AAA' &&
+    /no sign-in/.test(opp.body.Description) && /no sign-in/.test(task.body.Description));
+  ok('the receipt goes to the e-mail typed', JSON.stringify(mails).indexOf('anika@example.com') > -1);
+  post(env, { action: 'submit', guest: G, quote: GQ }); post(env, { action: 'submit', guest: G, quote: GQ });
+  ok('one e-mail may send three requests an hour from the link', /a few requests/.test(post(env, { action: 'submit', guest: G, quote: GQ }).error || ''));
+  const nw = post(env, { action: 'submit', guest: { device: 'dev0123456789cd' }, quote: Object.assign({}, GQ, { email: 'brand.new@example.com', name: 'Brand Newperson' }) });
+  ok('someone not on file becomes a new Contact, saying it came from the link', nw.ok && SF.created.some(c => c.obj === 'Contact' && /no sign-in/.test(c.body.Description) && c.body.DP__c === 'DP-000000'));
 }
 
 /* ── the invoice: read by Claude, the document is data ──────────────── */
@@ -670,6 +698,34 @@ const PFILES = [{ kind: 'quote', name: 'quote.pdf', type: 'application/pdf', dat
       mv.body.StageName === 'Negotiation/Review' && /collect the premium/.test(mv.body.NextStep) && task.body.WhatId === '006000000000001AAA');
     const ps = env.__sheets['Motor Proposals'];
     ok('the proposal row names the Opportunity', /006000000000001AAA moved to Negotiation\/Review/.test(ps._grid[1][ps._grid[0].indexOf('SF opportunity')]));
+    /* …and the records the branch keys for a new motor policy (1 Dec 2026). */
+    const tr = SF.created.find(c => c.obj === 'TRANSACTIONS__c'), rk = SF.created.find(c => c.obj === 'Risk_Details__c');
+    const bt = SF.created.filter(c => c.obj === 'Task').find(c => /^NEW BUSINESS/.test(c.body.Subject));
+    ok('taking the quote creates a T-MOTOR transaction on her own MOTOR portfolio, from the quote\'s start', tr && tr.body.INSURANCE_PORTFOLIO__c === 'a02000000000001AAA' &&
+      tr.body.Renewal_Date__c === '2026-10-16' && tr.body.Account__c === '001000000000001AAA' && !SF.created.some(c => c.obj === 'CLIENT_PORTFOLIO__c'));
+    ok('…a Motor risk, New Business, with the quote\'s policy, period, cover, sum and premium and the vehicle', rk && rk.body.TRANSACTIONS__c === 'a03000000000001AAA' &&
+      rk.body.Risk_Classification__c === 'New Business' && rk.body.Policy__c === 'TT APG 0000001' && rk.body.From__c === '2026-10-16' && rk.body.To__c === '2027-10-15' &&
+      rk.body.Cover1__c === 213387 && rk.body.Premium_01_Cover_01__c === 8766.74 && rk.body.Vehicle_Make__c === 'MG' && rk.body.Model__c === 'ZS LUX' &&
+      rk.body.Chassis__c === 'LSJ000' && rk.body.Motor_Vehicle_Coverage_Type__c === 'Private Comprehensive' && rk.body.Insured__c === '003000000000001AAA' && rk.body.Carrier__c === 'Guardian General');
+    ok('…and a task on the transaction to collect, issue and deliver', bt && bt.body.WhatId === 'a03000000000001AAA' && bt.body.WhoId === '003000000000001AAA' &&
+      /Policy # TT APG 0000001/.test(bt.body.Subject) && /deliver the documents/.test(bt.body.Description) && bt.body.Task_Type__c === 'Renewa/PDl/Bill');
+    ok('the proposal row names the three records', /Transaction a03000000000001AAA, risk a0G000000000001AAA, task 00T/.test(ps._grid[1][ps._grid[0].indexOf('SF records')]) && /Transaction/.test(r.sf));
+  }
+  /* A new client has no MOTOR portfolio: one is made; a field the org refuses is left off and named. */
+  {
+    const { env, SF } = world(Object.assign({}, SFPROPS, OWN, { MQ_MODE: 'live' }));
+    SF.portfolios = []; SF.refuse = 'Engine__c';
+    const tok = signIn(env, 'anika@example.com');
+    const r = post(env, { action: 'propose', token: tok, answers: PA, files: PFILES });
+    ok('with no MOTOR portfolio one is made for her, and the risk sits on it', SF.created.some(c => c.obj === 'CLIENT_PORTFOLIO__c' && c.body.Contact__c === '003000000000001AAA') &&
+      SF.created.some(c => c.obj === 'Risk_Details__c' && c.body.Client_Portfolio_Look_Up__c === 'a02000000000009AAA'));
+    ok('a field Salesforce refuses is left off, the rest go, and the row says which', SF.created.some(c => c.obj === 'Risk_Details__c' && !('Engine__c' in c.body)) && /left off: Risk_Details__c\.Engine__c/.test(r.sf));
+  }
+  /* Test mode writes nothing. */
+  {
+    const { env, SF } = world(Object.assign({}, SFPROPS, OWN, { MQ_MODE: 'test' }));
+    const r = post(env, { action: 'propose', token: signIn(env, 'anika@example.com'), answers: PA, files: PFILES });
+    ok('test mode creates no transaction or risk, and says what it would do', r.ok && !SF.created.some(c => /TRANSACTIONS|Risk_Details|CLIENT_PORTFOLIO/.test(c.obj)) && /test mode/.test(r.sf));
   }
 }
 
