@@ -561,12 +561,17 @@
     <div class="band">
       <div class="badge" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3.5l10 3.6v7.6c0 6.4-4.3 11.6-10 13.8C10.3 26.3 6 21.1 6 14.7V7.1z"/><path d="M11.6 15.6l3.2 3.2 6-6.4"/></svg></div>
       <h1>Get your motor quote.</h1>
-      <p>Sign in with your e-mail. Our clients see their details filled in. New to us? Welcome, it takes five minutes.</p>
-      <div class="chips"><span>No password</span><span>Your details filled in</span><span>About five minutes</span></div>
+      <p>Upload the dealer's invoice and your driver's permit, and we fill in the form for you. No password, no code.</p>
+      <div class="chips"><span>No code</span><span>Filled in from your documents</span><span>About five minutes</span></div>
     </div>
-    <div id="emailBox">
+    <div id="guestBox">
+      <button class="send" id="btnGuest" onclick="startGuest()">Start my quote</button>
+      <p class="muted" style="margin-top:10px">Already insured with us? <button type="button" class="linkbtn" onclick="showEmailSignin()">Sign in with your e-mail</button> to see your vehicles, renewals and requests.</p>
+    </div>
+    <div id="emailBox" class="hide">
       <label class="f"><b>Your e-mail</b><input class="fld" id="email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com"></label>
       <button class="send" id="btnCode" onclick="requestCode()">Send me a sign-in code</button>
+      <button class="ghost" onclick="startGuest()">Skip it: start my quote without signing in</button>
       <p class="muted" style="margin-top:10px">We e-mail you a six-digit code.</p>
     </div>
     <div id="codeBox" class="hide">
@@ -660,7 +665,7 @@
     <p id="doneMsg" style="text-align:left"></p>
     <div id="doneSteps"></div>
     <p class="muted" style="margin-top:12px;text-align:left">A receipt is on its way to your inbox. Sign in any time to see where it stands.</p>
-    <button class="ghost" onclick="showHome()">Back to home</button>
+    <button class="ghost" onclick="session ? showHome() : startGuest()" id="doneBack">Back to home</button>
   </section>
 </main>
 <div class="reading hide" id="reading" role="status" aria-live="polite"><div class="box"><div class="doc"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -679,7 +684,11 @@ const SKEY = 'rrb-mq-session', DKEY = 'rrb-mq-draft';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-let session = null, me = null, requests = [], draft = {}, files = [], stepIx = 0;
+let session = null, me = null, requests = [], draft = {}, files = [], stepIx = 0, guest = false;
+/* The link with no sign-in: the device is named by a random id, which only bounds how many documents it may have read. */
+const DEVICE = (() => { try { let d = localStorage.getItem('rrb-mq-device'); if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('rrb-mq-device', d); } return d; } catch (e) { return 'tab' + Math.random().toString(36).slice(2, 14); } })();
+const auth = () => session ? { token: session.token } : { guest: { device: DEVICE, email: String(draft.email || '').trim().toLowerCase() } };
+const myEmail = () => session ? session.email : String(draft.email || '').trim().toLowerCase();
 try { session = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) {}
 try { draft = JSON.parse(localStorage.getItem(DKEY) || '{}') || {}; } catch (e) {}
 
@@ -701,7 +710,7 @@ async function api(action, body) {
   const res = await fetch(CONFIG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(Object.assign({ action, siteKey: CONFIG.SITE_KEY }, body || {})) });
   const j = await res.json();
-  if (j && j.signedOut) { clearSession(); showSignin(); }
+  if (j && j.signedOut && session) { clearSession(); showSignin(); }
   if (!j || !j.ok) throw new Error((j && j.error) || 'Something went wrong. Please try again.');
   return j;
 }
@@ -759,6 +768,19 @@ function confetti() {
 
 /* ---- sign in ---- */
 function showSignin() { show('s-signin'); $('who').classList.add('hide'); }
+function showEmailSignin() { $('guestBox').classList.add('hide'); $('emailBox').classList.remove('hide'); $('email').focus(); }
+/* No code: straight into the quick quote, filled from the invoice and the permit. */
+/* The no-code door needs the backend of 1 December 2026; an older one would refuse the request as signed out, so until it is published the page keeps the e-mail sign-in. */
+let guestOk = null;
+const guestReady = () => guestOk !== null ? Promise.resolve(guestOk) :
+  api('ping', {}).then(j => { guestOk = String(j.version || '') >= '2026-12-01'; modeNotice(j.mode); return guestOk; }).catch(() => (guestOk = false));
+async function startGuest() {
+  if (!(await guestReady())) { showSignin(); showEmailSignin(); return; }
+  guest = true; me = null;
+  if (draft.sent) draft = {};
+  startFlow('quick', null, true);
+}
+function home() { if (session) showHome(); else { guest = false; showSignin(); } }
 function backToEmail() { $('codeBox').classList.add('hide'); $('emailBox').classList.remove('hide'); $('signinErr').textContent = ''; }
 async function requestCode() {
   const email = $('email').value.trim().toLowerCase();
@@ -790,7 +812,10 @@ async function signOut() {
   clearSession(); draft = {}; files = []; saveDraft(); $('email').value = ''; $('code').value = ''; backToEmail(); showSignin();
 }
 async function resume() {
-  if (!session) { showSignin(); return; }
+  if (!session) {
+    if (qs.get('quote') || qs.get('start')) { startGuest(); return; }
+    showSignin(); if (!(await guestReady())) showEmailSignin(); return;
+  }
   try { const j = await api('me', { token: session.token }); me = j.me; requests = j.requests || []; modeNotice(j.mode); showHome(); }
   catch (e) { if (session) { showSignin(); $('signinErr').textContent = e.message; } }
 }
@@ -1129,7 +1154,8 @@ function agentCheck(d) {
   return '';
 }
 function checkQuick(d) {
-  return agentCheck(d) || need(d, ['name', 'mobile', 'make', 'model', 'year', 'value', 'cover', 'drivingYears']) ||
+  return agentCheck(d) || (!session && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(String(d.email || '').trim()) ? 'Please give your e-mail, so your receipt and your quote reach you.' : '') ||
+    need(d, ['name', 'mobile', 'make', 'model', 'year', 'value', 'cover', 'drivingYears']) ||
     (!String(d.reg || '').trim() && d.newUnreg !== 'Yes' ? 'Still needed: the registration number, or tick "New vehicle, not registered yet".' : '') ||
     (d.mortgaged === 'Yes' && !d.institution ? 'Please name the financial institution.' : '') ||
     need(d, ['accidents', 'young']) || historyCheck(d);
@@ -1217,7 +1243,7 @@ async function onInvoice(file) {
   try {
     const f = await prepFile(file, 'invoice', 2000);
     /* A backend older than the reader answers "Unknown action": the document is still attached and the client types. */
-    const j = await api('readInvoice', { token: session.token, file: { name: f.name, type: f.type, data: f.data } })
+    const j = await api('readInvoice', Object.assign(auth(), { file: { name: f.name, type: f.type, data: f.data } }))
       .catch(e => { if (/Unknown action/i.test(e.message)) return { ok: true, read: false }; throw e; });
     if (draft.flow !== 'quick' || $('s-form').classList.contains('hide')) startFlow('quick', null, true);
     files = files.filter(x => x.kind !== 'invoice'); files.push(f);
@@ -1298,7 +1324,7 @@ function shake() {
 async function go(dir) {
   collect();
   const STEPS = steps();
-  if (dir < 0) { if (stepIx === 0) { showHome(); return; } stepIx--; render(); slide(-1); return; }
+  if (dir < 0) { if (stepIx === 0) { home(); return; } stepIx--; render(); slide(-1); return; }
   const err = STEPS[stepIx].check(draft);
   if (err) { $('formErr').textContent = err; shake(); return; }
   if (stepIx < STEPS.length - 1) { stepIx++; render(); slide(1); return; }
@@ -1360,6 +1386,9 @@ function stepQuick(d) {
     sec('<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg>', isAgent() ? 'Your client' : 'You') +
     (isAgent() ? clientFields() : '') +
     '<div class="row">' + inp('name', isAgent() ? 'Your client\'s full name' : 'Your full name', { ac: isAgent() ? 'off' : 'name', req: 1 }) + inp('mobile', isAgent() ? 'Their mobile number' : 'Mobile number', { type: 'tel', mode: 'tel', ac: isAgent() ? 'off' : 'tel', ph: '868-', req: 1 }) + '</div>' +
+    (session ? '' : inp('email', 'Your e-mail', { type: 'email', mode: 'email', ac: 'email', req: 1, hint: 'Your receipt and your quote come here.' })) +
+    (isAgent() ? '' : '<div class="files">' + tdocRow('permit') + '</div>' +
+      '<div class="row">' + inp('permit', "Driver's permit number", { ac: 'off' }) + inp('permitExpires', 'Permit expires', { type: 'date' }) + '</div>') +
     (isAgent() ? '' : agentPicker(d)) +
     '<details class="more"' + (['dob', 'marital', 'occupation', 'employer', 'address', 'chassis', 'antiTheft', 'firstGG'].some(k => d[k]) ? ' open' : '') + '><summary><b>Guardian\'s request form asks a little more</b><small>Optional. Every answer here makes the quote faster.</small></summary>' +
       '<div class="row">' + inp('dob', 'Date of birth', { type: 'date' }) + sel('marital', 'Marital status', MARITAL) + '</div>' +
@@ -1627,7 +1656,7 @@ async function onDoc(kind, file) {
   try {
     const f = await prepFile(file, kind, 2000);
     files = files.filter(x => x.kind !== kind); files.push(f);
-    const j = await api('readDoc', { token: session.token, kind, file: { name: f.name, type: f.type, data: f.data } })
+    const j = await api('readDoc', Object.assign(auth(), { kind, file: { name: f.name, type: f.type, data: f.data } }))
       .catch(e => { if (/Unknown action/i.test(e.message)) return { ok: true, read: false }; throw e; });
     draft.readDocs = draft.readDocs || {};
     if (j.read && j.fields) { applyDoc(kind, j.fields); }
@@ -1663,7 +1692,12 @@ function applyDoc(kind, F) {
     }
     draft.readDocs.certified = [F.reg, F.chassis ? 'chassis ' + F.chassis : '', F.engine ? 'engine ' + F.engine : ''].filter(Boolean).join(' · ') || 'read';
   }
-  if (kind === 'permit') {
+  if (kind === 'permit' && draft.flow !== 'take') {
+    set('permit', F.permitNo, true); set('permitIssued', F.issued, true); set('permitExpires', F.expires, true); set('dob', F.dob);
+    /* Her own permit names her: it wins over a blank, or over the buyer read off a dealer's invoice. */
+    if (F.name && (!String(draft.name || '').trim() || (draft.invoice && draft.name === titleCase(draft.invoice.buyerName || '')))) set('name', titleCase(F.name), true);
+    draft.readDocs.permit = [F.permitNo, F.expires ? 'expires ' + F.expires : ''].filter(Boolean).join(' · ') || 'read';
+  } else if (kind === 'permit') {
     set('permitNo', F.permitNo, true); set('permitIssued', F.issued, true); set('permitClass', F.classes, true); set('dob', F.dob);
     if (F.name && !draft.first && !draft.surname) { const n = split(F.name); set('first', n[0]); set('surname', n[1]); }
     draft.readDocs.permit = [F.permitNo, F.classes ? 'class ' + F.classes : ''].filter(Boolean).join(' · ') || 'read';
@@ -1794,7 +1828,7 @@ function wireAgentPicker() {
     const n = ++agentAsk;
     agentTimer = setTimeout(async () => {
       try {
-        const j = await api('agents', { token: session.token, q: draft.agent });
+        const j = await api('agents', Object.assign(auth(), { q: draft.agent }));
         if (n !== agentAsk) return;
         const A = j.agents || [];
         list.innerHTML = A.map(a => '<button type="button" role="option" data-id="' + esc(a.id) + '" data-name="' + esc(a.name) + '">' + esc(a.name) + '</button>').join('');
@@ -1911,13 +1945,13 @@ function prepFile(file, kind, maxPx) {
 }
 function stepReview(d) {
   const G = [['The request', [['Request', FLOW_NAME[d.flow] || ''], ['Renews on', d.renewOnText], ['You ask', d.renewChoice], ['Changes', d.renewChanges], ['Read from', d.invoice ? d.docLabel : '']]],
-    ['The client', [['Name', d.name], ['E-mail', isAgent() ? d.clientEmail : session && session.email], ['Mobile', d.mobile], ['Home number', d.homePhone], ['Gender', d.gender], ['Date of birth', d.dob], ['Marital status', d.marital], ['Occupation', d.occupation], ['Employer', d.employer], ['Home address', d.address], ['Owned by', d.ownerType ? d.ownerType + (d.company ? ': ' + d.company : '') : ''], ['Agent', isAgent() ? me.agent.name + ' (you, the producer)' : d.agent], ['First policy with GG', d.firstGG], ['Other business with GG', d.otherGG === 'Yes' ? 'Yes' + (d.otherGGType ? ': ' + d.otherGGType : '') : d.otherGG]]],
+    ['The client', [['Name', d.name], ['E-mail', isAgent() ? d.clientEmail : myEmail()], ['Mobile', d.mobile], ['Home number', d.homePhone], ['Gender', d.gender], ['Date of birth', d.dob], ['Marital status', d.marital], ['Occupation', d.occupation], ['Employer', d.employer], ['Home address', d.address], ['Owned by', d.ownerType ? d.ownerType + (d.company ? ': ' + d.company : '') : ''], ['Agent', isAgent() ? me.agent.name + ' (you, the producer)' : d.agent], ['First policy with GG', d.firstGG], ['Other business with GG', d.otherGG === 'Yes' ? 'Yes' + (d.otherGGType ? ': ' + d.otherGGType : '') : d.otherGG]]],
     d.line ? ['The policy', [['Line', d.line + ' insurance'], ['Policy', d.reg], ['Where', d.model], ['New sum insured', d.value ? 'TT$ ' + Number(d.value).toLocaleString() : '']]] :
     ['The vehicle', [['Registration', d.reg || (d.newUnreg === 'Yes' ? 'Not registered yet' : '')], ['Vehicle', [d.year, d.make, d.model].filter(Boolean).join(' ')], ['Body', d.body], ['Seats', d.seating], ['Engine', d.cc ? d.cc + (/\d$/.test(d.cc) ? ' cc' : '') : ''], ['Value', d.value ? 'TT$ ' + Number(d.value).toLocaleString() : ''], ['Condition', d.condition], ['Chassis', d.chassis], ['Use', d.use], ['Anti-theft', d.antiTheft], ['Ever in an accident', /used|second/i.test(d.condition || '') && d.secondAcc === 'Yes' ? 'Yes' + (d.secondAccDetails ? ': ' + d.secondAccDetails : '') : ''], ['On a loan', d.mortgaged ? d.mortgaged + (d.institution ? ': ' + d.institution : '') : '']]],
     ['The cover', [['Cover', d.cover], ['Windscreen', d.windscreen === 'Yes' && d.windscreenLimit ? 'Yes, TT$ ' + Number(d.windscreenLimit).toLocaleString() : d.windscreen], ['Years driving', d.drivingYears], ['No claim discount', [d.ncd, d.ncdPct ? d.ncdPct + '%' : ''].filter(Boolean).join(', ')], ['Previous insurer', d.prevInsurer], ['Existing policy', d.existingPolicy], ['Other vehicles with GG', d.existingVehicles]]],
     ['The driver', [['Permit', d.permit], ['Issued', d.permitIssued], ['Expires', d.permitExpires], ['Accidents or claims', d.accidents === 'Yes' ? 'Yes' + (d.accidentDetails ? ': ' + d.accidentDetails : '') : d.accidents === 'No' ? 'None' : ''], ['Young or new drivers', d.young === 'Yes' ? 'Yes' + (d.youngDetails ? ': ' + d.youngDetails : '') : d.young === 'No' ? 'None' : ''], ['Notes', d.notes]]],
     ['Documents', [['Attached', files.length ? files.map(f => docLabel(f.kind)).join(', ') : (d.flow === 'full' ? 'none' : '')]]]];
-  return '<p class="muted">Check it over. Tap Back to change anything. ' + (isAgent() ? 'A receipt goes to your client at ' + esc(d.clientEmail) + ', copied to you.' : 'A receipt comes to ' + esc(session && session.email) + '.') + '</p><div class="rev">' +
+  return '<p class="muted">Check it over. Tap Back to change anything. ' + (isAgent() ? 'A receipt goes to your client at ' + esc(d.clientEmail) + ', copied to you.' : 'A receipt comes to ' + esc(myEmail()) + '.') + '</p><div class="rev">' +
     G.map(g => [g[0], g[1].filter(r => r[1] && String(r[1]).trim() && !/^(No|Individual)$/.test(String(r[1]).trim()))]).filter(g => g[1].length).map(g => '<h3>' + g[0] + '</h3>' + g[1].map(r => '<div><span>' + r[0] + '</span><span>' + esc(r[1]) + '</span></div>').join('')).join('') + '</div>' +
     (d.flow !== 'renew' ? '<div class="formcard"><span class="ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3h-7A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V11"/><path d="M18 2.5l3.5 3.5-8 8H10v-3.5z"/></svg></span><span><b>Guardian\'s Motor Quotation Request, filled in for you</b><small>It goes to the quotes desk with your request. Check it if you wish.</small></span>' +
       '<button type="button" class="ghost" onclick="previewRequest()">Preview the form</button></div>' : '') +
@@ -1925,7 +1959,7 @@ function stepReview(d) {
 }
 async function buildRequest() {
   const L = await pdfLib(), t = await fetch(FORM_REQUEST).then(r => { if (!r.ok) throw new Error('The form could not load.'); return r.arrayBuffer(); });
-  return MQForms.fillRequest(L, t, Object.assign({}, draft, { email: isAgent() ? draft.clientEmail : session && session.email, agent: isAgent() ? me.agent.name : draft.agent }));
+  return MQForms.fillRequest(L, t, Object.assign({}, draft, { email: isAgent() ? draft.clientEmail : myEmail(), agent: isAgent() ? me.agent.name : draft.agent }));
 }
 async function previewRequest() {
   const w = window.open('', '_blank');
@@ -1944,9 +1978,10 @@ async function submit() {
     }
     $('btnNext').textContent = 'Sending…';
     if (isAgent()) draft.clientStatus = draft.clientWith === 'Yes' ? 'existing' : draft.clientWith === 'No' ? 'new' : '';
-    const j = await api('submit', { token: session.token, quote: draft, files: out });
+    const j = await api('submit', Object.assign(auth(), { quote: draft, files: out }));
     requests = j.requests || requests; draft = { sent: true }; files = []; saveDraft();
     $('doneRef').textContent = j.ref;
+    $('doneBack').textContent = session ? 'Back to home' : 'Start another quote';
     $('doneTitle').textContent = j.flow === 'renew' ? 'Your renewal request has gone.' : 'Your request has gone.';
     doneSteps(j.flow === 'renew' ? ['We check your renewal', 'Your renewal by e‑mail', 'We call you'] : ['We price it', 'Your quote by e‑mail', 'We call you'], j.flow === 'renew' ? 'renew' : 'quick');
     $('doneMsg').textContent = (j.mode === 'test' ? 'Test mode: this request went to the branch test inbox, not to the desk.' : 'It went to Guardian General\'s desk at ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ', with our branch copied.') +

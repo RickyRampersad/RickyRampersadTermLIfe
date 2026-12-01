@@ -75,6 +75,40 @@ own Google Sheet** (it has its own `doGet`/`doPost`, so never paste it beside `C
   answers and attached to the desk e-mail as `motor-quotation-request.pdf`. It stays fillable, so the desk can add or
   correct anything. The client can preview it before sending.
 
+## The link with no code (1 December 2026)
+
+`https://rickyrampersadbranch.com/motor-quote/?quote=1` opens the quick quote straight away, with no sign-in. It is the
+link to send on WhatsApp (Respond.io), and the homepage's Apply section uses it.
+
+- The client uploads the dealer's invoice and her driver's permit. Both are read and fill the form, and she types her
+  e-mail, so her receipt and quote reach her.
+- **Salesforce is checked by that e-mail.** If she is on file, the Opportunity and the task go on her own Contact, and
+  only blank permit fields are filled: nothing on the record is replaced, because the e-mail was typed, not confirmed by
+  a code. If she is new, a Contact is made (Prospect), saying it came from the link.
+- The link never shows a record, a vehicle, a renewal or a past request, and never takes a renewal or a signed proposal.
+  Those still need the e-mail sign-in.
+- Limits: one device may have 8 documents read a day, the link 120 a day in all; one e-mail may send 3 requests an hour,
+  the link 80 a day.
+- The page offers the no-code door only once the backend answers version 2026-12-01 or later. Until the paste, the
+  link falls back to the e-mail sign-in.
+
+## Taking the quote creates the transaction, the risk and the task (1 December 2026)
+
+When a client signs the proposal online (live mode), `mqBind_` creates what the branch keys by hand for a new motor
+policy:
+
+1. The client's MOTOR portfolio: their newest, else a new one.
+2. A **T-MOTOR transaction** on it, from the quote's start date.
+3. A **Motor risk**, New Business, carrying the quote's policy number, period, cover (mapped to the picklist:
+   Private Comprehensive, Private Third Party Fire & Theft, Private Third Party), sum insured and premium, plus the
+   vehicle.
+4. A **task** on the transaction: "NEW BUSINESS – CLIENT – MOTOR – Policy # … ", High priority, due in two working days,
+   to collect the premium, issue and deliver.
+
+A field Salesforce refuses is left off and named on the proposal row's **SF records** column. The task's owner is
+`MQ_SF_BIND_OWNER` (Pawan's user Id), else `MQ_SF_OWNER`; its type is `MQ_SF_BIND_TASK_TYPE`, else `Renewa/PDl/Bill`.
+Nothing is created at the quote request itself: a request has no policy number or period yet.
+
 ## Install (once, about ten minutes)
 
 1. **Signed in as support@rickyrampersadbranch.com (the Google Workspace account), not the personal Gmail**, make a

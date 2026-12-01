@@ -7749,6 +7749,29 @@ quote as this goes to CRMSQuotes@guardianonline.onmicrosoft.com". `MOTOR-QUOTE-S
   backend (made-up client "Anika Pretend", made-up agent "Mala Madeup"): the capture script is the page test with
   screenshots added, kept in the session scratchpad. Re-cut it when the page changes. The old form's "41 questions,
   filled in twice" is the JotForm's own record (see the first bullet of this section).
+- **A link with no code, and the policy's records when the quote is taken** (1 December 2026: "i dont want a code i want
+  this to send via respond io live", then "will this also check the salesforce records and update?" and "so create a
+  transaction and a risk ok and relevant task?").
+  - **`/motor-quote/?quote=1` opens the quick quote with no sign-in** (`startGuest`; "Start my quote" is the first
+    button on the page, and the homepage's Apply section links it). The invoice and the permit are read (`readDoc` kinds
+    `invoice` and `permit` only) and fill the form; she types her e-mail. A request carries `guest: { device, email }`
+    instead of a token (`mqGuest_`). It may only be a new quote (quick or full), never a renewal, a proposal or a
+    permit update, and nothing is read back: no record, no vehicles, no requests.
+  - **The e-mail was typed, not confirmed**, so the request says so (`d.guest`, in the Request line and on a new
+    Contact). A Contact found by that e-mail only has blank permit fields filled (`mqPermitPlan_` `blanksOnly`): a later
+    expiry is not written, and staff are told to confirm it.
+  - **Limits** (`MQ.GUEST_*`): 8 documents read a device a day, 120 in all; 3 requests an e-mail an hour, 80 a day.
+  - **The page offers the door only once `ping` answers version 2026-12-01 or later** (`guestReady`). An older backend
+    would refuse the request as signed out, so until the paste the link falls back to the e-mail sign-in.
+  - **Taking the quote now creates the policy's records** (`mqBind_`, live only), as Pawan keys a new motor policy: the
+    client's MOTOR portfolio (newest, else a new one), a T-MOTOR transaction from the quote's start, a Motor risk (New
+    Business, policy number, period, cover mapped to the picklist by `mqBindCover_`, sum insured, premium, the vehicle,
+    `Insured__c`), and a High task on the transaction to collect, issue and deliver (`MQ_SF_BIND_OWNER`, else
+    `MQ_SF_OWNER`). It is created then and not at the request, because a request has no policy number or period, and a
+    dateless risk would sit among the renewals. A field Salesforce refuses is dropped and named (`mqSfCreate_`;
+    `mqSfFetch_` now carries the API names a refused picklist gives). The proposal row's **SF records** says what was
+    made. Checked against a new-business risk keyed on 25 November 2026: the same fields, field for field.
+  - Tests: `tests/test-motor-quote.js` and `tests/e2e-motor-quote.js` cover both.
 - **One place to renew: the Renewal Platform** (26 October 2026). The motor quote page had its own renewal path
   beside the branch's Renewal Platform (`apps-script/Code.gs`, the client portal from the renewal e-mail), so a client
   could renew in two places with two sets of records. A renew-by-registration door built for this page that morning
