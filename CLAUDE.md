@@ -7752,8 +7752,12 @@ quote as this goes to CRMSQuotes@guardianonline.onmicrosoft.com". `MOTOR-QUOTE-S
 - **A link with no code, and the policy's records when the quote is taken** (1 December 2026: "i dont want a code i want
   this to send via respond io live", then "will this also check the salesforce records and update?" and "so create a
   transaction and a risk ok and relevant task?").
-  - **`/motor-quote/?quote=1` opens the quick quote with no sign-in** (`startGuest`; "Start my quote" is the first
-    button on the page, and the homepage's Apply section links it). The invoice and the permit are read (`readDoc` kinds
+  - **`/motor-quote/?apply=1` (or `?quote=1`) opens the full motor form with no sign-in**, at Ricky's word that the link
+    is for applying, not a short quote (`startGuest`; "Start my application" is the first button, and the homepage's
+    Apply section links `?apply=1`). With no session the full form starts with a Papers step (`PAPERS_STEP`: the invoice
+    and the permit, read), asks the e-mail on About you (`emailCheck`), and takes "New vehicle, not registered yet". The
+    live project is the one owned by support@rickyrampersadbranch.com (`AKfycbyoGT…`); the personal-Gmail copy ran out
+    of e-mail on 26 October and is retired. The invoice and the permit are read (`readDoc` kinds
     `invoice` and `permit` only) and fill the form; she types her e-mail. A request carries `guest: { device, email }`
     instead of a token (`mqGuest_`). It may only be a new quote (quick or full), never a renewal, a proposal or a
     permit update, and nothing is read back: no record, no vehicles, no requests.

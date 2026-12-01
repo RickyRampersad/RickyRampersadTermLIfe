@@ -77,8 +77,11 @@ own Google Sheet** (it has its own `doGet`/`doPost`, so never paste it beside `C
 
 ## The link with no code (1 December 2026)
 
-`https://rickyrampersadbranch.com/motor-quote/?quote=1` opens the quick quote straight away, with no sign-in. It is the
-link to send on WhatsApp (Respond.io), and the homepage's Apply section uses it.
+`https://rickyrampersadbranch.com/motor-quote/?apply=1` (or `?quote=1`) opens the **full motor form** straight away, with
+no sign-in: "Start with your papers" first (the invoice and the permit, read and filled in), then About you (with her
+e-mail), the vehicle, the cover, the driver, the other documents and the review. The homepage's Apply section uses
+`?apply=1`. The project is the one owned by support@rickyrampersadbranch.com (since 1 December 2026); the old copy
+under the personal Gmail ran out of its daily e-mail allowance on 26 October and is no longer used.
 
 - The client uploads the dealer's invoice and her driver's permit. Both are read and fill the form, and she types her
   e-mail, so her receipt and quote reach her.

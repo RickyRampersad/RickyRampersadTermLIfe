@@ -560,18 +560,18 @@
   <section class="card hero" id="s-signin">
     <div class="band">
       <div class="badge" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3.5l10 3.6v7.6c0 6.4-4.3 11.6-10 13.8C10.3 26.3 6 21.1 6 14.7V7.1z"/><path d="M11.6 15.6l3.2 3.2 6-6.4"/></svg></div>
-      <h1>Get your motor quote.</h1>
-      <p>Upload the dealer's invoice and your driver's permit, and we fill in the form for you. No password, no code.</p>
+      <h1>Apply for motor insurance.</h1>
+      <p>Upload the dealer's invoice and your driver's permit, and we fill in the form for you. Check it, add the rest and send it to us. No password, no code.</p>
       <div class="chips"><span>No code</span><span>Filled in from your documents</span><span>About five minutes</span></div>
     </div>
     <div id="guestBox">
-      <button class="send" id="btnGuest" onclick="startGuest()">Start my quote</button>
+      <button class="send" id="btnGuest" onclick="startGuest()">Start my application</button>
       <p class="muted" style="margin-top:10px">Already insured with us? <button type="button" class="linkbtn" onclick="showEmailSignin()">Sign in with your e-mail</button> to see your vehicles, renewals and requests.</p>
     </div>
     <div id="emailBox" class="hide">
       <label class="f"><b>Your e-mail</b><input class="fld" id="email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com"></label>
       <button class="send" id="btnCode" onclick="requestCode()">Send me a sign-in code</button>
-      <button class="ghost" onclick="startGuest()">Skip it: start my quote without signing in</button>
+      <button class="ghost" onclick="startGuest()">Skip it: start my application without signing in</button>
       <p class="muted" style="margin-top:10px">We e-mail you a six-digit code.</p>
     </div>
     <div id="codeBox" class="hide">
@@ -769,16 +769,16 @@ function confetti() {
 /* ---- sign in ---- */
 function showSignin() { show('s-signin'); $('who').classList.add('hide'); }
 function showEmailSignin() { $('guestBox').classList.add('hide'); $('emailBox').classList.remove('hide'); $('email').focus(); }
-/* No code: straight into the quick quote, filled from the invoice and the permit. */
+/* No code: straight into the full motor form (?quote=1 or ?apply=1), filled from the invoice and the permit. */
 /* The no-code door needs the backend of 1 December 2026; an older one would refuse the request as signed out, so until it is published the page keeps the e-mail sign-in. */
 let guestOk = null;
 const guestReady = () => guestOk !== null ? Promise.resolve(guestOk) :
   api('ping', {}).then(j => { guestOk = String(j.version || '') >= '2026-12-01'; modeNotice(j.mode); return guestOk; }).catch(() => (guestOk = false));
-async function startGuest() {
+async function startGuest(flow) {
   if (!(await guestReady())) { showSignin(); showEmailSignin(); return; }
   guest = true; me = null;
   if (draft.sent) draft = {};
-  startFlow('quick', null, true);
+  startFlow(flow === 'quick' ? 'quick' : 'full', null, true);
 }
 function home() { if (session) showHome(); else { guest = false; showSignin(); } }
 function backToEmail() { $('codeBox').classList.add('hide'); $('emailBox').classList.remove('hide'); $('signinErr').textContent = ''; }
@@ -813,7 +813,7 @@ async function signOut() {
 }
 async function resume() {
   if (!session) {
-    if (qs.get('quote') || qs.get('start')) { startGuest(); return; }
+    if (qs.get('quote') || qs.get('apply') || qs.get('start')) { startGuest(); return; }
     showSignin(); if (!(await guestReady())) showEmailSignin(); return;
   }
   try { const j = await api('me', { token: session.token }); me = j.me; requests = j.requests || []; modeNotice(j.mode); showHome(); }
@@ -1121,8 +1121,8 @@ function showHome() {
 
 /* ---- the steps ---- */
 const FULL_STEPS = [
-  { key: 'you', title: 'About you', short: 'You', render: stepYou, check: d => agentCheck(d) || need(d, ['name', 'mobile']) || (d.ownerType === 'Company' && !d.company ? 'Please give the company name.' : '') },
-  { key: 'vehicle', title: 'Your vehicle', short: 'Vehicle', render: stepVehicle, check: d => need(d, ['reg', 'make', 'model', 'year', 'value']) || (d.mortgaged === 'Yes' && !d.institution ? 'Please name the financial institution.' : '') },
+  { key: 'you', title: 'About you', short: 'You', render: stepYou, check: d => agentCheck(d) || need(d, ['name', 'mobile']) || emailCheck(d) || (d.ownerType === 'Company' && !d.company ? 'Please give the company name.' : '') },
+  { key: 'vehicle', title: 'Your vehicle', short: 'Vehicle', render: stepVehicle, check: d => need(d, ['make', 'model', 'year', 'value']) || (!String(d.reg || '').trim() && d.newUnreg !== 'Yes' ? 'Still needed: the registration number, or tick "New vehicle, not registered yet".' : '') || (d.mortgaged === 'Yes' && !d.institution ? 'Please name the financial institution.' : '') },
   { key: 'cover', title: 'The cover', short: 'Cover', render: stepCover, check: d => need(d, ['cover', 'drivingYears']) },
   { key: 'driver', title: 'The driver', short: 'Driver', render: stepDriver, check: d => need(d, ['permit', 'accidents', 'young']) || historyCheck(d) },
   { key: 'docs', title: 'Your documents', short: 'Papers', render: stepDocs, check: () => '' },
@@ -1144,7 +1144,10 @@ FLOWS.take = [
   { key: 'tcov', title: 'Your cover', short: 'Cover', render: stepTcov, check: d => checkTake('tcov', d) },
   { key: 'tkyp', title: 'Know your policy', short: 'Policy', render: stepTkyp, check: d => checkTake('tkyp', d) },
   { key: 'tsign', title: 'Sign and send', short: 'Sign', render: stepTsign, check: () => '' }];
-const steps = () => FLOWS[draft.flow] || FULL_STEPS;
+/* With no sign-in, the full form starts with the papers: the invoice and the permit are read and fill in the rest. */
+const PAPERS_STEP = { key: 'papers', title: 'Start with your papers', short: 'Papers', render: stepPapers, check: () => '' };
+const steps = () => !session && draft.flow === 'full' ? [PAPERS_STEP].concat(FULL_STEPS) : (FLOWS[draft.flow] || FULL_STEPS);
+const emailCheck = d => !session && !isAgent() && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(String(d.email || '').trim()) ? 'Please give your e-mail, so your receipt and your quote reach you.' : '';
 /* An agent's request needs the client's own e-mail. */
 function agentCheck(d) {
   if (!isAgent()) return '';
@@ -1154,7 +1157,7 @@ function agentCheck(d) {
   return '';
 }
 function checkQuick(d) {
-  return agentCheck(d) || (!session && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(String(d.email || '').trim()) ? 'Please give your e-mail, so your receipt and your quote reach you.' : '') ||
+  return agentCheck(d) || emailCheck(d) ||
     need(d, ['name', 'mobile', 'make', 'model', 'year', 'value', 'cover', 'drivingYears']) ||
     (!String(d.reg || '').trim() && d.newUnreg !== 'Yes' ? 'Still needed: the registration number, or tick "New vehicle, not registered yet".' : '') ||
     (d.mortgaged === 'Yes' && !d.institution ? 'Please name the financial institution.' : '') ||
@@ -1245,7 +1248,7 @@ async function onInvoice(file) {
     /* A backend older than the reader answers "Unknown action": the document is still attached and the client types. */
     const j = await api('readInvoice', Object.assign(auth(), { file: { name: f.name, type: f.type, data: f.data } }))
       .catch(e => { if (/Unknown action/i.test(e.message)) return { ok: true, read: false }; throw e; });
-    if (draft.flow !== 'quick' || $('s-form').classList.contains('hide')) startFlow('quick', null, true);
+    if ((draft.flow !== 'quick' && draft.flow !== 'full') || $('s-form').classList.contains('hide')) startFlow('quick', null, true);
     files = files.filter(x => x.kind !== 'invoice'); files.push(f);
     if (j.read && j.fields) applyInvoice(j.fields);
     else { draft.fromDoc = []; delete draft.invoice; draft.docLabel = 'dealer\'s document (attached)'; draft.invoiceMsg = j.message || 'We attached your document. Please fill in the details below.'; }
@@ -1843,9 +1846,16 @@ function wireAgentPicker() {
     said.className = 'agsaid ok'; said.textContent = '✓ ' + draft.agent + ' is named on your quote.';
   });
 }
+function stepPapers(d) {
+  const note = d.invoice ? '<div class="docnote"><span class="ic">' + SPARK + '</span><div><b>We read the ' + esc(d.docLabel) + '.</b> The next steps are filled in from it: check each field marked <span class="fromdoc">from your document</span>.</div></div>'
+    : d.invoiceMsg ? '<div class="docnote"><span class="ic">' + SPARK + '</span><div>' + esc(d.invoiceMsg) + '</div></div>' : '';
+  return '<p class="muted">Photograph them with your phone, or upload a PDF. We read each one and fill in the form for you; you check everything before it goes. No papers to hand? Tap Continue and type the details.</p>' + note +
+    '<div class="files">' + fileRow('invoice') + tdocRow('permit') + '</div>';
+}
 function stepYou(d) {
   const held = me && me.found ? '<p class="muted">Filled in from our records. Change anything that is different.</p>' : '';
   return held + (isAgent() ? clientFields() : '') + inp('name', isAgent() ? 'Your client\'s full name' : 'Your full name', { ac: isAgent() ? 'off' : 'name', req: 1 }) + inp('mobile', isAgent() ? 'Their mobile number' : 'Mobile number', { type: 'tel', mode: 'tel', ac: isAgent() ? 'off' : 'tel', ph: '868-', req: 1 }) +
+    (session ? '' : inp('email', 'Your e-mail', { type: 'email', mode: 'email', ac: 'email', req: 1, hint: 'Your receipt and your quote come here.' })) +
     '<div class="row">' + opts('gender', 'Gender', ['Female', 'Male']) + inp('dob', 'Date of birth', { type: 'date' }) + '</div>' +
     sel('marital', 'Marital status', MARITAL) +
     '<div class="row">' + inp('occupation', 'Occupation', { ph: 'e.g. Teacher', list: 'jobs' }) + inp('employer', "Employer's name", { ph: 'e.g. Ministry of Education' }) + '</div>' +
@@ -1858,7 +1868,8 @@ function stepYou(d) {
     (isAgent() ? '' : agentPicker(d));
 }
 function stepVehicle(d) {
-  return inp('reg', 'Registration number', { ph: 'e.g. PDX 1234', max: 20, req: 1 }) +
+  return inp('reg', 'Registration number', { ph: 'e.g. PDX 1234', max: 20 }) +
+    '<label class="chk" style="margin:-6px 0 14px"><input type="checkbox" data-k="newUnreg"' + (d.newUnreg === 'Yes' ? ' checked' : '') + '> <span>New vehicle, not registered yet' + tag('newUnreg') + '</span></label>' +
     inp('chassis', 'Chassis number', { ac: 'off', hint: 'On the certified copy.' }) +
     '<div class="row">' + sel('make', 'Make', MAKES, { req: 1 }) + inp('model', 'Model', { ph: 'e.g. Aqua', req: 1 }) + '</div>' +
     '<div class="row">' + sel('year', 'Year of manufacture', YEARS, { req: 1 }) + sel('cc', 'Engine size (cc)', CCS) + '</div>' +
