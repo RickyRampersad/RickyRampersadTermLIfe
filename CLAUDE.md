@@ -7678,7 +7678,7 @@ quote as this goes to CRMSQuotes@guardianonline.onmicrosoft.com". `MOTOR-QUOTE-S
     forms"). A blob PDF in a new tab is blank on most phones: Android downloads it, and an iPhone will not load a blob
     made in another tab. The request form, the proposal and Know Your Policy now open in an in-page viewer (`viewOpen`,
     `viewPdf`): pdf.js 3.11.174 from cdnjs draws each page to a canvas, with Download the PDF and Back to my form beside
-    it. Its class is `mqv`, because `.pv` was already the permit line on the home screen and the two collided.
+    it. Its class is `mqv`, because `.pv` was already the permit line on the home screen and the two collided. Each page is drawn to a canvas (at most 1500 px wide) and turned into a picture, so an iPhone can pinch-zoom it and frees the memory; if pdf.js cannot load or draw within 25 s, the viewer offers **Open the form** (the filled PDF) instead of a blank box. Every step of a new quote after the first carries "See Guardian's form as it stands" (1 Dec 2026: "i still cannot preview the form"), so the preview is not only on the last step.
   - **Guardian's MotorGuard brochure sits under the cover choice** ("See what each cover gives you", `viewBrochure`),
     as two JPEGs (`motor-quote/forms/motorguard-1.jpg`, `-2.jpg`), rendered from the 8.4 MB brochure the branch manager
     sent, with its words in the alt text. The three cover lines now follow the brochure.

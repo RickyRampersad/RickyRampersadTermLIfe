@@ -265,9 +265,9 @@ const calls = []; let requests = []; let NEWME = null; let PINGV = '2026-12-01a'
   ok('the review never prints "undefined" for a question not asked', !/undefined/.test(qrev), (qrev.match(/.{30}undefined/) || [''])[0]);
   ok('the review offers Guardian\'s request form to preview', /Motor Quotation Request/.test(await txt('.formcard')) && await page.isVisible('.formcard button'));
   await page.click('.formcard button');
-  await page.waitForSelector('#pv:not(.hide) canvas.pvpage', { timeout: 30000 }).catch(() => {});
+  await page.waitForSelector('#pv:not(.hide) img.pvpage', { timeout: 30000 }).catch(() => {});
   if (process.env.SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: path.join(process.env.SHOTS, 'preview-request.png') }); }
-  ok('"Preview the form" draws the filled form on the page, with a download', await page.isVisible('#pv canvas.pvpage') && /^blob:/.test(await page.getAttribute('#pvDl', 'href') || '') && await page.isVisible('#pvDl'), await txt('#pvPages'));
+  ok('"Preview the form" draws the filled form on the page, with a download', await page.isVisible('#pv img.pvpage') && /^blob:/.test(await page.getAttribute('#pvDl', 'href') || '') && await page.isVisible('#pvDl'), await txt('#pvPages'));
   await page.click('#pvX'); ok('closing the preview goes back to the form', !(await page.isVisible('#pv')) && await page.isVisible('.rev'));
   ok('the review says new quote (quick), read from the dealer\'s document, not registered yet', /New quote \(quick\)/.test(qrev) && /Sample Motors/.test(qrev) && /Not registered yet/.test(qrev) && /TT\$ 212,645/.test(qrev));
   await page.check('#agree'); await page.click('#btnNext'); await page.waitForSelector('#s-done:not(.hide)');
@@ -426,8 +426,8 @@ const calls = []; let requests = []; let NEWME = null; let PINGV = '2026-12-01a'
   await page.mouse.up();
   ok('signing clears the "please sign" warning', !/sign in the box/.test(await txt('#formErr')));
   await page.click('button:has-text("Preview the proposal")');
-  await page.waitForSelector('#pv:not(.hide) canvas.pvpage', { timeout: 30000 }).catch(() => {});
-  ok('"Preview the proposal" draws every page of the filled proposal', (await page.$$('#pv canvas.pvpage')).length >= 1 && /proposal[.]pdf/.test(await page.getAttribute('#pvDl', 'download') || ''), await txt('#pvPages'));
+  await page.waitForSelector('#pv:not(.hide) img.pvpage', { timeout: 30000 }).catch(() => {});
+  ok('"Preview the proposal" draws every page of the filled proposal', (await page.$$('#pv img.pvpage')).length >= 1 && /proposal[.]pdf/.test(await page.getAttribute('#pvDl', 'download') || ''), await txt('#pvPages'));
   await page.keyboard.press('Escape'); ok('Escape closes the preview', !(await page.isVisible('#pv')));
   await page.click('#btnNext'); await page.waitForSelector('#s-done:not(.hide)', { timeout: 20000 }).catch(async e => { console.log('SEND ERR:', await txt('#formErr'), '| btn:', await txt('#btnNext'), '| errors:', errors.join(' / ')); throw e; });
   const pr = calls.filter(c => c.action === 'propose').pop();
