@@ -2995,8 +2995,14 @@ function help868GroupFollow_(p, digits) {
   if (last) cc = cc.concat(last.cc).filter(function (a) { return a && a !== String(TRANSITION.MS_FROM).toLowerCase(); });
   var seen = {}; cc = cc.filter(function (a) { a = a.toLowerCase(); if (seen[a] || to.map(function (t) { return t.toLowerCase(); }).indexOf(a) > -1) return false; return seen[a] = true; });
   var kind = Object.keys(lines).join(' and '), wait = last ? help868Days_(last.day, today) : null, first = help868First_(s.name);
-  var html = '<div style="font:14px/1.55 Arial,sans-serif;color:#1a2a3a"><p>Good day,</p><p>Following up on our e-mail' + (last ? ' of ' + help868NiceDay_(last.day) : '') + ' about group policy <b>' + help868Esc_(policy) + '</b> (' + help868Esc_(kind) + '), received ' + (rec ? help868NiceDay_(rec) : 'earlier') +
-    '. Please let us have an update on where it stands and what, if anything, is still needed from us.</p><p>Thank you.<br>Ricky Rampersad Branch</p><p style="color:#667;font-size:12px">Requested by ' + help868Esc_(first) + ' through HELP 868. Please reply to this e-mail.</p></div>';
+  var e = help868Esc_, pend = rec ? help868Days_(rec, today) : null, taskNow = help868GroupTask_(policy), memberName = [mine[0].FIRST_NAME__c, mine[0].LAST_NAME__c].filter(Boolean).join(' ') || String((mine[0].Contact__r && mine[0].Contact__r.Name) || ''), emp = String((mine[0].Contact__r && mine[0].Contact__r.Account && mine[0].Contact__r.Account.Name) || '');
+  var facts = [];
+  if (rec) facts.push('Application received: <b>' + e(help868NiceDay_(rec)) + '</b>' + (pend != null ? ' (' + pend + ' days pending)' : ''));
+  if (last) facts.push('Our last e-mail on this: <b>' + e(help868NiceDay_(last.day)) + '</b> (' + wait + ' day' + (wait === 1 ? '' : 's') + ' ago), no reply since');
+  if (taskNow && taskNow.lastNoteOn) facts.push('Last note on the Salesforce task: <b>' + e(help868NiceDay_(taskNow.lastNoteOn)) + '</b>' + (taskNow.open ? '' : ' (the task is marked completed, but the policy still reads Pending)'));
+  var html = '<div style="font:14px/1.55 Arial,sans-serif;color:#1a2a3a"><p>Good day,</p><p>' + e(first) + ' has asked about group policy <b>' + e(policy) + '</b> (' + e(kind) + (memberName ? ', ' + e(memberName) + (emp ? ', ' + e(emp) : '') : '') + ') through the branch\'s digital service channel, HELP 868. ' +
+    e(first) + ' has not yet had feedback on it and is following up again.</p>' + (facts.length ? '<ul>' + facts.map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul>' : '') +
+    '<p>Please reply to this e-mail with where it stands, what is still outstanding and from whom, and the date you expect it to be resolved. If anything is needed from us, say exactly what and we will provide it.</p><p>Thank you.<br>Ricky Rampersad Branch</p><p style="color:#667;font-size:12px">Requested by ' + e(first) + ' through HELP 868 on ' + e(help868NiceDay_(today)) + '. Please reply to this e-mail.</p></div>';
   var subject = last ? last.subject : 'Group policy ' + policy + ': update please', how = last ? 'reply on the thread' : 'new e-mail', result = '', status = mode === 'on' ? 'sent' : 'preview';
   try {
     if (mode === 'on') { if (last) help868GraphReply_(last.id, to, cc, html); else tMsSend_(to, subject, html, { cc: cc, replyTo: TRANSITION.REPLY_TO || TRANSITION.MS_FROM }); }

@@ -193,7 +193,7 @@ ok('follow-up: it REPLIES on the newest message of the thread', f.sent === true 
 const patch = JSON.parse(graph.find(x => /\/reply$/.test(x.url)).payload).message, replyBody = JSON.parse(graph.find(x => /\/reply$/.test(x.url)).payload).comment;
 ok('follow-up: to the people the last e-mail went to, copying the agent, support, the branch and who was copied before', patch.toRecipients.map(a => a.emailAddress.address).join() === 'dept@guardian.example' &&
   ['neil@example.com', 'sasha@example.com', 'boss@example.com', 'sales@example.com'].every(a => patch.ccRecipients.some(c => c.emailAddress.address === a)) && !patch.ccRecipients.some(c => c.emailAddress.address === US), JSON.stringify(patch.ccRecipients));
-ok('follow-up: our words are the reply comment and name no client', /Following up on our e-mail of/.test(replyBody) && !/Pat Sample|Lee Sample/.test(replyBody));
+ok('follow-up: the reply says the agent asked through HELP 868, has had no feedback, and gives the dates', /through the branch's digital service channel, HELP 868/.test(replyBody) && /has not yet had feedback/.test(replyBody) && /Application received:/.test(replyBody) && /Our last e-mail on this:/.test(replyBody) && /where it stands, what is still outstanding/.test(replyBody));
 ok('follow-up: it uses the reply action, which needs only Mail.Send, not a draft', !graph.some(x => /createReply/.test(x.url)));
 ok('follow-up: a line goes on the open Salesforce task', sfIns.some(x => x[0] === 'FeedItem' && x[1].ParentId === '00TGRP' && /asked for an update/.test(x[1].Body)) && f.task === 'noted on the task', JSON.stringify(sfIns));
 const fu = tabs.find(t => t.getName() === 'HELP868 Follow-ups');
