@@ -1398,20 +1398,21 @@ function help868Groups_(p, digits) {
   if (!id) return { ok: true, verified: true, found: false, message: 'The agent record could not be matched on its own, so a team member needs to check the group policies.' };
   var rows;
   try {
-    rows = tSfQuery_("SELECT POLICY__c, RecordType.Name, App_Received_Date__c FROM CLIENT_PORTFOLIO__c WHERE AGENT__c = " + help868Lit_(id) +
+    rows = tSfQuery_("SELECT POLICY__c, RecordType.Name, App_Received_Date__c, FIRST_NAME__c, LAST_NAME__c, Contact__r.Name, Contact__r.Account.Name FROM CLIENT_PORTFOLIO__c WHERE AGENT__c = " + help868Lit_(id) +
       " AND RecordType.Name IN ('LIFE(GROUP)','HEALTH (GROUP)','PENSION') AND Policy_Status_Description__c = 'Pending' ORDER BY App_Received_Date__c ASC LIMIT 200");
   } catch (e) { help868Log_('group read failed: ' + (e && e.message)); return H868_NO_SF; }
   var label = { 'LIFE(GROUP)': 'Group Life', 'HEALTH (GROUP)': 'Group Health', 'PENSION': 'Pension' }, count = { 'Group Life': 0, 'Group Health': 0, 'Pension': 0 }, today = help868Today_();
   var list = rows.map(function (r) { var line = label[r.RecordType && r.RecordType.Name] || ''; if (line) count[line]++;
     var rec = String(r.App_Received_Date__c || '');
-    return { line: line, policy: String(r.POLICY__c || ''), received: rec, daysSinceReceived: rec ? help868Days_(rec, today) : null }; });
+    var nm = [r.FIRST_NAME__c, r.LAST_NAME__c].filter(Boolean).join(' ') || String((r.Contact__r && r.Contact__r.Name) || '');
+    return { line: line, client: nm, employer: String((r.Contact__r && r.Contact__r.Account && r.Contact__r.Account.Name) || ''), policy: String(r.POLICY__c || ''), received: rec, daysSinceReceived: rec ? help868Days_(rec, today) : null }; });
   var shown = list.slice(0, H868.MAX_ROWS), act = help868GroupActivity_(shown), sentBtn = false;
   if (act.offered.length) sentBtn = help868Buttons_(digits, '*Ask for an update?* I will reply on the last e-mail and copy you and support.', act.offered.map(function (pol) { return help868GroupBtn_(pol); }));
   return { ok: true, verified: true, found: true, name: help868First_(s.name), pending: list.length,
     byLine: Object.keys(count).map(function (k) { return { line: k, pending: count[k] }; }),
     shown: shown.length, cases: shown, buttonsSent: sentBtn || undefined,
-    note: 'Pending means the status in Salesforce says Pending. Nothing else is read. Each is a policy record, which for a group plan means one member, so a count is records and not employers. Employer and member names need a team member. ' +
-      'Each case carries lastActivity: the last note on its Salesforce task and the last e-mail in the branch inbox that names the policy (who sent it and how many days ago). Say it in one line per policy. ' +
+    note: 'Pending means the status in Salesforce says Pending. Nothing else is read. Each is a policy record, which for a group plan means one member, so a count is records and not employers. Each case has client (the member) and employer: always lead each case with them. ' +
+      'Each case carries lastActivity: the last note on its Salesforce task and the last e-mail in the branch inbox that names the policy (who sent it and how many days ago). Per policy give: client name and employer, the policy, days pending, then a short WHAT WAS DONE list from task.history (day ago, who, what, newest first) and the e-mail (who sent it, days ago, replied or not), then what is still outstanding. ' +
       (sentBtn ? 'The tap buttons Chase <policy> are ALREADY in the chat: reply with one short line only, e.g. Tap Chase to ask for an update on the last e-mail. ' : 'Offer: *Shall I ask for an update on the last e-mail?* and, on yes, call Group policies again with followup = the policy. ') +
       'A reply starting Chase is that command: call Group policies with followup = the text after Chase.' };
 }
@@ -2919,7 +2920,8 @@ function help868GroupTask_(policy) {
     if (!rows.length) return null;
     var t = rows.filter(function (x) { return !x.IsClosed; })[0] || rows[0], notes = help868Notes_(t.Id), today = help868Today_();
     return { id: t.Id, open: !t.IsClosed, status: String(t.Status || ''), due: String(t.ActivityDate || ''), lastNoteDaysAgo: notes[0] && notes[0].day ? help868Days_(notes[0].day, today) : null,
-      lastNoteBy: notes[0] ? help868First_(notes[0].by) : '', lastNote: notes[0] ? help868Scrub_(notes[0].text).slice(0, 160) : '' };
+      lastNoteBy: notes[0] ? help868First_(notes[0].by) : '', lastNote: notes[0] ? help868Scrub_(notes[0].text).slice(0, 160) : '',
+      history: notes.slice(0, 4).map(function (n) { return { daysAgo: n.day ? help868Days_(n.day, today) : null, by: help868First_(n.by), said: help868Scrub_(n.text).slice(0, 140) }; }) };
   } catch (e) { help868Log_('group task look-up failed: ' + (e && e.message)); return null; }
 }
 /** Adds lastActivity to the first few cases (one look-up a policy) and says which policies can be chased. */
@@ -2930,7 +2932,7 @@ function help868GroupActivity_(cases) {
     var d = done[c.policy] = done[c.policy] || { mail: help868GroupMail_(c.policy), task: help868GroupTask_(c.policy) }, th = help868GroupThread_(d.mail), m = th.replied ? th.other : th.ours;
     c.lastActivity = {
       email: m ? { who: th.replied ? 'them' : 'us', daysAgo: help868Days_(m.day, today), thread: true, repliedSinceOurs: th.replied } : { thread: false, otherMailDaysAgo: th.other ? help868Days_(th.other.day, today) : null },
-      task: d.task ? { open: d.task.open, status: d.task.status, lastNoteDaysAgo: d.task.lastNoteDaysAgo, lastNoteBy: d.task.lastNoteBy, lastNote: d.task.lastNote } : { found: false } };
+      task: d.task ? { open: d.task.open, status: d.task.status, history: d.task.history, lastNoteDaysAgo: d.task.lastNoteDaysAgo, lastNoteBy: d.task.lastNoteBy, lastNote: d.task.lastNote } : { found: false } };
     c.canChase = !th.replied;
     if (c.canChase && offered.indexOf(c.policy) < 0) offered.push(c.policy);
   });
@@ -2963,7 +2965,7 @@ function help868GroupFollow_(p, digits) {
   if (key.length < 6) return { ok: true, verified: true, sent: false, message: 'Say which policy to chase.' };
   var id = help868AgentId_(s.name); if (!id) return { ok: true, verified: true, sent: false, message: 'The agent record could not be matched on its own, so a team member needs to do this.' };
   var rows; try {
-    rows = tSfQuery_("SELECT POLICY__c, RecordType.Name, App_Received_Date__c FROM CLIENT_PORTFOLIO__c WHERE AGENT__c = " + help868Lit_(id) +
+    rows = tSfQuery_("SELECT POLICY__c, RecordType.Name, App_Received_Date__c, FIRST_NAME__c, LAST_NAME__c, Contact__r.Name, Contact__r.Account.Name FROM CLIENT_PORTFOLIO__c WHERE AGENT__c = " + help868Lit_(id) +
       " AND RecordType.Name IN ('LIFE(GROUP)','HEALTH (GROUP)','PENSION') AND Policy_Status_Description__c = 'Pending' ORDER BY App_Received_Date__c ASC LIMIT 200");
   } catch (e) { return H868_NO_SF; }
   var mine = rows.filter(function (r) { return String(r.POLICY__c || '').toLowerCase().indexOf(key) === 0; });
