@@ -3004,7 +3004,7 @@ function help868GroupFollow_(p, digits) {
   try {
     if (mode === 'on') { if (last) help868GraphReply_(last.id, to, cc, html); else tMsSend_(to, subject, html, { cc: cc, replyTo: TRANSITION.REPLY_TO || TRANSITION.MS_FROM }); }
     else tMsSend_(help868List_(help868Owner_()).length ? help868List_(help868Owner_()) : to, 'Preview · ' + how + ' · ' + policy, '<div style="font:13px Arial;color:#b00">PREVIEW: nothing was sent to the department. It would go to ' + help868Esc_(to.join(', ')) + ' (copy ' + help868Esc_(cc.join(', ')) + '), as a ' + how + '. Set HELP868_FOLLOW to on to send.</div>' + html);
-  } catch (e) { help868Log_('group follow-up failed: ' + (e && e.message)); return { ok: true, verified: true, sent: false, reason: 'mail_failed', message: 'The e-mail did not go out, so a team member will send it.' }; }
+  } catch (e) { help868Log_('group follow-up failed: ' + (e && e.message)); return { ok: true, verified: true, sent: false, reason: 'mail_failed', why: String((e && e.message) || e).slice(0, 220), message: 'The e-mail did not go out, so a team member will send it.' }; }
   var task = help868GroupTask_(policy), noted = 'no open task';
   if (task && task.open && help868SfOn_() && mode === 'on') { try { tSfSend_('post', '/sobjects/FeedItem', { ParentId: task.id, Body: 'HELP 868 · ' + s.name + ' asked for an update on ' + policy + ' (' + how + (last ? ', last e-mail ' + last.day : '') + '). Copied: the agent, support and the branch.' }); noted = 'noted on the task'; } catch (e) { noted = 'note failed'; } }
   else if (task && task.open) noted = mode === 'on' ? 'Salesforce off' : 'preview';
