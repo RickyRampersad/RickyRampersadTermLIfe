@@ -70,4 +70,14 @@ ok('help868.premiums sends the list to the chat', r.sentToChat === true && wa.le
 env.help868Session_ = () => ({ name: 'Bo Manager', no: 'A9', role: 'bm' });
 const rb = env.help868Premiums_({ scope: 'all' }, '8680000009');
 ok('branch manager: one line per agent', rb.scope === 'branch' && rb.byAgent.length === 2 && /Dana Agent\*: 1·1·1 today/.test(wa[1]), wa[1]);
+// premiums ride on My pendings with a topic (Penny has no eleventh web call)
+env.help868On_ = () => true; env.help868KeyOk_ = () => true; env.help868Rate_ = () => true;
+env.help868Session_ = () => ({ name: 'Dana Agent', no: 'A1', role: 'agent' }); wa.length = 0;
+const rt = env.help868Route_({ action: 'help868.pendings', phone: '8680000001', topic: 'premiums 60' });
+ok('My pendings with topic premiums 60 gives the 60 band', rt.sentToChat === true && /Overdue 60 to 89 days/.test(wa[0]), wa[0]);
+wa.length = 0; env.help868Route_({ action: 'help868.pendings', phone: '8680000001', topic: 'clawbacks' });
+ok('topic clawbacks gives the clawbacks', /Clawed back in December/.test(wa[0]) && !/Hit 45/.test(wa[0]));
+let pend = 0; env.help868Pendings_ = () => { pend++; return { ok: true }; };
+env.help868Route_({ action: 'help868.pendings', phone: '8680000001', topic: '' });
+ok('no topic: still My pendings', pend === 1);
 console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
