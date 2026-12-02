@@ -281,4 +281,21 @@ env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\
 ic = route({ ...base, action: 'help868.groups', followup: 'Remind me' });
 ok('individual: Remind me asks for the day with the dates', ic.sentToChat === true || /remind/i.test(ic.message || ''), JSON.stringify(ic).slice(0, 140));
 env.help868Report_ = rep0;
+// the filter: a case waiting on the agent or the client is not chased, and a case chased in the last two working days is not chased again
+const ri0 = env.help868ReqIndex_, rep1 = env.help868Report_;
+env.help868Report_ = () => ({ policy: '1000895017', client: 'AVINASH TEST', days: 105, requirements: [] });
+env.help868ReqIndex_ = () => ({ '1000895017': { youDo: ['Annual Returns Owner'], clientDo: [], withGuardian: ['Reinsurance Request'] } });
+env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\D/g, '').replace(/^1/, ''));
+graph.length = 0; let ag = route({ ...base, action: 'help868.groups', followup: 'Chase 1000895017' });
+ok('filter: a case waiting on the agent is not chased, and says what the agent owes', ag.reason === 'agent_owes' && /Annual Returns Owner/.test(ag.message) && !graph.some(x => /\/reply$|sendMail/.test(x.url)), JSON.stringify(ag).slice(0, 160));
+env.help868ReqIndex_ = () => ({ '1000895017': { youDo: [], clientDo: ['Medical'], withGuardian: [] } });
+env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\D/g, '').replace(/^1/, ''));
+ag = route({ ...base, action: 'help868.groups', followup: 'Chase 1000895017' });
+ok('filter: a case waiting on the client is not chased either', ag.reason === 'client_owes' && !graph.some(x => /\/reply$/.test(x.url)), JSON.stringify(ag).slice(0, 140));
+env.help868ReqIndex_ = () => ({ '1000895017': { youDo: [], clientDo: [], withGuardian: ['Reinsurance Request'] } });
+fu.rows.length = 1; fu.rows.push([fmt(new Date(Date.now() - 864e5)), '1000895017', 'Neil Ramnanan', 'A10024', 'on', 'reply on the thread', 's', 'd', '', 'sent', '', 'noted', '8685550101']);
+env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\D/g, '').replace(/^1/, ''));
+graph.length = 0; ag = route({ ...base, action: 'help868.groups', followup: 'Chase 1000895017' });
+ok('filter: chased yesterday, so no second chase inside two working days', ag.reason === 'too_soon' && !graph.some(x => /\/reply$/.test(x.url)), JSON.stringify(ag).slice(0, 160));
+env.help868ReqIndex_ = ri0; env.help868Report_ = rep1;
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed'); process.exit(fails ? 1 : 0);
