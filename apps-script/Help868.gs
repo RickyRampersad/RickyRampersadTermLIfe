@@ -2948,17 +2948,14 @@ function help868GroupSupportMail_(agentName) {
     return p ? p.email : '';
   } catch (e) { return ''; }
 }
-/** Reply on a thread: the reply is drafted, its recipients set, our words put above the quoted thread, then sent. */
+/** Reply on a thread with Microsoft's reply action, which needs only Mail.Send (creating a draft reply needs Mail.ReadWrite, which the
+ *  sign-in does not hold: it answered 403 on 2 Dec 2026). The recipients are set on the reply and our words are the comment; Outlook
+ *  quotes the thread beneath them. */
 function help868GraphReply_(msgId, to, cc, html) {
-  var base = 'https://graph.microsoft.com/v1.0/users/' + encodeURIComponent(TRANSITION.MS_FROM) + '/messages/', hdr = { Authorization: 'Bearer ' + tMsToken_() }, J = 'application/json';
-  var d = UrlFetchApp.fetch(base + encodeURIComponent(msgId) + '/createReply', { method: 'post', contentType: J, muteHttpExceptions: true, headers: hdr, payload: '{}' });
-  if (d.getResponseCode() !== 201) throw new Error('Microsoft 365 would not start the reply: HTTP ' + d.getResponseCode());
-  var draft = JSON.parse(d.getContentText()), quoted = (draft.body && draft.body.content) || '';
-  var u = UrlFetchApp.fetch(base + encodeURIComponent(draft.id), { method: 'patch', contentType: J, muteHttpExceptions: true, headers: hdr,
-    payload: JSON.stringify({ toRecipients: tAddr_(to), ccRecipients: tAddr_(cc), body: { contentType: 'HTML', content: html + '<br>' + quoted } }) });
-  if (u.getResponseCode() !== 200) throw new Error('Microsoft 365 would not set the reply: HTTP ' + u.getResponseCode());
-  var sn = UrlFetchApp.fetch(base + encodeURIComponent(draft.id) + '/send', { method: 'post', muteHttpExceptions: true, headers: hdr });
-  if (sn.getResponseCode() !== 202) throw new Error('Microsoft 365 would not send the reply: HTTP ' + sn.getResponseCode());
+  var base = 'https://graph.microsoft.com/v1.0/users/' + encodeURIComponent(TRANSITION.MS_FROM) + '/messages/', hdr = { Authorization: 'Bearer ' + tMsToken_() };
+  var r = UrlFetchApp.fetch(base + encodeURIComponent(msgId) + '/reply', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: hdr,
+    payload: JSON.stringify({ message: { toRecipients: tAddr_(to), ccRecipients: tAddr_(cc) }, comment: html }) });
+  if (r.getResponseCode() !== 202) throw new Error('Microsoft 365 would not send the reply: HTTP ' + r.getResponseCode() + ' ' + String(r.getContentText() || '').slice(0, 120));
 }
 /** The click: help868.groups with followup = a policy (or its first part, as the button carries it). */
 function help868GroupFollow_(p, digits) {

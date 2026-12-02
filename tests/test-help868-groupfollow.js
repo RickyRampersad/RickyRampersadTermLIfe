@@ -159,8 +159,7 @@ env.UrlFetchApp.fetch = (url, o) => {
   graph.push({ url, method: (o.method || 'get').toLowerCase(), payload: o.payload });
   if (/api\.respond\.io/.test(url)) return r(200, {});
   if (/\/messages\?\$search/.test(url)) return r(200, { value: thread });
-  if (/\/createReply$/.test(url)) return r(201, { id: 'DRAFT1', body: { content: '<div>QUOTED</div>' } });
-  if (/\/send$/.test(url)) return r(202);
+  if (/\/reply$/.test(url)) return r(202);
   if ((o.method || '').toLowerCase() === 'patch') return r(200, {});
   return r(404);
 };
@@ -189,13 +188,13 @@ ok('follow-up: the preview names who it would go to and says it is a reply on th
 props.setProperty('HELP868_FOLLOW', 'on'); graph.length = 0; sfIns.length = 0;
 tabs.find(t => t.getName() === 'HELP868 Follow-ups') && (tabs.find(t => t.getName() === 'HELP868 Follow-ups').rows.length = 1);
 f = route({ ...base, action: 'help868.groups', followup: 'TT 7000000555' });
-const rp = graph.filter(x => /createReply|\/send$/.test(x.url) || x.method === 'patch');
-ok('follow-up: it REPLIES on the newest message of the thread', f.sent === true && f.how === 'reply on the thread' && graph.some(x => /messages\/M2\/createReply/.test(x.url)), JSON.stringify(f).slice(0, 220));
-const patch = JSON.parse(graph.find(x => x.method === 'patch').payload);
+const rp = graph.filter(x => /\/reply$/.test(x.url));
+ok('follow-up: it REPLIES on the newest message of the thread', f.sent === true && f.how === 'reply on the thread' && graph.some(x => /messages\/M2\/reply$/.test(x.url)), JSON.stringify(f).slice(0, 220));
+const patch = JSON.parse(graph.find(x => /\/reply$/.test(x.url)).payload).message, replyBody = JSON.parse(graph.find(x => /\/reply$/.test(x.url)).payload).comment;
 ok('follow-up: to the people the last e-mail went to, copying the agent, support, the branch and who was copied before', patch.toRecipients.map(a => a.emailAddress.address).join() === 'dept@guardian.example' &&
   ['neil@example.com', 'sasha@example.com', 'boss@example.com', 'sales@example.com'].every(a => patch.ccRecipients.some(c => c.emailAddress.address === a)) && !patch.ccRecipients.some(c => c.emailAddress.address === US), JSON.stringify(patch.ccRecipients));
-ok('follow-up: our words sit above the quoted thread and name no client', /Following up on our e-mail of/.test(patch.body.content) && /QUOTED/.test(patch.body.content) && patch.body.content.indexOf('Following') < patch.body.content.indexOf('QUOTED') && !/Pat Sample|Lee Sample/.test(patch.body.content));
-ok('follow-up: the draft is then sent', graph.some(x => /messages\/DRAFT1\/send$/.test(x.url)));
+ok('follow-up: our words are the reply comment and name no client', /Following up on our e-mail of/.test(replyBody) && !/Pat Sample|Lee Sample/.test(replyBody));
+ok('follow-up: it uses the reply action, which needs only Mail.Send, not a draft', !graph.some(x => /createReply/.test(x.url)));
 ok('follow-up: a line goes on the open Salesforce task', sfIns.some(x => x[0] === 'FeedItem' && x[1].ParentId === '00TGRP' && /asked for an update/.test(x[1].Body)) && f.task === 'noted on the task', JSON.stringify(sfIns));
 const fu = tabs.find(t => t.getName() === 'HELP868 Follow-ups');
 ok('follow-up: it is logged on its own tab with the number to ask again on', fu && fu.rows.length === 2 && fu.rows[1][1] === 'TT 7000000555' && fu.rows[1][9] === 'sent' && fu.rows[1][12] === '8685550101', JSON.stringify(fu && fu.rows[1]));
