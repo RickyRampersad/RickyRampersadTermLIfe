@@ -2874,7 +2874,7 @@ function help868Premiums_(p, digits) {
  *  HELP868_FOLLOW: preview (default, e-mails Ricky only), on (sends), off. HELP868_GROUP_TO: the department address(es), comma
  *  separated; the follow-up needs it only when no thread is found. HELP868_GROUP_CC adds more copies. */
 var H868GU = { TAB: 'HELP868 Follow-ups', HEAD: ['When', 'Policy', 'Agent', 'Agent no.', 'Mode', 'How', 'Subject', 'To', 'Cc', 'Status', 'Nudged on', 'Result', 'Phone'], NUDGE_DAYS: 2, TOP: 25, ENRICH: 5,
-  OURS: /^(HELP 868|Preview|Pendings to action|Missed follow-up|Escalation|Cleared:|RR\/)/i };   // our own notices, and the branch's internal RR/<NAME> e-mails to staff
+  OURS: /^(HELP 868|Preview|Pendings to action|Missed follow-up|Escalation|Cleared:)/i };   // our own automatic notices; the branch's RR/<NAME> e-mails to staff ARE threads (the policy's chase lives there)
 function help868GroupMode_() { var m = (help868Prop_('HELP868_FOLLOW') || 'preview').toLowerCase(); return /^(on|off)$/.test(m) ? m : 'preview'; }
 function help868GroupBtn_(policy) { return ('Chase ' + String(policy).replace(/-\d\d$/, '')).slice(0, 20); }
 function help868AddrDomains_() { return help868List_(help868Prop_('HELP868_GROUP_TO')).map(function (a) { return a.toLowerCase(); }); }   // exact addresses, never the domain: our own people share it
@@ -2906,7 +2906,7 @@ function help868GroupMail_(policy) {
 function help868GroupThread_(mails) {
   var ours = null, other = null;
   (mails || []).forEach(function (m) { if (m.fromUs && !ours) ours = m; });
-  (mails || []).forEach(function (m) { if (!m.fromUs && !other) other = m; });
+  (mails || []).forEach(function (m) { if (!m.fromUs && !other && (!ours || !m.conv || !ours.conv || m.conv === ours.conv)) other = m; });   // a reply must be on OUR thread
   return { ours: ours, other: other, replied: !!(ours && other && other.at > ours.at) };
 }
 /** The last thing on the policy's Salesforce tasks: open or not, the last Chatter note and its age. null when nothing is found. */
