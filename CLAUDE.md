@@ -8439,6 +8439,52 @@ Change those two labels by hand in the respond.io Workflow Builder, which edits
 in place. The *behaviour* on the tap path is already right: the prompt's rule
 keys on "filing any new claim", not on what the button says.
 
+## The Health Insurance Specialist — a second desk on HELP 868 (2 December 2026)
+
+Asked for in these words, with respond.io's "Support Agent" template open: *"a health Insurance Specialist, this will
+advise on premiums, plans, benefits etc can this be done as you do have data and files"*. AI agent `76288831`,
+**Health Insurance Specialist**, built **inactive**: Publish is his.
+
+- **What it does.** Explains LifeCare Provisor (TT$) and Global Care Plus (US$), gives an indicative premium per person
+  from the rate tables written into its instruction, and says what each plan pays. Anyone who wants to go ahead is
+  assigned to Ricky A Rampersad with the internal comment `HEALTH PLAN REQUEST`. Claims, existing plans, an employer's
+  plan and anything not health go back to HELP 868 Assistant. It asks an AGE, never a date of birth, takes no medical
+  details, never says anyone is accepted, and gives no telephone number.
+- **Where the figures come from.** The rate tables and the schedule of benefits were read out of the branch's own health
+  quote site, healthquotee.netlify.app (`TT`, `US`, `BEN_PROV`, `BEN_GCP` in its script), which cites Guardian's rate
+  sheets: **Provisor April 2024, Global Care Plus September 2016**. Neither sheet is in Drive under a name a search finds,
+  so the tables are unverified against the sheets themselves, and the 2016 date needs his word that it is still in force.
+- **Checked against the contract, and the quote site is wrong in five places.** The individual policy contract in Drive
+  ("LIFECARE QUANTUM AND PROVISOR INDIVIDUAL POLICY CONTRACT", Individual Health Policy V 12/19, 28 pages; it holds no
+  dollar figure, those are in the schedule) says:
+  - pre-certification for **every** non-emergency admission, surgery, MRI and CAT scan (the site: admissions longer than
+    2 days); an emergency is notified within 2 business days or hospital benefits are halved;
+  - grace of **31** days (the site: about 30);
+  - a newborn added within **31** days, and only when born under a covered maternity (the site: 30);
+  - children to **22**, full-time students from 22 to 25 (the site: students from 19);
+  - the maximum counts what was paid in the previous 36 months; it is not a three-year block that resets.
+
+  Also in it: free look 10 days, Caribbean residents only, overseas treatment at local rates unless pre-approved, organ
+  transplants wait 12 months, maternity for the insured and spouse only, other local cover pays first, rates can change
+  on 31 days' notice. The agent carries the contract's version. The site still carries its own.
+- **The quote site is not wired.** Its live source reads `SCRIPT_URL = 'PASTE_YOUR_APPS_SCRIPT_URL_HERE'` and
+  `WHATSAPP = '1868XXXXXXX'`: "Submit My Application" shows an alert meant for the site owner and files nothing, and its
+  WhatsApp buttons open a number that does not exist. The homepage links it three times and `health-1/` forwards to it.
+  Its source is in no repository. The agent never sends anyone there.
+- **Three things about the platform, each learned from a refused or incomplete call:**
+  - the instruction limit is **15,000 characters** (the 10,000 recorded on 8 November is out of date); this one is 14,880;
+  - `knowledgeSourceIds` is replaced on every update, so send the whole list each time (`195588`, the PPO listing of April
+    2017; `195590`, the medical panel for insurance medicals, which is not the treatment network);
+  - the template's follow-up-then-close is `bundle.followUpSettings`. The update tool's schema does not list it and
+    still accepts it: `{enabled: false, followUpCount: 0, followUpActions: []}`. Removing the close action alone leaves
+    the follow-ups on.
+- **No ticket action, on purpose.** The Motor Desk logs its own Query Pal ticket. Copying that action means reading its
+  shared key out of respond.io, which the session's permission check refused. So a lead is assigned to a person and a
+  service matter goes back to HELP 868, which logs the ticket. Add the action only on his word.
+- **Not done.** Nothing routes a chat to it: HELP 868 Assistant (15,063 characters, at the limit) and the tap menu still
+  log "Quote - Health Insurance" as a ticket. Guardian's written approval for an assistant that quotes premiums has not
+  been sought.
+
 ## The claims intake — `claims/` and `apps-script/Claims.gs`
 
 The custom claims intake at rickyrampersadbranch.com/claims, with its own
