@@ -2874,10 +2874,10 @@ function help868Premiums_(p, digits) {
  *  HELP868_FOLLOW: preview (default, e-mails Ricky only), on (sends), off. HELP868_GROUP_TO: the department address(es), comma
  *  separated; the follow-up needs it only when no thread is found. HELP868_GROUP_CC adds more copies. */
 var H868GU = { TAB: 'HELP868 Follow-ups', HEAD: ['When', 'Policy', 'Agent', 'Agent no.', 'Mode', 'How', 'Subject', 'To', 'Cc', 'Status', 'Nudged on', 'Result', 'Phone'], NUDGE_DAYS: 2, TOP: 25, ENRICH: 5,
-  OURS: /^(HELP 868|Preview|Pendings to action|Missed follow-up|Escalation|Cleared:)/i };
+  OURS: /^(HELP 868|Preview|Pendings to action|Missed follow-up|Escalation|Cleared:|RR\/)/i };   // our own notices, and the branch's internal RR/<NAME> e-mails to staff
 function help868GroupMode_() { var m = (help868Prop_('HELP868_FOLLOW') || 'preview').toLowerCase(); return /^(on|off)$/.test(m) ? m : 'preview'; }
 function help868GroupBtn_(policy) { return ('Chase ' + String(policy).replace(/-\d\d$/, '')).slice(0, 20); }
-function help868AddrDomains_() { return help868List_(help868Prop_('HELP868_GROUP_TO')).map(function (a) { return a.split('@')[1].toLowerCase(); }); }
+function help868AddrDomains_() { return help868List_(help868Prop_('HELP868_GROUP_TO')).map(function (a) { return a.toLowerCase(); }); }   // exact addresses, never the domain: our own people share it
 /** The support@ e-mails that name the policy, newest first, drafts and our own notices left out. */
 function help868GroupMail_(policy) {
   var pol = String(policy || '').trim(); if (pol.length < 7 || !help868MailReady_()) return [];
@@ -2893,7 +2893,7 @@ function help868GroupMail_(policy) {
     (JSON.parse(res.getContentText()).value || []).forEach(function (m) {
       if (m.isDraft || H868GU.OURS.test(String(m.subject || '').replace(/^(re|fw|fwd):\s*/i, ''))) return;
       var from = addr(m.from), to = (m.toRecipients || []).map(addr).filter(Boolean), cc = (m.ccRecipients || []).map(addr).filter(Boolean), all = [from].concat(to, cc);
-      if (doms.length && !all.some(function (a) { return doms.indexOf(a.split('@')[1]) > -1; })) return;   // with a department set, only mail that includes it
+      if (doms.length && !all.some(function (a) { return doms.indexOf(a) > -1; })) return;   // with a department set, only mail that includes one of its addresses
       out.push({ id: m.id, conv: m.conversationId, subject: String(m.subject || ''), at: String(m.receivedDateTime || ''), day: String(m.receivedDateTime || '').slice(0, 10), fromUs: from === us, from: from, to: to, cc: cc });
     });
     out.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });

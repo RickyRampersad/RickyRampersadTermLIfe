@@ -237,4 +237,11 @@ fu.rows[1][10] = ''; thread = [msg('R2', false, 0, 'Re: Group TT 7000000555 upda
 nr = env.help868GroupNudge_();
 ok('nudge: a reply since means no nudge, and the row says replied', nr.replied === 1 && fu.rows[1][9] === 'replied', JSON.stringify(nr));
 props.setProperty('HELP868_FOLLOW', 'preview'); ok('nudge: only runs when follow-ups are on', env.help868GroupNudge_().skipped === true);
+
+// our own internal mail to a colleague on the department's domain is NOT the thread
+props.setProperty('HELP868_GROUP_TO', 'dept@guardian.example'); props.setProperty('HELP868_FOLLOW', 'on');
+thread = [msg('I1', true, 1, 'RR/LIZ - Xtra: enrolment (TT 7000000555), pending 88 days', ['liz@guardian.example']), msg('I2', true, 2, 'Update on TT 7000000555', ['liz@guardian.example'])];
+env.CacheService.getScriptCache().remove('h868gm_' + env.help868Hash_('TT 7000000555').slice(0, 20)); fu.rows.length = 1; graph.length = 0; mails.length = 0;
+f = route({ ...base, action: 'help868.groups', followup: 'TT 7000000555' });
+ok('follow-up: internal mail to a colleague on the same domain is not taken for the thread: a new e-mail to the department goes instead', f.sent === true && f.how === 'new e-mail' && !graph.some(x => /createReply/.test(x.url)) && mails.some(m => String(m.to) === 'dept@guardian.example'), JSON.stringify(f).slice(0, 160));
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed'); process.exit(fails ? 1 : 0);

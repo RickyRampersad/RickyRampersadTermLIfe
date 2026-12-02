@@ -6826,7 +6826,8 @@ HELP 868 code and `tests/test-help868.js` fails if it ever does.
   - **Two working days on** (`help868GroupNudge_`, in the morning run, `on` only) a thread still ours gets the agent a WhatsApp and
     support an e-mail, once; a reply marks the row replied. The e-mail text names no client and no member.
   - It finds the thread by the policy number in the subject or body, so a thread that never names it reads as no thread. With
-    `HELP868_GROUP_TO` set, only mail that includes that domain counts, so the branch's own notices are not taken for the thread.
+    `HELP868_GROUP_TO` set, only mail that includes one of those exact addresses counts (never the domain: our own staff share Guardian's), and the
+    branch's internal `RR/<NAME>` e-mails are never the thread.
   - `tests/test-help868-groupfollow.js` (20 checks, Graph and Salesforce mocked; two deliberate breaks were caught).
 
 ## The claims intake — `claims/` and `apps-script/Claims.gs`
