@@ -6783,8 +6783,9 @@ is separate and untouched.
 - **Motor renewals: 10%, the permit, and four ways to pay** (2 December 2026: "if it is comprehensive you are to suggest a
   depreciation starting 10% ... a current drivers permit expiry ... a choice on payment whether online, we get the card details
   ... come in at a location or we can collect a cheque ... timing is 5 working days").
-  - **Timing:** the letter goes 14 days out (`LETTER_BY`); the client has five working days to answer, one reminder at 10 days,
-    the call at 7 (`REMIND [10]`, `CALL_AT`).
+  - **Timing:** the letter goes 14 days out (`LETTER_BY`); the client has five working days FROM THE LETTER to answer
+    (`ANSWER_WD`): one reminder after three (`NUDGE_WD`), then a call task and the branch manager decides; the renewal task is due
+    on that fifth working day. `REMIND [10]` and `CALL_AT` 7 are only the latest those can come, for a letter that went late.
   - **10%:** a comprehensive vehicle with no value from Guardian General's notice or the desk is proposed at last year's less
     `SUGGEST_PCT` (10), and the page's suggested button is −10%. 20% is still the valuation limit. A new value chosen on the page
     counts as the change, with no comment needed.

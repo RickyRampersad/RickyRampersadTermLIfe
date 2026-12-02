@@ -11,7 +11,7 @@
  * support and the salessupport team … if they do not respond 2 days turnaround, you are to again follow up with the
  * trail and update the chatter, also a future event is created for a document delivery to pawan".
  * The branch manager's four decisions the same day:
- *   - never renew without the client's yes: reminders at 14 and 10 days, a call at 7, then it goes to him to decide;
+ *   - never renew without the client's yes: five working days from the letter to answer, one reminder, then a call and he decides;
  *   - the branch manager or the Branch Manager's Assistant approves every letter, because its recommendations are advice;
  *   - the letter goes once Guardian General's notice gives the premium, and at least 21 days before the renewal;
  *   - the client signs in with a code to their e-mail, and a group sees its renewals on its own page as well.
@@ -61,12 +61,15 @@ var GIR = {
   CHASE_WD: 2,                                 // no reply from Guardian General in two working days: follow up with the trail
   CHASE_MAX: 4,                                // after this many, the branch manager is told
   /* TIMING (2 December 2026, the branch manager: "2 week before the renewal ... timing is 5 working days"). The
-     letter goes two weeks out; the client has five working days to answer (one reminder half way), and from seven
-     days out a person calls. Until then it was 21 days, reminders at 14 and 10. */
+     letter goes two weeks out; the client has five working days FROM THE LETTER to answer: one reminder after three
+     working days, and after five (or seven days before the renewal, whichever comes first) a person calls and the
+     branch manager decides. Until then it was 21 days, reminders at 14 and 10. */
   LETTER_BY: 14,                               // the letter goes at least this many days before the renewal
   VALUE_DAYS: 45,                              // a value check is due from this many days before
-  REMIND: [10],                                // the client's reminder, days before the renewal
-  CALL_AT: 7,                                  // no answer this close: a call task, and the branch manager decides
+  ANSWER_WD: 5,                                // working days from the letter for the client to answer; then a call
+  NUDGE_WD: 3,                                 // working days from the letter to the one reminder
+  REMIND: [10],                                // the reminder goes no later than this many days before the renewal
+  CALL_AT: 7,                                  // and the call no later than this: whichever of the two comes first
   /* PAYING (2 December 2026: "a choice on payment whether online, we get the card details to put through if they are
      busy, come in at a location or we can collect a cheque"). A card number is NEVER taken in writing — not on the
      page, not on WhatsApp, not by e-mail: the card choice books a call and staff key it into the machine. */
@@ -1164,11 +1167,12 @@ function girRenewalTask_(r, st, who) {
   var d = girDigits_(r.policy), open = girTasks_(r).filter(function (t) { return /risk to renew/i.test(t.subject) && d && t.subject.replace(/\s+/g, '').indexOf(d) >= 0; })[0];
   if (open) return open.id;
   var owner = girUserId_(st && st['Holder e-mail']) || girUserId_(who.email) || (r.owner.active ? r.owner.id : '');
-  var due = gcmAddDays_(r.ren, -GIR.CALL_AT); if (due <= gcmToday_()) due = girAddWorking_(gcmToday_(), 2);
+  var due = girAddWorking_(gcmToday_(), GIR.ANSWER_WD), latest = gcmAddDays_(r.ren, -GIR.CALL_AT);
+  if (latest > gcmToday_() && latest < due) due = latest;
   var rec = { Subject: 'Risk to Renew for -' + String(r.client).toUpperCase() + ' ' + r.lineLabel + ' Renewal Date ' + girMdy_(r.ren) + ' Policy # ' + r.policy,
     WhatId: r.trans[0] || r.shells[0] || r.account, WhoId: r.contact.id || null, OwnerId: owner || undefined, ActivityDate: due, Priority: 'High', Status: 'In Progress', Task_Type__c: 'Renewa/PDl/Bill',
     Description: 'Opened by the renewal desk when the renewal letter went (' + who.name + ').\nThe client approves on their renewal page; their answer and comments come onto this task\'s Chatter. ' +
-      'No answer by ' + tDmy_(gcmAddDays_(r.ren, -GIR.CALL_AT)) + ': call them, and tell the branch manager. Nothing goes to Guardian General without the client\'s yes.\nThe desk: ' + GIR.DESK };
+      'No answer by ' + tDmy_(due) + ' (five working days): call them, and tell the branch manager. Nothing goes to Guardian General without the client\'s yes.\nThe desk: ' + GIR.DESK };
   if (!rec.WhoId) delete rec.WhoId;
   if (!rec.OwnerId) delete rec.OwnerId;
   var res = typeof gblSfwSave_ === 'function' ? gblSfwSave_('post', '/sobjects/Task', rec).res : tSfSend_('post', '/sobjects/Task', rec);
@@ -1966,7 +1970,8 @@ function girChaseOne_(r, st, who, manual) {
 
 /* ── the hourly run ────────────────────────────────────────────────────────────────────── */
 /** From gcmRefreshTick: once an hour on working days, 8:00 to 17:00. Guardian General's replies and the follow-ups; the
- *  client's reminders at 14 and 10 days; at 7 days with no answer, a call task and the branch manager told. */
+ *  client's reminder three working days after the letter; five working days with no answer (or 7 days before the renewal),
+ *  a call task and the branch manager told. */
 function girTick_(o) {
   o = o || {};
   var tz = tTz_(), now = new Date(), h = Number(Utilities.formatDate(now, tz, 'H')), today = gcmToday_();
@@ -1998,7 +2003,10 @@ function girTick_(o) {
         }
       } else if (stage === 'sent' || stage === 'changes') {
         var days = gcmDays_(today, r.ren), rem = girJ_(st.Reminders, {}), sentTo = girSentTo_(st), email = sentTo[0] || '';
-        var step = days <= GIR.CALL_AT ? 'call' : days <= GIR.REMIND[1] ? 'r' + GIR.REMIND[1] : days <= GIR.REMIND[0] ? 'r' + GIR.REMIND[0] : '';
+        var wd = girWdBetween_(gcmYmd_(st['Sent at']), today);
+        var step = (wd >= GIR.ANSWER_WD || days !== null && days <= GIR.CALL_AT) ? 'call'
+          : (wd >= GIR.NUDGE_WD || days !== null && days <= GIR.REMIND[0]) ? 'r' : '';
+        if (step === 'r' && (rem.r10 || rem.r14)) return;      /* a reminder under the old keys counts */
         if (!step || rem[step]) return;
         /* a letter that went late gets two working days before the first reminder follows it */
         if (step !== 'call' && girWdBetween_(gcmYmd_(st['Sent at']), today) < 2) return;
@@ -2227,7 +2235,7 @@ function girPermitSave_(contactId, p, test) {
 function girPayReady_(r, st) {
   var ans = girJ_(st['Client answer'], null), rem = girJ_(st.Reminders, {});
   if (rem.ready) return false;
-  var sentTo = girSentTo_(st), email = sentTo[0] || '', test = gcmText_(st.Test) === 'Y';
+  var sentTo = girSentTo_(st), email = sentTo[0] || '', test = gcmText_(st.Test) === 'Y' || !girLive_();
   if (!gcmEmailOk_(email)) return false;
   var view = girJ_(st['Client view'], null) || {}, pay = ans && ans.pay, key = gcmText_(st.Key);
   var link = GIR.SITE + '?e=' + encodeURIComponent(email) + '&k=' + encodeURIComponent(key);
@@ -2335,7 +2343,7 @@ function girTakeAnswer_(st, b, name, via) {
     cover: Object.keys(cover).length ? cover : (old && old.cover) || {}, via: via, history: hist.slice(-12),
     pay: payR.pay || (old && old.pay) || null, permit: dpR.permit || (old && old.permit) || null };
   var r = { key: key, policy: gcmText_(st.Policy), client: gcmText_(st.Client), ren: gcmYmd_(st.Renewal) };
-  var testRow = gcmText_(st.Test) === 'Y', contactId = gcmText_(st.Contact);
+  var testRow = gcmText_(st.Test) === 'Y' || !girLive_(), contactId = gcmText_(st.Contact);
   /* the work a new payment choice makes, once; a choice already acted on is not booked twice */
   var payDone = payR.pay && !(old && old.pay && old.pay.how === payR.pay.how && old.pay.day === payR.pay.day) ? girPayAct_(st, r, payR.pay, contactId, testRow) : {};
   if (payR.pay) { ans.pay.task = payDone.task || (old && old.pay && old.pay.task) || ''; ans.pay.event = payDone.event || (old && old.pay && old.pay.event) || ''; }
@@ -2477,7 +2485,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-11-11b';
+var GIR_BUILD = '2026-12-02a';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_() };
