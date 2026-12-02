@@ -1412,7 +1412,7 @@ function help868Groups_(p, digits) {
       [help868GroupBtn_(first), '⏰ Remind ' + tail, '🆘 Support ' + tail]); }   // three at most: WhatsApp shows more than three as a dropdown
   return { ok: true, verified: true, found: true, name: help868First_(s.name), pending: list.length,
     byLine: Object.keys(count).map(function (k) { return { line: k, pending: count[k] }; }),
-    shown: shown.length, cases: shown, buttonsSent: sentBtn || undefined,
+    shown: shown.length, cases: shown, buttonsSent: sentBtn || undefined, buttonsWhy: sentBtn ? undefined : (H868K.why || undefined),
     note: 'Pending means the status in Salesforce says Pending. Nothing else is read. Each is a policy record, which for a group plan means one member, so a count is records and not employers. Each case has client (the member) and employer: always lead each case with them. ' +
       'Each case carries lastActivity: the last note on its Salesforce task and the last e-mail in the branch inbox that names the policy (who sent it and how many days ago). Per policy give: client name and employer, the policy, days pending, then a short WHAT WAS DONE list from task.history (day ago, who, what, newest first) and the e-mail (who sent it, days ago, replied or not), then what is still outstanding. ' +
       (sentBtn ? 'The three tap buttons (Chase, Remind, Support) are ALREADY in the chat: reply with one short line only, e.g. Tap an option below. ' : 'Offer in words, never numbers: *Chase now*, *Remind me tomorrow*, *Remind me next week*, or *Ask support*; each date carries the day and date. ') +
@@ -2400,13 +2400,14 @@ var H868K = {
 };
 /** A quick reply to the person's WhatsApp: the text, then the tap options. true when respond.io took it. */
 function help868Buttons_(digits, title, replies) {
-  var tok = help868Prop_('HELP868_RIO_TOKEN'); if (!tok || !digits) return false;
+  H868K.why = '';
+  var tok = help868Prop_('HELP868_RIO_TOKEN'); if (!tok || !digits) { H868K.why = !tok ? 'no HELP868_RIO_TOKEN in this project' : 'no number'; return false; }
   try {
     var res = UrlFetchApp.fetch(H868M.API + 'phone:' + encodeURIComponent('+1' + digits) + '/message', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok },
       payload: JSON.stringify({ channelId: H868M.CHANNEL, message: { type: 'quick_reply', title: String(title).slice(0, 1000), replies: replies.slice(0, 10).map(function (r) { return String(r).slice(0, 20); }) } }) });
     var c = res.getResponseCode(); if (c >= 200 && c < 300) return true;
-    help868Log_('quick reply refused: ' + c + ' ' + String(res.getContentText ? res.getContentText() : '').slice(0, 200)); return false;
-  } catch (e) { help868Log_('quick reply failed: ' + (e && e.message)); return false; }
+    H868K.why = 'respond.io answered ' + c + ': ' + String(res.getContentText ? res.getContentText() : '').slice(0, 160); help868Log_('quick reply refused: ' + H868K.why); return false;
+  } catch (e) { H868K.why = 'call failed: ' + (e && e.message); help868Log_('quick reply failed: ' + H868K.why); return false; }
 }
 /** One follow-up question as buttons: buttons = how | whom | day | when. */
 function help868AskButtons_(p, digits) {
