@@ -6780,6 +6780,24 @@ is separate and untouched.
     is actually created, and the card's percentages and valuation rule). Every registration in it is invented.
   - **The test held the bug, again** — `card.html()` takes one renewal, not a list, so sixteen card checks
     failed against a page that was right. Fifth time in this product: **check which side holds the bug.**
+- **Motor renewals: 10%, the permit, and four ways to pay** (2 December 2026: "if it is comprehensive you are to suggest a
+  depreciation starting 10% ... a current drivers permit expiry ... a choice on payment whether online, we get the card details
+  ... come in at a location or we can collect a cheque ... timing is 5 working days").
+  - **Timing:** the letter goes 14 days out (`LETTER_BY`); the client has five working days to answer, one reminder at 10 days,
+    the call at 7 (`REMIND [10]`, `CALL_AT`).
+  - **10%:** a comprehensive vehicle with no value from Guardian General's notice or the desk is proposed at last year's less
+    `SUGGEST_PCT` (10), and the page's suggested button is −10%. 20% is still the valuation limit. A new value chosen on the page
+    counts as the change, with no comment needed.
+  - **The permit** (motor only): the letter and the page show the Contact's `DP__c` and `Driver_s_Permit_Expiry__c`
+    (`girPermitState_`: expired, within `PERMIT_SOON` 90 days, fine, none on file) as a service reminder. A permit the client
+    types updates the Contact (`girPermitSave_`): a blank is filled, a later expiry replaces an earlier one, a different number
+    is never written (a person checks it).
+  - **Paying** (`GIR.PAY`, `girPayRead_`, `girPayAct_`): a yes needs a choice. Online (MyGG Online, `https://www.myggonline.app/`);
+    card by phone (a High task for the holder to call; **a card number is never taken in writing**, not on the page, WhatsApp or
+    e-mail); in person at one of `LOCATIONS`; or a cheque collected (an Event on the driver's calendar at the client's day,
+    morning or afternoon, and address). When Guardian General confirms, the client is e-mailed that it is ready to pay, the way
+    they chose (`girPayReady_`). No payment `PAY.CHASE_WD` (3) working days after the choice: one follow-up task. Test rows
+    book nothing in Salesforce and say what they would have done.
 - **The hourly run** (`girTick_`, from `gcmRefreshTick`, working days 8 to 17, once an hour): Guardian General's reply read
   from support@ (a Guardian address not ours, after the instruction); "ready for collection" moves the delivery to the
   next working day; no reply in 2 working days, a follow-up with the trail, every 2 working days, on the follow-up task's

@@ -109,7 +109,7 @@
     '.rc-opt input{width:20px;height:20px;accent-color:#3A7BD5;flex:none}' +
     '.rc-opt:has(input:checked){border-color:#3A7BD5;background:#EAF3FD;box-shadow:0 0 0 3px #CFE0F7}' +
     '.rc textarea,.rc .rc-in{font:inherit;font-size:max(16px,1rem);width:100%;border:1.5px solid #8A99B3;border-radius:10px;padding:10px 12px;color:#1B2A44;min-height:44px}' +
-    '.rc textarea{min-height:90px;resize:vertical}' +
+    '.rc textarea{min-height:90px;resize:vertical}.rc textarea,.rc .rc-in{box-sizing:border-box;max-width:100%}' +
     '.rc-l{display:block;font-weight:700;color:#1B2A44;font-size:.92rem;margin:10px 0 5px}' +
     '.rc-go{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:10px 20px;border:0;border-radius:12px;background:#1FA8A0;color:#fff;font:inherit;font-weight:800;cursor:pointer;margin-top:12px}' +
     '.rc-go:hover{background:#178A83}.rc-go[disabled]{opacity:.55;cursor:not-allowed}' +
@@ -133,6 +133,17 @@
     '.rc-yb{padding:2px 12px 12px;border-top:1px solid #DDE6F2}.rc-yt{font-weight:700;color:#1B2A44;margin:10px 0 4px;font-size:.9rem}' +
     '.rc-yr-it{display:flex;justify-content:space-between;gap:10px;font-size:.92rem;padding:3px 0}.rc-yr-it b{font-variant-numeric:tabular-nums;white-space:nowrap}' +
     '.rc-sm{font-size:.85rem;color:#5E6E8A}' +
+    /* the driver's permit: a tinted box whose words say what it means, never colour alone */
+    '.rc-dp{border-radius:14px;padding:12px 14px;border:1px solid #DCE7F7;background:#F6F9FF}' +
+    '.rc-dp.expired{background:#FDF3F2;border-color:#E8B4AE}.rc-dp.soon{background:#FFF8E6;border-color:#E8C98A}.rc-dp.ok{background:#F1FAF5;border-color:#BFE3CF}' +
+    '.rc-dp .st{font-weight:800;color:#1B2A44}.rc-dp p{margin:4px 0 0;font-size:.92rem}' +
+    '.rc-dpf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:0 12px;margin-top:6px}' +
+    /* how they will pay */
+    '.rc-paybox{margin:14px 0 0;padding:12px 14px;border:1px solid #DCE7F7;border-radius:14px;background:#FBFDFF}' +
+    '.rc-paybox h5{margin:0 0 4px;font-size:1rem;color:#1B2A44}' +
+    '.rc-payx{margin:8px 0 0}.rc-payx[hidden]{display:none}' +
+    '.rc-payx a.rc-online{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:#2C5FA8;color:#fff;font-weight:800;text-decoration:none}' +
+    '.rc select.rc-in{background:#fff}' +
     '@media (min-width:700px){.rc-band{padding:24px 26px 22px}.rc-body{padding:22px 26px 24px}}';
   function style() { if (typeof document === 'undefined' || document.getElementById('rc-css')) return; var s = document.createElement('style'); s.id = 'rc-css'; s.textContent = CSS; document.head.appendChild(s); }
   function summaryLine(v) {
@@ -187,12 +198,14 @@
      allow the choice of % from 5 to 25%", then "ok 20% anything over 20 is a valuation
      needed".
 
-     SO 20% IS BOTH THE SUGGESTION AND THE LIMIT. A figure more than VALUATION off last
-     year's needs a valuation, and the client is told that at the moment they choose it,
-     not after the letter has gone — which is the whole reason the rule is on this page
-     rather than in somebody's head at the desk. A third party carries no figure of the
-     client's own, so it gets none of this. */
-  var PCTS = [5, 10, 15, 20, 25], SUGGEST = 20, VALUATION = 20;
+     20% IS THE LIMIT. A figure more than VALUATION off last year's needs a valuation, and
+     the client is told that at the moment they choose it, not after the letter has gone —
+     which is the whole reason the rule is on this page rather than in somebody's head at
+     the desk. A third party carries no figure of the client's own, so it gets none of this.
+
+     THE SUGGESTION IS 10% (2 December 2026: "if it is comprehensive you are to suggest a
+     depreciation starting 10%"), which is also the usual market depreciation a year. */
+  var PCTS = [5, 10, 15, 20, 25], SUGGEST = 10, VALUATION = 20;
   function pctOff(base, v) { return base && v ? Math.round(Math.abs(v - base) / base * 1000) / 10 : 0; }
   function needsValuation(base, v) { return pctOff(base, v) > VALUATION; }
   function valuationNote(base, v) {
@@ -313,6 +326,38 @@
         v.years.slice().reverse().map(function (y, i) { return yearFold(y, i, lead); }).join('') : '') +
       (v.since ? '<p style="margin:10px 0 0;font-size:.9rem">With us since ' + esc(dmy(v.since)) + '. Thank you.</p>' : '') + '</div>';
   }
+  /* The driver's permit, on a motor renewal, as part of the service: what is on file, and
+     a reminder when it has lapsed or is about to. A new one the client types updates their
+     record (a later expiry replaces an earlier one; a different number is checked by a person). */
+  function permitSection(v, open) {
+    var p = v.permit; if (!p) return '';
+    var st = p.state || 'none';
+    var head = st === 'expired' ? 'Your driver’s permit has expired' : st === 'soon' ? 'Your driver’s permit expires soon' : st === 'ok' ? 'Your driver’s permit' : 'We have no driver’s permit on your record';
+    var txt = st === 'expired' ? 'Our record shows ' + (p.no ? 'permit ' + esc(p.no) + ' ' : 'it ') + 'expired on ' + esc(dmy(p.exp)) + '. If you have renewed it, give us the new date below. If not, please renew it at the Licensing Office: you need a valid permit to drive.'
+      : st === 'soon' ? (p.no ? 'Permit ' + esc(p.no) + ' ' : 'It ') + 'expires on ' + esc(dmy(p.exp)) + ', in ' + p.days + ' day' + (p.days === 1 ? '' : 's') + '. A reminder from us: when you renew it, give us the new date below.'
+      : st === 'ok' ? (p.no ? 'Permit ' + esc(p.no) + ', ' : '') + 'valid until ' + esc(dmy(p.exp)) + '. If that has changed, tell us below.'
+      : 'Please give us your permit number and its expiry date, so your file is complete.';
+    return '<div class="rc-sec"><h4>' + ICON.doc + 'Driver’s permit</h4><div class="rc-dp ' + esc(st) + '"><div class="st">' + head + '</div><p>' + txt + '</p>' +
+      (open ? '<div class="rc-dpf"><div><label class="rc-l" for="dpn-' + esc(v.key) + '">Permit number</label><input class="rc-in" id="dpn-' + esc(v.key) + '" data-rcdpn inputmode="numeric" autocomplete="off" placeholder="' + esc(p.no || '') + '"></div>' +
+        '<div><label class="rc-l" for="dpe-' + esc(v.key) + '">Expiry date</label><input class="rc-in" type="date" id="dpe-' + esc(v.key) + '" data-rcdpe></div></div>' : '') + '</div></div>';
+  }
+  /* How they will pay: four ways, their choice. A card is a call, never a card number. */
+  var LOCS_DEFAULT = ['Our branch, Chaguanas', 'Chaguanas Service Centre', 'Port of Spain Service Centre', 'St Augustine Service Centre', 'San Fernando Service Centre', 'Head Office, Westmoorings'];
+  function payBox(v, a) {
+    var k = esc(v.key), cur = a && a.pay ? a.pay.how : '', P = v.pay || {}, online = P.online || 'https://www.myggonline.app/', locs = P.locations || LOCS_DEFAULT;
+    var opt = function (val, label) { return '<label class="rc-opt"><input type="radio" name="p-' + k + '" value="' + val + '" data-rcpay' + (cur === val ? ' checked' : '') + '>' + label + '</label>'; };
+    var tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+    return '<div class="rc-paybox"><h5>How would you like to pay?</h5><p class="rc-sm" style="margin:0">Choose one. You pay once Guardian General confirms your renewal, and we tell you when.</p>' +
+      '<div class="rc-opts" role="radiogroup" aria-label="How you will pay">' + opt('online', 'Online') + opt('card', 'Card, by phone') + opt('location', 'In person') + opt('cheque', 'Collect my cheque') + '</div>' +
+      '<div class="rc-payx" data-rcpx="online" hidden><p class="rc-sm" style="margin:0 0 6px">You pay at MyGG Online with your policy number, ' + esc(v.policy) + '. We send you the link when it is ready.</p><a class="rc-online" href="' + esc(online) + '" target="_blank" rel="noopener">Open MyGG Online</a></div>' +
+      '<div class="rc-payx" data-rcpx="card" hidden><p class="rc-sm" style="margin:0">We call you and take the card over the phone. We never ask for your card number by message or e-mail.</p>' +
+        '<label class="rc-l" for="ps-' + k + '">Best time to call</label><select class="rc-in" id="ps-' + k + '" data-rcpslot="card"><option value="morning">Morning</option><option value="afternoon">Afternoon</option></select></div>' +
+      '<div class="rc-payx" data-rcpx="location" hidden><label class="rc-l" for="pl-' + k + '">Where will you pay?</label><select class="rc-in" id="pl-' + k + '" data-rcploc><option value="">Choose a location</option>' +
+        locs.map(function (l) { return '<option' + (a && a.pay && a.pay.where === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="rc-payx" data-rcpx="cheque" hidden><div class="rc-dpf"><div><label class="rc-l" for="pd-' + k + '">Collection day</label><input class="rc-in" type="date" id="pd-' + k + '" data-rcpday min="' + tomorrow + '"' + (v.ren ? ' max="' + esc(v.ren) + '"' : '') + '></div>' +
+        '<div><label class="rc-l" for="pt-' + k + '">Time of day</label><select class="rc-in" id="pt-' + k + '" data-rcpslot="cheque"><option value="morning">Morning</option><option value="afternoon">Afternoon</option></select></div></div>' +
+        '<label class="rc-l" for="pa-' + k + '">Address for the collection</label><input class="rc-in" id="pa-' + k + '" data-rcpaddr autocomplete="street-address"></div></div>';
+  }
   function html(v, o) {
     o = o || {};
     style();
@@ -333,11 +378,13 @@
          should scroll past sixty-three of them to reach their own record. */
       (big ? historySection(v, years, max, true) + risksSection(v, a, open)
            : risksSection(v, a, open) + historySection(v, years, max, false)) +
+      permitSection(v, open) +
       '<div class="rc-sec"><h4>' + ICON.check + 'Every claim on our records</h4>' + ((v.claims || []).length ? '<ul style="margin:0;padding-left:20px">' + v.claims.map(function (c) { return '<li>' + esc(dmy(c.on)) + ' · ' + esc(c.type) + (c.status ? ' · ' + esc(c.status) : '') + '</li>'; }).join('') + '</ul>' : '<p style="margin:0">None on our records.</p>') + '</div>' +
       ((v.points || []).length ? '<div class="rc-sec"><h4>' + ICON.doc + 'Worth a look before you approve</h4>' + v.points.map(function (p) { return '<div class="rc-pt"><b>' + esc(p.title) + '</b>' + esc(p.text) + '</div>'; }).join('') + '</div>' : '') +
       ((v.reqs || []).length ? '<div class="rc-sec"><h4>' + ICON.doc + 'Guardian General needs these with your renewal</h4><ul style="margin:0;padding-left:20px">' + v.reqs.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul></div>' : '') +
       (a && a.decision ? '<div class="rc-ans' + (a.decision === 'changes' ? ' chg' : '') + '">' + ICON.check + '<div><b>' + (a.decision === 'approve' ? 'You approved your renewal' : 'You asked for changes') + '</b> · ' + esc(a.at) + (a.name ? ' · ' + esc(a.name) : '') + '<br>' + esc(v.stageLabel || '') +
-        ((a.off || []).length ? '<br>You told us ' + a.off.length + ' ' + (a.off.length === 1 ? 'risk is' : 'risks are') + ' no longer yours.' : '') + '</div></div>' : '') +
+        ((a.off || []).length ? '<br>You told us ' + a.off.length + ' ' + (a.off.length === 1 ? 'risk is' : 'risks are') + ' no longer yours.' : '') +
+        (a.pay && a.pay.words ? '<br>You will pay ' + esc(a.pay.words) + '.' : '') + '</div></div>' : '') +
       ((v.comments || []).length ? '<div class="rc-sec"><h4>What you told us</h4>' + v.comments.map(function (c) { return '<div class="rc-cm"><b>' + esc(c.at || '') + '</b>' + (c.name ? ' · ' + esc(c.name) : '') + '<br>' + esc(c.text || '') + '</div>'; }).join('') + '</div>' : '') +
       (open ? '<form class="rc-q" data-rcform="' + esc(v.key) + '"><h4 style="font-size:1.08rem">Your answer</h4><p style="margin:4px 0 0;font-size:.92rem">Nothing is renewed until you say yes. ' + esc(v.holder ? v.holder + ' reads every answer.' : 'A person reads every answer.') + '</p>' +
         '<div class="rc-opts" role="radiogroup" aria-label="Your answer">' +
@@ -345,9 +392,10 @@
         '<label class="rc-opt"><input type="radio" name="d-' + esc(v.key) + '" value="changes"' + (a && a.decision === 'changes' ? ' checked' : '') + '>Something has changed</label>' +
         '<label class="rc-opt"><input type="radio" name="d-' + esc(v.key) + '" value="question">I have a question</label></div>' +
         '<label class="rc-l" for="c-' + esc(v.key) + '">Anything to tell us (needed for a change or a question)</label><textarea id="c-' + esc(v.key) + '" data-rcc></textarea>' +
+        payBox(v, a) +
         (o.group ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:0 12px"><div><label class="rc-l" for="n-' + esc(v.key) + '">Your name</label><input class="rc-in" id="n-' + esc(v.key) + '" data-rcn autocomplete="name"></div><div><label class="rc-l" for="r-' + esc(v.key) + '">Your role</label><input class="rc-in" id="r-' + esc(v.key) + '" data-rcr autocomplete="organization-title"></div></div>' : '') +
         '<button class="rc-go" type="submit">' + ICON.check + 'Send my answer</button><div class="rc-err" role="alert"></div></form>' : '') +
-      '<p class="rc-pay"><b>Ways to pay</b> once it is renewed: at the branch (card, Linx, cash, cheque), card by phone, online bank transfer, or Solis Credit financing. Questions: the branch on (868) 226-6461, 226-6464 or 226-6465.</p>' +
+      '<p class="rc-pay"><b>Ways to pay</b>: online at MyGG Online, by card over the phone (we call you), in person at the branch or a Guardian service centre, or we collect a cheque. Solis Credit financing is also available. Questions: the branch on (868) 226-6461, 226-6464 or 226-6465.</p>' +
       '</div></article>';
     return h;
   }
@@ -356,7 +404,7 @@
       f.addEventListener('submit', function (e) {
         e.preventDefault();
         var key = f.getAttribute('data-rcform'), card = f.closest('.rc'), err = f.querySelector('.rc-err'), btn = f.querySelector('.rc-go');
-        var pick = f.querySelector('input[type=radio]:checked');
+        var pick = f.querySelector('input[type=radio][name^="d-"]:checked');
         err.textContent = '';
         if (!pick) { err.textContent = 'Choose yes, a change or a question.'; return; }
         var body = { key: key, decision: pick.value, comment: (f.querySelector('[data-rcc]').value || '').trim(), values: {}, off: {}, cover: {} };
@@ -365,14 +413,32 @@
         /* Risks ticked as no longer theirs. Ticking them is itself telling us what has
            changed, so it answers the comment this form would otherwise insist on. */
         card.querySelectorAll('[data-rco]:checked').forEach(function (i) { body.off[i.getAttribute('data-rco')] = 1; });
-        var nOff = Object.keys(body.off).length + Object.keys(body.cover).length;
-        if (body.decision !== 'approve' && !nOff && body.comment.length < 3) { err.textContent = body.decision === 'changes' ? 'Tell us what has changed.' : 'Write your question.'; return; }
         /* A vehicle moved to third party carries no figure of the client's own, so its
            value is not sent: sending one would write a sum insured onto a third-party term. */
         card.querySelectorAll('[data-rcv]').forEach(function (i) {
           var id = i.getAttribute('data-rcv'), n = Number(String(i.value).replace(/[^0-9.]/g, ''));
           if (n > 0 && body.cover[id] !== 'tp') body.values[id] = n;
         });
+        /* choosing a new value is itself telling us what changed */
+        var nOff = Object.keys(body.off).length + Object.keys(body.cover).length + (body.decision === 'changes' ? Object.keys(body.values).length : 0);
+        if (body.decision !== 'approve' && !nOff && body.comment.length < 3) { err.textContent = body.decision === 'changes' ? 'Tell us what has changed.' : 'Write your question.'; return; }
+        /* how they will pay: needed with a yes; a card is a call, so no card details are ever sent */
+        var payPick = f.querySelector('[data-rcpay]:checked');
+        if (payPick) {
+          var how = payPick.value, pay = { how: how };
+          if (how === 'card') pay.slot = (f.querySelector('[data-rcpslot="card"]') || {}).value || 'morning';
+          if (how === 'location') { pay.where = (f.querySelector('[data-rcploc]') || {}).value || ''; if (!pay.where) { err.textContent = 'Choose where you will pay.'; return; } }
+          if (how === 'cheque') {
+            pay.day = (f.querySelector('[data-rcpday]') || {}).value || ''; pay.slot = (f.querySelector('[data-rcpslot="cheque"]') || {}).value || 'morning';
+            pay.address = ((f.querySelector('[data-rcpaddr]') || {}).value || '').trim();
+            if (!pay.day) { err.textContent = 'Choose a day for us to collect the cheque.'; return; }
+            if (pay.address.length < 6) { err.textContent = 'Give the address where we collect the cheque.'; return; }
+          }
+          body.pay = pay;
+        } else if (body.decision === 'approve' && !card.querySelector('.rc-ans')) { err.textContent = 'Choose how you would like to pay.'; return; }
+        /* a new permit, if they gave one */
+        var dpn = card.querySelector('[data-rcdpn]'), dpe = card.querySelector('[data-rcdpe]');
+        if ((dpn && dpn.value.trim()) || (dpe && dpe.value)) body.permit = { no: dpn ? dpn.value.trim() : '', exp: dpe ? dpe.value : '' };
         var nm = f.querySelector('[data-rcn]'), rl = f.querySelector('[data-rcr]');
         if (nm) { body.name = nm.value.trim(); body.role = rl ? rl.value.trim() : ''; if (body.name.length < 2) { err.textContent = 'Give your name, so we know who answered.'; return; } }
         btn.disabled = true; btn.lastChild.textContent = 'Sending…';
@@ -423,6 +489,15 @@
         if (it) it.classList.toggle('totp', b.checked);
         if (b.checked) markChanged(b);
       });
+    });
+    /* the payment choice shows only its own details */
+    (rootEl || document).querySelectorAll('form[data-rcform]').forEach(function (f) {
+      var show = function () {
+        var on = f.querySelector('[data-rcpay]:checked'), v = on ? on.value : '';
+        f.querySelectorAll('[data-rcpx]').forEach(function (x) { if (x.getAttribute('data-rcpx') === v) x.removeAttribute('hidden'); else x.setAttribute('hidden', ''); });
+      };
+      f.querySelectorAll('[data-rcpay]').forEach(function (r) { r.addEventListener('change', show); });
+      show();
     });
     /* Taking a risk off the policy is a change, so ticking one answers the question
        above rather than leaving the client to notice they must also pick a radio. */
