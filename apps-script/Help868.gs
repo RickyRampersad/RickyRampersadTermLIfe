@@ -353,7 +353,7 @@ function help868Pendings_(p, digits) {
       if (la.task && la.task.lastNoteOn) ln.push('Last task note ' + help868NiceDay_(la.task.lastNoteOn) + '.');
       try { CacheService.getScriptCache().put('h868_offer_' + digits, JSON.stringify({ pol: f0.policy, kind: 'ind', state: st0 }), 1800); } catch (e2) {}
       var ttl = '*' + help868Title_(f0.client) + ', ' + f0.policy + ': what would you like to do?* ' + ln.join(' ');
-      if (st0 === 'agent') offerSent = help868Buttons_(digits, ttl + ' This one is waiting on YOU: ' + f0.youDo.slice(0, 3).join(', ') + '. Chasing the department will not move it until that is sent.', ['✅ Already sent', '⏰ Remind me', '🆘 Ask support']);
+      if (st0 === 'agent') offerSent = help868Buttons_(digits, '*' + help868Title_(f0.client) + ', ' + f0.policy + ': when will you submit ' + f0.youDo.slice(0, 2).join(' and ') + '?* ' + ln.join(' ') + ' This one is waiting on YOU, so there is nothing to chase at Guardian. Set a date and I will hold you to it, or tell me it is already sent.', ['📅 Set a date', '✅ Already sent', '🆘 Need help']);
       else if (st0 === 'client') offerSent = help868Buttons_(digits, ttl + ' This one is waiting on the CLIENT: ' + f0.clientDo.slice(0, 3).join(', ') + '. There is nothing to chase at Guardian yet.', ['⏰ Remind me', '🆘 Ask support']);
       else offerSent = help868Buttons_(digits, ttl + ' It is with Guardian and nothing is owed by you or the client. Chase now (I e-mail whoever holds it and copy you and support), set a date and I will remind you, or ask support to look at it.', ['Chase now', '⏰ Remind me', '🆘 Ask support']);
     }
@@ -1400,7 +1400,7 @@ function help868Increases_(p, digits) {
     return { policy: String(r.Policy__c || ''), submitted: sub, daysOutstanding: days,
       requirement: help868Clean_(r.Policy_Requirements__c).slice(0, 120), supportedBy: help868First_(r.Support__c), pickedUpForProduction: String(r.Picked_Up_For_Production__c || '') };
   }).sort(function (a, b) { return b.daysOutstanding - a.daysOutstanding; });
-  return { ok: true, verified: true, found: true, name: help868First_(s.name), pending: list.length, policies: merged.length, over30Days: list.filter(function (x) { return x.daysOutstanding > 30; }).length,
+  return { ok: true, verified: true, found: true, name: help868First_(s.name), pending: list.length, over30Days: list.filter(function (x) { return x.daysOutstanding > 30; }).length,
     shown: Math.min(list.length, H868.MAX_ROWS), increases: list.slice(0, H868.MAX_ROWS),
     note: 'Pending means the increase\'s status in Salesforce says Pending. Nothing else is read. No amounts are shown.' };
 }
@@ -2410,8 +2410,8 @@ var H868K = {
   ASK: {
     how: ['How did it go in?', ['📘 Log Book', '✉️ E-mail', '🤝 By hand']],
     whom: ['Who did you give it to?', ['Azariah', 'Sasha', 'Elizabeth', 'Kamla', 'Front desk', 'Head office']],
-    day: ['Which day?', ['Today', 'Yesterday', 'Earlier this week', 'Last week']],
-    when: ['By when?', ['📅 Today', '📅 Tomorrow', '📅 Later this week', '📅 Next week']]
+    day: ['Which day?', ['Today', 'Yesterday', 'Earlier this week']],
+    when: ['By when?', ['📅 Tomorrow', '📅 In 3 days', '📅 Next week']]
   }
 };
 /** A quick reply to the person's WhatsApp: the text, then the tap options. true when respond.io took it. */
@@ -2437,6 +2437,7 @@ function help868RelDay_(txt, now) {
   var t = String(txt || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(), tz = help868Tz_(), u = Number(Utilities.formatDate(now, tz, 'u')) || 1, f = function (d) { return Utilities.formatDate(d, tz, 'yyyy-MM-dd'); };
   if (t === 'today') return f(now);
   if (t === 'tomorrow') return f(help868AddWork_(now, 1));
+  if (t === 'in 3 days') return f(help868AddWork_(now, 3));
   if (t === 'later this week') return u <= 3 ? f(new Date(now.getTime() + (5 - u) * 864e5)) : f(help868AddWork_(now, 2));   // Friday, or two working days on from a Thursday or Friday
   if (t === 'next week') return f(new Date(now.getTime() + (10 - u) * 864e5));   // Wednesday of next week
   return '';
