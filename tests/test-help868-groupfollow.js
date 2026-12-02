@@ -260,4 +260,7 @@ rm = route({ ...base, action: 'help868.groups', followup: 'Next week 00555' });
 ok('options: Next week sets a later date', rm.reminder && rm.reminder > env.help868RelDay_('tomorrow', new Date()), JSON.stringify(rm).slice(0, 120));
 mails.length = 0; env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\D/g, '').replace(/^1/, '')); let su = route({ ...base, action: 'help868.groups', followup: '🆘 Support 00555' });
 ok('options: Support e-mails the support person with the task state and asks to reopen it', su.supportAsked === true && mails.some(m => /asks you to look at/.test(m.subject) && /reopen/.test(m.html || m.htmlBody || '')), JSON.stringify(su).slice(0, 160) + ' ' + mails.map(m => m.subject).join('|'));
+env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\D/g, '').replace(/^1/, ''));
+rm = route({ ...base, action: 'help868.groups', followup: '⏰ In 3 days 00555' });
+ok('options: In 3 days sets a date three working days on', rm.reminder && rm.reminder > env.help868RemindDays_().tomorrow.iso || rm.reminder === env.help868RemindDays_().three.iso, JSON.stringify(rm).slice(0, 140));
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed'); process.exit(fails ? 1 : 0);

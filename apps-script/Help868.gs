@@ -1416,7 +1416,7 @@ function help868Groups_(p, digits) {
     note: 'Pending means the status in Salesforce says Pending. Nothing else is read. Each is a policy record, which for a group plan means one member, so a count is records and not employers. Each case has client (the member) and employer: always lead each case with them. ' +
       'Each case carries lastActivity: the last note on its Salesforce task and the last e-mail in the branch inbox that names the policy (who sent it and how many days ago). Per policy give: client name and employer, the policy, days pending, then a short WHAT WAS DONE list from task.history (day ago, who, what, newest first) and the e-mail (who sent it, days ago, replied or not), then what is still outstanding. ' +
       (sentBtn ? 'The three tap buttons (Chase, Remind, Support) are ALREADY in the chat: reply with one short line only, e.g. Tap an option below. ' : 'Offer in words, never numbers: *Chase now*, *Remind me tomorrow*, *Remind me next week*, or *Ask support*; each date carries the day and date. ') +
-      'Always give DATES: when received, when the last e-mail went, when the last note was written (the date, not only days ago). A tap or reply Chase <policy>, Remind <last 5 digits> (it then asks tomorrow or next week), Tomorrow <last 5 digits>, Next week <last 5 digits> or Support <last 5 digits> is that command: call Group policies with followup = that exact text.' };
+      'After a chase, tell the agent what happened: when (at), what (reply on the thread or a new e-mail), the subject, who it was copied to, and what happens next (a nudge after two working days). Always give DATES: when received, when the last e-mail went, when the last note was written (the date, not only days ago). A tap or reply Chase <policy>, Remind <last 5 digits> (it then asks tomorrow or next week), Tomorrow <last 5 digits>, Next week <last 5 digits> or Support <last 5 digits> is that command: call Group policies with followup = that exact text.' };
 }
 
 /* ───────── enquiries ───────── */
@@ -2964,7 +2964,7 @@ function help868GraphReply_(msgId, to, cc, html) {
 function help868GroupFollow_(p, digits) {
   var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
   if (!help868SfReady_()) return H868_NO_SF;
-  var raw = String(p.followup || '').trim().replace(/^[^A-Za-z0-9]+/, ''), km = raw.match(/^(chase|remind|tomorrow|next week|support)\s+(.*)$/i), act = km ? km[1].toLowerCase() : 'chase', key = (km ? km[2] : raw).trim().toLowerCase();
+  var raw = String(p.followup || '').trim().replace(/^[^A-Za-z0-9]+/, ''), km = raw.match(/^(chase|remind|tomorrow|in 3 days|next week|support)\s+(.*)$/i), act = km ? km[1].toLowerCase() : 'chase', key = (km ? km[2] : raw).trim().toLowerCase();
   if (key.length < 4) return { ok: true, verified: true, sent: false, message: 'Say which policy to chase.' };
   var id = help868AgentId_(s.name); if (!id) return { ok: true, verified: true, sent: false, message: 'The agent record could not be matched on its own, so a team member needs to do this.' };
   var rows; try {
@@ -2975,9 +2975,9 @@ function help868GroupFollow_(p, digits) {
   if (!mine.length) return { ok: true, verified: true, sent: false, reason: 'not_yours', message: 'That policy is not one of your pending group records.' };
   var policy = String(mine[0].POLICY__c), lines = {}, rec = '';
   mine.forEach(function (r) { if (String(r.POLICY__c) === policy) { lines[{ 'LIFE(GROUP)': 'Group Life', 'HEALTH (GROUP)': 'Group Health', 'PENSION': 'Pension' }[r.RecordType && r.RecordType.Name] || 'Group'] = 1; rec = rec || String(r.App_Received_Date__c || ''); } });
-  if (act === 'remind') { var tl = policy.replace(/-\d\d$/, '').slice(-5), sentD = help868Buttons_(digits, '*When should I remind you to chase ' + policy + '?*', ['⏰ Tomorrow ' + tl, '⏰ Next week ' + tl]);
-    return { ok: true, verified: true, sent: false, sentToChat: sentD, message: sentD ? 'The two day buttons are in the chat. Reply with one short line only: Tap a day above.' : 'Ask: Tomorrow or next week? Then call Group policies again with followup = Tomorrow or Next week plus the last 5 digits.' }; }
-  if (act === 'tomorrow' || act === 'next week') return help868GroupRemind_(s, digits, policy, act);
+  if (act === 'remind') { var tl = policy.replace(/-\d\d$/, '').slice(-5), dd = help868RemindDays_(), sentD = help868Buttons_(digits, '*When should I remind you to chase ' + policy + '?*\nTomorrow is ' + dd.tomorrow.nice + '. In 3 days is ' + dd.three.nice + '. Next week is ' + dd.week.nice + '.', ['⏰ Tomorrow ' + tl, '⏰ In 3 days ' + tl, '⏰ Next week ' + tl]);
+    return { ok: true, verified: true, sent: false, sentToChat: sentD, message: sentD ? 'The day buttons are in the chat. Reply with one short line only: Tap a day above.' : 'Ask: Tomorrow (' + dd.tomorrow.nice + '), in 3 days (' + dd.three.nice + ') or next week (' + dd.week.nice + ')? Then call Group policies again with followup = Tomorrow, In 3 days or Next week plus the last 5 digits.' }; }
+  if (act === 'tomorrow' || act === 'in 3 days' || act === 'next week') return help868GroupRemind_(s, digits, policy, act);
   if (act === 'support') return help868GroupAskSupport_(s, policy, mine[0]);
   var mode = help868GroupMode_(); if (mode === 'off') return { ok: true, verified: true, sent: false, reason: 'off', message: 'Follow-ups are switched off.' };
   if (!help868MailReady_()) return { ok: true, verified: true, sent: false, reason: 'mail_not_ready', message: 'The branch mailbox is not connected, so a team member will send it.' };
@@ -3007,17 +3007,22 @@ function help868GroupFollow_(p, digits) {
   if (task && task.open && help868SfOn_() && mode === 'on') { try { tSfSend_('post', '/sobjects/FeedItem', { ParentId: task.id, Body: 'HELP 868 · ' + s.name + ' asked for an update on ' + policy + ' (' + how + (last ? ', last e-mail ' + last.day : '') + '). Copied: the agent, support and the branch.' }); noted = 'noted on the task'; } catch (e) { noted = 'note failed'; } }
   else if (task && task.open) noted = mode === 'on' ? 'Salesforce off' : 'preview';
   if (tab) tab.appendRow([Utilities.formatDate(new Date(), help868Tz_(), 'yyyy-MM-dd HH:mm'), policy, s.name, s.no, mode, how, subject.slice(0, 120), to.join(', '), cc.join(', '), status, '', noted, digits]);
-  return { ok: true, verified: true, sent: mode === 'on', preview: mode !== 'on' || undefined, how: how, policy: policy, copied: ['you', supMail ? 'support' : '', 'the branch'].filter(Boolean), task: noted, daysSinceLastEmail: wait,
+  return { ok: true, verified: true, sent: mode === 'on', preview: mode !== 'on' || undefined, how: how, policy: policy, subject: subject.slice(0, 100), at: Utilities.formatDate(new Date(), help868Tz_(), 'EEE d MMM, h:mm a'), toPeople: to.length, lastEmailOn: last ? last.day : '', copied: ['you', supMail ? 'support' : '', 'the branch'].filter(Boolean), task: noted, daysSinceLastEmail: wait,
     message: mode === 'on' ? (last ? 'I replied on the last e-mail (' + help868NiceDay_(last.day) + ') asking for an update, and copied you, support and the branch.' : 'There was no e-mail thread, so I sent a new one asking for an update, copying you, support and the branch.') + (noted === 'noted on the task' ? ' A line is on the Salesforce task.' : '') + ' If nobody replies in ' + H868GU.NUDGE_DAYS + ' working days I will ask you again.'
-      : 'Preview mode: nothing was sent to the department; Ricky has a copy of what would go. Tell the agent exactly that.' };
+      : 'Preview mode: nothing was sent to the department; a copy of what would go was e-mailed to the branch manager. Tell the agent exactly what happened: the time (at), that it would reply on the thread (how) with this subject, to toPeople people on it, copying you, support and the branch; then offer the options again as buttons words.' };
 }
 function help868NiceDay_(iso) { try { return Utilities.formatDate(new Date(String(iso).slice(0, 10) + 'T12:00:00'), help868Tz_(), 'd MMM yyyy'); } catch (e) { return String(iso); } }
+/** The three reminder days, worked out once: tomorrow, three working days on, and next week (Wednesday). */
+function help868RemindDays_() {
+  var now = new Date(), tz = help868Tz_(), mk = function (d) { return { iso: Utilities.formatDate(d, tz, 'yyyy-MM-dd'), nice: Utilities.formatDate(d, tz, 'EEE d MMM') }; };
+  return { tomorrow: mk(help868AddWork_(now, 1)), three: mk(help868AddWork_(now, 3)), week: (function () { var iso = help868RelDay_('next week', now); return { iso: iso, nice: Utilities.formatDate(new Date(iso + 'T12:00:00'), tz, 'EEE d MMM') }; })() };
+}
 /** Tomorrow / Next week: the agent sets the day, a promise is kept on the commitments tab, and that morning the agent is asked on WhatsApp. */
 function help868GroupRemind_(s, digits, policy, act) {
-  var by = help868RelDay_(act === 'tomorrow' ? 'tomorrow' : 'next week', new Date()), sh = help868CommitTab_(); if (!sh || !by) return { ok: true, verified: true, sent: false, message: 'I could not set that reminder, so a team member will follow up.' };
+  var dd0 = help868RemindDays_(), by = act === 'tomorrow' ? dd0.tomorrow.iso : act === 'in 3 days' ? dd0.three.iso : dd0.week.iso, sh = help868CommitTab_(); if (!sh || !by) return { ok: true, verified: true, sent: false, message: 'I could not set that reminder, so a team member will follow up.' };
   var now = new Date(), ref = 'H8C-' + Utilities.formatDate(now, help868Tz_(), 'yyMMdd') + '-' + ('00' + sh.getLastRow()).slice(-3);
   sh.appendRow([ref, help868Stamp_(now), s.name, "'" + policy, 'Group chase', 'will_send', by, 'phone:' + digits, 'Open']);
-  var nice = Utilities.formatDate(new Date(by + 'T12:00:00'), help868Tz_(), 'EEEE d MMM');
+  var nice = Utilities.formatDate(new Date(by + 'T12:00:00'), help868Tz_(), 'EEEE d MMMM');
   return { ok: true, verified: true, sent: false, reminder: by, ref: ref, message: 'Noted. I will remind you on *' + nice + '* to chase ' + policy + ', and if it is still pending I will ask again. Nothing was sent to the department now.' };
 }
 /** Ask support to look: the task is closed but the policy still reads Pending. */
