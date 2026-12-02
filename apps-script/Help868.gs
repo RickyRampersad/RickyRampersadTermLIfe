@@ -2303,7 +2303,7 @@ function help868GroupPost_(nowArg) {
   });
   var fw = help868FreshWarning_();
   return ['*Branch Pending · ' + Utilities.formatDate(now, tz, 'EEE d MMM') + '*',
-    (one ? '*' + one + (one === 1 ? ' case is' : ' cases are') + ' one requirement from settlement.* ' : '') + open + ' open: ' + waiting + (waiting === 1 ? ' needs' : ' need') + ' something from you or your client, ' + ho + (ho === 1 ? ' is' : ' are') + ' with the branch and head office and we are pressing them.' + (settled ? ' ' + settled + ' settled this week.' : '') + (rep.asOf ? ' Data of ' + rep.asOf + '.' : '') + (fw ? ' ' + fw : ''),
+    (one ? '*' + one + (one === 1 ? ' case is' : ' cases are') + ' one requirement from settlement.* ' : '') + open + ' open: ' + waiting + (waiting === 1 ? ' needs' : ' need') + ' something from you or your client, ' + ho + (ho === 1 ? ' is' : ' are') + ' with the branch and head office and we are pressing them.' + (settled ? ' ' + settled + ' settled this week.' : '') + (rep.asOf ? ' Data of ' + rep.asOf + '.' : '') + (fw && fw.say ? ' ' + fw.say : ''),   // the warning is an object: its words, never [object Object] (2 Dec 2026)
     lines.join('\n'),
     'A concern on a case? Message HELP 868 and say *work my list*. Penny has every case in full, what is already on the trail, and will take your date.',
     'Reply here with the one case you are closing today.'].filter(Boolean).join('\n\n');
