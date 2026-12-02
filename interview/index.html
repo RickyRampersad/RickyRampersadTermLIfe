@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Before we meet &mdash; Ricky Rampersad Branch</title>
+<meta name="description" content="A few questions to answer before your interview at the Ricky Rampersad Branch.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#faf9f2">
+<link rel="icon" href="/site-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all';this.onload=null">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+<style>
+/* The homepage's own tokens (see CLAUDE.md, "The homepage look"). */
+@font-face{font-family:'Inter Tight Fallback';src:local('Arial'),local('Helvetica'),local('Liberation Sans'),local('Arimo');size-adjust:100%}
+@font-face{font-family:'Inter Fallback';src:local('Arial'),local('Helvetica'),local('Liberation Sans'),local('Arimo');size-adjust:107%}
+@font-face{font-family:'Inter Fallback R';src:local('Roboto');size-adjust:100%}
+:root{
+  --ground:#faf9f2;--card:#fff;--ink:#0d3f5e;--body:#2b3b47;--muted:#5b6670;
+  --action:#00728d;--action-d:#005f75;--line:#e4e0d4;--line-strong:#7d8890;
+  --tint:#eef6f7;--warn:#8a4b00;--warn-bg:#fff5e6;--bad:#a1271c;--ok:#1f6b3a;
+  --sh:32deg 20% 42%;
+  --display:'Inter Tight','Inter Tight Fallback',system-ui,sans-serif;
+  --text:'Inter','Inter Fallback','Inter Fallback R',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--body);font:400 1rem/1.6 var(--text);overflow-x:clip}
+a{color:var(--action)}
+.wrap{max-width:46rem;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;align-items:center;gap:.6rem;padding-block:1rem;color:var(--ink);text-decoration:none;font:600 1rem var(--display)}
+.top img{width:30px;height:30px}
+h1{font:700 clamp(1.75rem,1.2rem + 2.4vw,2.6rem)/1.12 var(--display);color:var(--ink);letter-spacing:-.025em;margin:.4rem 0 .6rem;text-wrap:balance}
+h2{font:700 1.3rem/1.25 var(--display);color:var(--ink);margin:0 0 .3rem;letter-spacing:-.015em}
+.eyebrow{font:600 .78rem var(--text);letter-spacing:.08em;text-transform:uppercase;color:var(--action)}
+.lede{font-size:1.08rem;max-width:40rem}
+.facts{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;margin:.8rem 0 0;padding:0;list-style:none;color:var(--muted);font-size:.92rem}
+.facts li::before{content:"";display:inline-block;width:.45rem;height:.45rem;border-radius:50%;background:var(--action);margin-right:.45rem;vertical-align:.12em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.4rem 1.25rem;margin:1.1rem 0;box-shadow:0 1px 2px hsl(var(--sh)/.08),0 6px 20px -12px hsl(var(--sh)/.25)}
+.card>p.why{margin:.1rem 0 1rem;color:var(--muted);font-size:.95rem}
+.num{display:inline-grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--tint);color:var(--action);font:700 .9rem var(--display);margin-right:.5rem;vertical-align:.1em}
+.card.ok .num{background:var(--ok);color:#fff}
+.f{display:grid;gap:.35rem;margin:0 0 1rem}
+.f>label,.q{font-weight:600;color:var(--ink);font-size:.98rem}
+.f .hint{color:var(--muted);font-size:.88rem;margin-top:-.15rem}
+.req{color:var(--bad);margin-left:.15rem}
+input[type=text],input[type=email],input[type=tel],input[type=url],select,textarea{
+  width:100%;font:400 max(16px,1rem)/1.45 var(--text);color:var(--body);background:#fff;
+  border:1px solid var(--line-strong);border-radius:10px;padding:.65rem .75rem;min-height:2.9rem}
+textarea{min-height:7.5rem;resize:vertical}
+textarea.short{min-height:4.5rem}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--action);outline-offset:1px;border-color:var(--action)}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:0 1rem}
+fieldset{border:0;padding:0;margin:0 0 1rem;min-width:0}
+legend{padding:0;margin-bottom:.4rem}
+.opts{display:flex;flex-wrap:wrap;gap:.5rem}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.opt span{display:block;border:1px solid var(--line-strong);border-radius:999px;padding:.55rem .95rem;min-height:2.75rem;line-height:1.6;background:#fff;font-size:.95rem}
+.opt input:checked+span{background:var(--action);border-color:var(--action);color:#fff}
+.opt input:focus-visible+span{outline:3px solid var(--action);outline-offset:2px}
+.tick{display:flex;gap:.6rem;align-items:flex-start;font-size:.95rem;margin:.4rem 0}
+.tick input{width:1.25rem;height:1.25rem;margin-top:.15rem;flex:none;accent-color:var(--action)}
+.job{border-top:1px dashed var(--line);padding-top:1rem;margin-top:.4rem}
+.job h3{font:600 1rem var(--display);color:var(--ink);margin:0 0 .6rem}
+.scen{background:var(--tint);border-radius:10px;padding:.8rem .9rem;margin:0 0 .5rem;font-size:.96rem}
+.rail{position:sticky;top:0;z-index:5;background:var(--ground);border-bottom:1px solid var(--line);padding-block:.55rem}
+.rail .bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.rail .bar i{display:block;height:100%;width:0;background:var(--action);transition:width .3s}
+.rail p{margin:.25rem 0 0;font-size:.85rem;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;font:600 1.02rem var(--text);color:#fff;background:var(--action);border:0;border-radius:999px;padding:.85rem 1.6rem;min-height:3rem;cursor:pointer}
+.btn:hover{background:var(--action-d)}
+.btn[disabled]{opacity:.6;cursor:progress}
+.err{display:none;background:#fdecea;color:var(--bad);border-radius:10px;padding:.7rem .9rem;margin:.8rem 0;font-weight:500}
+.err.on{display:block}
+.done{display:none}
+.done.on{display:block}
+.ref{font:700 1.5rem var(--display);color:var(--ink);letter-spacing:.02em;margin:.4rem 0}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:.7rem .9rem}
+.priv{font-size:.88rem;color:var(--muted)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+footer{padding-block:2rem 3rem;color:var(--muted);font-size:.88rem}
+@media (prefers-reduced-motion:no-preference){.card{animation:rise .45s both}@keyframes rise{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <a class="top" href="/"><img src="/site-mark.svg" alt="" width="30" height="30"><span>Ricky Rampersad Branch</span></a>
+</div>
+
+<div class="rail" id="rail" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="How much is answered">
+  <div class="wrap"><div class="bar"><i id="railI"></i></div><p aria-hidden="true"><b id="railN">0</b> answered · about 25 minutes</p></div>
+</div>
+
+<main class="wrap">
+  <header style="padding-top:1.4rem">
+    <span class="eyebrow">Before we meet</span>
+    <h1 id="hi">A few questions before your interview</h1>
+    <p class="lede">Thank you for making the shortlist. Please answer these before we meet. They let me use our time together on you, not on the CV. Take your time: honest and specific beats long and polished.</p>
+    <ul class="facts">
+      <li>About 25 minutes</li>
+      <li>Goes to Mr Rampersad alone</li>
+      <li>Nothing reaches your current employer</li>
+    </ul>
+  </header>
+
+  <form id="pf" novalidate>
+    <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+    <section class="card" data-sec>
+      <h2><span class="num">1</span>You</h2>
+      <p class="why">So your answers join your application.</p>
+      <div class="row2">
+        <div class="f"><label for="name">Full name, as on your ID<span class="req">*</span></label><input type="text" id="name" name="name" autocomplete="name" required></div>
+        <div class="f"><label for="app_ref">Your reference<span class="req">*</span></label><input type="text" id="app_ref" name="app_ref" placeholder="e.g. QB-261116-001" required><span class="hint">It is in the subject of my e-mail to you.</span></div>
+        <div class="f"><label for="phone">Phone<span class="req">*</span></label><input type="tel" id="phone" name="phone" autocomplete="tel" required></div>
+        <div class="f"><label for="email">E-mail<span class="req">*</span></label><input type="email" id="email" name="email" autocomplete="email" required></div>
+      </div>
+      <fieldset><legend class="q">Which seat are we meeting about?<span class="req">*</span></legend>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="role" value="Personal assistant" required><span>Personal assistant</span></label>
+          <label class="opt"><input type="radio" name="role" value="Client Manager, general insurance"><span>Client Manager, general insurance</span></label>
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="card" data-sec>
+      <h2><span class="num">2</span>Your record, job by job</h2>
+      <p class="why">Your last three roles, most recent first, with exact months. I check these, so please be precise rather than generous.</p>
+      <div class="job" data-job="1">
+        <h3>Most recent role</h3>
+        <div class="row2">
+          <div class="f"><label for="j1_co">Employer<span class="req">*</span></label><input type="text" id="j1_co" name="j1_co" required></div>
+          <div class="f"><label for="j1_title">Your title<span class="req">*</span></label><input type="text" id="j1_title" name="j1_title" required></div>
+          <div class="f"><label for="j1_from">From (month and year)<span class="req">*</span></label><input type="text" id="j1_from" name="j1_from" placeholder="e.g. June 2023" required></div>
+          <div class="f"><label for="j1_to">To (or "still there")<span class="req">*</span></label><input type="text" id="j1_to" name="j1_to" placeholder="e.g. August 2026" required></div>
+          <div class="f"><label for="j1_mgr">Your manager there: name and title<span class="req">*</span></label><input type="text" id="j1_mgr" name="j1_mgr" required></div>
+          <div class="f"><label for="j1_contact">May I contact them?<span class="req">*</span></label><select id="j1_contact" name="j1_contact" required><option value="">Choose…</option><option>Yes</option><option>Only after an offer</option><option>No, and I will say why at the interview</option></select></div>
+        </div>
+        <div class="f"><label for="j1_why">Why you left, or why you want to leave<span class="req">*</span></label><textarea class="short" id="j1_why" name="j1_why" required></textarea></div>
+        <div class="f"><label for="j1_did">What did you personally do there, in an ordinary week? Be specific: tasks, numbers, tools.<span class="req">*</span></label><textarea id="j1_did" name="j1_did" required></textarea></div>
+      </div>
+      <div class="job" data-job="2">
+        <h3>The role before that</h3>
+        <div class="row2">
+          <div class="f"><label for="j2_co">Employer</label><input type="text" id="j2_co" name="j2_co"></div>
+          <div class="f"><label for="j2_title">Your title</label><input type="text" id="j2_title" name="j2_title"></div>
+          <div class="f"><label for="j2_from">From</label><input type="text" id="j2_from" name="j2_from"></div>
+          <div class="f"><label for="j2_to">To</label><input type="text" id="j2_to" name="j2_to"></div>
+          <div class="f"><label for="j2_mgr">Your manager there</label><input type="text" id="j2_mgr" name="j2_mgr"></div>
+          <div class="f"><label for="j2_contact">May I contact them?</label><select id="j2_contact" name="j2_contact"><option value="">Choose…</option><option>Yes</option><option>Only after an offer</option><option>No, and I will say why at the interview</option></select></div>
+        </div>
+        <div class="f"><label for="j2_why">Why you left</label><textarea class="short" id="j2_why" name="j2_why"></textarea></div>
+      </div>
+      <div class="job" data-job="3">
+        <h3>And before that</h3>
+        <div class="row2">
+          <div class="f"><label for="j3_co">Employer</label><input type="text" id="j3_co" name="j3_co"></div>
+          <div class="f"><label for="j3_title">Your title</label><input type="text" id="j3_title" name="j3_title"></div>
+          <div class="f"><label for="j3_from">From</label><input type="text" id="j3_from" name="j3_from"></div>
+          <div class="f"><label for="j3_to">To</label><input type="text" id="j3_to" name="j3_to"></div>
+        </div>
+        <div class="f"><label for="j3_why">Why you left</label><textarea class="short" id="j3_why" name="j3_why"></textarea></div>
+      </div>
+      <div class="f" style="margin-top:.6rem"><label for="gaps">Any time of three months or more not working, or not shown above? Tell me what you were doing. A gap is fine; a surprise is not.</label><textarea class="short" id="gaps" name="gaps" placeholder="If none, say none."></textarea></div>
+      <div class="f"><label for="quals">Qualifications you hold, with the institution and the year you finished. Anything still in progress, say so and give the expected year.<span class="req">*</span></label><textarea class="short" id="quals" name="quals" required></textarea></div>
+    </section>
+
+    <section class="card" data-sec>
+      <h2><span class="num">3</span>Two references</h2>
+      <p class="why">At least one should be someone you reported to. I only contact them after we have met, and I tell you first.</p>
+      <div class="job" style="border:0;padding-top:0;margin-top:0">
+        <h3>Reference one</h3>
+        <div class="row2">
+          <div class="f"><label for="r1_name">Name<span class="req">*</span></label><input type="text" id="r1_name" name="r1_name" required></div>
+          <div class="f"><label for="r1_role">Their role, and how they know you<span class="req">*</span></label><input type="text" id="r1_role" name="r1_role" placeholder="e.g. my manager at X, 2023–2026" required></div>
+          <div class="f"><label for="r1_phone">Phone<span class="req">*</span></label><input type="tel" id="r1_phone" name="r1_phone" required></div>
+          <div class="f"><label for="r1_email">E-mail</label><input type="email" id="r1_email" name="r1_email"></div>
+        </div>
+      </div>
+      <div class="job">
+        <h3>Reference two</h3>
+        <div class="row2">
+          <div class="f"><label for="r2_name">Name<span class="req">*</span></label><input type="text" id="r2_name" name="r2_name" required></div>
+          <div class="f"><label for="r2_role">Their role, and how they know you<span class="req">*</span></label><input type="text" id="r2_role" name="r2_role" required></div>
+          <div class="f"><label for="r2_phone">Phone<span class="req">*</span></label><input type="tel" id="r2_phone" name="r2_phone" required></div>
+          <div class="f"><label for="r2_email">E-mail</label><input type="email" id="r2_email" name="r2_email"></div>
+        </div>
+      </div>
+      <label class="tick"><input type="checkbox" name="ref_ok" value="Yes" required><span>I agree that Mr Rampersad may contact these two people after the interview.<span class="req">*</span></span></label>
+    </section>
+
+    <section class="card" data-sec>
+      <h2><span class="num">4</span>How you work</h2>
+      <p class="why">No right answers here. I am looking for how you think, so write it the way you would actually do it.</p>
+
+      <div data-for="Personal assistant">
+        <div class="f"><p class="scen"><b>Monday, 7:30 am.</b> I have 46 unread e-mails. Two staff are waiting on a decision from me. A client complaint came in overnight. There is a 9:00 meeting with no agenda yet, and a premium cheque on my desk must reach Head Office today.</p>
+          <label for="s_pa1">Walk me through your first hour, in order. Say also what you would <em>not</em> do.<span class="req">*</span></label><textarea id="s_pa1" name="s_pa1" data-need="Personal assistant"></textarea></div>
+        <div class="f"><label for="s_pa2">You keep my diary and my inbox. Describe exactly how you would run them: what you would set up in week one, how you decide what reaches me, and how I would know nothing was dropped.<span class="req">*</span></label><textarea id="s_pa2" name="s_pa2" data-need="Personal assistant"></textarea></div>
+        <div class="f"><label for="s_pa3">The one process you personally automated or rebuilt that you are proudest of. What it looked like before, the tools you used, what <em>you</em> built (not the team), who uses it now, and the number that changed.<span class="req">*</span></label><textarea id="s_pa3" name="s_pa3" data-need="Personal assistant"></textarea></div>
+      </div>
+
+      <div data-for="Client Manager, general insurance">
+        <div class="f"><p class="scen">A client's motor renewal is due in 10 days. The vehicle has been insured at the same value for three years. Last year's premium was paid late, and there is a small balance still owing. The client says another insurer quoted them cheaper.</p>
+          <label for="s_cm1">What do you do, step by step, and what do you say to the client?<span class="req">*</span></label><textarea id="s_cm1" name="s_cm1" data-need="Client Manager, general insurance"></textarea></div>
+        <div class="f"><label for="s_cm2">A client calls you from the roadside after an accident. Walk me through the first 24 hours: what you tell them on the phone, what you collect, and what you send where.<span class="req">*</span></label><textarea id="s_cm2" name="s_cm2" data-need="Client Manager, general insurance"></textarea></div>
+        <div class="f"><label for="s_cm3">Your underwriting work: which lines (motor, home, commercial, liability…), roughly how many policies or renewals a month, which systems you used, who you supervised, and what you could approve on your own.<span class="req">*</span></label><textarea id="s_cm3" name="s_cm3" data-need="Client Manager, general insurance"></textarea></div>
+        <div class="f"><label for="s_cm4">Insurance qualifications or licences you hold or are studying for (for example a TTII certificate, CII or ACII units), with dates.</label><textarea class="short" id="s_cm4" name="s_cm4"></textarea></div>
+      </div>
+
+      <div class="f"><p class="scen">An agent you get on well with asks you, quietly, what another agent earned in commission last month, and why one of that agent's clients was moved.</p>
+        <label for="s_conf">What do you say, in your own words?<span class="req">*</span></label><textarea class="short" id="s_conf" name="s_conf" required></textarea></div>
+      <div class="f"><label for="s_mistake">Tell me about a mistake you made at work that cost someone time or money. What happened, how did you find out, and what did you change afterwards?<span class="req">*</span></label><textarea id="s_mistake" name="s_mistake" required></textarea></div>
+      <div class="f"><label for="s_better">What would your last manager say is the one thing you most need to get better at? Use their words if you can.<span class="req">*</span></label><textarea class="short" id="s_better" name="s_better" required></textarea></div>
+      <div class="f"><label for="s_prove">Something you can show me at the interview: a file, a system, a document you wrote, a page you built. What is it, and what part of it was yours?</label><textarea class="short" id="s_prove" name="s_prove"></textarea><span class="hint">Bring it on your phone or laptop. Leave out anything with a client's or employer's private details in it.</span></div>
+    </section>
+
+    <section class="card" data-sec>
+      <h2><span class="num">5</span>The practical side</h2>
+      <div class="row2">
+        <div class="f"><label for="notice">Notice you must give, exactly<span class="req">*</span></label><input type="text" id="notice" name="notice" placeholder="e.g. two weeks, or none" required></div>
+        <div class="f"><label for="start_by">Earliest date you could start<span class="req">*</span></label><input type="text" id="start_by" name="start_by" required></div>
+        <div class="f"><label for="pay_now">Monthly pay now, or last (TT$)</label><input type="text" id="pay_now" name="pay_now" placeholder="Or 'prefer to discuss'"></div>
+        <div class="f"><label for="pay_want">Monthly pay you are looking for (TT$)</label><input type="text" id="pay_want" name="pay_want" placeholder="Or 'open'"></div>
+      </div>
+      <div class="f"><label for="commit">Studies, a second job, a business of your own, or anything else that would take time from a full working week?<span class="req">*</span></label><textarea class="short" id="commit" name="commit" placeholder="If none, say none." required></textarea></div>
+      <fieldset><legend class="q">Do you work for, or with, any insurance company, broker or agent today, paid or unpaid?<span class="req">*</span></legend>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="conflict" value="No" required><span>No</span></label>
+          <label class="opt"><input type="radio" name="conflict" value="Yes"><span>Yes</span></label>
+        </div>
+      </fieldset>
+      <div class="f" id="conflictWho" hidden><label for="conflict_who">Who, and what you do for them</label><input type="text" id="conflict_who" name="conflict_who" disabled></div>
+      <fieldset><legend class="q">If offered the job, could you give a Certificate of Character from the TTPS?<span class="req">*</span></legend>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="police" value="Yes, I have a current one" required><span>Yes, I have a current one</span></label>
+          <label class="opt"><input type="radio" name="police" value="Yes, I would apply"><span>Yes, I would apply</span></label>
+          <label class="opt"><input type="radio" name="police" value="I would like to discuss it"><span>I would like to discuss it</span></label>
+        </div>
+      </fieldset>
+      <div class="f"><label for="ask_me">Anything you want to ask me, or want me to know, before we meet?</label><textarea class="short" id="ask_me" name="ask_me"></textarea></div>
+      <label class="tick"><input type="checkbox" name="true_ok" value="Yes" required><span>Everything here is true and complete, and I understand it will be checked.<span class="req">*</span></span></label>
+    </section>
+
+    <div class="err" id="err" role="alert"></div>
+    <p><button class="btn" id="send" type="submit">Send my answers</button></p>
+    <p class="priv">Your answers go to Mr Rampersad alone. They are used only to decide this appointment and are never shared outside the branch. If you are not appointed, they are deleted after six months.</p>
+  </form>
+
+  <section class="card done" id="done" aria-live="polite"></section>
+</main>
+
+<footer class="wrap">Ricky Rampersad Branch · Guardian Life of the Caribbean · 9-13 Endeavour 1st Street, Chaguanas</footer>
+
+<script>
+(function(){
+  'use strict';
+  var d=document, f=d.getElementById('pf'), err=d.getElementById('err'), btn=d.getElementById('send'), done=d.getElementById('done');
+  var API='https://script.google.com/macros/s/AKfycbxdW5mVcK6DZbq4qnCj1l1cJvjsTYWZ9UMH91H6yC_NrElNYpGd1vRyJH1W_1mcu61woQ/exec';
+  var TO='Ricky.Rampersad@myguardiangroup.com';
+  var q=new URLSearchParams(location.search);
+
+  /* The link in the invitation carries the reference, the first name and
+     the seat, so the person types none of them. Each is still editable. */
+  var ref=(q.get('ref')||'').trim().toUpperCase(), who=(q.get('n')||'').trim(), seat=(q.get('r')||'').toLowerCase();
+  if(/^Q[A-Z]-\d{6}-\d{3}$/.test(ref)) f.app_ref.value=ref;
+  if(who && who.length<40) d.getElementById('hi').textContent=who+', a few questions before we meet';
+  if(seat==='cm'||(!seat&&/^QU-/.test(ref))) check('role','Client Manager, general insurance');
+  else if(seat==='pa'||/^QB-/.test(ref)) check('role','Personal assistant');
+  function check(n,v){var el=f.querySelector('[name="'+n+'"][value="'+v+'"]');if(el)el.checked=true}
+
+  function val(n){
+    var ch=f.querySelector('[name="'+n+'"]:checked'); if(ch)return String(ch.value||'').trim();
+    var el=f.querySelector('[name="'+n+'"]'); if(!el||el.type==='radio'||el.type==='checkbox')return '';
+    return String(el.value||'').trim();
+  }
+  function role(){return val('role')}
+
+  /* Only the seat's own scenario questions are shown, and only they are
+     required; the other seat's are disabled so a stale answer never travels. */
+  function seatView(){
+    var r=role();
+    [].slice.call(f.querySelectorAll('[data-for]')).forEach(function(b){
+      var on=b.getAttribute('data-for')===r; b.hidden=!on;
+      [].slice.call(b.querySelectorAll('textarea,input')).forEach(function(x){x.disabled=!on});
+    });
+  }
+  function conflictView(){
+    var on=val('conflict')==='Yes', w=d.getElementById('conflictWho');
+    w.hidden=!on; f.conflict_who.disabled=!on; f.conflict_who.required=on;
+  }
+
+  function needs(){
+    var list=[].slice.call(f.querySelectorAll('[required]')).filter(function(x){return !x.disabled}).map(function(x){return x.name});
+    [].slice.call(f.querySelectorAll('[data-need]')).forEach(function(x){if(!x.disabled)list.push(x.name)});
+    return list.filter(function(v,i,a){return a.indexOf(v)===i});
+  }
+  function longOne(n){var el=f.querySelector('[name="'+n+'"]');return el&&el.tagName==='TEXTAREA'&&!el.classList.contains('short')}
+  function filled(n){var v=val(n);return longOne(n)?v.length>=60:!!v}
+
+  var railI=d.getElementById('railI'), railN=d.getElementById('railN'), rail=d.getElementById('rail');
+  function tick(){
+    var need=needs(), n=need.filter(filled).length, pc=Math.round(n/need.length*100);
+    railI.style.width=pc+'%'; railN.textContent=n+' of '+need.length; rail.setAttribute('aria-valuenow',String(pc));
+    [].slice.call(f.querySelectorAll('[data-sec]')).forEach(function(s){
+      var mine=[].slice.call(s.querySelectorAll('[required],[data-need]')).filter(function(x){return !x.disabled}).map(function(x){return x.name});
+      s.classList.toggle('ok',mine.length>0&&mine.every(filled));
+    });
+  }
+  function all(){seatView();conflictView();tick()}
+  f.addEventListener('input',all); f.addEventListener('change',all); all();
+
+  /* A long form is a draft worth keeping: a phone that loses signal or a
+     tab closed by mistake must not cost them twenty minutes. Only on this
+     device, and cleared once sent. */
+  var KEY='rrb-interview-draft';
+  try{var saved=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(saved&&saved.t&&Date.now()-saved.t<14*864e5){
+      Object.keys(saved.v).forEach(function(k){
+        var els=f.querySelectorAll('[name="'+k+'"]'); if(!els.length)return;
+        if(els[0].type==='radio'){check(k,saved.v[k])}
+        else if(els[0].type==='checkbox'){els[0].checked=!!saved.v[k]}
+        else if(!els[0].value){els[0].value=saved.v[k]}
+      }); all();
+    }}catch(e){}
+  var saveT;
+  f.addEventListener('input',function(){clearTimeout(saveT);saveT=setTimeout(function(){
+    try{var v={};[].slice.call(f.elements).forEach(function(x){
+      if(!x.name||x.name==='website')return;
+      if(x.type==='radio'){if(x.checked)v[x.name]=x.value}else if(x.type==='checkbox'){if(x.checked)v[x.name]=1}else if(x.value)v[x.name]=x.value});
+      localStorage.setItem(KEY,JSON.stringify({t:Date.now(),v:v}))}catch(e){}},600)});
+
+  function labelOf(n){
+    var el=f.querySelector('[name="'+n+'"]'); if(!el)return n;
+    if(el.type==='radio'){var lg=el.closest('fieldset');return lg?lg.querySelector('legend').textContent.replace('*','').trim():n}
+    if(el.type==='checkbox')return el.parentNode.textContent.replace('*','').trim();
+    var lb=f.querySelector('label[for="'+el.id+'"]'); return lb?lb.textContent.replace('*','').trim():n;
+  }
+  function sectionOf(n){var el=f.querySelector('[name="'+n+'"]'),s=el&&el.closest('[data-sec]');return s?s.querySelector('h2').textContent.replace(/^\d/,'').trim():''}
+
+  function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function localRef(){var t=new Date(),p=function(n){return(n<10?'0':'')+n};
+    return 'QI-'+String(t.getFullYear()).slice(2)+p(t.getMonth()+1)+p(t.getDate())+'-'+p(t.getHours())+p(t.getMinutes())}
+
+  f.addEventListener('submit',function(e){
+    e.preventDefault(); all();
+    var miss=needs().filter(function(n){return !filled(n)});
+    var bad='';
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val('email'))) bad='That e-mail address does not look right.';
+    else if(!/^[+\d][\d\s().-]{6,}$/.test(val('phone'))) bad='We need a phone number that can be called.';
+    else if(miss.length){
+      var n0=miss[0];
+      bad=longOne(n0)?'"'+labelOf(n0).slice(0,70)+'…" needs a few more lines.':'Still to answer: '+labelOf(n0).slice(0,80)+'.';
+    }
+    err.textContent=bad; err.classList.toggle('on',!!bad);
+    if(bad){
+      if(miss.length){var el=f.querySelector('[name="'+miss[0]+'"]');if(el){el.scrollIntoView({block:'center'});try{el.focus({preventScroll:true})}catch(x){}}}
+      return;
+    }
+    if(f.dataset.sending)return; f.dataset.sending='1';
+    var was=btn.textContent; btn.disabled=true; btn.textContent='Sending…';
+
+    var fields=[];
+    [].slice.call(f.elements).forEach(function(x){
+      if(!x.name||x.disabled||x.name==='website'||['name','phone','email'].indexOf(x.name)>-1)return;
+      if((x.type==='radio'||x.type==='checkbox')&&!x.checked)return;
+      if(fields.some(function(y){return y.k===x.name}))return;
+      var v=val(x.name); if(!v)return;
+      fields.push({section:sectionOf(x.name),k:x.name,label:labelOf(x.name),value:v});
+    });
+    var body={action:'q.quote',form:'interview',code:'QI',line:'Interview',title:'Before the interview',
+      core:{name:val('name'),email:val('email'),phone:val('phone'),reach:'email',when:'',agent:'',
+            notes:val('app_ref'),website:val('website')},
+      fields:fields,page:location.pathname,ref_from:q.get('from')||'',at:new Date().toISOString()};
+
+    var refOut='', sent=false;
+    function finish(){
+      f.dataset.sending=''; btn.disabled=false; btn.textContent=was;
+      if(!refOut)refOut=localRef();
+      f.hidden=true;
+      done.innerHTML='<span class="eyebrow">Sent</span><h2>Thank you, '+esc(val('name').split(' ')[0])+'. Mr Rampersad has your answers.</h2>'
+        +'<div class="ref">'+esc(refOut)+'</div>'
+        +'<p>He reads them before you meet. Bring the thing you said you would show him, and a copy of your CV.</p>'
+        +(sent?'':'<p class="warn">We could not reach our system just now, so your mail app has opened with the same answers, addressed to him. Press send there and they reach him the same way.</p>');
+      done.classList.add('on'); done.scrollIntoView({block:'start'});
+      try{localStorage.removeItem(KEY)}catch(x){}
+      if(!sent)setTimeout(mailRoad,60);
+    }
+    function mailRoad(){
+      var t='BEFORE THE INTERVIEW\nApplication: '+val('app_ref')+'\nReference: '+refOut+'\n\nName: '+val('name')+'\nPhone: '+val('phone')+'\nE-mail: '+val('email')+'\n\n';
+      var sec='';
+      fields.forEach(function(x){if(x.section!==sec){sec=x.section;t+='--- '+sec.toUpperCase()+' ---\n'}t+=x.label+':\n'+x.value+'\n\n'});
+      location.href='mailto:'+TO+'?subject='+encodeURIComponent('Before the interview — '+val('app_ref')+' — '+val('name'))+'&body='+encodeURIComponent(t);
+    }
+    var ac=('AbortController' in window)?new AbortController():null, to=setTimeout(function(){if(ac)ac.abort()},12000);
+    fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ac?ac.signal:undefined})
+      .then(function(r){return r.json().catch(function(){return{}})})
+      .then(function(x){sent=!!(x&&x.ok!==false&&x.ref);refOut=(x&&x.ref)||''})
+      .catch(function(){sent=false})
+      .then(function(){clearTimeout(to);finish()});
+  });
+  f.addEventListener('keydown',function(e){
+    if(e.key!=='Enter'||e.target.tagName==='TEXTAREA'||e.target.type==='submit')return;
+    e.preventDefault();
+    var fs=[].slice.call(f.querySelectorAll('input:not([type=radio]):not([type=checkbox]):not([tabindex="-1"]):not(:disabled),textarea:not(:disabled),select'));
+    var k=fs.indexOf(e.target); if(k>-1&&fs[k+1])fs[k+1].focus(); else btn.focus();
+  });
+})();
+</script>
+
+<!-- rrb-views -->
+<script>
+(function(){var u='RRB_VIEWS_URL';if(u.indexOf('http')!==0)return;try{
+(new Image()).src=u+'?p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent((document.referrer||'').slice(0,200))+'&z='+Date.now();
+}catch(e){}})();
+</script>
+</body>
+</html>

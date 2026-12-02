@@ -94,7 +94,13 @@ var QUOTE = {
        personal assistant's form ('admin') are the two that take a file: the CV. */
     'underwriter':      { code: 'QU', line: 'Client Manager', title: 'Client Manager, general insurance', to: 'manager', cv: true,
                           client: 'Your application is with Mr Rampersad himself. Nobody else in the branch sees it, and nothing reaches your current employer. '
-                                + 'He replies within two working days to everyone he wants to speak to; if you do not hear from him in that time, it has been read and it has not gone forward on this occasion, and there will be no further letter.' }
+                                + 'He replies within two working days to everyone he wants to speak to; if you do not hear from him in that time, it has been read and it has not gone forward on this occasion, and there will be no further letter.' },
+    /* /interview/ — the questions a shortlisted candidate answers before the
+       interview: the record job by job, two references, scenarios for the
+       seat, and the practical side. It carries the application's reference
+       in notes so the two rows read together. To the Branch Manager alone. */
+    'interview':        { code: 'QI', line: 'Interview', title: 'Before the interview', to: 'manager',
+                          client: 'Your answers are with Mr Rampersad himself. Nobody else in the branch sees them, and nothing reaches your current employer.' }
   },
 
   /* The CV upload. Only a form whose def carries cv:true may send one.
@@ -124,7 +130,9 @@ var QUOTE = {
     /* Whether they clear the bar, their years and their papers. The unclipped
        scan line the page sends as its 'At a glance' section carries the rest.
        This also rides the subject line, so a full inbox sorts itself. */
-    'underwriter':      ['scan_score', 'scan_bar', 'uw_years']
+    'underwriter':      ['scan_score', 'scan_bar', 'uw_years'],
+    /* The application it belongs to, the seat, and when they could start. */
+    'interview':        ['app_ref', 'role', 'notice']
   },
 
   /* A client who taps send twice, or whose connection retries, must not
@@ -148,6 +156,9 @@ var QUOTE = {
     join:  ['Mr Rampersad reads it himself, within two working days. Your name and your figures reach nobody else.',
             'If it reads like you, he asks you for one thing: something here you would fix, and how.',
             'Then twenty minutes on the phone — terms and pay openly — and a straight answer either way.'],
+    prep:  ['Mr Rampersad reads your answers himself before you meet.',
+            'Bring a copy of your CV, and the work you said you would show him.',
+            'Your references are contacted only after the interview, and you are told first.'],
     talk:  ['Mr Rampersad reads it himself. Your name reaches nobody else.',
             'He calls you at the time you chose, within two working days, for twenty minutes.',
             'Your questions and the branch\'s own figures, no pitch. Then you decide.']
@@ -156,7 +167,7 @@ var QUOTE = {
   KIND: {
     'motor': 'quote', 'property': 'quote', 'critical-illness': 'quote',
     'key-person': 'quote', 'oas': 'enrol', 'xpress-life': 'apply', 'careers': 'talk',
-    'admin': 'join', 'underwriter': 'join'
+    'admin': 'join', 'underwriter': 'join', 'interview': 'prep'
   },
 
   BRANCH_TEL: '(868) 226-6461',

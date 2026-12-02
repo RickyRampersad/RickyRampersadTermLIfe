@@ -7181,6 +7181,35 @@ change: it goes live with the paste he already owed.
   application is the only place it is worked out, so the board can never
   disagree with the e-mail about the same person.
 - `tests/test-hiring.js` covers it (119 checks: the backend in Node with
+
+### Before the interview — `/interview/`, 2 December 2026
+
+Asked for as *"i would like a questioneer answered before, i want to research
+them so can you develp this to dig deeper"*. One page a shortlisted candidate
+fills in before they meet him: the record job by job with exact months, the
+manager and whether they may be called, gaps, qualifications with the year;
+two references with consent; scenarios for their seat (the personal
+assistant's Monday morning, diary and inbox, the thing they built; the Client
+Manager's renewal, roadside claim, underwriting record and licences); the
+confidentiality question, a mistake, what their last manager would say; and
+the practical side (notice, start, other commitments, **any work for an
+insurer, broker or agent**, the TTPS certificate, a true-and-complete tick).
+
+- **The invitation's link fills it in**: `?ref=QB-…&n=<first name>&r=pa|cm`.
+  A `QU-` reference opens the Client Manager seat by itself. The other seat's
+  questions are hidden **and disabled**, so they never travel.
+- It posts `q.quote` with form `interview`, code `QI`, the application's
+  reference in `core.notes`, to the Branch Manager alone. **Until Quotes.gs
+  is pasted the live backend refuses the form**, and the page takes the mail
+  road to his Guardian address with every answer in it, as the recruiting
+  pages do. It is not on the hiring board: `HIRE.SEATS` is the applications.
+- A draft is kept on the device for 14 days and cleared once sent, because
+  it is a 25-minute form on a phone.
+- **What the candidates are researched with stays out of here**: the
+  per-person write-ups (CV against application, public work checked) are
+  built in the session scratchpad and never committed. This file is public.
+- `tests/test-interview.js` covers it (30 checks, the backend through the
+  hiring test's own sandbox, then the page on a laptop and a phone).
   Sheets made of nothing — every role tried against the gate — then the
   page in a browser on a laptop and a phone).
 
