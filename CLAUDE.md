@@ -8410,6 +8410,10 @@ Change those two labels by hand in the respond.io Workflow Builder, which edits
 in place. The *behaviour* on the tap path is already right: the prompt's rule
 keys on "filing any new claim", not on what the button says.
 
+### The Motor Desk, a second respond.io assistant — 2 December 2026
+
+Asked for in these words: *"can you create another agent that deals with Moto, insurance, quotes"*. **Motor Desk** (respond.io AI agent 76288801) takes a motor quote request inside the WhatsApp chat, so the client fills in no form: name, e-mail, owner, vehicle, registration (or `NEW - not registered`), value, cover, years driving, loan, accidents, use, no claim discount, windscreen, agent; a summary to confirm; then **one POST to the live motor-quote backend** (`action=submit`, `siteKey`, `guest.device = wa<phone>`, `flow: quick`). That is the same request the page's no-code link sends, so the quotes desk e-mail, the client's receipt, the Salesforce Opportunity and task all follow with no backend change, and a missing field comes back as "Still needed: …", which the agent asks for. Accepting a quote and renewing are sent to `/motorquote` (both need the e-mail sign-in); help, claims and the rest log a Query Pal ticket. It never prices and never says covered. It hands non-motor chats back to the HELP 868 Assistant. **It receives no chats until the HELP 868 Assistant hands car chats to it** (its `assignConversation` is off, and its INSURING A CAR section sends links); that switch is the branch manager's go. The prompt and the endpoint bodies live only in respond.io: the Query Pal key sits in the body and must never come into this public repository.
+
 ## The claims intake — `claims/` and `apps-script/Claims.gs`
 
 The custom claims intake at rickyrampersadbranch.com/claims, with its own
