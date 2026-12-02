@@ -2418,6 +2418,10 @@ var H868K = {
 function help868Buttons_(digits, title, replies) {
   H868K.why = '';
   var tok = help868Prop_('HELP868_RIO_TOKEN'); if (!tok || !digits) { H868K.why = !tok ? 'no HELP868_RIO_TOKEN in this project' : 'no number'; return false; }
+  try {   // the same buttons to the same number inside 45 seconds are one message: an assistant that calls twice must not send twice
+    var dk = 'h868_bt_' + digits + '_' + help868Hash_(String(title) + '|' + replies.join('|')).slice(0, 16), dc = CacheService.getScriptCache();
+    if (dc.get(dk)) return true; dc.put(dk, '1', 45);
+  } catch (eD) {}
   try {
     var res = UrlFetchApp.fetch(H868M.API + 'phone:' + encodeURIComponent('+1' + digits) + '/message', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok },
       payload: JSON.stringify({ channelId: H868M.CHANNEL, message: { type: 'quick_reply', title: String(title).slice(0, 1000), replies: replies.slice(0, 10).map(function (r) { return String(r).slice(0, 20); }) } }) });
