@@ -1100,7 +1100,7 @@ function help868Scorecard_(test, nowArg) {
 /** The HELP 868 morning, on its own trigger (help868InstallMorning, once): the issued check, the freshness check, then the
  *  action run. Each is safe to run twice; the action run sends once a working day. */
 function help868Morning() {
-  ['help868IssuedPass_', 'help868FreshPass_', 'help868ActionRun_', 'help868GroupNudge_'].forEach(function (f) {
+  ['help868IssuedPass_', 'help868FreshPass_', 'help868ActionRun_', 'help868GroupNudge_', 'help868GroupRemindRun_'].forEach(function (f) {
     try { this[f](); } catch (e) { help868Log_(f + ': ' + (e && e.message)); }
   }, this);
 }
@@ -1407,14 +1407,16 @@ function help868Groups_(p, digits) {
     var nm = [r.FIRST_NAME__c, r.LAST_NAME__c].filter(Boolean).join(' ') || String((r.Contact__r && r.Contact__r.Name) || '');
     return { line: line, client: nm, employer: String((r.Contact__r && r.Contact__r.Account && r.Contact__r.Account.Name) || ''), policy: String(r.POLICY__c || ''), received: rec, daysSinceReceived: rec ? help868Days_(rec, today) : null }; });
   var shown = list.slice(0, H868.MAX_ROWS), act = help868GroupActivity_(shown), sentBtn = false;
-  if (act.offered.length) sentBtn = help868Buttons_(digits, '*Ask for an update?* I will reply on the last e-mail and copy you and support.', act.offered.map(function (pol) { return help868GroupBtn_(pol); }));
+  if (act.offered.length) { var first = act.offered[0], tail = String(first).replace(/-\d\d$/, '').slice(-5);
+    sentBtn = help868Buttons_(digits, '*What would you like to do?* Chase now (I reply on the last e-mail and copy you and support), or set a date and I will remind you, or ask support to look at it.',
+      [help868GroupBtn_(first), '⏰ Tomorrow ' + tail, '⏰ Next week ' + tail, '🆘 Support ' + tail].concat(act.offered.slice(1, 5).map(function (pol) { return help868GroupBtn_(pol); }))); }
   return { ok: true, verified: true, found: true, name: help868First_(s.name), pending: list.length,
     byLine: Object.keys(count).map(function (k) { return { line: k, pending: count[k] }; }),
     shown: shown.length, cases: shown, buttonsSent: sentBtn || undefined,
     note: 'Pending means the status in Salesforce says Pending. Nothing else is read. Each is a policy record, which for a group plan means one member, so a count is records and not employers. Each case has client (the member) and employer: always lead each case with them. ' +
       'Each case carries lastActivity: the last note on its Salesforce task and the last e-mail in the branch inbox that names the policy (who sent it and how many days ago). Per policy give: client name and employer, the policy, days pending, then a short WHAT WAS DONE list from task.history (day ago, who, what, newest first) and the e-mail (who sent it, days ago, replied or not), then what is still outstanding. ' +
-      (sentBtn ? 'The tap buttons Chase <policy> are ALREADY in the chat: reply with one short line only, e.g. Tap Chase to ask for an update on the last e-mail. ' : 'Offer: *Shall I ask for an update on the last e-mail?* and, on yes, call Group policies again with followup = the policy. ') +
-      'A reply starting Chase is that command: call Group policies with followup = the text after Chase.' };
+      (sentBtn ? 'The tap buttons (Chase now, Tomorrow, Next week, Support) are ALREADY in the chat: reply with one short line only, e.g. Tap an option below. ' : 'Offer in words, never numbers: *Chase now*, *Remind me tomorrow*, *Remind me next week*, or *Ask support*; each date carries the day and date. ') +
+      'Always give DATES: when received, when the last e-mail went, when the last note was written (the date, not only days ago). A tap or reply Chase <policy>, Tomorrow <last 5 digits>, Next week <last 5 digits> or Support <last 5 digits> is that command: call Group policies with followup = that exact text.' };
 }
 
 /* ───────── enquiries ───────── */
@@ -2919,9 +2921,9 @@ function help868GroupTask_(policy) {
       .forEach(function (t) { if (!seen[t.Id]) { seen[t.Id] = 1; rows.push(t); } });
     if (!rows.length) return null;
     var t = rows.filter(function (x) { return !x.IsClosed; })[0] || rows[0], notes = help868Notes_(t.Id), today = help868Today_();
-    return { id: t.Id, open: !t.IsClosed, status: String(t.Status || ''), due: String(t.ActivityDate || ''), lastNoteDaysAgo: notes[0] && notes[0].day ? help868Days_(notes[0].day, today) : null,
+    return { id: t.Id, open: !t.IsClosed, status: String(t.Status || ''), due: String(t.ActivityDate || ''), lastNoteOn: notes[0] ? notes[0].day : '', lastNoteDaysAgo: notes[0] && notes[0].day ? help868Days_(notes[0].day, today) : null,
       lastNoteBy: notes[0] ? help868First_(notes[0].by) : '', lastNote: notes[0] ? help868Scrub_(notes[0].text).slice(0, 160) : '',
-      history: notes.slice(0, 4).map(function (n) { return { daysAgo: n.day ? help868Days_(n.day, today) : null, by: help868First_(n.by), said: help868Scrub_(n.text).slice(0, 140) }; }) };
+      history: notes.slice(0, 4).map(function (n) { return { on: n.day, daysAgo: n.day ? help868Days_(n.day, today) : null, by: help868First_(n.by), said: help868Scrub_(n.text).slice(0, 140) }; }) };
   } catch (e) { help868Log_('group task look-up failed: ' + (e && e.message)); return null; }
 }
 /** Adds lastActivity to the first few cases (one look-up a policy) and says which policies can be chased. */
@@ -2931,8 +2933,8 @@ function help868GroupActivity_(cases) {
     if (i >= H868GU.ENRICH || !c.policy) return;
     var d = done[c.policy] = done[c.policy] || { mail: help868GroupMail_(c.policy), task: help868GroupTask_(c.policy) }, th = help868GroupThread_(d.mail), m = th.replied ? th.other : th.ours;
     c.lastActivity = {
-      email: m ? { who: th.replied ? 'them' : 'us', daysAgo: help868Days_(m.day, today), thread: true, repliedSinceOurs: th.replied } : { thread: false, otherMailDaysAgo: th.other ? help868Days_(th.other.day, today) : null },
-      task: d.task ? { open: d.task.open, status: d.task.status, history: d.task.history, lastNoteDaysAgo: d.task.lastNoteDaysAgo, lastNoteBy: d.task.lastNoteBy, lastNote: d.task.lastNote } : { found: false } };
+      email: m ? { who: th.replied ? 'them' : 'us', on: m.day, daysAgo: help868Days_(m.day, today), thread: true, repliedSinceOurs: th.replied } : { thread: false, otherMailDaysAgo: th.other ? help868Days_(th.other.day, today) : null },
+      task: d.task ? { open: d.task.open, status: d.task.status, history: d.task.history, lastNoteOn: d.task.lastNoteOn, lastNoteDaysAgo: d.task.lastNoteDaysAgo, lastNoteBy: d.task.lastNoteBy, lastNote: d.task.lastNote } : { found: false } };
     c.canChase = !th.replied;
     if (c.canChase && offered.indexOf(c.policy) < 0) offered.push(c.policy);
   });
@@ -2961,17 +2963,19 @@ function help868GraphReply_(msgId, to, cc, html) {
 function help868GroupFollow_(p, digits) {
   var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
   if (!help868SfReady_()) return H868_NO_SF;
-  var key = String(p.followup || '').trim().replace(/^chase\s+/i, '').toLowerCase();
-  if (key.length < 6) return { ok: true, verified: true, sent: false, message: 'Say which policy to chase.' };
+  var raw = String(p.followup || '').trim().replace(/^[^A-Za-z0-9]+/, ''), km = raw.match(/^(chase|tomorrow|next week|support)\s+(.*)$/i), act = km ? km[1].toLowerCase() : 'chase', key = (km ? km[2] : raw).trim().toLowerCase();
+  if (key.length < 4) return { ok: true, verified: true, sent: false, message: 'Say which policy to chase.' };
   var id = help868AgentId_(s.name); if (!id) return { ok: true, verified: true, sent: false, message: 'The agent record could not be matched on its own, so a team member needs to do this.' };
   var rows; try {
     rows = tSfQuery_("SELECT POLICY__c, RecordType.Name, App_Received_Date__c, FIRST_NAME__c, LAST_NAME__c, Contact__r.Name, Contact__r.Account.Name FROM CLIENT_PORTFOLIO__c WHERE AGENT__c = " + help868Lit_(id) +
       " AND RecordType.Name IN ('LIFE(GROUP)','HEALTH (GROUP)','PENSION') AND Policy_Status_Description__c = 'Pending' ORDER BY App_Received_Date__c ASC LIMIT 200");
   } catch (e) { return H868_NO_SF; }
-  var mine = rows.filter(function (r) { return String(r.POLICY__c || '').toLowerCase().indexOf(key) === 0; });
+  var mine = rows.filter(function (r) { return String(r.POLICY__c || '').toLowerCase().indexOf(key) > -1; });
   if (!mine.length) return { ok: true, verified: true, sent: false, reason: 'not_yours', message: 'That policy is not one of your pending group records.' };
   var policy = String(mine[0].POLICY__c), lines = {}, rec = '';
   mine.forEach(function (r) { if (String(r.POLICY__c) === policy) { lines[{ 'LIFE(GROUP)': 'Group Life', 'HEALTH (GROUP)': 'Group Health', 'PENSION': 'Pension' }[r.RecordType && r.RecordType.Name] || 'Group'] = 1; rec = rec || String(r.App_Received_Date__c || ''); } });
+  if (act === 'tomorrow' || act === 'next week') return help868GroupRemind_(s, digits, policy, act);
+  if (act === 'support') return help868GroupAskSupport_(s, policy, mine[0]);
   var mode = help868GroupMode_(); if (mode === 'off') return { ok: true, verified: true, sent: false, reason: 'off', message: 'Follow-ups are switched off.' };
   if (!help868MailReady_()) return { ok: true, verified: true, sent: false, reason: 'mail_not_ready', message: 'The branch mailbox is not connected, so a team member will send it.' };
   var ss = help868Own_(), tab = ss && help868Tab_(ss, H868GU.TAB, H868GU.HEAD), today = help868Today_();
@@ -3005,6 +3009,42 @@ function help868GroupFollow_(p, digits) {
       : 'Preview mode: nothing was sent to the department; Ricky has a copy of what would go. Tell the agent exactly that.' };
 }
 function help868NiceDay_(iso) { try { return Utilities.formatDate(new Date(String(iso).slice(0, 10) + 'T12:00:00'), help868Tz_(), 'd MMM yyyy'); } catch (e) { return String(iso); } }
+/** Tomorrow / Next week: the agent sets the day, a promise is kept on the commitments tab, and that morning the agent is asked on WhatsApp. */
+function help868GroupRemind_(s, digits, policy, act) {
+  var by = help868RelDay_(act === 'tomorrow' ? 'tomorrow' : 'next week', new Date()), sh = help868CommitTab_(); if (!sh || !by) return { ok: true, verified: true, sent: false, message: 'I could not set that reminder, so a team member will follow up.' };
+  var now = new Date(), ref = 'H8C-' + Utilities.formatDate(now, help868Tz_(), 'yyMMdd') + '-' + ('00' + sh.getLastRow()).slice(-3);
+  sh.appendRow([ref, help868Stamp_(now), s.name, "'" + policy, 'Group chase', 'will_send', by, 'phone:' + digits, 'Open']);
+  var nice = Utilities.formatDate(new Date(by + 'T12:00:00'), help868Tz_(), 'EEEE d MMM');
+  return { ok: true, verified: true, sent: false, reminder: by, ref: ref, message: 'Noted. I will remind you on *' + nice + '* to chase ' + policy + ', and if it is still pending I will ask again. Nothing was sent to the department now.' };
+}
+/** Ask support to look: the task is closed but the policy still reads Pending. */
+function help868GroupAskSupport_(s, policy, rec) {
+  var sup = help868GroupSupportMail_(s.name), task = help868GroupTask_(policy), bank = help868Bank_(s.no), me = bank ? bank.email : '', mails = help868GroupThread_(help868GroupMail_(policy));
+  if (!sup) return { ok: true, verified: true, sent: false, reason: 'no_support', message: 'I could not find your support person, so a team member will pick this up.' };
+  var e = help868Esc_, today = help868Today_(), who = [rec.FIRST_NAME__c, rec.LAST_NAME__c].filter(Boolean).join(' ') || String((rec.Contact__r && rec.Contact__r.Name) || ''), emp = String((rec.Contact__r && rec.Contact__r.Account && rec.Contact__r.Account.Name) || '');
+  var html = '<div style="font:14px/1.55 Arial,sans-serif;color:#1a2a3a"><p>' + e(help868First_(s.name)) + ' asks you to look at group policy <b>' + e(policy) + '</b>' + (who ? ' (' + e(who) + (emp ? ', ' + e(emp) : '') + ')' : '') + ', which still reads Pending' +
+    (rec.App_Received_Date__c ? ', received ' + e(help868NiceDay_(rec.App_Received_Date__c)) : '') + '.</p><ul>' +
+    (task ? '<li>The Salesforce task is ' + (task.open ? 'open' : 'closed') + (task.lastNoteOn ? ', last note ' + e(help868NiceDay_(task.lastNoteOn)) + (task.lastNote ? ': ' + e(task.lastNote) : '') : '') + '. If the policy is still pending, please reopen it.</li>' : '<li>No Salesforce task was found.</li>') +
+    (mails.ours ? '<li>Our last e-mail went ' + e(help868NiceDay_(mails.ours.day)) + (mails.replied ? ', and was answered ' + e(help868NiceDay_(mails.other.day)) : ', with no reply since') + '.</li>' : '') +
+    '</ul><p>Please chase head office and note it on the task, then tell ' + e(help868First_(s.name)) + ' where it stands.</p><p>HELP 868</p></div>';
+  try { tMsSend_([sup], 'HELP 868: ' + help868First_(s.name) + ' asks you to look at ' + policy, html, { cc: [me].concat((typeof TRANSITION !== 'undefined' && TRANSITION.CC) || []).filter(Boolean) }); }
+  catch (er) { help868Log_('ask support failed: ' + (er && er.message)); return { ok: true, verified: true, sent: false, reason: 'mail_failed', message: 'The e-mail to support did not go out, so a team member will pick this up.' }; }
+  return { ok: true, verified: true, sent: true, supportAsked: true, message: 'I have asked your support person to look at ' + policy + ', reopen the task if it is still pending and chase head office. You and the branch are copied.' };
+}
+/** Morning run: a group chase the agent set a date for, due today or earlier, still unanswered: ask them on WhatsApp once. */
+function help868GroupRemindRun_() {
+  var sh = help868CommitTab_(true); if (!sh || sh.getLastRow() < 2) return { none: true };
+  var today = help868Today_(), out = { asked: 0 };
+  sh.getRange(2, 1, sh.getLastRow() - 1, H868T.HEAD.length).getValues().forEach(function (r, i) {
+    if (String(r[4]) !== 'Group chase' || String(r[8]) !== 'Open') return;
+    var by = help868Day_(r[6]); if (!by || by > today) return;
+    var m = String(r[7]).match(/^phone:(\d+)/); if (!m) return;
+    var pol = String(r[3]).replace(/^'/, ''), tail = pol.replace(/-\d\d$/, '').slice(-5);
+    try { help868Buttons_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 You asked me to remind you about *' + pol + '*. Chase the department now?', ['Chase ' + pol.replace(/-\d\d$/, ''), '⏰ Tomorrow ' + tail, '⏰ Next week ' + tail, '🆘 Support ' + tail]) || help868RioText_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 Reminder to chase ' + pol + '. Reply *Chase ' + pol.replace(/-\d\d$/, '') + '*.'); } catch (e) {}
+    sh.getRange(i + 2, 9).setValue('Reminded'); out.asked++;
+  });
+  return out;
+}
 /** In the morning run: for every follow-up sent for real and older than two working days with no nudge yet, look at the thread. Ours
  *  still the last: ask the agent (WhatsApp) and support (e-mail) again; someone replied: mark it replied. Once each. */
 function help868GroupNudge_() {

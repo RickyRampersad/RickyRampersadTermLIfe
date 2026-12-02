@@ -251,4 +251,13 @@ g = route({ ...base, action: 'help868.groups' });
 ok('groups: an unrelated mail naming the policy is not shown as a reply, and the policy can still be chased', g.cases[0].lastActivity.email.thread === false && g.cases[0].lastActivity.email.otherMailDaysAgo === 6 && g.cases[0].canChase === true, JSON.stringify(g.cases[0].lastActivity.email));
 f = route({ ...base, action: 'help868.groups', followup: 'TT 7000000555' });
 ok('follow-up: with only an unrelated mail it sends a new e-mail to the department, not a reply to it', f.sent === true && f.how === 'new e-mail' && !graph.some(x => /createReply/.test(x.url)), JSON.stringify(f).slice(0, 140));
+
+// the date options: Tomorrow / Next week keep a reminder; Support e-mails the support person
+mails.length = 0;
+let rm = route({ ...base, action: 'help868.groups', followup: '⏰ Tomorrow 00555' });
+ok('options: Tomorrow sets a dated reminder and sends nothing to the department', rm.reminder && /^\d{4}-\d\d-\d\d$/.test(rm.reminder) && rm.sent === false && /remind you on/.test(rm.message), JSON.stringify(rm).slice(0, 160));
+rm = route({ ...base, action: 'help868.groups', followup: 'Next week 00555' });
+ok('options: Next week sets a later date', rm.reminder && rm.reminder > env.help868RelDay_('tomorrow', new Date()), JSON.stringify(rm).slice(0, 120));
+mails.length = 0; env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\D/g, '').replace(/^1/, '')); let su = route({ ...base, action: 'help868.groups', followup: '🆘 Support 00555' });
+ok('options: Support e-mails the support person with the task state and asks to reopen it', su.supportAsked === true && mails.some(m => /asks you to look at/.test(m.subject) && /reopen/.test(m.html || m.htmlBody || '')), JSON.stringify(su).slice(0, 160) + ' ' + mails.map(m => m.subject).join('|'));
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed'); process.exit(fails ? 1 : 0);
