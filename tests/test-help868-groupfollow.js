@@ -178,7 +178,7 @@ props.setProperty('HELP868_GROUP_TO', 'dept@guardian.example');
 
 let g = route({ ...base, action: 'help868.groups' });
 ok('groups: each case carries its last activity: the last e-mail (ours, days ago) and the task note', g.cases[0].lastActivity.email.who === 'us' && g.cases[0].lastActivity.email.daysAgo === 4 && g.cases[0].lastActivity.task.lastNoteDaysAgo === 3 && g.cases[0].lastActivity.task.lastNoteBy === 'Sasha', JSON.stringify(g.cases[0].lastActivity));
-ok('groups: the click is offered as buttons, one a policy, Chase <policy>', g.buttonsSent === true && graph.some(x => /api\.respond\.io/.test(x.url) && /Chase TT 7000000555/.test(x.payload)), JSON.stringify(g.buttonsSent));
+ok('groups: the click is offered as three buttons: Chase now, Remind me, Ask support', g.buttonsSent === true && graph.some(x => /api\.respond\.io/.test(x.url) && /Chase now/.test(x.payload) && /Remind me/.test(x.payload) && /Ask support/.test(x.payload) && !/00555/.test(x.payload.replace(/TT 7000000555/g, ''))), JSON.stringify(g.buttonsSent));
 ok('groups: nothing is sent to a department just by listing', !graph.some(x => /createReply|\/sendMail/.test(x.url)));
 
 graph.length = 0; mails.length = 0;

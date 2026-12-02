@@ -1408,15 +1408,15 @@ function help868Groups_(p, digits) {
     return { line: line, client: nm, employer: String((r.Contact__r && r.Contact__r.Account && r.Contact__r.Account.Name) || ''), policy: String(r.POLICY__c || ''), received: rec, daysSinceReceived: rec ? help868Days_(rec, today) : null }; });
   var shown = list.slice(0, H868.MAX_ROWS), act = help868GroupActivity_(shown), sentBtn = false;
   if (act.offered.length) { var first = act.offered[0], tail = String(first).replace(/-\d\d$/, '').slice(-5);
-    sentBtn = help868Buttons_(digits, '*What would you like to do?* Chase now (I reply on the last e-mail and copy you and support), or set a date and I will remind you, or ask support to look at it.',
-      [help868GroupBtn_(first), '⏰ Remind ' + tail, '🆘 Support ' + tail]); }   // three at most: WhatsApp shows more than three as a dropdown
+    sentBtn = help868Buttons_(digits, '*' + first + ': what would you like to do?* Chase now (I reply on the last e-mail and copy you and support), or set a date and I will remind you, or ask support to look at it.',
+      ['Chase now', '⏰ Remind me', '🆘 Ask support']); }   // three at most: WhatsApp shows more than three as a dropdown
   return { ok: true, verified: true, found: true, name: help868First_(s.name), pending: list.length,
     byLine: Object.keys(count).map(function (k) { return { line: k, pending: count[k] }; }),
     shown: shown.length, cases: shown, buttonsSent: sentBtn || undefined, buttonsWhy: sentBtn ? undefined : (H868K.why || undefined),
     note: 'Pending means the status in Salesforce says Pending. Nothing else is read. Each is a policy record, which for a group plan means one member, so a count is records and not employers. Each case has client (the member) and employer: always lead each case with them. ' +
       'Each case carries lastActivity: the last note on its Salesforce task and the last e-mail in the branch inbox that names the policy (who sent it and how many days ago). Per policy give: client name and employer, the policy, days pending, then a short WHAT WAS DONE list from task.history (day ago, who, what, newest first) and the e-mail (who sent it, days ago, replied or not), then what is still outstanding. ' +
       (sentBtn ? 'The three tap buttons (Chase, Remind, Support) are ALREADY in the chat: reply with one short line only, e.g. Tap an option below. ' : 'Offer in words, never numbers: *Chase now*, *Remind me tomorrow*, *Remind me next week*, or *Ask support*; each date carries the day and date. ') +
-      'After a chase, tell the agent what happened: when (at), what (reply on the thread or a new e-mail), the subject, who it was copied to, and what happens next (a nudge after two working days). Always give DATES: when received, when the last e-mail went, when the last note was written (the date, not only days ago). A tap or reply Chase <policy>, Remind <last 5 digits> (it then asks tomorrow or next week), Tomorrow <last 5 digits>, Next week <last 5 digits> or Support <last 5 digits> is that command: call Group policies with followup = that exact text.' };
+      'After a chase, tell the agent what happened: when (at), what (reply on the thread or a new e-mail), the subject, who it was copied to, and what happens next (a nudge after two working days). Always give DATES: when received, when the last e-mail went, when the last note was written (the date, not only days ago). A tap is that command: call Group policies with followup = the exact words of the tap (Chase now, Remind me, Tomorrow, In 3 days, Next week, Ask support) and add the policy when more than one policy is shown; with one policy the words alone are enough. Chase <policy> also works.' };
 }
 
 /* ───────── enquiries ───────── */
@@ -2964,18 +2964,19 @@ function help868GraphReply_(msgId, to, cc, html) {
 function help868GroupFollow_(p, digits) {
   var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
   if (!help868SfReady_()) return H868_NO_SF;
-  var raw = String(p.followup || '').trim().replace(/^[^A-Za-z0-9]+/, ''), km = raw.match(/^(chase|remind|tomorrow|in 3 days|next week|support)\s+(.*)$/i), act = km ? km[1].toLowerCase() : 'chase', key = (km ? km[2] : raw).trim().toLowerCase();
-  if (key.length < 4) return { ok: true, verified: true, sent: false, message: 'Say which policy to chase.' };
+  var raw = String(p.followup || '').trim().replace(/^[^A-Za-z0-9]+/, ''), km = raw.match(/^(chase|remind|tomorrow|in 3 days|next week|ask support|support)(?:\s+(.*))?$/i), act = km ? km[1].toLowerCase().replace(/^ask /, '') : 'chase', key = (km ? (km[2] || '') : raw).trim().toLowerCase();
+  var generic = !/\d/.test(key);   // the buttons say Chase now / Remind me / Ask support: the policy is the first one on the list
+  if (!generic && key.length < 4) return { ok: true, verified: true, sent: false, message: 'Say which policy to chase.' };
   var id = help868AgentId_(s.name); if (!id) return { ok: true, verified: true, sent: false, message: 'The agent record could not be matched on its own, so a team member needs to do this.' };
   var rows; try {
     rows = tSfQuery_("SELECT POLICY__c, RecordType.Name, App_Received_Date__c, FIRST_NAME__c, LAST_NAME__c, Contact__r.Name, Contact__r.Account.Name FROM CLIENT_PORTFOLIO__c WHERE AGENT__c = " + help868Lit_(id) +
       " AND RecordType.Name IN ('LIFE(GROUP)','HEALTH (GROUP)','PENSION') AND Policy_Status_Description__c = 'Pending' ORDER BY App_Received_Date__c ASC LIMIT 200");
   } catch (e) { return H868_NO_SF; }
-  var mine = rows.filter(function (r) { return String(r.POLICY__c || '').toLowerCase().indexOf(key) > -1; });
+  var firstPol = rows.length ? String(rows[0].POLICY__c || '').toLowerCase() : '', mine = rows.filter(function (r) { return generic ? String(r.POLICY__c || '').toLowerCase() === firstPol : String(r.POLICY__c || '').toLowerCase().indexOf(key) > -1; });
   if (!mine.length) return { ok: true, verified: true, sent: false, reason: 'not_yours', message: 'That policy is not one of your pending group records.' };
   var policy = String(mine[0].POLICY__c), lines = {}, rec = '';
   mine.forEach(function (r) { if (String(r.POLICY__c) === policy) { lines[{ 'LIFE(GROUP)': 'Group Life', 'HEALTH (GROUP)': 'Group Health', 'PENSION': 'Pension' }[r.RecordType && r.RecordType.Name] || 'Group'] = 1; rec = rec || String(r.App_Received_Date__c || ''); } });
-  if (act === 'remind') { var tl = policy.replace(/-\d\d$/, '').slice(-5), dd = help868RemindDays_(), sentD = help868Buttons_(digits, '*When should I remind you to chase ' + policy + '?*\nTomorrow is ' + dd.tomorrow.nice + '. In 3 days is ' + dd.three.nice + '. Next week is ' + dd.week.nice + '.', ['⏰ Tomorrow ' + tl, '⏰ In 3 days ' + tl, '⏰ Next week ' + tl]);
+  if (act === 'remind') { var tl = policy.replace(/-\d\d$/, '').slice(-5), dd = help868RemindDays_(), sentD = help868Buttons_(digits, '*When should I remind you to chase ' + policy + '?*\nTomorrow is ' + dd.tomorrow.nice + '. In 3 days is ' + dd.three.nice + '. Next week is ' + dd.week.nice + '.', ['⏰ Tomorrow', '⏰ In 3 days', '⏰ Next week']);
     return { ok: true, verified: true, sent: false, sentToChat: sentD, message: sentD ? 'The day buttons are in the chat. Reply with one short line only: Tap a day above.' : 'Ask: Tomorrow (' + dd.tomorrow.nice + '), in 3 days (' + dd.three.nice + ') or next week (' + dd.week.nice + ')? Then call Group policies again with followup = Tomorrow, In 3 days or Next week plus the last 5 digits.' }; }
   if (act === 'tomorrow' || act === 'in 3 days' || act === 'next week') return help868GroupRemind_(s, digits, policy, act);
   if (act === 'support') return help868GroupAskSupport_(s, policy, mine[0]);
@@ -3048,7 +3049,7 @@ function help868GroupRemindRun_() {
     var by = help868Day_(r[6]); if (!by || by > today) return;
     var m = String(r[7]).match(/^phone:(\d+)/); if (!m) return;
     var pol = String(r[3]).replace(/^'/, ''), tail = pol.replace(/-\d\d$/, '').slice(-5);
-    try { help868Buttons_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 You asked me to remind you about *' + pol + '*. Chase the department now?', ['Chase ' + pol.replace(/-\d\d$/, ''), '⏰ Remind ' + tail, '🆘 Support ' + tail]) || help868RioText_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 Reminder to chase ' + pol + '. Reply *Chase ' + pol.replace(/-\d\d$/, '') + '*.'); } catch (e) {}
+    try { help868Buttons_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 You asked me to remind you about *' + pol + '*. Chase the department now?', ['Chase now', '⏰ Remind me', '🆘 Ask support']) || help868RioText_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 Reminder to chase ' + pol + '. Reply *Chase ' + pol.replace(/-\d\d$/, '') + '*.'); } catch (e) {}
     sh.getRange(i + 2, 9).setValue('Reminded'); out.asked++;
   });
   return out;
