@@ -7360,6 +7360,68 @@ Moved onto the branch site on 29 October 2026 (*"i want this as a link to one of
 - **Applying on WhatsApp, and every lead into Salesforce (18 November 2026).** "HELP 868 — Xpress Life" (Respond.io workflow 1795001462961590, a draft until the branch publishes it) asks the name, age, gender and cover, sets out the contract's facts, and asks the five health questions as ONE tap ("all five are No", "at least one is Yes", "not sure"), so no health answer is ever stored question by question. All No: a link to `/xpresslife/?age=&g=&cover=&from=wa#quote`, which the page reads (`prefillFromLink`) to fill the rate. Anything else, or outside 18 to 69: the branch finds another Guardian plan. It never says approved; Guardian decides. Every path POSTs `help868.xllead` to the Service Questionnaire `/exec` (`help868XlLead_` in Help868.gs, routed before the HELP868_KEY check, with its own key `XL_LEAD_KEY`, 16+ characters, never in this repository): a row on the "Xpress Life Leads" tab, the person found by phone in Salesforce or made a PROSPECT Contact, and a High task (owner `XL_LEAD_OWNER`, else the integration user; `XL_LEAD_SF=off` keeps Salesforce out). Once a day per name and number. The Description carries the next step only, never a health answer. The tap menu's "Xpress Life" option and its Trigger Another Workflow step are added by hand in the builder (the 257-step menu is not edited by API). `tests/test-xl-lead.js` covers the backend.
 - **The chat is HELP 868 on WhatsApp, +1 868 435 7868 (1-868-HELP-868)**, answered through Respond.io (18 November 2026: "embed the WhatsApp button to HELP868 … can we more or less sell this product on the page?"). `CONFIG.WHATSAPP` holds it, and every WhatsApp link on the page uses it: the top pill, a hero button, the floating button above RAI, RAI's "talk to a person", the "Ask us before you decide" section after the rate (what to ask, five tap-to-ask questions, each a prefilled message), and a link under the rate result that sends the client's own rate (`data-wa="rate"`, filled on the tap from `#sbAmt` and `#sbCover`). A link carrying `data-wa` gets its message built on the tap by `waUrl`, so the number lives in one place. The old 678-5921 link is gone from this page. The HELP 868 assistant in Respond.io never quotes a price; the page says the team picks the question up.
 
+## The health quote — one of the branch's products, at /healthquote/
+
+Moved onto the branch site on 2 December 2026. Until then it was healthquotee.netlify.app: one HTML file uploaded to
+Netlify by hand, in no repository, linked three times from the homepage. Read off its live source that day, it was
+**not wired**, and the branch manager chose all four answers below himself.
+
+- **What was wrong.** `SCRIPT_URL` was `PASTE_YOUR_APPS_SCRIPT_URL_HERE`, so Submit showed the visitor an alert written
+  for the site owner and filed nothing. `WHATSAPP` was `1868XXXXXXX`. And the full application's Back and Continue
+  buttons called `wizNav` while the function was named `wzNav`, so nobody could get past its first screen. That last
+  one was found only because the test drove the wizard: **check that every handler a button names exists.**
+- **Where it lives** (his choice): `healthquote/index.html` with Guardian's blank form `guardian-app-form.pdf` beside it.
+  The homepage's three links and `/health-1/` open it. `tools/move/healthquotee-netlify/_redirects` is the one file to
+  upload to the Netlify site so the old address, and quote links already shared (`?q=`), forward here. **Until he
+  uploads it, the old unwired page is still live at the Netlify address**; nothing on the branch site links it.
+- **Where an application goes** (his choice): `q.quote` on the Service Questionnaire backend, form **`health`**,
+  reference **`QH-`**: a row on Quote Requests, sales support e-mailed with him copied, the client sent the reference.
+  **It needs `Quotes.gs` pasted and a New version**; `?action=q.ping` lists `health` once that is live. Until then the
+  backend answers "Unknown form" and the page takes the house's e-mail road: a reference on screen, the visitor's mail
+  app opened to support@ with every answer, and the WhatsApp button carrying the same application to HELP 868. The
+  done screen promises a confirmation e-mail only when the backend says one went, and never celebrates an application
+  that was not filed.
+- **The full application stays on the device** (his choice, over taking it out or sending it). It asks an ID number,
+  Guardian's sixteen health questions per person, medication and a bank account, and fills Guardian's form with pdf-lib
+  in the browser. As written it would have posted all of that to the backend the day one was connected. Now the only
+  thing posted is the notice **`health-full`** (`QA-`): the name, e-mail, phone, how many people are on the form and
+  the `QH-` reference. **Never widen it**; the test types marker values into the ID, bank, diagnosis and medication
+  boxes and fails if any appears in any request. The signed form goes **by e-mail to support@ or by hand, never on
+  WhatsApp**: HELP 868 is answered by an assistant, which would then be handed a health declaration. pdf-lib loads from
+  the site's own copy (`/motor-quote/vendor/`), so no outside script runs while the form is filled.
+- **HELP 868 on every WhatsApp button**, each prefilled "Hi HELP 868, …" as on Xpress Life. The page's own CSS hides
+  the floating WhatsApp button and the quote pack viewer's (`.fab-wa,#wpWA{display:none!important}`): the link and PDF
+  buttons took that corner. Left as it was; the assistant's contact answer points at the chip under it instead.
+- **Five facts corrected against the contract** ("LIFECARE QUANTUM AND PROVISOR INDIVIDUAL POLICY CONTRACT",
+  Individual Health Policy V 12/19, in his Drive), each read from its own clause that day:
+  - pre-certification before every non-emergency admission, surgery, MRI and CAT scan (and the other listed services);
+    an emergency admission notified within 2 business days, or hospital benefits are cut by 50%;
+  - grace 31 days; unpaid, the policy ends from the due date and no benefit is paid for the grace period;
+  - a newborn is covered from birth only when born under a covered maternity and applied for within 31 days;
+  - children to 22, full-time students from 22 to 25;
+  - the major medical maximum is less whatever was paid in the previous 36 months: a rolling count, not a block
+    that resets.
+
+  They are Provisor's. The page's Global Care Plus statements come from another contract that is not in Drive and were
+  left as they stood. The US$ prices are the **September 2016** rate sheet, which he confirmed that day is still in
+  force; Provisor's is April 2024.
+- **A shared quote link's name is text, never markup.** `?n=` and `?o=` arrive from a link anybody can craft, and the
+  page now sits on the origin that keeps the branch's sign-ins. The preview table was the one place that wrote them
+  unescaped. Any new `innerHTML` on this page that touches `fName`, `_lnm` or `_occ` goes through `esc()`.
+- **The look is the page's own and was not changed**: navy and cyan, Fraunces and Inter (non-blocking now, with
+  measured fallbacks: Fraunces against Times New Roman / Liberation Serif at 121.73% for 700, Noto Serif at 102.58%).
+  First paint with slow fonts went from about 690 ms to about 150 ms, layout shift 0.004. Its six drawn shields are
+  `favicon.svg`'s own shield and check in the page's colours; the gradient named `gGold` is cyan.
+- **Two wizard faults fixed in passing**, both invisible while Continue was dead: a tap on a choice (gender, account
+  type, a yes or no) redrew the step and wiped whatever had been typed on it, so `grab()` now runs first.
+- **Still open, his:** the wizard fills Guardian's **group** application (GIO001) and group Declaration of
+  Insurability for an individual plan, as he built it; whether Guardian accepts that form for LifeCare Provisor and
+  Global Care Plus was not checked. Guardian's written approval of a page that quotes premiums has not been sought.
+  The review button stays hidden until `REVIEW_URL` holds a link. The page is not on `/quote/` or in the branch app.
+- `tests/test-healthquote.js` covers it (124 checks: the source, the backend's two forms in the hiring test's sandbox,
+  then the page in a browser, filed and unfiled, the wizard through to the PDF, the five facts, a hostile quote link,
+  four widths). Run against the page as it stood on Netlify, 24 of them fail.
+
 ## The English B essay workshop — it asks, the student writes
 
 `englishb/index.html` (rickyrampersadbranch.com/englishb/) and `apps-script/EssayWorkshop.gs`, **its own Apps Script

@@ -72,6 +72,24 @@ var QUOTE = {
     'key-person':       { code: 'QK', line: 'Key person',        title: 'Key person protection quote' },
     'oas':              { code: 'QO', line: 'OAS enrolment',     title: 'OAS enrolment' },
     'xpress-life':      { code: 'QX', line: 'Xpress Life',       title: 'Xpress Life application' },
+    /* /healthquote/ — the health quote page's 60-second application: the plan
+       and options the visitor priced, who it covers and when to call. It asks
+       a date of birth, because age is what the price is built on, and nothing
+       about anybody's health. */
+    'health':           { code: 'QH', line: 'Health',            title: 'Health insurance application' },
+    /* The same page's full application is filled in on the visitor's own
+       device and is never sent here. This is only the notice that one was
+       generated, so somebody expects the signed form: a name, a way to reach
+       them and how many people are on it. Never a health answer, an ID number
+       or a bank account — the page does not send them and this must never be
+       widened to take them. */
+    'health-full':      { code: 'QA', line: 'Health full application', title: 'Full health application',
+                          head: 'Your form is filled in, {first}. Now sign it.',
+                          client: 'You filled in Guardian Life\'s health application on your own device. '
+                                + 'Nothing you answered about your health, your ID or your bank account was sent to us.',
+                          team: 'They filled in Guardian\'s application on their own device and have been told to sign it and '
+                              + 'e-mail it to support@rickyrampersadbranch.com or hand it to their agent. No health answer, ID number '
+                              + 'or bank detail came with this notice: they are on the signed form. Mark the row when the form is in.' },
     /* The careers page's booking: a confidential conversation with the Branch
        Manager. It goes to him alone, never to the sales support inbox, because
        the person asking may be contracted elsewhere today. */
@@ -123,6 +141,8 @@ var QUOTE = {
     'key-person':       ['biz_name', 'kp_count', 'kp_role', 'kp_why', 'sum_want'],
     'oas':              ['emp_name', 'contrib', 'pay_how'],
     'xpress-life':      ['for_whom', 'life_dob', 'life_smoke', 'sum_want', 'how_finish'],
+    'health':           ['plan', 'tier', 'premium', 'covering'],
+    'health-full':      ['insured', 'app_ref'],
     'careers':          ['who', 'when_talk', 'note'],
     /* The score first, because it is the one thing that says whether to read
        the rest now or later; then where they are, and the thing they built. */
@@ -150,6 +170,13 @@ var QUOTE = {
     enrol: ['Sales support checks it against your record and your workplace plan.',
             'We e-mail you the enrolment form and the payment authority to sign.',
             'Sign it, send it back, and your first contribution goes on the next run.'],
+    /* Health: Guardian decides. Nothing here may read as accepted or covered. */
+    health: ['Sales support checks your quote against Guardian\'s rate sheets and your record, the same working day.',
+             'A licensed agent calls you at the time you chose and goes through the plan and Guardian\'s application with you.',
+             'Guardian Life reviews every application. Cover starts only once Guardian accepts it and the first premium is paid.'],
+    healthfull: ['Print the form, then sign and date it where it is marked.',
+                 'E-mail the signed form to support@rickyrampersadbranch.com, or hand it to your agent. Please do not send it on WhatsApp.',
+                 'Guardian Life reviews every application. Cover starts only once Guardian accepts it and the first premium is paid.'],
     apply: ['The branch opens your file under this reference straight away.',
             'A licensed agent calls you at the time you chose.',
             'Five health questions, no medical exam, and the cover is issued.'],
@@ -167,6 +194,7 @@ var QUOTE = {
   KIND: {
     'motor': 'quote', 'property': 'quote', 'critical-illness': 'quote',
     'key-person': 'quote', 'oas': 'enrol', 'xpress-life': 'apply', 'careers': 'talk',
+    'health': 'health', 'health-full': 'healthfull',
     'admin': 'join', 'underwriter': 'join', 'interview': 'prep'
   },
 
@@ -559,11 +587,13 @@ function quoteTeamMail_(ref, def, row, answers, now, cv) {
     +   '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin-top:8px">'
     +   answers.html + '</table>'
     +   '<p style="margin:22px 0 0;font:400 14px/1.6 Arial,sans-serif;color:#5b6670">'
-    +   (def.to === 'manager'
-        ? 'They have been sent this reference and told you will call them yourself '
-        : 'The client has been sent this reference and told a licensed agent will call them ')
-    +   (row['Best time'] ? 'in the ' + String(row['Best time']).toLowerCase() : 'shortly')
-    +   '. Mark the row when you have.</p>'
+    +   (def.team ? quoteEsc_(def.team)
+        : (def.to === 'manager'
+          ? 'They have been sent this reference and told you will call them yourself '
+          : 'The client has been sent this reference and told a licensed agent will call them ')
+        + (row['Best time'] ? 'in the ' + String(row['Best time']).toLowerCase() : 'shortly')
+        + '. Mark the row when you have.')
+    +   '</p>'
     + '</div></div>'
     + '<p style="max-width:640px;margin:14px auto 0;font:400 12px/1.5 Arial,sans-serif;color:#5b6670">'
     + 'Internal &mdash; this e-mail carries a client\'s name and contact details. '
@@ -612,7 +642,9 @@ function quoteClientMail_(ref, def, form, row) {
     + '<div style="background:#0d3f5e;padding:22px 26px">'
     +   '<img src="https://rickyrampersadbranch.com/logo-mark.png" width="44" height="44" alt="" '
     +   'style="display:block;border:0;margin-bottom:10px">'
-    +   '<div style="font:700 21px/1.3 Arial,sans-serif;color:#ffffff">Thank you, ' + quoteEsc_(first) + '. We have it.</div>'
+    +   '<div style="font:700 21px/1.3 Arial,sans-serif;color:#ffffff">'
+    +   (def.head ? quoteEsc_(String(def.head).replace('{first}', first))
+                  : 'Thank you, ' + quoteEsc_(first) + '. We have it.') + '</div>'
     + '</div>'
     + '<div style="padding:26px">'
     +   '<p style="margin:0 0 18px;font:400 15px/1.65 Arial,sans-serif;color:#2b3b47">'

@@ -1,0 +1,4 @@
+# healthquotee.netlify.app is a short address only. Upload this ONE file to that Netlify site
+# (a drag-and-drop deploy replaces everything, which is the point: the old unwired page goes).
+# Every address forwards to the page on the branch site, path and quote link (?q=...) kept.
+/*  https://rickyrampersadbranch.com/healthquote/:splat  301!
