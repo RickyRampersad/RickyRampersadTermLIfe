@@ -1409,14 +1409,14 @@ function help868Groups_(p, digits) {
   var shown = list.slice(0, H868.MAX_ROWS), act = help868GroupActivity_(shown), sentBtn = false;
   if (act.offered.length) { var first = act.offered[0], tail = String(first).replace(/-\d\d$/, '').slice(-5);
     sentBtn = help868Buttons_(digits, '*What would you like to do?* Chase now (I reply on the last e-mail and copy you and support), or set a date and I will remind you, or ask support to look at it.',
-      [help868GroupBtn_(first), '⏰ Tomorrow ' + tail, '⏰ Next week ' + tail, '🆘 Support ' + tail].concat(act.offered.slice(1, 5).map(function (pol) { return help868GroupBtn_(pol); }))); }
+      [help868GroupBtn_(first), '⏰ Remind ' + tail, '🆘 Support ' + tail]); }   // three at most: WhatsApp shows more than three as a dropdown
   return { ok: true, verified: true, found: true, name: help868First_(s.name), pending: list.length,
     byLine: Object.keys(count).map(function (k) { return { line: k, pending: count[k] }; }),
     shown: shown.length, cases: shown, buttonsSent: sentBtn || undefined,
     note: 'Pending means the status in Salesforce says Pending. Nothing else is read. Each is a policy record, which for a group plan means one member, so a count is records and not employers. Each case has client (the member) and employer: always lead each case with them. ' +
       'Each case carries lastActivity: the last note on its Salesforce task and the last e-mail in the branch inbox that names the policy (who sent it and how many days ago). Per policy give: client name and employer, the policy, days pending, then a short WHAT WAS DONE list from task.history (day ago, who, what, newest first) and the e-mail (who sent it, days ago, replied or not), then what is still outstanding. ' +
-      (sentBtn ? 'The tap buttons (Chase now, Tomorrow, Next week, Support) are ALREADY in the chat: reply with one short line only, e.g. Tap an option below. ' : 'Offer in words, never numbers: *Chase now*, *Remind me tomorrow*, *Remind me next week*, or *Ask support*; each date carries the day and date. ') +
-      'Always give DATES: when received, when the last e-mail went, when the last note was written (the date, not only days ago). A tap or reply Chase <policy>, Tomorrow <last 5 digits>, Next week <last 5 digits> or Support <last 5 digits> is that command: call Group policies with followup = that exact text.' };
+      (sentBtn ? 'The three tap buttons (Chase, Remind, Support) are ALREADY in the chat: reply with one short line only, e.g. Tap an option below. ' : 'Offer in words, never numbers: *Chase now*, *Remind me tomorrow*, *Remind me next week*, or *Ask support*; each date carries the day and date. ') +
+      'Always give DATES: when received, when the last e-mail went, when the last note was written (the date, not only days ago). A tap or reply Chase <policy>, Remind <last 5 digits> (it then asks tomorrow or next week), Tomorrow <last 5 digits>, Next week <last 5 digits> or Support <last 5 digits> is that command: call Group policies with followup = that exact text.' };
 }
 
 /* ───────── enquiries ───────── */
@@ -2963,7 +2963,7 @@ function help868GraphReply_(msgId, to, cc, html) {
 function help868GroupFollow_(p, digits) {
   var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
   if (!help868SfReady_()) return H868_NO_SF;
-  var raw = String(p.followup || '').trim().replace(/^[^A-Za-z0-9]+/, ''), km = raw.match(/^(chase|tomorrow|next week|support)\s+(.*)$/i), act = km ? km[1].toLowerCase() : 'chase', key = (km ? km[2] : raw).trim().toLowerCase();
+  var raw = String(p.followup || '').trim().replace(/^[^A-Za-z0-9]+/, ''), km = raw.match(/^(chase|remind|tomorrow|next week|support)\s+(.*)$/i), act = km ? km[1].toLowerCase() : 'chase', key = (km ? km[2] : raw).trim().toLowerCase();
   if (key.length < 4) return { ok: true, verified: true, sent: false, message: 'Say which policy to chase.' };
   var id = help868AgentId_(s.name); if (!id) return { ok: true, verified: true, sent: false, message: 'The agent record could not be matched on its own, so a team member needs to do this.' };
   var rows; try {
@@ -2974,6 +2974,8 @@ function help868GroupFollow_(p, digits) {
   if (!mine.length) return { ok: true, verified: true, sent: false, reason: 'not_yours', message: 'That policy is not one of your pending group records.' };
   var policy = String(mine[0].POLICY__c), lines = {}, rec = '';
   mine.forEach(function (r) { if (String(r.POLICY__c) === policy) { lines[{ 'LIFE(GROUP)': 'Group Life', 'HEALTH (GROUP)': 'Group Health', 'PENSION': 'Pension' }[r.RecordType && r.RecordType.Name] || 'Group'] = 1; rec = rec || String(r.App_Received_Date__c || ''); } });
+  if (act === 'remind') { var tl = policy.replace(/-\d\d$/, '').slice(-5), sentD = help868Buttons_(digits, '*When should I remind you to chase ' + policy + '?*', ['⏰ Tomorrow ' + tl, '⏰ Next week ' + tl]);
+    return { ok: true, verified: true, sent: false, sentToChat: sentD, message: sentD ? 'The two day buttons are in the chat. Reply with one short line only: Tap a day above.' : 'Ask: Tomorrow or next week? Then call Group policies again with followup = Tomorrow or Next week plus the last 5 digits.' }; }
   if (act === 'tomorrow' || act === 'next week') return help868GroupRemind_(s, digits, policy, act);
   if (act === 'support') return help868GroupAskSupport_(s, policy, mine[0]);
   var mode = help868GroupMode_(); if (mode === 'off') return { ok: true, verified: true, sent: false, reason: 'off', message: 'Follow-ups are switched off.' };
@@ -3040,7 +3042,7 @@ function help868GroupRemindRun_() {
     var by = help868Day_(r[6]); if (!by || by > today) return;
     var m = String(r[7]).match(/^phone:(\d+)/); if (!m) return;
     var pol = String(r[3]).replace(/^'/, ''), tail = pol.replace(/-\d\d$/, '').slice(-5);
-    try { help868Buttons_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 You asked me to remind you about *' + pol + '*. Chase the department now?', ['Chase ' + pol.replace(/-\d\d$/, ''), '⏰ Tomorrow ' + tail, '⏰ Next week ' + tail, '🆘 Support ' + tail]) || help868RioText_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 Reminder to chase ' + pol + '. Reply *Chase ' + pol.replace(/-\d\d$/, '') + '*.'); } catch (e) {}
+    try { help868Buttons_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 You asked me to remind you about *' + pol + '*. Chase the department now?', ['Chase ' + pol.replace(/-\d\d$/, ''), '⏰ Remind ' + tail, '🆘 Support ' + tail]) || help868RioText_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 Reminder to chase ' + pol + '. Reply *Chase ' + pol.replace(/-\d\d$/, '') + '*.'); } catch (e) {}
     sh.getRange(i + 2, 9).setValue('Reminded'); out.asked++;
   });
   return out;
