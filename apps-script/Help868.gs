@@ -64,6 +64,7 @@ function help868Route_(p) {
   if (action === 'help868.attention') return help868Attention_(p, digits);
   if (action === 'help868.settle') return help868Settle_(p, digits);
   if (action === 'help868.settlesync') return help868SettleSyncRoute_(p, digits);
+  if (action === 'help868.premiums') return help868Premiums_(p, digits);
   if (action === 'help868.increases') return help868Increases_(p, digits);
   if (action === 'help868.groups') return help868Groups_(p, digits);
   if (action === 'help868.enquiry') return help868Enquiry_(p, digits);
@@ -275,6 +276,7 @@ function help868Warm() {
   try { var ss = help868Book_(), tabs = ss ? help868Tabs_(ss) : []; if (tabs.length) help868ReportGrid_(tabs[0], true); } catch (e) { help868Log_('warm, report: ' + (e && e.message)); }
   try { help868Issued_(true); } catch (e) { help868Log_('warm, issued: ' + (e && e.message)); }
   try { help868Port_(true); } catch (e) { help868Log_('warm, portfolio: ' + (e && e.message)); }
+  try { help868Dues_(true); } catch (e) { help868Log_('warm, premiums: ' + (e && e.message)); }
 }
 /* ───────── the Branch Portfolio, read once and kept (30 Nov 2026) ─────────
  *  Live on 30 Nov, "Needs my attention" took 34 seconds and "Settled" 20, both past respond.io's limit, because each read the
@@ -2017,6 +2019,7 @@ function help868NudgeText_(n) {
   var t = !bits.length ? '' : bits.length === 1 ? bits[0] + '.' : bits.slice(0, -1).join(', ') + ' and ' + bits[bits.length - 1] + '.';
   if (n.first) t = (t ? t + ' ' : '') + n.first;
   if (n.team) t = (t ? t + ' ' : '') + n.team;
+  if (n.premiums) t = (t ? t + ' ' : '') + n.premiums;
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 /** One message per person with something to move. Returns [{ to, name, text, sent, why }]. */
@@ -2025,7 +2028,8 @@ function help868Nudges_(nowArg, mode) {
   var people = help868Allow_().filter(function (a) { return a.pendings && a.no; }); if (!people.length) return out;
   var d = help868SettleData_(null, now), promised = help868Commitments_(), ss = help868Own_(), sh = ss && ss.getSheetByName(H868X.TAB), H = H868X.HEAD, col = function (k) { return H.indexOf(k); };
   var open = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, H.length).getValues().filter(function (r) { return r[0] && !help868Day_(r[col('Cleared')]); }) : [];
-  var token = help868Prop_('HELP868_RIO_TOKEN'), seen = {};
+  var token = help868Prop_('HELP868_RIO_TOKEN'), seen = {}, dues = null;
+  try { dues = help868Dues_(); } catch (e) { dues = null; }
   people.forEach(function (a) {
     if (seen[a.digits]) return; seen[a.digits] = 1;
     var bank = help868Bank_(a.no); if (!bank || !help868SameName_(a.name, bank.name)) return;
@@ -2039,7 +2043,8 @@ function help868Nudges_(nowArg, mode) {
       var pd = open.filter(function (r) { return sc.test(String(r[col('Agent')] || '')) && help868Day_(r[col('Due')]) && help868Day_(r[col('Due')]) < today; }).length;
       n.team = (sc.all ? 'The branch: ' : 'Your unit: ') + t(d.settled) + ' settled this week, ' + t(d.canSettleNow) + ' can settle now, ' + t(d.oneAway) + ' one away, ' + pd + ' past due.';
     }
-    if (!n.needYou && !n.oneAway && !n.canSettle && !n.promised && !n.team) return;
+    if (dues) { try { n.premiums = help868DuesNudge_(help868DuesFor_(dues, help868DuesMine_(bank.name, bank.no || a.no), now)); } catch (e) {} }
+    if (!n.needYou && !n.oneAway && !n.canSettle && !n.promised && !n.team && !n.premiums) return;
     var firstUp = open.filter(function (r) { return String(r[col('Owner role')]) === 'agent' && me(r[col('Agent')]); }).sort(function (a, b) { var u = (String(b[col('Urgent')]) === 'Yes') - (String(a[col('Urgent')]) === 'Yes'); return u || (String(a[col('Due')]) < String(b[col('Due')]) ? -1 : 1); })[0];
     if (firstUp) n.first = 'First: ' + help868Title_(firstUp[col('Client')]) + ', ' + firstUp[0] + ': ' + String(firstUp[col('Action')]).replace(/^Get the client to complete: /, 'the client to complete ').replace(/^Send: /, 'send ') + '.';
     var text = help868NudgeText_(n), first = help868First_(bank.name), r = { to: a.digits, name: first, text: text, sent: false };
@@ -2686,4 +2691,163 @@ function help868InstallAfternoon() {
   ScriptApp.newTrigger('help868PmCloseout').timeBased().everyDays(1).atHour(15).nearMinute(0).create();
   ScriptApp.newTrigger('help868PmDigest').timeBased().everyDays(1).atHour(16).nearMinute(0).create();
   console.log('HELP 868: the promise check at 2pm, the support close-out at 3pm and your digest at 4pm, working days. Mode: ' + help868PmMode_() + '.');
+}
+
+/* ───────── premiums overdue, lapses and clawbacks (2 Dec 2026) ─────────
+ *  Ricky: "my premiums overdue 45 days today, my premiums overdue 60 days today, 90 days today, and my lapses for the month ...
+ *  also add my clawbacks this month." All from the Branch Portfolio, one row a policy:
+ *    overdue    in force; the days are counted from PAID_TO_DATE to today, so a portfolio a few days old still gives today's
+ *               count. "Hit 45 today" is the count reaching the mark since the last working day, so Monday catches the weekend.
+ *               The bands are 45 to 59, 60 to 89 and 90 to 119: past 120 is a lapse not yet processed or a premium that has
+ *               stopped, not a call to make today. CLAWBACK_RISK "At risk: ..." marks one whose lapse costs the commission.
+ *    lapses     not in force with STATUS_CODE B (lapsed) or ELV (lapsed with value), STATUS_CHANGE_DATE this month.
+ *    clawbacks  CLAWBACK_STATUS "Clawed back - not reversed", CLAWBACK_FIRST_DATE this month.
+ *    listing    head office's monthly Clawback Listing, when it is pasted into the Branch Portfolio as a tab whose headings
+ *               hold "Policy Id" and "Delivery Category": the undelivered contracts a signed script, in time, still saves.
+ *  Last month's lapse and clawback counts ride beside this month's, because on the 2nd "this month" is nearly always empty.
+ *  The rows kept are few (a few hundred of 7,000), cached for H868D.TTL and rebuilt by help868Warm. */
+var H868D = { KEY: 'h868dues.v1', TTL: 1500, MARKS: [45, 60, 90], BANDS: [[45, 59], [60, 89], [90, 119]], SHOW: 6, FULL: 25, LAPSED: /^(B|ELV)$/i,
+  COLS: { pol: 'POLICY_ID', st: 'PORTFOLIO_STATUS', code: 'STATUS_CODE', chg: 'STATUS_CHANGE_DATE', ptd: 'PAID_TO_DATE', ag: 'WRITING_AGENT_NAME', agno: 'WRITING_AGENT_ID',
+    name: 'CLIENT_FULL_NAME', modal: 'MODAL_PREMIUM_AMOUNT', risk: 'CLAWBACK_RISK', cbst: 'CLAWBACK_STATUS', cbd: 'CLAWBACK_FIRST_DATE', cba: 'CLAWBACK_AMOUNT' },
+  LIST: { pol: 'POLICY ID', agno: 'AGENT ID', ag: 'AGENT NAME', given: 'GIVEN NAME', sur: 'SURNAME', disp: 'DISPATCH DATE', cat: 'DELIVERY CATEGORY', fyc: 'FIRST YEAR COMMISSION' } };
+var h868DuesMemo_ = null;
+function help868DuesGap_(a, b) { return Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5); }
+function help868DuesPrevMonth_(today) { var y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7)) - 1; if (!m) { m = 12; y--; } return y + '-' + ('0' + m).slice(-2) + '-01'; }
+function help868DuesMonth_(iso) { return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(String(iso).slice(5, 7)) - 1] || ''; }
+function help868DuesShort_(iso) { var m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? Number(m[2]) + ' ' + help868DuesMonth_(iso).slice(0, 3) : ''; }
+/** { asOf, built, rows: [{ k: o|l|c|h, p, a, n, c, d, m, r, v, amt }], listing } or null. */
+function help868Dues_(fresh, nowArg) {
+  if (!fresh && h868DuesMemo_) return h868DuesMemo_;
+  if (!fresh) { var hit = help868CacheGetBig_(H868D.KEY); if (hit) return (h868DuesMemo_ = hit); }
+  var ss = help868Book_(); if (!ss) return null;
+  var pf = help868FindTab_(ss, 'Branch Portfolio', ['POLICY_ID', 'PAID_TO_DATE', 'WRITING_AGENT_NAME']); if (!pf) return null;
+  var k = help868Cols_(pf, H868D.COLS); if (!k || !k.pol) return null;
+  var today = help868Day_(nowArg || new Date()), prev = help868DuesPrevMonth_(today), rows = [];
+  var g = function (c, i) { return k[c] && k[c][i] != null ? k[c][i] : ''; };
+  for (var i = 0; i < k.pol.length; i++) {
+    var pol = String(g('pol', i)).replace(/\D/g, ''); if (!pol) continue;
+    var who = { p: pol, a: String(g('ag', i)).trim(), n: help868AgentNo_(g('agno', i)), c: help868Title_(g('name', i)) }, st = String(g('st', i)), code = String(g('code', i)).trim();
+    var row = function (x) { var o = { p: who.p, a: who.a, n: who.n, c: who.c }; for (var q in x) o[q] = x[q]; rows.push(o); };
+    if (/^in force/i.test(st)) {
+      var ptd = help868Day_(g('ptd', i)), late = ptd ? help868DuesGap_(ptd, today) : -1;
+      if (late >= H868D.MARKS[0] - 3 && late <= H868D.BANDS[H868D.BANDS.length - 1][1]) row({ k: 'o', d: ptd, m: Math.round(help868Num_(g('modal', i))), r: /^at risk/i.test(String(g('risk', i))) ? 1 : 0 });
+    } else if (H868D.LAPSED.test(code)) {
+      var ch = help868Day_(g('chg', i)); if (ch && ch >= prev) row({ k: 'l', d: ch, v: /^ELV$/i.test(code) ? 1 : 0 });
+    }
+    if (/clawed back\s*-\s*not reversed/i.test(String(g('cbst', i)))) { var cd = help868Day_(g('cbd', i)); if (cd && cd >= prev) row({ k: 'c', d: cd, amt: Math.round(help868Num_(g('cba', i))) }); }
+  }
+  var out = { asOf: help868NameDay_(pf.getName()), built: today, rows: rows, listing: null };
+  try {
+    var lt = help868FindTab_(ss, 'Clawback Listing', ['POLICY ID', 'DELIVERY CATEGORY']), L = lt && help868Cols_(lt, H868D.LIST);
+    if (L && L.pol) {
+      out.listing = { tab: lt.getName(), asOf: help868NameDay_(lt.getName()) };
+      L.pol.forEach(function (v, j) {
+        var p = String(v).replace(/\D/g, ''), cat = String(L.cat ? L.cat[j] : ''); if (!p || /^deliver/i.test(cat.trim())) return;
+        rows.push({ k: 'h', p: p, a: String(L.ag ? L.ag[j] : '').trim(), n: help868AgentNo_(L.agno ? L.agno[j] : ''), c: help868Title_(String(L.given ? L.given[j] : '') + ' ' + String(L.sur ? L.sur[j] : '')),
+          d: help868Day_(L.disp ? L.disp[j] : ''), why: cat.trim(), amt: Math.round(help868Num_(L.fyc ? L.fyc[j] : '')) });
+      });
+    }
+  } catch (e) { help868Log_('dues, clawback listing: ' + (e && e.message)); }
+  h868DuesMemo_ = out; help868CachePutBig_(H868D.KEY, out, H868D.TTL);
+  return out;
+}
+/** One person's (or one scope's) figures for today. `mine(row)` says whose a row is. */
+function help868DuesFor_(D, mine, nowArg) {
+  var now = nowArg || new Date(), today = help868Day_(now), mo = today.slice(0, 8) + '01', prev = help868DuesPrevMonth_(today);
+  var gap = Number(Utilities.formatDate(now, help868Tz_(), 'u')) === 1 ? 3 : 1, my = (D && D.rows || []).filter(mine);
+  var o = my.filter(function (r) { return r.k === 'o'; }).map(function (r) { var x = {}; for (var q in r) x[q] = r[q]; x.days = help868DuesGap_(r.d, today); return x; })
+            .filter(function (x) { return x.days >= H868D.BANDS[0][0] && x.days <= H868D.BANDS[H868D.BANDS.length - 1][1]; })
+            .sort(function (a, b) { return (b.days - a.days) || (b.m - a.m); });
+  var by = function (k, from, to) { return my.filter(function (r) { return r.k === k && r.d >= from && (!to || r.d < to); }).sort(function (a, b) { return a.d < b.d ? 1 : -1; }); };
+  var cm = by('c', mo), cl = by('c', prev, mo);
+  return { today: today, month: help868DuesMonth_(today), lastMonth: help868DuesMonth_(prev), gap: gap,
+    marks: H868D.MARKS.map(function (m) { return { mark: m, list: o.filter(function (x) { return x.days >= m && x.days < m + gap; }) }; }),
+    bands: H868D.BANDS.map(function (b) { return { from: b[0], to: b[1], list: o.filter(function (x) { return x.days >= b[0] && x.days <= b[1]; }) }; }),
+    atRisk: o.filter(function (x) { return x.r; }).length,
+    lapses: by('l', mo), lapsesLast: by('l', prev, mo).length,
+    claws: cm, clawAmt: cm.reduce(function (s, x) { return s + (x.amt || 0); }, 0), clawsLast: cl.length,
+    listing: my.filter(function (r) { return r.k === 'h'; }) };
+}
+function help868DuesLine_(x) { return '• *' + x.c + ', ' + x.p + '*'; }
+function help868DuesList_(list, n, fmt) {
+  var show = list.slice(0, n).map(fmt); if (list.length > n) show.push('…and ' + (list.length - n) + ' more');
+  return show.join('\n');
+}
+/** The WhatsApp message for one agent. `band`: 45 | 60 | 90 | lapses | clawbacks for that list in full. */
+function help868DuesText_(f, first, asOf, band, hasListing) {
+  var money = function (v) { return 'TT$' + Math.round(v || 0).toLocaleString('en-US'); }, out = [];
+  var oLine = function (x) { return help868DuesLine_(x) + ' · ' + x.days + ' days' + (x.m ? ' · ' + money(x.m) + ' a premium' : '') + (x.r ? ' · ⚠️ clawback window' : ''); };
+  var lLine = function (x) { return help868DuesLine_(x) + ' · ' + help868DuesShort_(x.d) + (x.v ? ' (lapsed with value)' : ''); };
+  var cLine = function (x) { return help868DuesLine_(x) + ' · ' + help868DuesShort_(x.d) + (x.amt ? ' · ' + money(x.amt) : ''); };
+  var hLine = function (x) { return help868DuesLine_(x) + (x.d ? ' · dispatched ' + help868DuesShort_(x.d) : '') + (x.why ? ' · ' + x.why.toLowerCase() : ''); };
+  var b = String(band || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  var head = '*Premiums, lapses and clawbacks · ' + first + '*\n_Branch Portfolio of ' + (help868DuesShort_(asOf) || 'the latest copy') + ': a payment made since may not show yet._';
+  if (/^(45|60|90)$/.test(b)) {
+    var bd = f.bands.filter(function (x) { return String(x.from) === b; })[0];
+    return head + '\n\n*Overdue ' + bd.from + ' to ' + bd.to + ' days* (' + bd.list.length + ')\n' + (bd.list.length ? help868DuesList_(bd.list, H868D.FULL, oLine) : 'None.');
+  }
+  if (/^laps/.test(b)) return head + '\n\n📉 *Lapsed in ' + f.month + '* (' + f.lapses.length + ') · ' + f.lastMonth + ': ' + f.lapsesLast + '\n' + (f.lapses.length ? help868DuesList_(f.lapses, H868D.FULL, lLine) : 'None so far this month.');
+  if (/^claw/.test(b)) return head + '\n\n💸 *Clawed back in ' + f.month + '* (' + f.claws.length + (f.clawAmt ? ' · ' + money(f.clawAmt) : '') + ') · ' + f.lastMonth + ': ' + f.clawsLast + '\n' +
+    (f.claws.length ? help868DuesList_(f.claws, H868D.FULL, cLine) : 'None so far this month.') +
+    (f.listing.length ? '\n\n📋 *On head office\'s clawback listing* (' + f.listing.length + ')\nA signed script scanned to M-Files in time saves the commission.\n' + help868DuesList_(f.listing, H868D.FULL, hLine) : '');
+  var icon = { 45: '⏰', 60: '🟠', 90: '🔴' };
+  f.marks.forEach(function (m) { out.push(icon[m.mark] + ' *Hit ' + m.mark + ' days ' + (f.gap > 1 ? 'since Friday' : 'today') + '* (' + m.list.length + ')' + (m.list.length ? '\n' + help868DuesList_(m.list, H868D.SHOW, oLine) : '')); });
+  out.push('*Overdue now:* ' + f.bands.map(function (x) { return x.from + '–' + x.to + ' days: ' + x.list.length; }).join(' · ') +
+    (f.atRisk ? '\n⚠️ ' + f.atRisk + ' of them ' + (f.atRisk === 1 ? 'is' : 'are') + ' inside the clawback window: if ' + (f.atRisk === 1 ? 'it lapses' : 'they lapse') + ', the commission comes back.' : ''));
+  out.push('📉 *Lapsed in ' + f.month + '* (' + f.lapses.length + ') · ' + f.lastMonth + ': ' + f.lapsesLast + (f.lapses.length ? '\n' + help868DuesList_(f.lapses, H868D.SHOW, lLine) : ''));
+  out.push('💸 *Clawed back in ' + f.month + '* (' + f.claws.length + (f.clawAmt ? ' · ' + money(f.clawAmt) : '') + ') · ' + f.lastMonth + ': ' + f.clawsLast + (f.claws.length ? '\n' + help868DuesList_(f.claws, H868D.SHOW, cLine) : ''));
+  if (f.listing.length) out.push('📋 *On head office\'s clawback listing* (' + f.listing.length + '): undelivered. A signed script scanned to M-Files in time saves the commission.\n' + help868DuesList_(f.listing, H868D.SHOW, hLine));
+  else if (!hasListing) out.push('_Head office\'s clawback listing is not in the Branch Portfolio yet._');
+  out.push('Call the 45s and 60s today. Reply *premiums 60* (or 45, 90) for a whole list, *lapses* or *clawbacks*.');
+  return head + '\n\n' + out.join('\n\n');
+}
+/** One line for the morning WhatsApp; '' when there is nothing. */
+function help868DuesNudge_(f) {
+  if (!f) return '';
+  var hits = f.marks.map(function (m) { return m.list.length; }), any = hits.some(Boolean) || f.lapses.length || f.claws.length || f.listing.length;
+  if (!any) return '';
+  var t = 'Premiums: ' + hits[0] + ' reached 45 days, ' + hits[1] + ' reached 60, ' + hits[2] + ' reached 90' + (f.gap > 1 ? ' since Friday' : ' today');
+  if (f.lapses.length || f.claws.length) t += '; ' + f.lapses.length + ' lapsed and ' + f.claws.length + ' clawed back in ' + f.month;
+  if (f.listing.length) t += '; ' + f.listing.length + ' on the clawback listing to save';
+  return t + '. Reply PREMIUMS for the names.';
+}
+/** Whose row a person's figures take: their agent number where both sides carry one, else their name. */
+function help868DuesMine_(name, no) {
+  var n = help868AgentNo_(no);
+  return function (r) { return n && r.n ? r.n === n : help868SameName_(r.a, name); };
+}
+/** help868.premiums: an agent's own; a manager's own, or (scope all) one line per agent, or one named agent. */
+function help868Premiums_(p, digits) {
+  var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
+  var D = help868Dues_(); if (!D) return { ok: true, verified: true, ready: false, message: 'The Branch Portfolio could not be read just now. A team member can check.' };
+  var role = String(s.role || 'agent'), manager = /^(bm|abm|staff|um)$/.test(role), wide = manager && /^(all|unit|branch|team)$/i.test(String(p.scope || ''));
+  var first = help868First_(s.name);
+  if (manager && String(p.agent || '').trim()) {
+    var sc1 = help868Scope_(s, p.agent); if (sc1.refused) return { ok: true, verified: true, refused: true, message: 'That agent is not one you can see.' };
+    var who = (D.rows.filter(function (r) { return sc1.test(r.a); })[0] || {}).a || String(p.agent);
+    var f1 = help868DuesFor_(D, function (r) { return sc1.test(r.a); });
+    var t1 = help868DuesText_(f1, help868Title_(who), D.asOf, p.band, !!D.listing), sent1 = help868RioText_(digits, t1).ok;
+    return { ok: true, verified: true, agent: who, sentToChat: sent1 || undefined, message: sent1 ? undefined : t1,
+      note: sent1 ? 'The list is ALREADY in the chat. Reply with one short line only.' : 'Send message EXACTLY as one message.' };
+  }
+  if (wide) {
+    var sc = help868Scope_(s, ''), names = {}; D.rows.forEach(function (r) { if (r.a && sc.test(r.a)) names[r.a] = 1; });
+    var by = Object.keys(names).map(function (a) { var f = help868DuesFor_(D, function (r) { return r.a === a; });
+      return { agent: a, hit45: f.marks[0].list.length, hit60: f.marks[1].list.length, hit90: f.marks[2].list.length, overdue: f.bands.reduce(function (t, b) { return t + b.list.length; }, 0), atRisk: f.atRisk, lapses: f.lapses.length, clawbacks: f.claws.length, listing: f.listing.length }; })
+      .filter(function (x) { return x.hit45 + x.hit60 + x.hit90 + x.overdue + x.lapses + x.clawbacks + x.listing; })
+      .sort(function (a, b) { return (b.hit45 + b.hit60 + b.hit90 - a.hit45 - a.hit60 - a.hit90) || (b.overdue - a.overdue); });
+    var tot = function (k) { return by.reduce(function (t, x) { return t + x[k]; }, 0); };
+    var txt = '*Premiums, lapses and clawbacks · ' + (sc.all ? 'the branch' : 'your unit') + '*\n_Branch Portfolio of ' + (help868DuesShort_(D.asOf) || 'the latest copy') + '._\n\n' +
+      'Hit today: 45 days ' + tot('hit45') + ' · 60 days ' + tot('hit60') + ' · 90 days ' + tot('hit90') + '\nOverdue 45–119 days: ' + tot('overdue') + ' (' + tot('atRisk') + ' inside the clawback window)\n' +
+      'Lapsed this month: ' + tot('lapses') + ' · Clawed back this month: ' + tot('clawbacks') + (D.listing ? ' · On the clawback listing: ' + tot('listing') : '') + '\n\n' +
+      by.slice(0, 20).map(function (x) { return '• *' + x.agent + '*: ' + x.hit45 + '·' + x.hit60 + '·' + x.hit90 + ' today · ' + x.overdue + ' overdue' + (x.lapses ? ' · ' + x.lapses + ' lapsed' : '') + (x.clawbacks ? ' · ' + x.clawbacks + ' clawed back' : '') + (x.listing ? ' · ' + x.listing + ' on the listing' : ''); }).join('\n') +
+      '\n\nAsk for one agent by name for their clients.';
+    var sent = help868RioText_(digits, txt).ok;
+    return { ok: true, verified: true, scope: sc.all ? 'branch' : 'unit', byAgent: by.slice(0, 20), sentToChat: sent || undefined, message: sent ? undefined : txt,
+      note: sent ? 'The figures are ALREADY in the chat. Reply with one short line only.' : 'Send message EXACTLY as one message.' };
+  }
+  var f = help868DuesFor_(D, help868DuesMine_(s.name, s.no)), text = help868DuesText_(f, first, D.asOf, p.band, !!D.listing), ok = help868RioText_(digits, text).ok;
+  return { ok: true, verified: true, name: first, sentToChat: ok || undefined, message: ok ? undefined : text,
+    counts: { hit45: f.marks[0].list.length, hit60: f.marks[1].list.length, hit90: f.marks[2].list.length, overdue: f.bands.reduce(function (t, b) { return t + b.list.length; }, 0), lapses: f.lapses.length, clawbacks: f.claws.length, listing: f.listing.length },
+    note: ok ? 'The list is ALREADY in the chat. Reply with one short line only, e.g. Reply premiums 60 for the whole 60 to 89 list.' : 'Send message EXACTLY as one message, nothing before or after.' };
 }
