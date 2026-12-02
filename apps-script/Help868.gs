@@ -2566,10 +2566,10 @@ function help868SettleSyncRoute_(p, digits) {
  *  · 3pm: each support officer gets their own close-out: their cases with no open Salesforce task, cases not noted today, and
  *    items they were asked about as "not showing". Subjects carry no time (house rule).
  *  · 4pm: the branch manager's digest of the day, the raw material for tomorrow's morning post. */
-var H868P = { PROP: 'HELP868_PM_DAY', QUIET: 7, MAX: 25 };
+var H868PM = { PROP: 'HELP868_PM_DAY', QUIET: 7, MAX: 25 };
 function help868PmMode_() { return (help868Prop_('HELP868_ACTIONS') || 'preview').toLowerCase(); }
 function help868PmOnce_(what, now) {
-  var tz = help868Tz_(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), key = H868P.PROP + '_' + what;
+  var tz = help868Tz_(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), key = H868PM.PROP + '_' + what;
   if (Number(Utilities.formatDate(now, tz, 'u')) >= 6) return false;
   if (help868Prop_(key) === today) return false;
   try { PropertiesService.getScriptProperties().setProperty(key, today); } catch (e) {}
@@ -2629,7 +2629,7 @@ function help868PmCloseout(nowArg) {
     var line = { pol: pol, client: help868First_(help868Title_(x.client)), agent: help868First_(x.agent), days: x.days, note: c.note || '' };
     if (!c.tasks) s.noTask.push(line);
     var age = c.note ? help868Days_(c.note, today) : null;
-    if (age === null || age >= H868P.QUIET) s.quiet.push(line);
+    if (age === null || age >= H868PM.QUIET) s.quiet.push(line);
     if (c.note !== today) s.notToday++;
   });
   try { var ns = help868Own_() && help868Own_().getSheetByName(H868N.TAB);
@@ -2638,15 +2638,15 @@ function help868PmCloseout(nowArg) {
       (staff[who] = staff[who] || { noTask: [], quiet: [], notToday: 0, total: 0, notShowing: [] }).notShowing.push({ pol: String(r[0]), item: String(r[1]), client: help868First_(String(r[2] || '')), asked: help868Day_(r[8]) || String(r[8] || '').slice(0, 10) }); });
   } catch (e) {}
   var e = help868Esc_, bm = help868PmBm_(), out = { mode: mode, sent: [] };
-  var tbl = function (list) { return '<table><tr><th>Policy</th><th>Client</th><th>Agent</th><th>Days</th><th>Last note</th></tr>' + list.slice(0, H868P.MAX).map(function (l) {
-      return '<tr><td>' + e(l.pol) + '</td><td>' + e(l.client) + '</td><td>' + e(l.agent) + '</td><td>' + l.days + '</td><td>' + (l.note ? e(help868DayText_(new Date(l.note + 'T12:00:00'))) : '<b>never</b>') + '</td></tr>'; }).join('') + '</table>' + (list.length > H868P.MAX ? '<p>and ' + (list.length - H868P.MAX) + ' more.</p>' : ''); };
+  var tbl = function (list) { return '<table><tr><th>Policy</th><th>Client</th><th>Agent</th><th>Days</th><th>Last note</th></tr>' + list.slice(0, H868PM.MAX).map(function (l) {
+      return '<tr><td>' + e(l.pol) + '</td><td>' + e(l.client) + '</td><td>' + e(l.agent) + '</td><td>' + l.days + '</td><td>' + (l.note ? e(help868DayText_(new Date(l.note + 'T12:00:00'))) : '<b>never</b>') + '</td></tr>'; }).join('') + '</table>' + (list.length > H868PM.MAX ? '<p>and ' + (list.length - H868PM.MAX) + ' more.</p>' : ''); };
   Object.keys(staff).forEach(function (who) {
     var s = staff[who]; if (who === 'Unassigned' || !(s.noTask.length || s.quiet.length || s.notShowing.length)) return;
     var mail = help868StaffMail_(who);
     var html = '<div style="font:14px/1.55 Arial,sans-serif"><p>' + e(who) + ',</p><p>Before you close today: you hold <b>' + s.total + '</b> pending cases. <b>' + s.notToday + '</b> have no note from today.</p>' +
       (s.noTask.length ? '<p><b>No open Salesforce task (' + s.noTask.length + '): nobody is tracking these.</b></p>' + tbl(s.noTask) : '') +
-      (s.quiet.length ? '<p><b>No note in ' + H868P.QUIET + ' days or more (' + s.quiet.length + ').</b></p>' + tbl(s.quiet) : '') +
-      (s.notShowing.length ? '<p><b>Handed in but not showing on head office\'s report (' + s.notShowing.length + ').</b> You were asked in writing why.</p><ul>' + s.notShowing.slice(0, H868P.MAX).map(function (n) { return '<li>' + e(n.client) + ' ' + e(n.pol) + ': ' + e(n.item) + (n.asked ? ', last asked ' + e(n.asked) : '') + '</li>'; }).join('') + '</ul>' : '') +
+      (s.quiet.length ? '<p><b>No note in ' + H868PM.QUIET + ' days or more (' + s.quiet.length + ').</b></p>' + tbl(s.quiet) : '') +
+      (s.notShowing.length ? '<p><b>Handed in but not showing on head office\'s report (' + s.notShowing.length + ').</b> You were asked in writing why.</p><ul>' + s.notShowing.slice(0, H868PM.MAX).map(function (n) { return '<li>' + e(n.client) + ' ' + e(n.pol) + ': ' + e(n.item) + (n.asked ? ', last asked ' + e(n.asked) : '') + '</li>'; }).join('') + '</ul>' : '') +
       '<p>Please action this and reply to all with: a task and the next date on every case with none, a note on each quiet case saying what was done and who was spoken to, and the answer on each item not showing.</p><p>Ricky Rampersad Branch</p></div>';
     var subject = 'Close-out: ' + who + ', ' + s.noTask.length + (s.noTask.length === 1 ? ' case' : ' cases') + ' with no task, ' + s.quiet.length + ' quiet';
     try {
