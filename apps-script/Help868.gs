@@ -2901,6 +2901,14 @@ function help868GroupMail_(policy) {
   } catch (e) { help868Log_('group mail look-up failed: ' + (e && e.message)); }
   return out;
 }
+/** Our newest e-mail on the policy and whether someone replied after it. A message that is not ours counts as a reply only when it
+ *  comes AFTER an e-mail of ours: a forward or an unrelated mail that names the policy is not an answer to anything we sent. */
+function help868GroupThread_(mails) {
+  var ours = null, other = null;
+  (mails || []).forEach(function (m) { if (m.fromUs && !ours) ours = m; });
+  (mails || []).forEach(function (m) { if (!m.fromUs && !other) other = m; });
+  return { ours: ours, other: other, replied: !!(ours && other && other.at > ours.at) };
+}
 /** The last thing on the policy's Salesforce tasks: open or not, the last Chatter note and its age. null when nothing is found. */
 function help868GroupTask_(policy) {
   try {
@@ -2919,11 +2927,11 @@ function help868GroupActivity_(cases) {
   var today = help868Today_(), done = {}, offered = [];
   cases.forEach(function (c, i) {
     if (i >= H868GU.ENRICH || !c.policy) return;
-    var d = done[c.policy] = done[c.policy] || { mail: help868GroupMail_(c.policy), task: help868GroupTask_(c.policy) }, m = d.mail[0];
+    var d = done[c.policy] = done[c.policy] || { mail: help868GroupMail_(c.policy), task: help868GroupTask_(c.policy) }, th = help868GroupThread_(d.mail), m = th.replied ? th.other : th.ours;
     c.lastActivity = {
-      email: m ? { who: m.fromUs ? 'us' : 'them', daysAgo: help868Days_(m.day, today), thread: true, repliedSinceOurs: !m.fromUs } : { thread: false },
+      email: m ? { who: th.replied ? 'them' : 'us', daysAgo: help868Days_(m.day, today), thread: true, repliedSinceOurs: th.replied } : { thread: false, otherMailDaysAgo: th.other ? help868Days_(th.other.day, today) : null },
       task: d.task ? { open: d.task.open, status: d.task.status, lastNoteDaysAgo: d.task.lastNoteDaysAgo, lastNoteBy: d.task.lastNoteBy, lastNote: d.task.lastNote } : { found: false } };
-    c.canChase = !(m && !m.fromUs);
+    c.canChase = !th.replied;
     if (c.canChase && offered.indexOf(c.policy) < 0) offered.push(c.policy);
   });
   return { offered: offered };
@@ -2969,8 +2977,8 @@ function help868GroupFollow_(p, digits) {
     var done = tab.getRange(2, 1, tab.getLastRow() - 1, 10).getValues().filter(function (r) { return String(r[1]) === policy && String(r[0]).slice(0, 10) === today && /^(sent|preview)$/.test(String(r[9])) && String(r[4]) === mode; });
     if (done.length) return { ok: true, verified: true, sent: false, reason: 'already_today', message: 'A follow-up on ' + policy + ' already went today.' };
   }
-  var mails = help868GroupMail_(policy), last = mails[0];
-  if (last && !last.fromUs) return { ok: true, verified: true, sent: false, reason: 'replied', repliedOn: last.day, message: 'Someone replied on that thread on ' + last.day + ', after our last e-mail. Nothing was sent: that reply needs a person to read it.' };
+  var mails = help868GroupMail_(policy), th = help868GroupThread_(mails), last = th.ours;
+  if (th.replied) return { ok: true, verified: true, sent: false, reason: 'replied', repliedOn: th.other.day, message: 'Someone replied on that thread on ' + th.other.day + ', after our last e-mail. Nothing was sent: that reply needs a person to read it.' };
   var bank = help868Bank_(s.no), agentMail = bank ? bank.email : '', supMail = help868GroupSupportMail_(s.name);
   var cc = [agentMail, supMail].concat(help868List_(help868Prop_('HELP868_GROUP_CC')), (typeof TRANSITION !== 'undefined' && TRANSITION.CC) || []).filter(Boolean);
   var to = last ? last.to.filter(function (a) { return a && a !== String(TRANSITION.MS_FROM).toLowerCase(); }) : help868List_(help868Prop_('HELP868_GROUP_TO'));

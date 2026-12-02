@@ -244,4 +244,11 @@ thread = [msg('I1', true, 1, 'RR/LIZ - Xtra: enrolment (TT 7000000555), pending 
 env.CacheService.getScriptCache().remove('h868gm_' + env.help868Hash_('TT 7000000555').slice(0, 20)); fu.rows.length = 1; graph.length = 0; mails.length = 0;
 f = route({ ...base, action: 'help868.groups', followup: 'TT 7000000555' });
 ok('follow-up: internal mail to a colleague on the same domain is not taken for the thread: a new e-mail to the department goes instead', f.sent === true && f.how === 'new e-mail' && !graph.some(x => /createReply/.test(x.url)) && mails.some(m => String(m.to) === 'dept@guardian.example'), JSON.stringify(f).slice(0, 160));
+
+// a forward or unrelated mail that names the policy, from someone else, with nothing of ours before it, is not a reply
+thread = [msg('F1', false, 6, 'Fw: XTRA December Health Billing (TT 7000000555)')]; env.CacheService.getScriptCache().remove('h868gm_' + env.help868Hash_('TT 7000000555').slice(0, 20)); fu.rows.length = 1; graph.length = 0; mails.length = 0;
+g = route({ ...base, action: 'help868.groups' });
+ok('groups: an unrelated mail naming the policy is not shown as a reply, and the policy can still be chased', g.cases[0].lastActivity.email.thread === false && g.cases[0].lastActivity.email.otherMailDaysAgo === 6 && g.cases[0].canChase === true, JSON.stringify(g.cases[0].lastActivity.email));
+f = route({ ...base, action: 'help868.groups', followup: 'TT 7000000555' });
+ok('follow-up: with only an unrelated mail it sends a new e-mail to the department, not a reply to it', f.sent === true && f.how === 'new e-mail' && !graph.some(x => /createReply/.test(x.url)), JSON.stringify(f).slice(0, 140));
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed'); process.exit(fails ? 1 : 0);

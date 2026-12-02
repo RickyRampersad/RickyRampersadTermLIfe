@@ -6819,7 +6819,7 @@ HELP 868 code and `tests/test-help868.js` fails if it ever does.
   - **With a thread it REPLIES on the newest message** (Graph createReply, then the recipients are set to the people it went to,
     copying the agent, their support person, `TRANSITION.CC` and whoever was copied before). With none it sends a new e-mail to
     `HELP868_GROUP_TO`; with that unset it sends nothing and says a team member will.
-  - **It never sends over someone's reply.** If the newest message is theirs, it says so and a person reads it first. One chase a
+  - **It never sends over someone's reply.** A message counts as a reply only when it comes after an e-mail of ours (a forward or an unrelated mail that names the policy is not an answer); then it says so and a person reads it first. One chase a
     policy a day. The policy must be one of the agent's own pending group records.
   - **`HELP868_FOLLOW`: `preview` (the default) e-mails Ricky only, `on` sends, `off` stops.** Each click is a row on the **HELP868
     Follow-ups** tab (made the first time). A line goes on the open Salesforce task (HELP868_SF on).
