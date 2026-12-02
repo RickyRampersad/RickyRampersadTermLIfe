@@ -10,6 +10,13 @@ first line reads `var u='RRB_VIEWS_URL'`. Until that holds a real address the
 guard `if(u.indexOf('http')!==0)return` makes the beacon a no-op, so an
 un-wired page costs the visitor nothing.
 
+The value is read in either kind of quote. Until 2 December 2026 only a
+single-quoted one was: meetingflow/ wrote `var u="RRB_VIEWS_URL"`, so this
+script neither counted the page nor reported it as un-wired, and a wiring run
+passed it by. A page that carries the marker and no beacon this script can
+read is now named in the report, because a page it cannot see and a page that
+is wired read exactly alike.
+
 Two rules this script exists to enforce, both of which have been broken by
 hand before:
 
@@ -33,12 +40,23 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PLACEHOLDER = 'RRB_VIEWS_URL'
 
-# The beacon block, with the quoted value of `u` as its own group so the
-# replacement can be surgical. DOTALL because the block spans lines.
+# The marker on its own: a page that has it and no readable beacon is reported.
+MARKER = re.compile(r"<!--\s*rrb-views\s*-->", re.I)
+
+# The beacon block, with the quoted value of `u` as group 3 so the replacement
+# can be surgical. Either quote, closed by the same one. The search never runs
+# past the beacon's own </script>: without that stop, a beacon it could not
+# read sent it on to the next `var u` anywhere below, which is some other
+# script's address. DOTALL because the block spans lines.
 BEACON = re.compile(
-    r"(<!--\s*rrb-views\s*-->.*?var\s+u\s*=\s*')([^']*)(')",
+    r"(<!--\s*rrb-views\s*-->(?:(?!</script>).)*?\bvar\s+u\s*=\s*)"
+    r"(['\"])([^'\"\n]*)(\2)",
     re.S | re.I,
 )
+
+# Apps Script templates carry no beacon on purpose (see the note above), so a
+# bare marker left in one is not a page that went unread.
+NO_BEACON_DIRS = {'apps-script'}
 
 EXEC_URL = re.compile(
     r"^https://script\.google\.com/macros/s/[A-Za-z0-9_-]{30,}/exec$"
@@ -75,21 +93,25 @@ def main(argv):
 
     seen = changed = 0
     already = {}
+    unread = []
 
     for p in pages():
         text = p.read_text(encoding='utf-8', errors='surrogateescape')
         m = BEACON.search(text)
         if not m:
+            rel = p.relative_to(ROOT)
+            if MARKER.search(text) and not NO_BEACON_DIRS & set(rel.parts):
+                unread.append(rel.as_posix())
             continue
         seen += 1
-        current = m.group(2)
+        current = m.group(3)
         already[current] = already.get(current, 0) + 1
 
         if target is None or current == target:
             continue
 
         p.write_text(
-            text[:m.start(2)] + target + text[m.end(2):],
+            text[:m.start(3)] + target + text[m.end(3):],
             encoding='utf-8', errors='surrogateescape',
         )
         changed += 1
@@ -98,6 +120,10 @@ def main(argv):
     for value, n in sorted(already.items(), key=lambda kv: -kv[1]):
         label = 'placeholder (inert)' if value == PLACEHOLDER else value
         print(f"  {n:4d}  {label}")
+    if unread:
+        print(f"marker with no beacon this script can read: {len(unread)}")
+        for rel in unread:
+            print(f"        {rel}")
     if target is not None:
         print(f"rewritten: {changed}")
         if changed:

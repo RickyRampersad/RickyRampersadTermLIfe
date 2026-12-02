@@ -674,6 +674,16 @@ page that was behaving correctly, the morning the beacons were wired. Never key
 it on the `/exec` URL: that deployment id changes whenever the counter is
 re-wired.
 
+**`--check` could not see a beacon written in double quotes** (2 December
+2026). `interview/` and `meetingflow/` were both on the placeholder and
+`--check` reported one. meetingflow's beacon reads `var u="RRB_VIEWS_URL"`, and
+the tool read only a single-quoted value, so that page was neither counted nor
+reported, and a wiring run passed it by. The tool now reads either quote, never
+searches past the beacon's own `</script>` (it used to carry on to the next
+`var u` below, which is some other script's address), and names any page that
+has the marker and no beacon it can read. `tests/test-wire-views.js` covers it,
+and fails while any page is on the placeholder.
+
 ## The homepage carries no hours, and no festival banner stays
 
 Decided 8 November 2026: *"Remember we are never closed, why do you keep having
