@@ -268,4 +268,17 @@ ok('options: Chase now with the policy after it still finds the policy', cn.reas
 env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\D/g, '').replace(/^1/, ''));
 cn = route({ ...base, action: 'help868.groups', followup: 'now' });
 ok('options: the bare word now takes the first policy on the list', cn.reason !== 'not_yours', JSON.stringify(cn).slice(0, 140));
+// an individual pending: the same three options, the same e-mail, found through the pending report
+const rep0 = env.help868Report_; env.help868Report_ = () => ({ policy: '1000895017', client: 'AVINASH TEST', days: 105, caseOfficer: 'OFFICER1', underwriter: 'UW1', requirements: [{ name: 'Reinsurance Request', whoActsNext: 'Guardian' }] });
+thread = [msg('I9', true, 2, 'Pending 1000895017: update please')]; env.CacheService.getScriptCache().remove('h868gm_' + env.help868Hash_('1000895017').slice(0, 20)); fu.rows.length = 1; graph.length = 0; mails.length = 0;
+env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\D/g, '').replace(/^1/, ''));
+env.CacheService.getScriptCache().put('h868_offer_' + String(base.phone).replace(/\D/g, '').replace(/^1/, ''), JSON.stringify({ pol: '1000895017', kind: 'ind' }), 600);
+props.setProperty('HELP868_FOLLOW', 'on');
+let ic = route({ ...base, action: 'help868.groups', followup: 'Chase now' });
+const ibody = (graph.find(x => /\/reply$/.test(x.url)) || {}).payload || '';
+ok('individual: Chase now after the pendings list replies on the thread with the case facts', ic.sent === true && ic.policy === '1000895017' && /HELP 868/.test(ibody) && /Reinsurance Request/.test(ibody) && /case officer OFFICER1/.test(ibody) && /received/i.test(ibody), JSON.stringify(ic).slice(0, 200));
+env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\D/g, '').replace(/^1/, ''));
+ic = route({ ...base, action: 'help868.groups', followup: 'Remind me' });
+ok('individual: Remind me asks for the day with the dates', ic.sentToChat === true || /remind/i.test(ic.message || ''), JSON.stringify(ic).slice(0, 140));
+env.help868Report_ = rep0;
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed'); process.exit(fails ? 1 : 0);
