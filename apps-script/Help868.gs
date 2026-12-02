@@ -1113,6 +1113,7 @@ function help868InstallMorning() {
   ScriptApp.newTrigger('help868Morning').timeBased().everyDays(1).atHour(7).create();
   ScriptApp.newTrigger('help868Warm').timeBased().everyMinutes(10).create();
   help868Warm();
+  try { help868InstallAfternoon(); } catch (e) {}   // the 2pm, 3pm and 4pm runs come with the morning (2 Dec 2026)
   console.log('HELP 868: the branch post for about 5:45, the morning at 7am each day, the Friday report for 2pm, and the report kept ready every ten minutes. Mode: ' + (help868Prop_('HELP868_ACTIONS') || 'preview') + '.');
 }
 /** From the editor: run it now (in whatever mode HELP868_ACTIONS says, preview by default). */
@@ -2554,4 +2555,135 @@ function help868SettleSyncRoute_(p, digits) {
   if (!/^(bm|abm)$/.test(String(s.role || ''))) return { ok: false, error: 'Only the branch manager can run this.' };
   var r = help868SettleSync_(/^(y|yes|run|true|1)$/i.test(String(p.run || '').trim()));
   r.ok = !r.error; r.rows = r.rows.slice(0, 80); return r;
+}
+
+/* ───────── the afternoon: 2pm promise check, 3pm support close-out, 4pm digest (Ricky, 2 December 2026) ─────────
+ *  "in the afternoon can anything be done?" Three runs, each once a working day and each obeying HELP868_ACTIONS (preview, the
+ *  default, sends everything to the branch manager only, saying who it would have gone to; on sends it; off does nothing).
+ *  · 2pm: every agent whose promise is due today or overdue, and whose case is still on the report, gets a WhatsApp from Penny
+ *    asking if it is done. Free text, so it reaches only agents who wrote to HELP 868 in the last 24 hours (WhatsApp's rule); the
+ *    others are listed in the branch manager's copy.
+ *  · 3pm: each support officer gets their own close-out: their cases with no open Salesforce task, cases not noted today, and
+ *    items they were asked about as "not showing". Subjects carry no time (house rule).
+ *  · 4pm: the branch manager's digest of the day, the raw material for tomorrow's morning post. */
+var H868P = { PROP: 'HELP868_PM_DAY', QUIET: 7, MAX: 25 };
+function help868PmMode_() { return (help868Prop_('HELP868_ACTIONS') || 'preview').toLowerCase(); }
+function help868PmOnce_(what, now) {
+  var tz = help868Tz_(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), key = H868P.PROP + '_' + what;
+  if (Number(Utilities.formatDate(now, tz, 'u')) >= 6) return false;
+  if (help868Prop_(key) === today) return false;
+  try { PropertiesService.getScriptProperties().setProperty(key, today); } catch (e) {}
+  return true;
+}
+function help868PmBm_() { var bm = help868List_(help868Prop_('HELP868_FRESH_TO')); return bm.length ? bm : help868List_(help868Owner_()); }
+function help868PmL4_(p) { return '·' + String(p || '').replace(/\D/g, '').slice(-4); }
+
+/** The promises due today or overdue, by agent, for cases still on the report. */
+function help868PmPromises_(now) {
+  var tz = help868Tz_(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), sh = help868CommitTab_(true), out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  var rep = null; try { rep = help868Cases_(); } catch (e) {}
+  sh.getRange(2, 1, sh.getLastRow() - 1, H868T.HEAD.length).getValues().forEach(function (r) {
+    if (String(r[8]) !== 'Open') return;
+    var pol = String(r[3]).replace(/\D/g, ''), by = help868Day_(r[6]); if (!pol || !by || by > today) return;
+    var x = rep && rep.cases[pol]; if (rep && !x) return;   // off the report: nothing to ask
+    var a = String(r[2] || '').trim(); (out[a] = out[a] || []).push({ pol: pol, item: String(r[4] || ''), by: by, late: by < today, client: x ? help868First_(help868Title_(x.client)) : '' });
+  });
+  return out;
+}
+function help868PmPromiseText_(first, list) {
+  return 'Good afternoon ' + first + '. You promised these for today:\n' + list.slice(0, 8).map(function (p) {
+    return '• ' + (p.client ? p.client + ' ' : '') + help868PmL4_(p.pol) + ': ' + p.item + (p.late ? ' (was due ' + help868DayText_(new Date(p.by + 'T12:00:00')) + ')' : '');
+  }).join('\n') + '\n\n*Is it done?* Reply *done* with the four digits, or give me a new date. If you need help, say so and I will tell your support officer.';
+}
+/** 2pm: ask each agent about today's promises. */
+function help868PmPromise(nowArg) {
+  var now = nowArg instanceof Date ? nowArg : new Date(), mode = help868PmMode_(); if (mode === 'off' || !help868PmOnce_('promise', now)) return { skipped: true };
+  var by = help868PmPromises_(now), people = help868Allow_(), out = { mode: mode, asked: [], notReached: [] }, e = help868Esc_;
+  Object.keys(by).forEach(function (agent) {
+    var who = people.filter(function (a) { return help868SameName_(a.name, agent); })[0], first = help868First_(agent), text = help868PmPromiseText_(first, by[agent]);
+    var r = { agent: agent, n: by[agent].length, text: text, sent: false, why: '' };
+    if (!who) r.why = 'not on the HELP868 Agents tab';
+    else if (mode !== 'on') r.why = 'preview';
+    else { var s = help868RioText_(who.digits, text); r.sent = !!s.ok; r.why = s.ok ? '' : (s.why || 'not sent') + ' (WhatsApp only allows a reply within 24 hours of the agent writing)'; }
+    (r.sent ? out.asked : out.notReached).push(r);
+  });
+  var all = out.asked.concat(out.notReached); if (!all.length) return out;
+  try { tMsSend_(help868PmBm_().join(','), (mode === 'on' ? '' : 'Preview · ') + 'Promises due today: ' + out.asked.length + ' agents asked, ' + out.notReached.length + ' not reached',
+    '<div style="font:14px/1.55 Arial,sans-serif"><p>2pm promise check. ' + (mode === 'on' ? 'Sent by WhatsApp where the agent had written in the last 24 hours.' : 'PREVIEW: nothing was sent to agents.') + '</p>' +
+    all.map(function (r) { return '<p><b>' + e(r.agent) + '</b> (' + r.n + ')' + (r.sent ? ' · asked' : ' · <span style="color:#b00">' + e(r.why) + '</span>') + '<br>' + e(r.text).replace(/\n/g, '<br>') + '</p>'; }).join('') + '</div>'); } catch (er) { help868Log_('pm promise mail: ' + (er && er.message)); }
+  return out;
+}
+
+/** 3pm: each support officer's close-out. */
+function help868PmCloseout(nowArg) {
+  var now = nowArg instanceof Date ? nowArg : new Date(), mode = help868PmMode_(); if (mode === 'off' || !help868PmOnce_('closeout', now)) return { skipped: true };
+  var tz = help868Tz_(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), rep = help868Cases_(), ch = help868Chase_(), iss = {}; if (!rep) return { report: false };
+  try { iss = help868Issued_(true).map; } catch (e) {}
+  var chase = {}; if (ch) ch.rows.forEach(function (r) { var k = String(r[ch.cp] || ''); if (k) chase[k] = { owner: String(r[ch.co] || ''), tasks: Number(r[ch.cop] || 0), note: ch.cla > -1 ? help868NoteDay_(r[ch.cla], now) : '' }; });
+  var staff = {};
+  Object.keys(rep.cases).forEach(function (pol) {
+    if (iss[pol]) return; var x = rep.cases[pol], c = chase[pol] || {}, owner = help868First_(c.owner || '');
+    if (!owner) { try { owner = help868First_(tSupportFor_(x.agent).name || ''); } catch (e) {} } if (!owner) owner = 'Unassigned';
+    var s = staff[owner] = staff[owner] || { noTask: [], quiet: [], notToday: 0, total: 0, notShowing: [] }; s.total++;
+    var line = { pol: pol, client: help868First_(help868Title_(x.client)), agent: help868First_(x.agent), days: x.days, note: c.note || '' };
+    if (!c.tasks) s.noTask.push(line);
+    var age = c.note ? help868Days_(c.note, today) : null;
+    if (age === null || age >= H868P.QUIET) s.quiet.push(line);
+    if (c.note !== today) s.notToday++;
+  });
+  try { var ns = help868Own_() && help868Own_().getSheetByName(H868N.TAB);
+    if (ns && ns.getLastRow() > 1) ns.getRange(2, 1, ns.getLastRow() - 1, H868N.HEAD.length).getValues().forEach(function (r) {
+      if (String(r[10] || '')) return; var who = help868First_(String(r[4] || '')); if (!who) return;
+      (staff[who] = staff[who] || { noTask: [], quiet: [], notToday: 0, total: 0, notShowing: [] }).notShowing.push({ pol: String(r[0]), item: String(r[1]), client: help868First_(String(r[2] || '')), asked: help868Day_(r[8]) || String(r[8] || '').slice(0, 10) }); });
+  } catch (e) {}
+  var e = help868Esc_, bm = help868PmBm_(), out = { mode: mode, sent: [] };
+  var tbl = function (list) { return '<table><tr><th>Policy</th><th>Client</th><th>Agent</th><th>Days</th><th>Last note</th></tr>' + list.slice(0, H868P.MAX).map(function (l) {
+      return '<tr><td>' + e(l.pol) + '</td><td>' + e(l.client) + '</td><td>' + e(l.agent) + '</td><td>' + l.days + '</td><td>' + (l.note ? e(help868DayText_(new Date(l.note + 'T12:00:00'))) : '<b>never</b>') + '</td></tr>'; }).join('') + '</table>' + (list.length > H868P.MAX ? '<p>and ' + (list.length - H868P.MAX) + ' more.</p>' : ''); };
+  Object.keys(staff).forEach(function (who) {
+    var s = staff[who]; if (who === 'Unassigned' || !(s.noTask.length || s.quiet.length || s.notShowing.length)) return;
+    var mail = help868StaffMail_(who);
+    var html = '<div style="font:14px/1.55 Arial,sans-serif"><p>' + e(who) + ',</p><p>Before you close today: you hold <b>' + s.total + '</b> pending cases. <b>' + s.notToday + '</b> have no note from today.</p>' +
+      (s.noTask.length ? '<p><b>No open Salesforce task (' + s.noTask.length + '): nobody is tracking these.</b></p>' + tbl(s.noTask) : '') +
+      (s.quiet.length ? '<p><b>No note in ' + H868P.QUIET + ' days or more (' + s.quiet.length + ').</b></p>' + tbl(s.quiet) : '') +
+      (s.notShowing.length ? '<p><b>Handed in but not showing on head office\'s report (' + s.notShowing.length + ').</b> You were asked in writing why.</p><ul>' + s.notShowing.slice(0, H868P.MAX).map(function (n) { return '<li>' + e(n.client) + ' ' + e(n.pol) + ': ' + e(n.item) + (n.asked ? ', last asked ' + e(n.asked) : '') + '</li>'; }).join('') + '</ul>' : '') +
+      '<p>Please action this and reply to all with: a task and the next date on every case with none, a note on each quiet case saying what was done and who was spoken to, and the answer on each item not showing.</p><p>Ricky Rampersad Branch</p></div>';
+    var subject = 'Close-out: ' + who + ', ' + s.noTask.length + (s.noTask.length === 1 ? ' case' : ' cases') + ' with no task, ' + s.quiet.length + ' quiet';
+    try {
+      if (mode === 'on' && mail) tMsSend_(mail, subject, html, { cc: bm.join(',') });
+      else tMsSend_(bm.join(','), 'Preview · would go to ' + (mail || who) + ' · ' + subject, '<div style="font:13px Arial;color:#b00">PREVIEW: nothing has been sent to ' + e(mail || who) + '.</div>' + html);
+      out.sent.push(who);
+    } catch (er) { help868Log_('pm closeout ' + who + ': ' + (er && er.message)); }
+  });
+  return out;
+}
+
+/** 4pm: the branch manager's digest of the day. */
+function help868PmDigest(nowArg) {
+  var now = nowArg instanceof Date ? nowArg : new Date(), mode = help868PmMode_(); if (mode === 'off' || !help868PmOnce_('digest', now)) return { skipped: true };
+  var tz = help868Tz_(), today = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), e = help868Esc_, rep = help868Cases_(), ch = help868Chase_(), d = null;
+  try { d = help868SettleData_(null, now); } catch (er) {}
+  var notes = {}, mine = {};
+  if (ch) ch.rows.forEach(function (r) { var who = help868First_(String(r[ch.co] || '')); if (!who) return; mine[who] = (mine[who] || 0) + 1;
+    if (ch.cla > -1 && help868NoteDay_(r[ch.cla], now) === today) notes[who] = (notes[who] || 0) + 1; });
+  var due = help868PmPromises_(now), dueN = 0; Object.keys(due).forEach(function (k) { dueN += due[k].length; });
+  var made = 0, sh = help868CommitTab_(true);
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, H868T.HEAD.length).getValues().forEach(function (r) { if (help868Day_(r[1]) === today) made++; });
+  var open = rep ? Object.keys(rep.cases).length : 0, one = rep ? Object.keys(rep.cases).filter(function (p) { return rep.cases[p].oneAway; }).length : 0;
+  var html = '<div style="font:14px/1.55 Arial,sans-serif"><p>Good afternoon,</p><p>The day in the pendings (' + Utilities.formatDate(now, tz, 'EEE d MMM') + ').</p><ul>' +
+    '<li>Open on the report: <b>' + open + '</b>, of which <b>' + one + '</b> are one requirement from settlement. Report of ' + e(rep && rep.asOf || 'unknown') + '.</li>' +
+    (d ? '<li>Settled this week: <b>' + d.settled.length + '</b>. Can settle now: <b>' + d.canSettleNow.length + '</b>. One away: <b>' + d.oneAway.length + '</b>.</li>' : '') +
+    '<li>Promises agents made today on HELP 868: <b>' + made + '</b>. Still open and due today or overdue: <b>' + dueN + '</b>' + (dueN ? ' (' + Object.keys(due).map(function (k) { return e(help868First_(k)) + ' ' + due[k].length; }).join(', ') + ')' : '') + '.</li>' +
+    '<li>Support notes today, cases noted out of cases held: ' + Object.keys(mine).filter(function (k) { return k; }).map(function (k) { return '<b>' + e(k) + '</b> ' + (notes[k] || 0) + ' of ' + mine[k]; }).join(' · ') + '.</li></ul>' +
+    '<p>Use this for tomorrow\'s morning post. The 3pm close-outs show each officer\'s cases with no task and the quiet ones.</p></div>';
+  try { tMsSend_(help868PmBm_().join(','), 'The day in the pendings: ' + one + ' one from settlement, ' + dueN + ' promises still open', html); } catch (er) { help868Log_('pm digest: ' + (er && er.message)); }
+  return { open: open, one: one, promisesDue: dueN, made: made, notes: notes };
+}
+/** Run once from the editor: the 2pm, 3pm and 4pm runs on working days, replacing any earlier ones. */
+function help868InstallAfternoon() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (/^help868Pm(Promise|Closeout|Digest)$/.test(t.getHandlerFunction())) ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('help868PmPromise').timeBased().everyDays(1).atHour(14).nearMinute(0).create();
+  ScriptApp.newTrigger('help868PmCloseout').timeBased().everyDays(1).atHour(15).nearMinute(0).create();
+  ScriptApp.newTrigger('help868PmDigest').timeBased().everyDays(1).atHour(16).nearMinute(0).create();
+  console.log('HELP 868: the promise check at 2pm, the support close-out at 3pm and your digest at 4pm, working days. Mode: ' + help868PmMode_() + '.');
 }
