@@ -56,6 +56,12 @@ function help868Route_(p) {
   if (action === 'help868.mine') return help868Mine_(p, digits);   // a client's own applications, by their WhatsApp number (no sign-in: the number is the proof)
   if (action === 'help868.code') return help868Code_(p, digits);
   if (action === 'help868.verify') return help868Verify_(p, digits);
+  /* respond.io allows Penny ten web calls and all ten are in use, so premiums ride on My pendings with a topic (2 Dec 2026). */
+  var topic = String(p.topic || '').toLowerCase();
+  if (/prem|laps|claw|overdue|arrear|\b(45|60|90)\b/.test(topic) && (action === 'help868.pendings' || action === 'help868.premiums')) {
+    if (!p.band) p.band = /laps/.test(topic) ? 'lapses' : /claw/.test(topic) ? 'clawbacks' : (/\b(45|60|90)\b/.exec(topic) || [])[1] || '';
+    return help868Premiums_(p, digits);
+  }
   if (action === 'help868.pendings') return help868Pendings_(p, digits);
   if (/^(help868\.case|help868\.next)$/.test(action) && H868K.ASK[String(p.buttons || '').toLowerCase().trim()]) return help868AskButtons_(p, digits);
   if (action === 'help868.next' || (action === 'help868.case' && !String(p.policy || '').replace(/\D/g, ''))) return help868Next_(p, digits);
