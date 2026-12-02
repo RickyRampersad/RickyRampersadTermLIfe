@@ -2965,6 +2965,7 @@ function help868GroupFollow_(p, digits) {
   var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
   if (!help868SfReady_()) return H868_NO_SF;
   var raw = String(p.followup || '').trim().replace(/^[^A-Za-z0-9]+/, ''), km = raw.match(/^(chase|remind|tomorrow|in 3 days|next week|ask support|support)(?:\s+(.*))?$/i), act = km ? km[1].toLowerCase().replace(/^ask /, '') : 'chase', key = (km ? (km[2] || '') : raw).trim().toLowerCase();
+  key = key.replace(/^(now|me|please|the|policy|on|for|it)\s+/i, '').replace(/^(now|me)$/i, '');   // the buttons carry words, not a policy: drop the filler before it
   var generic = !/\d/.test(key);   // the buttons say Chase now / Remind me / Ask support: the policy is the first one on the list
   if (!generic && key.length < 4) return { ok: true, verified: true, sent: false, message: 'Say which policy to chase.' };
   var id = help868AgentId_(s.name); if (!id) return { ok: true, verified: true, sent: false, message: 'The agent record could not be matched on its own, so a team member needs to do this.' };

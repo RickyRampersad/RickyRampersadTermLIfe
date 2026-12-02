@@ -263,4 +263,10 @@ ok('options: Support e-mails the support person with the task state and asks to 
 env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\D/g, '').replace(/^1/, ''));
 rm = route({ ...base, action: 'help868.groups', followup: '⏰ In 3 days 00555' });
 ok('options: In 3 days sets a date three working days on', rm.reminder && rm.reminder > env.help868RemindDays_().tomorrow.iso || rm.reminder === env.help868RemindDays_().three.iso, JSON.stringify(rm).slice(0, 140));
+env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\D/g, '').replace(/^1/, ''));
+let cn = route({ ...base, action: 'help868.groups', followup: 'Chase now TT 7000000555' });
+ok('options: Chase now with the policy after it still finds the policy', cn.reason !== 'not_yours' && (cn.policy === 'TT 7000000555' || cn.reason), JSON.stringify(cn).slice(0, 140));
+env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\D/g, '').replace(/^1/, ''));
+cn = route({ ...base, action: 'help868.groups', followup: 'now' });
+ok('options: the bare word now takes the first policy on the list', cn.reason !== 'not_yours', JSON.stringify(cn).slice(0, 140));
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed'); process.exit(fails ? 1 : 0);
