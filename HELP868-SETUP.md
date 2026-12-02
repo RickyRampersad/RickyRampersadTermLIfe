@@ -59,3 +59,10 @@ Tests: `node tests/test-help868.js` (69 checks).
   redefined and nothing changes meaning.
 - No trigger is added or changed. No new tab is made except "HELP868 Enquiries" on the first enquiry, and no existing tab is touched.
 - The enquiry route takes no script lock, so it neither waits on the letter batches nor holds anything up for them.
+
+## Group follow-up (3 December 2026)
+
+- Paste `Help868.gs` over the old copy and publish a New version (Manage deployments, pencil). `TEAM_CODE` is blanked by a paste of Service.gs, not by this file.
+- Script properties: `HELP868_FOLLOW` = `preview` (default; the e-mail goes to the owner only) then `on`; `HELP868_GROUP_TO` = the department address(es), comma separated (used when there is no thread, and to recognise the thread); `HELP868_GROUP_CC` = extra copies.
+- In respond.io the Pending Desk's Group policies call needs one more input, `followup`. Nothing else changes: it rides on `help868.groups`.
+- The morning run (`help868Morning`) now also runs `help868GroupNudge_`.

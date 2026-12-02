@@ -6811,6 +6811,23 @@ HELP 868 code and `tests/test-help868.js` fails if it ever does.
   published test workflow, no teams, one tag (`HELP868-PILOT`), no knowledge sources. The `HELP868-endpoints.json` and key file live
   in the session scratchpad, never in the repository.
 - Test: `tests/test-help868.js` (69 checks).
+- **Group Life, Health and Pension show their last activity, and one click asks for an update on the last e-mail** (3 December 2026,
+  Ricky: "last activity … a click: ask if I want an update … a reply to the last email if there is a thread"). `help868.groups` now
+  carries, per pending record, `lastActivity`: the last note on the policy's Salesforce task and the newest e-mail in the support@
+  inbox that names the policy (ours or theirs, days ago). Each policy we can chase is offered as a tap, `Chase <policy>`. The click is
+  the same call with `followup=<policy>` (respond.io's ten web calls are all in use, so it rides on Group policies).
+  - **With a thread it REPLIES on the newest message** (Graph createReply, then the recipients are set to the people it went to,
+    copying the agent, their support person, `TRANSITION.CC` and whoever was copied before). With none it sends a new e-mail to
+    `HELP868_GROUP_TO`; with that unset it sends nothing and says a team member will.
+  - **It never sends over someone's reply.** If the newest message is theirs, it says so and a person reads it first. One chase a
+    policy a day. The policy must be one of the agent's own pending group records.
+  - **`HELP868_FOLLOW`: `preview` (the default) e-mails Ricky only, `on` sends, `off` stops.** Each click is a row on the **HELP868
+    Follow-ups** tab (made the first time). A line goes on the open Salesforce task (HELP868_SF on).
+  - **Two working days on** (`help868GroupNudge_`, in the morning run, `on` only) a thread still ours gets the agent a WhatsApp and
+    support an e-mail, once; a reply marks the row replied. The e-mail text names no client and no member.
+  - It finds the thread by the policy number in the subject or body, so a thread that never names it reads as no thread. With
+    `HELP868_GROUP_TO` set, only mail that includes that domain counts, so the branch's own notices are not taken for the thread.
+  - `tests/test-help868-groupfollow.js` (20 checks, Graph and Salesforce mocked; two deliberate breaks were caught).
 
 ## The claims intake — `claims/` and `apps-script/Claims.gs`
 
