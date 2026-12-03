@@ -93,6 +93,7 @@ def chatwin(inner, title='HELP 868', sub='Ricky Rampersad Branch'):
 
 
 
+
 random.seed(868)
 scenes = []
 
@@ -106,153 +107,262 @@ def btns(items, t0, step=160, hot=None, hot_t=0):
         out += f'<li class="{c}" style="{st}">{x}</li>'
     return f'<ul>{out}</ul>'
 
-# 1 hook
+def cnt(to, t, cls=''):
+    return f'<span class="cnt {cls}" data-to="{to}" data-at="{t}">{to}</span>'
+
+# 1 hook: the old way struck out, one message
 n = 0
 scenes.append(f"""
 <div class="center">
   <div class="logo" style="animation-delay:150ms"><span class="ring"></span><span class="ring r2"></span>{WA}</div>
-  <p class="kick" style="animation-delay:{at(n, 'today') - 300}ms">Live from today</p>
-  <h1 class="huge" style="font-size:118px">{words('Your pendings. On WhatsApp.', 300, 150)}</h1>
-  <div class="pill live" style="animation-delay:{at(n, 'live')}ms"><i></i>HELP 868 · Pending Desk</div>
+  <h1 class="huge" style="font-size:100px">{words('Pendings. One message.', 300, 150)}</h1>
+  <div class="oldrow">
+    <span class="ot" style="animation-delay:{at(n, 'phone')}ms">{ico('clock')}Phone calls</span>
+    <span class="ot" style="animation-delay:{at(n, 'emails')}ms">{ico('mail')}Emails</span>
+    <span class="ot" style="animation-delay:{at(n, 'waiting')}ms">{ico('clock')}Waiting</span>
+  </div>
+  <div class="pill live" style="animation-delay:{at(n, 'one') + 100}ms"><i></i>Live from today · HELP 868</div>
 </div>""")
 
-# 2 my pendings
+# 2 the pain: digging
 n = 1
-CASES = [('Pat Sample', 'Policy ···0000', '12 days', 'Guardian', 'g'), ('Ria Example', 'Policy ···1111', '8 days', 'Client', 'c'), ('Sam Demo', 'Policy ···2222', '21 days', 'You', 'y')]
-rows = ''.join(f'<div class="pc {k}" style="animation-delay:{at(n, "days") + 220 * i}ms"><b>{a}</b><small>{b}</small><span><em>{d}</em><u>{who}</u></span></div>' for i, (a, b, d, who, k) in enumerate(CASES))
+JUNK = [('Sheet', 'Pendings_final_v7.xlsx', -250, 40, -8, 'doc'), ('Email', 'Re: Re: any update?', 230, 120, 7, 'mail'), ('Missed call', 'Underwriting · 2 missed', -180, 360, 5, 'clock'),
+        ('Note', 'who has this one??', 220, 520, -6, 'chat'), ('Email', 'Fw: requirement received?', -220, 700, 6, 'mail'), ('Sheet', 'Tab 3 · filter · sort', 200, 880, -5, 'doc')]
+junk = ''.join(f'<div class="jk" style="--x:{x}px;--y:{y}px;--r:{r}deg;animation-delay:{at(n, w) + 60 * i}ms">{ico(ic)}<span><small>{a}</small><b>{b}</b></span></div>'
+               for i, ((a, b, x, y, r, ic), w) in enumerate(zip(JUNK, ['which', 'who', 'reply', 'dig', 'sheets', 'calls'])))
+scenes.append(f"""
+<div class="center">
+  <p class="kick" style="animation-delay:150ms">The old way</p>
+  <h1 style="font-size:86px">{words('Hours of digging.', 260, 150)}</h1>
+  <div class="jkstage">{junk}<div class="qm" style="animation-delay:{at(n, 'who')}ms">?</div></div>
+</div>""")
+
+# 3 my pendings, with counters
+n = 2
+CASES = [('Pat Sample', 'Policy ···0000', 12, 'Guardian', 'g'), ('Ria Example', 'Policy ···1111', 8, 'Client', 'c'), ('Sam Demo', 'Policy ···2222', 21, 'You', 'y')]
+rows = ''.join(f'<div class="pc {k}" style="animation-delay:{at(n, "case") + 260 * i}ms"><b>{a}</b><small>{b}</small><span><em>{cnt(d, at(n, "days") + 260 * i)} days</em><u>{who}</u></span></div>' for i, (a, b, d, who, k) in enumerate(CASES))
 scenes.append(f"""
 <div class="center">
   {head('Sample · made-up clients', 'Send: My pendings.')}
   {chatwin(bub('out', 'My pendings', at(n, 'send')) +
-           f'<div class="b in pcl" style="animation-delay:{at(n, 'case')}ms"><b>Your pendings</b>{rows}</div>', 'Pending Desk', 'HELP 868')}
+           f'<div class="b in pcl" style="animation-delay:{at(n, "case")}ms"><b>Your pendings</b>{rows}</div>', 'Pending Desk', 'HELP 868')}
+  <div class="speed" style="animation-delay:{at(n, 'seconds')}ms">{ico('clock')}<span>In seconds</span></div>
 </div>""")
 
-# 3 who is holding it up
-n = 2
+# 4 donut: who is holding it up
+n = 3
+R = 150; C = 2 * 3.14159265 * R
+def arc(frac, off, col, t):
+    return f'<circle class="arc" cx="200" cy="200" r="{R}" stroke="{col}" style="--len:{C * frac:.1f};--c:{C:.1f};--off:{-C * off:.1f};animation-delay:{t}ms"/>'
+donut = (arc(.2, 0, '#ff7a6e', at(n, 'you')) + arc(.3, .2, '#f0b429', at(n, 'client')) + arc(.5, .5, '#25D366', at(n, 'guardian')))
 scenes.append(f"""
 <div class="center">
   {head('At a glance', 'Who is holding it up?')}
-  <div class="who3">
-    <div class="wh y" style="animation-delay:{at(n, 'you')}ms">{ico('user')}<b>You</b><small>Waiting on your documents</small></div>
-    <div class="wh c" style="animation-delay:{at(n, 'client')}ms">{ico('chat')}<b>The client</b><small>Waiting on their signature</small></div>
-    <div class="wh g" style="animation-delay:{at(n, 'guardian')}ms">{ico('desk')}<b>Guardian</b><small>Waiting on underwriting</small></div>
+  <div class="dn">
+    <svg viewBox="0 0 400 400" class="donut"><circle cx="200" cy="200" r="{R}" class="trk"/>{donut}</svg>
+    <div class="dnc"><b>{cnt(10, at(n, 'colour'))}</b><small>open cases</small></div>
+  </div>
+  <div class="leg">
+    <div class="lg y" style="animation-delay:{at(n, 'you')}ms"><i></i>You<span>2</span></div>
+    <div class="lg c" style="animation-delay:{at(n, 'client')}ms"><i></i>The client<span>3</span></div>
+    <div class="lg g" style="animation-delay:{at(n, 'guardian')}ms"><i></i>Guardian<span>5</span></div>
   </div>
 </div>""")
 
-# 4 chase now button
-n = 3
-scenes.append(f"""
-<div class="center">
-  {head('With Guardian?', 'Tap Chase now.')}
-  {chatwin(bub('in', '<b>Pat Sample</b> · Policy ···0000<br>12 days · with Guardian', 120) +
-           f'<div class="b in menu" style="animation-delay:260ms">{btns(["Chase now", "⏰ Remind me", "🆘 Ask support"], 420, 160, "Chase now", at(n, "chase"))}</div>', 'Pending Desk', 'HELP 868')}
-  <div class="tg ok mailtag" style="animation-delay:{at(n, 'chase') + 200}ms">{ico('ok')}<span>Chasing…</span></div>
-</div>""")
-
-# 5 the thread
+# 5 old way vs one tap
 n = 4
+steps = ['Find the email', 'Find the thread', 'Copy everyone', 'Write it, hope']
+srows = ''.join(f'<div class="stp" style="animation-delay:{t}ms"><i>{i + 1}</i>{s}</div>' for i, (s, t) in enumerate(zip(steps, [at(n, 'email'), at(n, 'thread'), at(n, 'copy'), at(n, 'hope')])))
 scenes.append(f"""
 <div class="center">
-  {head('The last correspondence', 'Replied on the same thread.')}
-  <div class="thr fl">
-    <div class="tm old" style="animation-delay:{at(n, 'finds') - 200}ms"><small>Earlier · Underwriting</small>Re: Pat Sample · Policy ···0000</div>
-    <div class="tm old" style="animation-delay:{at(n, 'email')}ms"><small>The last email on the case</small>Requirement received, under review.</div>
-    <div class="tm new" style="animation-delay:{at(n, 'replies')}ms"><small>New reply · sent by HELP 868</small>Our agent has asked about this case through the branch's digital service channel and has not yet had feedback. Could you update us?
-      <div class="cc"><span style="animation-delay:{at(n, 'copied')}ms">Agent</span><span style="animation-delay:{at(n, 'copied') + 200}ms">Support</span><span style="animation-delay:{at(n, 'copied') + 400}ms">Branch</span><span class="dt" style="animation-delay:{at(n, 'dates')}ms">Dates included</span></div>
-    </div>
+  {head('The old way vs now', 'One tap.')}
+  <div class="vs">
+    <div class="oldc" style="animation-delay:{at(n, 'old')}ms"><small>The old way · about 20 minutes</small>{srows}<div class="xx" style="animation-delay:{at(n, 'now') - 150}ms"></div></div>
+    <div class="newc" style="animation-delay:{at(n, 'now')}ms"><span class="big">Chase now<u class="tapx" style="animation-delay:{at(n, 'tap', 1) + 500}ms"></u></span><small>About 10 seconds</small></div>
   </div>
 </div>""")
 
-# 6 waiting on you
+# 6 the thread, with dates
 n = 5
 scenes.append(f"""
 <div class="center">
-  {head('Waiting on you?', 'We ask. Not chase.')}
-  {chatwin(bub('in', '<b>Sam Demo</b> · Policy ···2222<br>This one is waiting on you.<br><b>When will you submit it?</b>', at(n, 'ask')) +
-           f'<div class="b in menu" style="animation-delay:{at(n, "when") + 150}ms">{btns(["Tomorrow", "In 3 days", "Next week"], at(n, "pick"), 200, "In 3 days", at(n, "pick") + 700)}</div>' +
-           bub('in', "⏰ <b>Got it.</b> I'll remind you the morning it's due.", at(n, 'remind')), 'Pending Desk', 'HELP 868')}
+  {head('The last correspondence', 'Same thread. Every date.')}
+  <div class="thr fl">
+    <div class="tm old" style="animation-delay:{at(n, 'finds') - 200}ms"><small>Earlier · Underwriting</small>Re: Pat Sample · Policy ···0000</div>
+    <div class="tm old" style="animation-delay:{at(n, 'email')}ms"><small>The last email on the case</small>Requirement received, under review.</div>
+    <div class="tm new" style="animation-delay:{at(n, 'replies')}ms"><small>New reply · sent by HELP 868</small>Our agent asked about this case through the branch's digital service channel and has not yet had feedback. Could you update us?
+      <div class="cc"><span style="animation-delay:{at(n, 'copied')}ms">Agent</span><span style="animation-delay:{at(n, 'copied') + 200}ms">Support</span><span style="animation-delay:{at(n, 'copied') + 400}ms">Branch</span></div>
+    </div>
+  </div>
+  <div class="tl"><i></i>
+    <span style="animation-delay:{at(n, 'dates')}ms"><b>12 Nov</b>Submitted</span>
+    <span style="animation-delay:{at(n, 'dates') + 350}ms"><b>18 Nov</b>Last email</span>
+    <span style="animation-delay:{at(n, 'dates') + 700}ms"><b>3 Dec</b>Chased</span>
+  </div>
 </div>""")
 
-# 7 waiting on the client: three buttons, optional
+# 7 guardrails
 n = 6
+G = [('Waiting on you? We ask, we do not chase', at(n, 'ask')), ('Pick a day. A reminder that morning', at(n, 'pick')), ('Never twice in two working days', at(n, 'twice')), ('No bulk sends. One case at a time', at(n, 'never') + 40)]
+grows = ''.join(f'<div class="gr" style="animation-delay:{t}ms"><svg viewBox="0 0 24 24" class="gt"><path d="M5 12.5l4.2 4.2L19 7" style="animation-delay:{t + 200}ms"/></svg><span>{a}</span></div>' for a, t in sorted(G, key=lambda x: x[1]))
+scenes.append(f"""
+<div class="center">
+  {head('Built-in guard rails', 'Never chased by mistake.')}
+  <div class="shield fl"><svg viewBox="0 0 100 116"><path d="M50 4l42 16v34c0 28-18 48-42 58C26 102 8 82 8 54V20z" class="sh"/></svg>{ico('lock')}</div>
+  <div class="grs">{grows}</div>
+  <div class="days">{btns(['Tomorrow', 'In 3 days', 'Next week'], at(n, 'pick') + 200, 180, 'In 3 days', at(n, 'remind'))}</div>
+</div>""")
+
+# 8 the client
+n = 7
 scenes.append(f"""
 <div class="center">
   {head('Waiting on the client?', 'Three taps. No scrolling.')}
   {chatwin(f'<div class="b in menu" style="animation-delay:{at(n, "client")}ms">{btns(["💬 Spoke to client", "📅 Booked", "🆘 Need help"], at(n, "client") + 150, 140, "💬 Spoke to client", at(n, "spoke") + 300)}</div>' +
            bub('in', '<b>What did the client say?</b>', at(n, 'said') - 200) +
-           f'<div class="b in menu" style="animation-delay:{at(n, "said")}ms">{btns(["✅ Client did it", "⏳ Awaiting client", "📵 Can't reach them"], at(n, "said") + 150, 160, "⏳ Awaiting client", at(n, "awaiting") + 200)}</div>', 'Pending Desk', 'HELP 868')}
+           f'<div class="b in menu" style="animation-delay:{at(n, "said")}ms">{btns(["✅ Client did it", "⏳ Awaiting client", "📵 Can't reach them"], at(n, "said") + 150, 160, "⏳ Awaiting client", at(n, "three") + 200)}</div>', 'Pending Desk', 'HELP 868')}
   <div class="tg ok mailtag" style="animation-delay:{at(n, 'optional') - 100}ms">{ico('ok')}<span>Optional: carry on any time</span></div>
 </div>""")
 
-# 8 managers
-n = 7
-AG = [('Alex', '5 cases', '2 overdue', 'r'), ('Bree', '4 cases', 'none overdue', 'g'), ('Cal', '7 cases', '3 overdue', 'r')]
-arows = ''.join(f'<div class="pc {k}" style="animation-delay:{at(n, "agent") + 220 * i}ms"><b>{a}</b><small>{b}</small><span><em>{c}</em></span></div>' for i, (a, b, c, k) in enumerate(AG))
-scenes.append(f"""
-<div class="center">
-  {head('For managers', 'Your team, one tap.')}
-  {chatwin(f'<div class="b in menu" style="animation-delay:200ms">{btns(["👥 My team", "🚨 Needs action today"], 300, 140, "👥 My team", at(n, "team") + 100)}</div>' +
-           f'<div class="b in pcl" style="animation-delay:{at(n, "agent")}ms"><b>Your unit · sample agents</b>{arows}<div class="callf" style="animation-delay:{at(n, "first")}ms">Call Cal first</div></div>' +
-           f'<div class="b in" style="animation-delay:{at(n, "needs") + 200}ms"><b>Needs action today</b><br>Escalated cases and any past the line.</div>', 'Pending Desk', 'HELP 868')}
-</div>""")
-
-# 9 ask support
+# 9 ask support: the case goes with its history
 n = 8
 scenes.append(f"""
 <div class="center">
   {head('Stuck?', 'Ask support.')}
   {chatwin(f'<div class="b in menu" style="animation-delay:200ms">{btns(["Chase now", "⏰ Remind me", "🆘 Ask support"], 300, 140, "🆘 Ask support", at(n, "support"))}</div>' +
            bub('in', '🆘 <b>Sent to support.</b> A team member will pick this up.', at(n, 'person') - 200), 'Pending Desk', 'HELP 868')}
-  <div class="tg ok mailtag" style="animation-delay:{at(n, 'person')}ms">{ico('user')}<span>A real person, with the case in front of them</span></div>
+  <div class="hand" style="animation-delay:{at(n, 'whole')}ms">
+    <div class="hc"><small>Case</small>Pat Sample · ···0000</div><i>→</i>
+    <div class="hc"><small>Support sees</small>The whole history</div>
+  </div>
 </div>""")
 
-# 10 close
+# 10 managers: team chart
 n = 9
+AG = [('Alex', 5, 2), ('Bree', 4, 0), ('Cal', 7, 3), ('Dee', 3, 1)]
+bars = ''.join(f'<div class="ab" style="animation-delay:{at(n, "agent") + 200 * i}ms"><b>{a}</b><div class="tr"><i class="bc" style="--w:{c * 11}%;animation-delay:{at(n, "agent") + 200 * i + 150}ms"></i><i class="bo" style="--w:{o * 11}%;animation-delay:{at(n, "overdue") + 200 * i}ms"></i></div><span>{c} · <em>{o} overdue</em></span></div>' for i, (a, c, o) in enumerate(AG))
+scenes.append(f"""
+<div class="center">
+  {head('For managers', 'Your team, one tap.')}
+  {chatwin(f'<div class="b in menu" style="animation-delay:200ms">{btns(["👥 My team", "🚨 Needs action today"], 300, 140, "👥 My team", at(n, "team") + 100)}</div>' +
+           f'<div class="b in pcl" style="animation-delay:{at(n, "agent")}ms"><b>Your unit · sample agents</b><div class="abs">{bars}</div><div class="callf" style="animation-delay:{at(n, "first")}ms">Call Cal first</div></div>', 'Pending Desk', 'HELP 868')}
+</div>""")
+
+# 11 branch manager: the whole branch
+n = 10
+cells = ''.join(f'<i class="hc{(i * 7 + (i // 6) * 3) % 5}" style="animation-delay:{at(n, "branch") + 40 * i}ms"></i>' for i in range(30))
+scenes.append(f"""
+<div class="center">
+  {head('For the branch manager', 'The whole branch.')}
+  <div class="kp">
+    <div class="kt" style="animation-delay:{at(n, 'needs')}ms"><b>{cnt(9, at(n, 'needs'))}</b><small>Needs action today</small></div>
+    <div class="kt r" style="animation-delay:{at(n, 'escalated')}ms"><b>{cnt(2, at(n, 'escalated'))}</b><small>Escalated</small></div>
+    <div class="kt a" style="animation-delay:{at(n, 'missed')}ms"><b>{cnt(4, at(n, 'missed'))}</b><small>Dates missed</small></div>
+  </div>
+  <div class="heat"><small>By agent · sample</small><div class="hg">{cells}</div></div>
+</div>""")
+
+# 12 close
+n = 11
 conf = ''.join(
     f'<i class="cf" style="--x:{random.randint(-480, 480)}px;--y:{random.randint(-380, 160)}px;--r:{random.randint(-540, 540)}deg;'
     f'background:{random.choice(["#25D366", "#00CFEA", "#fff", "#7FE3B0", "#8FB8FF"])};animation-delay:{at(n, 'starting') + random.randint(0, 260)}ms"></i>'
-    for _ in range(60))
+    for _ in range(70))
 scenes.append(f"""
 <div class="center close">
   <div class="logo sm" style="animation-delay:150ms"><span class="ring"></span><span class="ring r2"></span>{WA}</div>
+  <div class="oldrow cl2"><span class="ot" style="animation-delay:{at(n, 'digging')}ms">Digging</span><span class="ot" style="animation-delay:{at(n, 'guessing')}ms">Guessing</span></div>
   <div class="strip">
-    <span style="animation-delay:{at(n, 'pendings')}ms">Pendings.</span><span style="animation-delay:{at(n, 'chased')}ms">Chased.</span><span style="animation-delay:{at(n, 'dated')}ms">Dated.</span>
+    <span style="animation-delay:{at(n, 'chased')}ms">Chased.</span><span style="animation-delay:{at(n, 'dated')}ms">Dated.</span><span style="animation-delay:{at(n, 'whatsapp')}ms">On WhatsApp.</span>
   </div>
   <h1 class="huge" style="font-size:112px">{words('Starting today.', at(n, 'starting') - 200, 170)}</h1>
-  <div class="cta"><div class="url" style="animation-delay:{at(n, 'send')}ms"><span class="dot"></span>Send: <b>My pendings</b></div></div>
+  <div class="cta"><div class="url" style="animation-delay:{at(n, 'send', 1)}ms"><span class="dot"></span>Send: <b>My pendings</b></div></div>
   <div class="conf">{conf}</div>
 </div>""")
 
-EXTRA = r"""
-.pcl{width:92%;max-width:92%;padding:22px 24px}.pcl>b{display:block;font-size:34px;margin-bottom:12px}
-.pc{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:14px 18px;margin-top:12px;border-radius:22px;background:#eef6f2;border-left:10px solid #25D366;opacity:0}
-.act .pc{animation:pop .6s var(--e) both}
-.pc.c{background:#fff6d6;border-left-color:#f0b429}.pc.y{background:#ffe9e5;border-left-color:#ff5c4d}
-.pc b{font-size:32px}.pc small{grid-column:1;font-size:26px;color:#5b6670;font-weight:600}
-.pc span{grid-row:1/3;grid-column:2;text-align:right;display:flex;flex-direction:column;justify-content:center}
-.pc em{font-style:normal;font-size:30px;font-weight:800}.pc u{text-decoration:none;font-size:24px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0d3f5e}
-.who3{display:grid;gap:24px;margin-top:56px;width:100%}
-.wh{display:grid;grid-template-columns:90px 1fr;grid-template-rows:auto auto;gap:0 28px;align-items:center;text-align:left;padding:34px 40px;border-radius:36px;background:var(--card);border:4px solid var(--card2);opacity:0}
-.act .wh{animation:pop .65s var(--e) both}
-.wh .ic{grid-row:1/3;width:84px;height:84px}.wh b{font-size:56px}.wh small{font-size:32px;color:var(--mut);font-weight:600}
-.wh.y{border-color:#ff7a6e}.wh.y .ic{color:#ff9a8f}.wh.c{border-color:#f0b429}.wh.c .ic{color:#f0b429}.wh.g{border-color:var(--g)}.wh.g .ic{color:var(--g)}
-.btn.hot{animation:rise .5s var(--e) both,hotp .7s ease var(--ht,1500ms) both!important}
-.act .menu li.btn.hot{animation:rise .5s var(--e) both,hotp .8s ease var(--ht,1500ms) both}
-@keyframes hotp{0%{background:#e7f6ef;transform:scale(1)}40%{transform:scale(1.07)}100%{background:#25D366;color:#0d1f33;transform:scale(1);box-shadow:0 0 40px rgba(37,211,102,.7)}}
-.thr{margin-top:46px;width:900px;display:grid;gap:20px;text-align:left}
-.tm{padding:26px 32px;border-radius:28px;font-size:32px;line-height:1.35;opacity:0}
-.act .tm{animation:pop .6s var(--e) both}
-.tm small{display:block;font-size:24px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
-.tm.old{background:#e8edf3;color:#33465F;margin-right:80px}.tm.old small{color:#5b6670}
-.tm.new{background:#fff;color:#0d1f33;border:5px solid #25D366;margin-left:60px}.tm.new small{color:#128c7e}
-.cc{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
-.cc span{padding:8px 22px;border-radius:999px;background:#e7f6ef;border:3px solid #25D366;font-size:26px;font-weight:800;color:#0d3f5e;opacity:0}
-.act .cc span{animation:rise .5s var(--e) both}.cc span.dt{background:#0d1f33;color:#fff;border-color:#0d1f33}
-.callf{margin-top:14px;padding:10px 20px;border-radius:999px;background:#ff5c4d;color:#fff;font-size:28px;font-weight:800;display:inline-block;opacity:0}
-.act .callf{animation:rise .5s var(--e) both}
-.strip{display:flex;gap:22px;font-size:66px;font-weight:900;margin-bottom:26px;letter-spacing:-.02em}
-.strip span{opacity:0}.act .strip span{animation:wIn .6s var(--e) both}
+EXTRA2 = r"""
+.oldrow{display:flex;gap:16px;margin-top:34px;flex-wrap:wrap;justify-content:center}
+.ot{display:inline-flex;align-items:center;gap:12px;padding:14px 26px;border-radius:999px;background:var(--card);border:3px solid var(--card2);font-size:34px;font-weight:700;opacity:0;position:relative}
+.ot .ic{width:36px;height:36px;color:#ff9a8f}
+.act .ot{animation:rise .55s var(--e) both}
+.ot::after{content:"";position:absolute;left:14px;right:14px;top:50%;height:5px;border-radius:3px;background:#ff6b5e;transform:scaleX(0);transform-origin:left;animation:strike .5s ease both;animation-delay:inherit}
+.act .ot::after{animation:strike .45s ease .7s both}
+@keyframes strike{to{transform:scaleX(1)}}
+.cl2{margin:0 0 20px}
+.jkstage{position:relative;width:940px;height:1060px;margin-top:20px}
+.jk{position:absolute;left:50%;top:var(--y);width:560px;margin-left:-280px;display:flex;align-items:center;gap:20px;padding:22px 28px;border-radius:26px;background:#fff;color:#0d1f33;text-align:left;opacity:0;transform:translateX(var(--x)) rotate(var(--r))}
+.act .jk{animation:jkin .6s var(--e) both,jkshake 2.2s ease-in-out .9s infinite}
+@keyframes jkin{from{opacity:0;transform:translate(calc(var(--x) * 3),-300px) rotate(calc(var(--r) * 4))}to{opacity:1;transform:translateX(var(--x)) rotate(var(--r))}}
+@keyframes jkshake{0%,100%{transform:translateX(var(--x)) rotate(var(--r))}50%{transform:translateX(calc(var(--x) + 8px)) rotate(calc(var(--r) * -.6))}}
+.jk .ic{width:56px;height:56px;color:#5b6670}.jk small{display:block;font-size:22px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#ff5c4d}.jk b{font-size:30px}
+.qm{position:absolute;left:50%;top:430px;margin-left:-80px;width:160px;height:160px;border-radius:50%;background:#ff5c4d;color:#fff;font-size:110px;font-weight:900;display:grid;place-items:center;opacity:0;z-index:3}
+.act .qm{animation:pop .6s var(--e) both,beat 1.4s ease-in-out .8s infinite}
+.speed{display:inline-flex;align-items:center;gap:16px;margin-top:26px;padding:14px 30px;border-radius:999px;background:var(--g);color:#0d1f33;font-size:38px;font-weight:800;opacity:0}
+.act .speed{animation:rise .6s var(--e) both}.speed .ic{width:46px;height:46px}
+.dn{position:relative;width:520px;height:520px;margin-top:40px}
+.donut{width:100%;height:100%;transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:56}.donut .trk{stroke:#1b4268}
+.arc{stroke-dasharray:0 var(--c);stroke-dashoffset:var(--off)}
+.act .arc{animation:arcd .9s var(--e) both}
+@keyframes arcd{to{stroke-dasharray:var(--len) var(--c)}}
+.dnc{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.dnc b{font-size:150px;line-height:1;font-weight:900}.dnc small{font-size:34px;color:var(--mut);font-weight:700}
+.leg{display:flex;gap:18px;margin-top:34px}
+.lg{display:flex;align-items:center;gap:12px;padding:14px 22px;border-radius:20px;background:var(--card);border:3px solid var(--card2);font-size:32px;font-weight:700;opacity:0}
+.act .lg{animation:pop .55s var(--e) both}.lg i{width:22px;height:22px;border-radius:50%}.lg.y i{background:#ff7a6e}.lg.c i{background:#f0b429}.lg.g i{background:#25D366}.lg span{font-size:36px;font-weight:900}
+.vs{position:relative;width:960px;height:880px;margin-top:30px}
+.oldc{position:absolute;left:0;right:0;top:0;padding:30px 36px;border-radius:36px;background:#fff;color:#0d1f33;text-align:left;opacity:0;transform:rotate(-2deg)}
+.act .oldc{animation:rise .6s var(--e) both}
+.oldc>small{display:block;font-size:26px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#ff5c4d;margin-bottom:12px}
+.stp{display:flex;align-items:center;gap:20px;font-size:38px;font-weight:700;padding:12px 0;opacity:0}
+.act .stp{animation:rise .5s var(--e) both}.stp i{width:54px;height:54px;border-radius:50%;background:#e8edf3;display:grid;place-items:center;font-style:normal;font-size:28px}
+.xx{position:absolute;inset:0;border-radius:36px;background:rgba(13,31,51,.7);opacity:0}
+.act .xx{animation:fadeo .5s ease both}
+.newc{position:absolute;left:60px;right:60px;top:430px;text-align:center;opacity:0}
+.act .newc{animation:openup .7s var(--e) both}
+.big{position:relative;display:inline-block;padding:44px 90px;border-radius:999px;background:var(--g);color:#0d1f33;font-size:84px;font-weight:900;box-shadow:0 0 70px rgba(37,211,102,.55)}
+.newc small{display:block;margin-top:26px;font-size:40px;font-weight:800;color:var(--g)}
+.tl{position:relative;display:flex;justify-content:space-between;width:900px;margin-top:34px;padding-top:34px}
+.tl i{position:absolute;left:50px;right:50px;top:14px;height:6px;border-radius:3px;background:linear-gradient(90deg,#25D366,#00CFEA);transform-origin:left;transform:scaleX(0)}
+.act .tl i{animation:growx 1.4s ease .2s both}
+@keyframes growx{to{transform:scaleX(1)}}
+.tl span{position:relative;font-size:26px;color:var(--mut);font-weight:700;opacity:0;text-align:center;width:260px}
+.act .tl span{animation:rise .5s var(--e) both}.tl span b{display:block;font-size:44px;color:#fff}
+.tl span::before{content:"";position:absolute;left:50%;top:-30px;margin-left:-14px;width:28px;height:28px;border-radius:50%;background:var(--g);box-shadow:0 0 22px rgba(37,211,102,.8)}
+.shield{position:relative;width:200px;height:232px;margin-top:20px}
+.shield svg{width:100%;height:100%}.sh{fill:var(--card);stroke:var(--g);stroke-width:4}
+.shield .ic{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-34px 0 0 -35px;color:var(--g)}
+.grs{display:grid;gap:14px;margin-top:26px;width:900px}
+.gr{display:flex;align-items:center;gap:20px;padding:18px 26px;border-radius:22px;background:var(--card);border:3px solid var(--card2);font-size:34px;font-weight:700;text-align:left;opacity:0}
+.act .gr{animation:rise .55s var(--e) both}
+.gt{width:48px;height:48px;flex:none;fill:none;stroke:var(--g);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.gt path{stroke-dasharray:30;stroke-dashoffset:30}.act .gt path{animation:dash .5s ease both}
+.days{margin-top:26px;width:520px}.days ul{list-style:none;padding:0;display:grid;gap:12px}
+.days li.btn{opacity:0;font-size:34px}.act .days li.btn{animation:rise .5s var(--e) both}
+.act .days li.btn.hot{animation:rise .5s var(--e) both,hotp .8s ease var(--ht,1500ms) both}
+.hand{display:flex;align-items:center;gap:22px;margin-top:34px;opacity:0}
+.act .hand{animation:rise .6s var(--e) both}.hand i{font-style:normal;font-size:70px;color:var(--g);font-weight:900}
+.hc{padding:22px 30px;border-radius:26px;background:var(--card);border:3px solid var(--g);font-size:36px;font-weight:800;text-align:left}.hc small{display:block;font-size:24px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.abs{display:grid;gap:14px;margin-top:10px}.ab{display:grid;grid-template-columns:90px 1fr auto;gap:14px;align-items:center;font-size:28px;opacity:0}
+.act .ab{animation:rise .5s var(--e) both}.ab b{text-align:left}.ab span{font-weight:800;white-space:nowrap}.ab em{font-style:normal;color:#ff5c4d}
+.tr{position:relative;height:30px;border-radius:15px;background:#e8edf3;overflow:hidden}
+.tr i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:15px}
+.tr .bc{background:#25D366}.tr .bo{background:#ff5c4d}
+.act .tr i{animation:bw .9s var(--e) both}
+@keyframes bw{to{width:var(--w)}}
+.kp{display:flex;gap:20px;margin-top:40px}
+.kt{width:300px;padding:30px 10px;border-radius:32px;background:var(--card);border:3px solid var(--g);opacity:0}
+.act .kt{animation:pop .6s var(--e) both,glowp 2.4s ease-in-out infinite}
+.kt.r{border-color:#ff5c4d}.kt.a{border-color:#f0b429}
+.kt b{display:block;font-size:130px;line-height:1;font-weight:900}.kt small{font-size:28px;color:var(--mut);font-weight:700}
+.heat{margin-top:40px;width:860px}.heat small{display:block;text-align:left;font-size:26px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-bottom:14px}
+.hg{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.hg i{height:90px;border-radius:18px;opacity:0}.act .hg i{animation:pop .5s var(--e) both}
+.hc0{background:#25D366}.hc1{background:#7FE3B0}.hc2{background:#f0b429}.hc3{background:#ff9a8f}.hc4{background:#ff5c4d}
+#pts{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+#pts i{position:absolute;border-radius:50%;background:rgba(37,211,102,.35);animation:ptf linear infinite}
+@keyframes ptf{from{transform:translateY(0);opacity:0}15%{opacity:1}85%{opacity:1}to{transform:translateY(-260px);opacity:0}}
 """
+EXTRA = open(os.path.join(HERE, "pend-extra-v1.css.txt")).read() + EXTRA2
 
 CSS = r'''
 @font-face{font-family:'InterF';font-weight:100 900;src:url(__FONT__) format('woff2')}
@@ -457,6 +567,7 @@ h1.huge{font-size:150px;line-height:1}
 #ctrl{position:fixed;left:12px;bottom:12px;z-index:9;font:13px system-ui;display:flex;gap:6px}
 '''.replace('__FONT__', FONT) + EXTRA
 
+PTS = ''.join(f'<i style="left:{random.randint(2,98)}%;top:{random.randint(4,96)}%;width:{random.randint(6,16)}px;height:{random.randint(6,16)}px;animation-delay:-{random.randint(0,18)}s;animation-duration:{random.randint(14,28)}s"></i>' for _ in range(26))
 secs = ''.join(f'<section class="scene" data-d="{D[i]}">{s}</section>' for i, s in enumerate(scenes))
 
 HTML = f'''<!doctype html>
@@ -465,6 +576,7 @@ HTML = f'''<!doctype html>
 <style>{CSS}</style></head>
 <body>
 <div id="bg"><i class="b1 grain"></i><i class="b2 grain"></i><i class="b3 grain"></i></div>
+<div id="pts">{PTS}</div>
 <div class="brand"><img src="{MARK}" alt=""><span>Ricky Rampersad Branch<small>Pendings, live on WhatsApp</small></span></div>
 {secs}
 <div id="ctrl"><button onclick="go(Math.max(0,cur-1))">Back</button><button onclick="paused=!paused;if(!paused)go(cur)">Play / pause</button><button onclick="go(Math.min(SC.length-1,cur+1))">Next</button></div>
