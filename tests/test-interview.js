@@ -63,6 +63,7 @@ console.log('the page');
     const posts = [];
     await page.route('**/fonts.googleapis.com/**', r => r.abort());
     await page.route('**/script.google.com/**', async r => {
+      if (r.request().method() !== 'POST') return r.fulfill({ status: 204, body: '' });  /* the view counter's ping */
       posts.push(JSON.parse(r.request().postData() || '{}'));
       await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer) });
     });
@@ -128,17 +129,37 @@ console.log('the page');
     ok(errs.length === 0, 'no page errors: ' + errs.join(' | '));
     await ctx.close();
   }
-  /* 4 · the live backend does not know the form yet: the mail road */
+  /* 4 · the live backend does not know the form yet: never "sent", never lost */
   {
-    const { ctx, page, posts } = await open('?ref=QB-261116-001&r=pa', { ok: false, error: 'Unknown form.' });
+    const { ctx, page, posts, errs } = await open('?ref=QB-261116-001&r=pa', { ok: false, error: 'Unknown form.' });
     await fillAll(page, 'pa');
-    const nav = page.waitForRequest(r => r.url().startsWith('mailto:'), { timeout: 5000 }).catch(() => null);
+    await page.waitForTimeout(800);
     await page.click('#send');
     await page.waitForSelector('#done.on');
+    const txt = await page.textContent('#done');
     ok(posts.length === 1, 'it still tries the backend first');
-    ok(/mail app has opened/.test(await page.textContent('#done')), 'it says the mail app opened');
-    const req = await nav;
-    ok(!req || /^mailto:Ricky\.Rampersad@myguardiangroup\.com/.test(req.url()), 'the mail goes to him');
+    ok(/Not sent yet/.test(txt) && !/has your answers/.test(txt), 'it says plainly the answers were not sent');
+    ok(/Ricky\.Rampersad@myguardiangroup\.com/.test(txt), 'it names where to send them by hand');
+    ok(await page.evaluate(() => !!localStorage.getItem('rrb-interview-draft')), 'the answers stay on the device');
+    ok(/s_pa1|first hour/i.test(await page.textContent('#ans')), 'the answers are on screen');
+    const dl = page.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+    await page.click('#dl');
+    const file = await dl;
+    ok(file && /Before-the-interview-QB-261116-001\.txt/.test(file.suggestedFilename()), 'Download a copy gives a file');
+    const mail = await page.getAttribute('#done a[href^=mailto]', 'href');
+    ok(mail && mail.length < 600, 'the e-mail link is short enough to open');
+    await page.click('#again');
+    await page.waitForSelector('#done.on');
+    ok(posts.length === 2, 'Try sending again sends again');
+    ok(errs.length === 0, 'no page errors: ' + errs.join(' | '));
+    await ctx.close();
+  }
+  /* 4b · after a refusal, a later success clears the draft */
+  {
+    const { ctx, page } = await open('?ref=QB-261116-001&r=pa', { ok: true, ref: 'QI-261203-001' });
+    await fillAll(page, 'pa');
+    await page.click('#send'); await page.waitForSelector('#done.on');
+    ok(await page.evaluate(() => !localStorage.getItem('rrb-interview-draft')), 'a real send clears the draft');
     await ctx.close();
   }
   /* 5 · a phone: no sideways scroll, and no iOS zoom on any field */
