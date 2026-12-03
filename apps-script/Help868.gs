@@ -42,9 +42,11 @@ var H868 = {
   PER_HOUR: 150, MAX_ROWS: 12, DUPE_MIN: 12, SUMMARY: 400, CODE_MIN: 10, CODE_TRIES: 5, CODE_GAP_SEC: 60, SESSION_MIN: 30, MAX_REQS: 12
 };
 
+/** Shown by help868.ping so a deploy can be checked from outside: change it with every paste. */
+var H868_BUILD = '2026-12-03c · 150 an hour, three-button asks, one send in 45 s, typed dates';
 function help868Route_(p) {
   var action = String(p.action || '');
-  if (action === 'help868.ping') return { ok: true, on: help868On_(), agents: help868Allow_().length, salesforce: help868SfOn_(), salesforceReady: help868SfReady_(),
+  if (action === 'help868.ping') return { ok: true, build: H868_BUILD, on: help868On_(), agents: help868Allow_().length, salesforce: help868SfOn_(), salesforceReady: help868SfReady_(),
     claudeReady: help868AiReady_(), mailReady: help868MailReady_(), pendingReport: help868ReportFound_(), pendingsChase: !!help868Chase_(), issuedCheck: help868IssuedPing_(), booksCurrent: !help868FreshWarning_(),
     submissions: { underwritingTo: !!help868Prop_('HELP868_UW_TO'), approver: !!help868ApproverMail_(), logBook: !!help868LogBookId_() } };
   if (action === 'help868.xllead') return help868XlLead_(p);   // its own key (XL_LEAD_KEY): the Xpress Life lead needs none of the agent side
