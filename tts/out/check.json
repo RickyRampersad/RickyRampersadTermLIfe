@@ -1,7 +1,42 @@
 {
- "tts/out/gcme2c/01.mp3": [
+ "tts/out/pend/01.mp3": [
+  "en",
+  0.992,
+  "From today, your pendings live on WhatsApp."
+ ],
+ "tts/out/pend/02.mp3": [
   "en",
   0.995,
-  "Then Guardians' own enrollment form fills itself in from everything they entered. Nothing is typed twice and nothing is left out."
+  "Send my pendings to help 868. Every case comes back with the days it's been open and who is holding it up."
+ ],
+ "tts/out/pend/03.mp3": [
+  "en",
+  0.998,
+  "Is it waiting on you? On a client? Or with Guardian? You see it a glance."
+ ],
+ "tts/out/pend/04.mp3": [
+  "en",
+  0.994,
+  "If it's with Guardian, tap. Chase now."
+ ],
+ "tts/out/pend/05.mp3": [
+  "en",
+  0.999,
+  "Help 868 finds the last email on that case and replies right on the same thread. You, support, and the branch are copied with the dates."
+ ],
+ "tts/out/pend/06.mp3": [
+  "en",
+  0.996,
+  "If it's waiting on you, we don't chase. We ask when will you submit? Pick a day, and we'll remind you."
+ ],
+ "tts/out/pend/07.mp3": [
+  "en",
+  0.998,
+  "Stuck, tap, ask support, and a real person picks it up."
+ ],
+ "tts/out/pend/08.mp3": [
+  "en",
+  0.987,
+  "pendings, chaste, dated, right on WhatsApp. Starting today, send my pendings."
  ]
 }
