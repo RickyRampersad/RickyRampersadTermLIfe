@@ -102,8 +102,8 @@ def btns(items, t0, step=160, hot=None, hot_t=0):
     for i, x in enumerate(items):
         c = 'btn hot' if x == hot else 'btn'
         st = f'animation-delay:{t0 + i * step}ms'
-        if x == hot:
-            st += f';--ht:{hot_t}ms'
+        if x == hot:   # the inline delay sets every animation's delay: give the highlight its own
+            st = f'animation-delay:{t0 + i * step}ms,{max(hot_t, t0 + i * step + 500)}ms'
         out += f'<li class="{c}" style="{st}">{x}</li>'
     return f'<ul>{out}</ul>'
 
@@ -172,13 +172,13 @@ scenes.append(f"""
 # 5 old way vs one tap
 n = 4
 steps = ['Find the email', 'Find the thread', 'Copy everyone', 'Write it, hope']
-srows = ''.join(f'<div class="stp" style="animation-delay:{t}ms"><i>{i + 1}</i>{s}</div>' for i, (s, t) in enumerate(zip(steps, [at(n, 'email'), at(n, 'thread'), at(n, 'copy'), at(n, 'hope')])))
+srows = ''.join(f'<div class="stp" style="animation-delay:{t}ms"><i>{i + 1}</i>{s}</div>' for i, (s, t) in enumerate(zip(steps, [at(n, 'email'), at(n, 'thread'), at(n, 'copy'), at(n, 'hop')])))
 scenes.append(f"""
 <div class="center">
   {head('The old way vs now', 'One tap.')}
   <div class="vs">
-    <div class="oldc" style="animation-delay:{at(n, 'old')}ms"><small>The old way · about 20 minutes</small>{srows}<div class="xx" style="animation-delay:{at(n, 'now') - 150}ms"></div></div>
-    <div class="newc" style="animation-delay:{at(n, 'now')}ms"><span class="big">Chase now<u class="tapx" style="animation-delay:{at(n, 'tap', 1) + 500}ms"></u></span><small>About 10 seconds</small></div>
+    <div class="oldc" style="animation-delay:{at(n, 'before')}ms"><small>The old way · about 20 minutes</small>{srows}<div class="xx" style="animation-delay:{at(n, 'now') - 150}ms"></div></div>
+    <div class="newc" style="animation-delay:{at(n, 'now')}ms"><span class="big">Chase now<u class="tapx" style="animation-delay:{at(n, 'tap') + 500}ms"></u></span><small>About 10 seconds</small></div>
   </div>
 </div>""")
 
@@ -250,7 +250,8 @@ scenes.append(f"""
 
 # 11 branch manager: the whole branch
 n = 10
-cells = ''.join(f'<i class="hc{(i * 7 + (i // 6) * 3) % 5}" style="animation-delay:{at(n, "branch") + 40 * i}ms"></i>' for i in range(30))
+HEAT = [0,0,1,2,0,3, 1,0,0,4,2,0, 0,2,1,0,0,1, 3,0,0,1,4,0, 0,1,2,0,0,0]
+cells = ''.join(f'<i class="hc{HEAT[i]}" style="animation-delay:{at(n, "branch") + 40 * i}ms"></i>' for i in range(30))
 scenes.append(f"""
 <div class="center">
   {head('For the branch manager', 'The whole branch.')}
