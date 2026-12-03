@@ -157,7 +157,9 @@ function makeEnv(opts = {}) {
     /* A real little store, not a pair of stubs: a secret written on first
        use has to read back the same on the second, or every signature the
        script makes is a different one. */
-    PropertiesService: (() => { const store = Object.assign({}, opts.props || {});
+    PropertiesService: (() => { /* ONE_MAIL off unless a test asks for it: the suites written before 3 Dec 2026 test the
+                                   staff's several e-mails a day, and test-one-mail.js tests the one. */
+      const store = Object.assign({ ONE_MAIL: 'off' }, opts.props || {});
       const api = { getProperty: k => (k in store ? store[k] : null),
                     setProperty: (k, v) => { store[k] = String(v); return api; },
                     deleteProperty: k => { delete store[k]; return api; },
