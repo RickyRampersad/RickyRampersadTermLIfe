@@ -43,7 +43,7 @@ var H868 = {
 };
 
 /** Shown by help868.ping so a deploy can be checked from outside: change it with every paste. */
-var H868_BUILD = '2026-12-03f · faster My pendings (one inbox look-up), manager team buttons';
+var H868_BUILD = '2026-12-03g · chase replies on the head-office thread (never an internal report), unit manager copied';
 function help868Route_(p) {
   var action = String(p.action || '');
   if (action === 'help868.ping') return { ok: true, build: H868_BUILD, on: help868On_(), agents: help868Allow_().length, salesforce: help868SfOn_(), salesforceReady: help868SfReady_(),
@@ -2945,6 +2945,19 @@ function help868GroupMode_() { var m = (help868Prop_('HELP868_FOLLOW') || 'previ
 function help868GroupBtn_(policy) { return ('Chase ' + String(policy).replace(/-\d\d$/, '')).slice(0, 20); }
 function help868AddrDomains_() { return help868List_(help868Prop_('HELP868_GROUP_TO')).map(function (a) { return a.toLowerCase(); }); }   // exact addresses, never the domain: our own people share it
 /** The support@ e-mails that name the policy, newest first, drafts and our own notices left out. */
+/** true for an address inside the branch: support@, our own domain, sales support, the people on the Agent Skill Bank, TRANSITION.CC. */
+function help868BranchAddr_(a) {
+  a = String(a || '').toLowerCase(); if (!a) return true;
+  if (/@rickyrampersadbranch\.com$/.test(a) || /^rickyrampersadsalessupport@/.test(a)) return true;
+  var set = H868GU._branch;
+  if (!set) {
+    set = {};
+    try { (tTeam_().people || []).forEach(function (b) { if (b.email) set[String(b.email).toLowerCase()] = 1; }); } catch (e) {}
+    try { ((typeof TRANSITION !== 'undefined' && TRANSITION.CC) || []).forEach(function (x) { set[String(x).toLowerCase()] = 1; }); } catch (e) {}
+    H868GU._branch = set;
+  }
+  return !!set[a];
+}
 function help868GroupMail_(policy) {
   var pol = String(policy || '').trim(); if (pol.length < 7 || !help868MailReady_()) return [];
   var cache = CacheService.getScriptCache(), ck = 'h868gm_' + help868Hash_(pol).slice(0, 20), hit = cache.get(ck);
@@ -2960,6 +2973,7 @@ function help868GroupMail_(policy) {
       if (m.isDraft || H868GU.OURS.test(String(m.subject || '').replace(/^(re|fw|fwd):\s*/i, ''))) return;
       var from = addr(m.from), to = (m.toRecipients || []).map(addr).filter(Boolean), cc = (m.ccRecipients || []).map(addr).filter(Boolean), all = [from].concat(to, cc);
       if (doms.length && !all.some(function (a) { return doms.indexOf(a) > -1; })) return;   // with a department set, only mail that includes one of its addresses
+      if (!all.some(function (a) { return !help868BranchAddr_(a); })) return;   // the branch's own reports (Staff desks and the like) are never the case's thread (3 Dec 2026)
       out.push({ id: m.id, conv: m.conversationId, subject: String(m.subject || ''), at: String(m.receivedDateTime || ''), day: String(m.receivedDateTime || '').slice(0, 10), fromUs: from === us, from: from, to: to, cc: cc });
     });
     out.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
@@ -3076,11 +3090,12 @@ function help868ChaseCore_(s, digits, policy, kind, rec, memberName, emp, extra)
     var soon = prior.filter(function (r) { var d = new Date(String(r[0]).replace(' ', 'T') + ':00'); return !isNaN(d) && help868AddWork_(d, H868GU.NUDGE_DAYS) > new Date(); })[0];
     if (soon) return { ok: true, verified: true, sent: false, reason: 'too_soon', lastChased: String(soon[0]).slice(0, 10), message: 'This was already chased on ' + help868NiceDay_(String(soon[0]).slice(0, 10)) + '. To avoid pestering, the next chase is possible after ' + H868GU.NUDGE_DAYS + ' working days with no reply. Offer Remind me or Ask support.' };
   }
-  var mails = help868GroupMail_(policy), th = help868GroupThread_(mails), last = th.ours;
+  var mails = help868GroupMail_(policy), th = help868GroupThread_(mails), last = th.ours || mails.filter(function (m) { return [m.from].concat(m.to, m.cc).some(function (a) { return a && help868BranchAddr_(a); }); })[0] || null;   // our e-mail on the case, else the newest head-office message the branch is on (reply to all); a mail between other people only is never it
   if (th.replied) return { ok: true, verified: true, sent: false, reason: 'replied', repliedOn: th.other.day, message: 'Someone replied on that thread on ' + th.other.day + ', after our last e-mail. Nothing was sent: that reply needs a person to read it.' };
   var bank = help868Bank_(s.no), agentMail = bank ? bank.email : '', supMail = help868GroupSupportMail_(s.name);
   var cc = [agentMail, supMail].concat(help868List_(help868Prop_('HELP868_GROUP_CC')), (typeof TRANSITION !== 'undefined' && TRANSITION.CC) || []).filter(Boolean);
-  var to = last ? last.to.filter(function (a) { return a && a !== String(TRANSITION.MS_FROM).toLowerCase(); }) : help868List_(help868Prop_('HELP868_GROUP_TO'));
+  var ln0 = help868Line_(s.name); if (ln0.managerMail) cc.push(ln0.managerMail);   // the agent's unit manager is copied too (3 Dec 2026)
+  var to = last ? (last.fromUs ? [] : [last.from]).concat(last.to).filter(function (a) { return a && a !== String(TRANSITION.MS_FROM).toLowerCase() && !help868BranchAddr_(a); }) : help868List_(help868Prop_('HELP868_GROUP_TO'));
   if (last && !to.length) to = help868List_(help868Prop_('HELP868_GROUP_TO'));
   if (!to.length) return { ok: true, verified: true, sent: false, reason: 'no_department', message: 'There is no thread and no department address is set, so a team member will send it.' };
   if (last) cc = cc.concat(last.cc).filter(function (a) { return a && a !== String(TRANSITION.MS_FROM).toLowerCase(); });

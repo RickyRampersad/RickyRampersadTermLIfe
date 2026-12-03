@@ -306,4 +306,16 @@ env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\
 const oc = route({ ...base, action: 'help868.case', policy: '0000' });
 ok('salesforce-only: a case Salesforce holds as incomplete is found, and says it is not on head office\'s report', oc.found === true && oc.onSalesforceOnly === true && /not on head office/.test(oc.message) && /Underwriting incomplete/.test(oc.message) && oc.client === 'Pat Sample', JSON.stringify(oc).slice(0, 200));
 env.tSfQuery_ = sq0; env.help868Report_ = rp2;
+
+// 3 Dec 2026: the branch's own internal report names the policy too; it is never the thread. The head-office thread the branch is on is.
+{
+  const intl = { id: 'R1', conversationId: 'CR', subject: 'Staff desks · 2026-12-02', receivedDateTime: ago(1), isDraft: false, from: { emailAddress: { address: 'support@rickyrampersadbranch.com' } },
+    toRecipients: [{ emailAddress: { address: 'owner@rickyrampersadbranch.com' } }], ccRecipients: [{ emailAddress: { address: 'rickyrampersadsalessupport@myguardiangroup.com' } }] };
+  const ho = { id: 'H1', conversationId: 'CH', subject: 'RE: Client - TT 7000000555', receivedDateTime: ago(4), isDraft: false, from: { emailAddress: { address: 'mailteam@guardian.example' } },
+    toRecipients: [{ emailAddress: { address: 'dept@guardian.example' } }], ccRecipients: [{ emailAddress: { address: 'support@rickyrampersadbranch.com' } }, { emailAddress: { address: 'rickyrampersadsalessupport@myguardiangroup.com' } }] };
+  thread = [intl, ho]; env.CacheService.getScriptCache().remove('h868gm_' + env.help868Hash_('TT 7000000555').slice(0, 20));
+  const got = env.help868GroupMail_('TT 7000000555');
+  ok('thread: the branch\'s own internal report is never taken as the case thread', got.length === 1 && got[0].id === 'H1', JSON.stringify(got.map(x => x.id)));
+  ok('thread: a head-office message the branch is copied on is a thread to reply to', [got[0].from].concat(got[0].to, got[0].cc).some(a => env.help868BranchAddr_(a)) && !env.help868BranchAddr_('uwsupport@guardian.example'), '');
+}
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed'); process.exit(fails ? 1 : 0);
