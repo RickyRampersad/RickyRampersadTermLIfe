@@ -1538,7 +1538,7 @@ function girAct_(b) {
       case 'approve': return girApproveSend_(who, r, st, b, save);
       case 'phoneYes': {
         var how = String(b.text || '').trim();
-        if (how.length < 10) return { ok: false, error: 'Say who said yes, how (call, e-mail, in person) and when.' };
+        if (how.length < 10) return { ok: false, error: 'Say who said yes, how (WhatsApp, call, e-mail, in person) and when.' };
         /* Carry forward what the client already told us on their own page. Without this a yes
            taken on the telephone REPLACED their answer, so the values they typed and the risks
            they ticked off were lost — and Proceed then renewed a vehicle they had removed, at
