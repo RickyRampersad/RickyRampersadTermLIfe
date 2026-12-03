@@ -480,7 +480,7 @@ console.log('three working days on');
   env.__mkSheet('Departments', 7, ['Department', 'Attention', 'Email', 'Active'], [
     ['GLOC CS RSC - CHAGUANAS', 'The CS Team', 'rsc@example.com', 'Yes'], ['RECORDS MANAGEMENT DEPT', '', '', 'Yes']]);
   { const dn = env.lbDeptNames_();
-    ok('East Gates is a department though the tab does not name it', dn.indexOf('EAST GATES') >= 0 && dn.indexOf('RECORDS MANAGEMENT DEPT') >= 0, dn.join('|'));
+    ok('East Gates Branch is a department though the tab does not name it', dn.indexOf('EAST GATES BRANCH') >= 0 && dn.indexOf('RECORDS MANAGEMENT DEPT') >= 0, dn.join('|'));
     tab(env, 'Departments').push(['East Gates', '', '', 'No']);
     ok('once the tab names East Gates, its Active decides', env.lbDeptNames_().join('|').toUpperCase().indexOf('EAST GATES') < 0);
     tab(env, 'Departments').pop(); }

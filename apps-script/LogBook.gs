@@ -204,13 +204,15 @@ var LB_DEPTS = [  // [name, documents routed there in the history, alias pattern
   ["DISPATCH QUERIES", 1, "DISPATCH"],
   ["OFT (FEDEX)", 4, "^OFT$|FEDEX"],
   ["OFT KITS (COLLATION BRANCH)", 0, "^OFT KITS"],
-  ["EAST GATES", 0, "EAST ?GATES?"],
+  ["EAST GATES BRANCH", 0, "EAST ?GATES?( BRANCH)?"],
 ];
 
 /* Departments added in code after the Departments tab was set up. Each joins
    the list when the tab does not name it; once a row names it, the tab's
-   Active decides. East Gates was asked for on 10 November 2026. */
-var LB_DEPTS_ADDED = ["OFT KITS (COLLATION BRANCH)", "EAST GATES"];
+   Active decides; a row in the department's other spelling (its alias pattern
+   in LB_DEPTS) counts as naming it. East Gates was asked for on 10 November
+   2026 and named East Gates Branch on 2 December. */
+var LB_DEPTS_ADDED = ["OFT KITS (COLLATION BRANCH)", "EAST GATES BRANCH"];
 
 var LB_DOCS = [  // [name, times in the history, [[department, times]...], [[sent with, % of visits]...], alias pattern]
   ["OFT Kit", 0, [["OFT KITS (COLLATION BRANCH)", 1]], [], "^OFT KITS?$"],
@@ -331,7 +333,13 @@ function lbDeptRows_() {
   }
   if (!out.length) out = LB_DEPTS.map(function (d) { return { name: d[0], attn: '', email: '' }; });
   else {
-    LB_DEPTS_ADDED.forEach(function (n) { if (!named[lbUpper_(n)]) out.push({ name: n, attn: '', email: '' }); });
+    LB_DEPTS_ADDED.forEach(function (n) {
+      if (named[lbUpper_(n)]) return;
+      var d = LB_DEPTS.filter(function (x) { return x[0] === n; })[0];
+      var re = d && d[2] ? new RegExp(d[2], 'i') : null;
+      if (re && Object.keys(named).some(function (k) { return re.test(k); })) return;
+      out.push({ name: n, attn: '', email: '' });
+    });
   }
   return out;
 }
