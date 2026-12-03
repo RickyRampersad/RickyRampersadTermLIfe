@@ -3,9 +3,8 @@
  "rate": "+0%",
  "check": true,
  "films": {
-  "pendm": [
-   "Waiting on the client? Tap, Spoke to client, then tell us what they said. Client did it. Awaiting client. Or can't reach them. Three taps, no scrolling, and it's always optional.",
-   "Managers, you're recognised the moment you message. Tap, My team, and see every agent: their cases, what's overdue, and who to call first. Then tap, Needs action today, to see what to chase first."
+  "pendm2": [
+   "Managers, you're recognised the moment you message. Tap, My team. You see every agent, with their cases, what's overdue, and who to call first. Then tap, Needs action today, for the cases to start with."
   ]
  }
 }
