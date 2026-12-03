@@ -43,7 +43,7 @@ var H868 = {
 };
 
 /** Shown by help868.ping so a deploy can be checked from outside: change it with every paste. */
-var H868_BUILD = '2026-12-03d · 150 an hour, three-button asks, one send in 45 s, typed dates, Salesforce-only pendings';
+var H868_BUILD = '2026-12-03e · three-button client answers (Spoke to client first), manager team buttons';
 function help868Route_(p) {
   var action = String(p.action || '');
   if (action === 'help868.ping') return { ok: true, build: H868_BUILD, on: help868On_(), agents: help868Allow_().length, salesforce: help868SfOn_(), salesforceReady: help868SfReady_(),
@@ -344,7 +344,7 @@ function help868Pendings_(p, digits) {
   if (!wide && rows.length) { try { help868GroupActivity_(rows.slice(0, 3)); } catch (eA) {} }   // the last e-mail and the last task note, with dates, on the first cases
   var notOnReport = [];
   if (!wide) { var onRep = {}; rows.forEach(function (x) { onRep[x.policy] = 1; }); gone.forEach(function (x) { onRep[x.policy] = 1; }); notOnReport = help868SfOnlyPending_(s, '', onRep); }
-  var sent = false, offerSent = false;
+  var sent = false, offerSent = false, teamSent = false;
   if (!wide && rows.length) {
     var lines = rows.slice(0, 8).map(function (x) { return '• *' + help868Title_(x.client) + ', ' + x.policy + '* · ' + x.days + 'd' + (x.youDo.length ? ' · you: ' + x.youDo[0] : x.clientDo.length ? ' · client: ' + x.clientDo[0] : ' · with Guardian'); });
     sent = help868Buttons_(digits, '*Your pendings, ' + help868First_(s.name) + '* (' + rows.length + ')' + '\n\n' + lines.join('\n') + (rows.length > 8 ? '\n…and ' + (rows.length - 8) + ' more' : '') + (notOnReport.length ? '\n\n*In Salesforce but not on head office\'s report yet:*\n' + notOnReport.slice(0, 4).map(function (x) { return '• ' + x.client + ', ' + x.policy + ' · ' + (x.days != null ? x.days + 'd · ' : '') + x.status; }).join('\n') : '') + (gone.length ? '\n\n' + gone.length + ' already issued: nothing to send.' : '') + '\n\nTap *Work my list* to go one case at a time.',
@@ -360,9 +360,13 @@ function help868Pendings_(p, digits) {
       if (st0 === 'agent') offerSent = help868Buttons_(digits, '*' + help868Title_(f0.client) + ', ' + f0.policy + ': when will you submit ' + f0.youDo.slice(0, 2).join(' and ') + '?* ' + ln.join(' ') + ' This one is waiting on YOU, so there is nothing to chase at Guardian. Set a date and I will hold you to it, or tell me it is already sent.', ['📅 Set a date', '✅ Already sent', '🆘 Need help']);
       else if (st0 === 'client') offerSent = help868Buttons_(digits, ttl + ' This one is waiting on the CLIENT: ' + f0.clientDo.slice(0, 3).join(', ') + '. There is nothing to chase at Guardian yet.', ['⏰ Remind me', '🆘 Ask support']);
       else offerSent = help868Buttons_(digits, ttl + ' It is with Guardian and nothing is owed by you or the client. Chase now (I e-mail whoever holds it and copy you and support), set a date and I will remind you, or ask support to look at it.', ['Chase now', '⏰ Remind me', '🆘 Ask support']);
+      if (manager) {   // a manager is offered the team the moment he is recognised (3 Dec 2026, Akaash): tap buttons, never a typed menu
+        var isUm = /^um$/.test(String(s.role)), tl = isUm ? '👥 My team' : '🏢 The branch';
+        try { teamSent = help868Buttons_(digits, '*' + help868First_(s.name) + ', you can also see ' + (isUm ? 'the agents in your unit' : 'every agent') + '.* Tap ' + tl.replace(/^\S+\s/, '') + ' for each agent and what is overdue, or Needs action today for what to chase first.', [tl, '🚨 Needs action today']); } catch (eT) {}
+      }
     }
   }
-  return { ok: true, verified: true, ready: true, sentToChat: sent || undefined, optionsSent: offerSent || undefined, name: help868First_(s.name), sees: sc.label, updated: ch.cu > -1 && ch.rows[0] ? String(ch.rows[0][ch.cu] || '') : '',
+  return { ok: true, verified: true, ready: true, teamOptionsSent: teamSent || undefined, sentToChat: sent || undefined, optionsSent: offerSent || undefined, name: help868First_(s.name), sees: sc.label, updated: ch.cu > -1 && ch.rows[0] ? String(ch.rows[0][ch.cu] || '') : '',
     byAgent: Object.keys(byAgent).length > 1 ? Object.keys(byAgent).map(function (k) { return byAgent[k]; }).sort(function (a, b) { return (b.overdue - a.overdue) || (b.cases - a.cases); }) : undefined,
     notOnReport: notOnReport.length ? notOnReport : undefined,
     total: rows.length, overdue: rows.filter(function (x) { return x.overdue > 0; }).length, noOpenTask: rows.filter(function (x) { return !x.openTasks; }).length,
@@ -1242,7 +1246,7 @@ function help868Commit_(p, digits) {
   var byTx = by ? Utilities.formatDate(new Date(by + 'T12:00:00'), help868Tz_(), 'EEE d MMM') : '';
   var again = missed.length && /^(will_send|client_booked)$/.test(kind) ? ' This is date number ' + (missed.length + 1) + ' on this one.' + (told ? ' ' + told + ' has been told and will call you.' : '') : '';
   return { ok: true, ref: ref, by: by, datesMissed: missed.length, managerTold: told || undefined, message: (kind === 'will_send' ? 'Noted: you will send it by *' + byTx + '*. I will check the trail then.' + again : kind === 'client_booked' ? 'Noted: booked for *' + byTx + '*. I will check after that day.' :
-    kind === 'client_done' ? 'Noted. I will look for it on the trail and with underwriting.' : 'Noted. Your support person has been asked to call you.') + (kind === 'client_booked' ? again : '') };
+    kind === 'client_done' ? 'Noted. I will look for it on the trail and with underwriting.' : kind === 'awaiting_client' ? 'Noted: you have spoken to the client and are waiting on them. I will check the case again in two working days.' : 'Noted. Your support person has been asked to call you.') + (kind === 'client_booked' ? again : '') };
 }
 /** policy -> the open commitment with the latest date (for the action engine). */
 function help868Commitments_() {
@@ -2437,7 +2441,8 @@ var H868K = {
   SETS: {
     agent: [['📅 Today', 'Promise or update: will_send, by Today'], ['📅 Tomorrow', 'Promise or update: will_send, by Tomorrow'], ['📅 Later this week', 'Promise or update: will_send, by Later this week'],
       ['📅 Next week', 'Promise or update: will_send, by Next week'], ['✅ Already sent', 'Reported done: ask how, to whom and which day with buttons'], ['🆘 Need help', 'Promise or update: need_help']],
-    client: [['📅 Booked', 'Ask when with buttons = when, then Promise or update: client_booked'], ['✅ Client did it', 'Promise or update: client_done'], ["📵 Can't reach them", 'Promise or update: cannot_reach'], ['🆘 Need help', 'Promise or update: need_help']],
+    client: [['💬 Spoke to client', 'Show the next buttons: set spoke (call help868.case with buttons=spoke)'], ['📅 Booked', 'Ask when with buttons = when, then Promise or update: client_booked'], ['🆘 Need help', 'Promise or update: need_help']],
+    spoke: [['✅ Client did it', 'Promise or update: client_done'], ['⏳ Awaiting client', 'Promise or update: awaiting_client'], ["📵 Can't reach them", 'Promise or update: cannot_reach']],
     promise: [["✅ Yes, it's sent", 'Reported done: ask how, to whom and which day with buttons'], ['📅 Not yet', 'Ask the new date with buttons = when, then Promise or update: will_send'], ['🆘 Need help', 'Promise or update: need_help']],
     booked: [['✅ Yes, done', 'Promise or update: client_done'], ['📅 It moved', 'Ask the new date with buttons = when, then Promise or update: client_booked'], ["📵 Can't reach them", 'Promise or update: cannot_reach']]
   },
@@ -2445,7 +2450,8 @@ var H868K = {
     how: ['How did it go in?', ['📘 Log Book', '✉️ E-mail', '🤝 By hand']],
     whom: ['Who did you give it to?', ['Azariah', 'Sasha', 'Elizabeth', 'Kamla', 'Front desk', 'Head office']],
     day: ['Which day?', ['Today', 'Yesterday', 'Earlier this week']],
-    when: ['By when?', ['📅 Tomorrow', '📅 In 3 days', '📅 Next week']]
+    when: ['By when?', ['📅 Tomorrow', '📅 In 3 days', '📅 Next week']],
+    spoke: ['What did the client say?', ['✅ Client did it', '⏳ Awaiting client', "📵 Can't reach them"]]
   }
 };
 /** A quick reply to the person's WhatsApp: the text, then the tap options. true when respond.io took it. */
