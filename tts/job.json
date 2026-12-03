@@ -3,15 +3,8 @@
  "rate": "+0%",
  "check": true,
  "films": {
-  "pend": [
-   "From today, your pendings live on WhatsApp.",
-   "Send, My pendings, to Help eight six eight. Every case comes back, with the days it's been open, and who is holding it up.",
-   "Is it waiting on you? On the client? Or with Guardian? You see it at a glance.",
-   "If it's with Guardian, tap, Chase now.",
-   "Help eight six eight finds the last email on that case, and replies right on the same thread. You, support, and the branch are copied, with the dates.",
-   "If it's waiting on you, we don't chase. We ask, when will you submit? Pick a day, and we'll remind you.",
-   "Stuck? Tap, Ask support, and a real person picks it up.",
-   "Pendings. Chased. Dated. Right on WhatsApp. Starting today. Send, My pendings."
+  "pend8": [
+   "Your pendings, chased and dated, right on WhatsApp. Starting today. Send, my pendings."
   ]
  }
 }
