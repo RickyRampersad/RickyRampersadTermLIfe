@@ -173,8 +173,31 @@ scenes.append(f"""
            bub('in', "⏰ <b>Got it.</b> I'll remind you the morning it's due.", at(n, 'remind')), 'Pending Desk', 'HELP 868')}
 </div>""")
 
-# 7 ask support
+# 7 waiting on the client: three buttons, optional
 n = 6
+scenes.append(f"""
+<div class="center">
+  {head('Waiting on the client?', 'Three taps. No scrolling.')}
+  {chatwin(f'<div class="b in menu" style="animation-delay:{at(n, "client")}ms">{btns(["💬 Spoke to client", "📅 Booked", "🆘 Need help"], at(n, "client") + 150, 140, "💬 Spoke to client", at(n, "spoke") + 300)}</div>' +
+           bub('in', '<b>What did the client say?</b>', at(n, 'said') - 200) +
+           f'<div class="b in menu" style="animation-delay:{at(n, "said")}ms">{btns(["✅ Client did it", "⏳ Awaiting client", "📵 Can't reach them"], at(n, "said") + 150, 160, "⏳ Awaiting client", at(n, "awaiting") + 200)}</div>', 'Pending Desk', 'HELP 868')}
+  <div class="tg ok mailtag" style="animation-delay:{at(n, 'optional') - 100}ms">{ico('ok')}<span>Optional: carry on any time</span></div>
+</div>""")
+
+# 8 managers
+n = 7
+AG = [('Alex', '5 cases', '2 overdue', 'r'), ('Bree', '4 cases', 'none overdue', 'g'), ('Cal', '7 cases', '3 overdue', 'r')]
+arows = ''.join(f'<div class="pc {k}" style="animation-delay:{at(n, "agent") + 220 * i}ms"><b>{a}</b><small>{b}</small><span><em>{c}</em></span></div>' for i, (a, b, c, k) in enumerate(AG))
+scenes.append(f"""
+<div class="center">
+  {head('For managers', 'Your team, one tap.')}
+  {chatwin(f'<div class="b in menu" style="animation-delay:200ms">{btns(["👥 My team", "🚨 Needs action today"], 300, 140, "👥 My team", at(n, "team") + 100)}</div>' +
+           f'<div class="b in pcl" style="animation-delay:{at(n, "agent")}ms"><b>Your unit · sample agents</b>{arows}<div class="callf" style="animation-delay:{at(n, "first")}ms">Call Cal first</div></div>' +
+           f'<div class="b in" style="animation-delay:{at(n, "needs") + 200}ms"><b>Needs action today</b><br>Escalated cases and any past the line.</div>', 'Pending Desk', 'HELP 868')}
+</div>""")
+
+# 9 ask support
+n = 8
 scenes.append(f"""
 <div class="center">
   {head('Stuck?', 'Ask support.')}
@@ -183,8 +206,8 @@ scenes.append(f"""
   <div class="tg ok mailtag" style="animation-delay:{at(n, 'person')}ms">{ico('user')}<span>A real person, with the case in front of them</span></div>
 </div>""")
 
-# 8 close
-n = 7
+# 10 close
+n = 9
 conf = ''.join(
     f'<i class="cf" style="--x:{random.randint(-480, 480)}px;--y:{random.randint(-380, 160)}px;--r:{random.randint(-540, 540)}deg;'
     f'background:{random.choice(["#25D366", "#00CFEA", "#fff", "#7FE3B0", "#8FB8FF"])};animation-delay:{at(n, 'starting') + random.randint(0, 260)}ms"></i>'
@@ -225,6 +248,8 @@ EXTRA = r"""
 .cc{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
 .cc span{padding:8px 22px;border-radius:999px;background:#e7f6ef;border:3px solid #25D366;font-size:26px;font-weight:800;color:#0d3f5e;opacity:0}
 .act .cc span{animation:rise .5s var(--e) both}.cc span.dt{background:#0d1f33;color:#fff;border-color:#0d1f33}
+.callf{margin-top:14px;padding:10px 20px;border-radius:999px;background:#ff5c4d;color:#fff;font-size:28px;font-weight:800;display:inline-block;opacity:0}
+.act .callf{animation:rise .5s var(--e) both}
 .strip{display:flex;gap:22px;font-size:66px;font-weight:900;margin-bottom:26px;letter-spacing:-.02em}
 .strip span{opacity:0}.act .strip span{animation:wIn .6s var(--e) both}
 """
