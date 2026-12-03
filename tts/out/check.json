@@ -1,12 +1,7 @@
 {
- "tts/out/pendm/01.mp3": [
-  "en",
-  0.998,
-  "waiting on the client, tap, spoke to client, then tell us what they said. Client did it, awaiting client, or can't reach them. Three taps, no scrolling, it's always optional."
- ],
- "tts/out/pendm/02.mp3": [
+ "tts/out/pendm2/01.mp3": [
   "en",
   0.999,
-  "Managers, you're recognized the moment you message. Tap my team and see every agent. Their case is what's overdue and who to call first. Then tap needs action today to see what it she's first."
+  "Managers, you recognize the moment you message. Tap my team. You see every agent with their cases, what's overdue, and who to call first. Then tap Needs Action today for the cases to start with."
  ]
 }
