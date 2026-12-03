@@ -11,7 +11,7 @@
  * support and the salessupport team … if they do not respond 2 days turnaround, you are to again follow up with the
  * trail and update the chatter, also a future event is created for a document delivery to pawan".
  * The branch manager's four decisions the same day:
- *   - never renew without the client's yes: reminders at 14 and 10 days, a call at 7, then it goes to him to decide;
+ *   - never renew without the client's yes: five working days from the letter to answer, one reminder, then a call and he decides;
  *   - the branch manager or the Branch Manager's Assistant approves every letter, because its recommendations are advice;
  *   - the letter goes once Guardian General's notice gives the premium, and at least 21 days before the renewal;
  *   - the client signs in with a code to their e-mail, and a group sees its renewals on its own page as well.
@@ -60,10 +60,28 @@ var GIR = {
   CC: ['support@rickyrampersadbranch.com', 'rickyrampersadsalessupport@myguardiangroup.com'],
   CHASE_WD: 2,                                 // no reply from Guardian General in two working days: follow up with the trail
   CHASE_MAX: 4,                                // after this many, the branch manager is told
-  LETTER_BY: 21,                               // the letter goes at least this many days before the renewal
+  /* TIMING (2 December 2026, the branch manager: "2 week before the renewal ... timing is 5 working days"). The
+     letter goes two weeks out; the client has five working days FROM THE LETTER to answer: one reminder after three
+     working days, and after five (or seven days before the renewal, whichever comes first) a person calls and the
+     branch manager decides. Until then it was 21 days, reminders at 14 and 10. */
+  LETTER_BY: 14,                               // the letter goes at least this many days before the renewal
   VALUE_DAYS: 45,                              // a value check is due from this many days before
-  REMIND: [14, 10],                            // the client's reminders, days before the renewal
-  CALL_AT: 7,                                  // no answer this close: a call task, and the branch manager decides
+  ANSWER_WD: 5,                                // working days from the letter for the client to answer; then a call
+  NUDGE_WD: 3,                                 // working days from the letter to the one reminder
+  REMIND: [10],                                // the reminder goes no later than this many days before the renewal
+  CALL_AT: 7,                                  // and the call no later than this: whichever of the two comes first
+  /* PAYING (2 December 2026: "a choice on payment whether online, we get the card details to put through if they are
+     busy, come in at a location or we can collect a cheque"). A card number is NEVER taken in writing — not on the
+     page, not on WhatsApp, not by e-mail: the card choice books a call and staff key it into the machine. */
+  PAY: {
+    ONLINE: 'https://www.myggonline.app/',
+    HOWS: ['online', 'card', 'location', 'cheque'],
+    LOCATIONS: ['Our branch, Chaguanas', 'Chaguanas Service Centre', 'Port of Spain Service Centre', 'St Augustine Service Centre', 'San Fernando Service Centre', 'Head Office, Westmoorings'],
+    SLOTS: ['morning', 'afternoon'],
+    CHASE_WD: 3                                // no payment this many working days after their choice: a task to follow up
+  },
+  SUGGEST_PCT: 10,                             // a comprehensive vehicle's proposed value: last year's less this much
+  PERMIT_SOON: 90,                             // a driver's permit expiring within this many days is reminded on the renewal
   DELIVER: 'Pawan',                            // the first name of the Salesforce user the delivery appointment goes to (GIR_DELIVERY overrides)
   DESK: 'https://rickyrampersadbranch.com/renewaldesk/',
   SITE: 'https://rickyrampersadbranch.com/myrenewal/',
@@ -122,7 +140,8 @@ var GIR_RISK_FIELDS = ['Id', 'Name', 'RecordTypeId', 'RecordType.Name', 'Policy_
   'Client_Portfolio_Look_Up__r.Account__c', 'Client_Portfolio_Look_Up__r.Account__r.Name', 'Client_Portfolio_Look_Up__r.Account__r.RecordType.Name',
   'Client_Portfolio_Look_Up__r.Account__r.OwnerId', 'Client_Portfolio_Look_Up__r.Account__r.Owner.Name', 'Client_Portfolio_Look_Up__r.Account__r.Owner.Email',
   'Client_Portfolio_Look_Up__r.Account__r.Owner.IsActive', 'Client_Portfolio_Look_Up__r.Contact__c', 'Client_Portfolio_Look_Up__r.Contact__r.Name',
-  'Client_Portfolio_Look_Up__r.Contact__r.FirstName', 'Client_Portfolio_Look_Up__r.Contact__r.Email', 'Client_Portfolio_Look_Up__r.Contact__r.MobilePhone'];
+  'Client_Portfolio_Look_Up__r.Contact__r.FirstName', 'Client_Portfolio_Look_Up__r.Contact__r.Email', 'Client_Portfolio_Look_Up__r.Contact__r.MobilePhone',
+  'Client_Portfolio_Look_Up__r.Contact__r.DP__c', 'Client_Portfolio_Look_Up__r.Contact__r.Driver_s_Permit_Expiry__c', 'Insured__r.DP__c', 'Insured__r.Driver_s_Permit_Expiry__c'];
 /* The fields a new term copies from last year's, as they were. */
 var GIR_COPY = ['Vehicle__c', 'Vehicle_Make__c', 'Model__c', 'Year_of_Manufacture__c', 'Engine__c', 'Chassis__c', 'CC__c', 'Windscreen__c', 'Asignee__c',
   'Motor_Vehicle_Coverage_Type__c', 'Property_Coverage_Type__c', 'Property_Type__c', 'Risk_Location__c', 'Occupancy__c',
@@ -276,7 +295,9 @@ function girItem_(r) {
     contact: { id: g('Client_Portfolio_Look_Up__r.Contact__c') || g('Insured__c'), name: g('Client_Portfolio_Look_Up__r.Contact__r.Name') || g('Insured__r.Name'),
                first: g('Client_Portfolio_Look_Up__r.Contact__r.FirstName') || g('Insured__r.FirstName'),
                email: String(g('Client_Portfolio_Look_Up__r.Contact__r.Email') || g('Insured__r.Email')).trim(),
-               mobile: g('Client_Portfolio_Look_Up__r.Contact__r.MobilePhone') || g('Insured__r.MobilePhone') } };
+               mobile: g('Client_Portfolio_Look_Up__r.Contact__r.MobilePhone') || g('Insured__r.MobilePhone'),
+               dp: String(g('Client_Portfolio_Look_Up__r.Contact__r.DP__c') || g('Insured__r.DP__c') || '').trim(),
+               dpExp: gcmYmd_(g('Client_Portfolio_Look_Up__r.Contact__r.Driver_s_Permit_Expiry__c') || g('Insured__r.Driver_s_Permit_Expiry__c')) } };
 }
 /** The cover terms renewing in a month (and those with no end date that began a year before it). */
 function girMonthRisks_(ym) {
@@ -980,9 +1001,10 @@ function girLetterHtml_(r, st, o) {
       (histLine ? '<p style="margin:6px 0 0;font-size:13px;color:#5b6670">' + girEsc_(histLine) + '</p>' : '') : '') +
     (points ? '<p style="margin:18px 0 6px;font-weight:700">Worth a look before you approve</p><table style="width:100%;border-collapse:collapse">' + points + '</table>' : '') +
     (reqs ? '<p style="margin:18px 0 6px;font-weight:700">Guardian General needs these with your renewal</p><ul style="margin:0;padding-left:20px">' + reqs + '</ul>' : '') +
+    girPermitLetter_(r) +
     '<p style="margin-top:18px">' + girEsc_(L.closing || '') + '</p><p style="margin:16px 0">' + btn + '</p>' +
     '<p style="font-size:13px;color:#5b6670">Sign in with this e-mail address; we send you a code. Nothing is renewed until you say yes.</p>' +
-    '<p style="font-size:14px"><b>Ways to pay</b> once it is renewed: at the branch (card, Linx, cash, cheque), card by phone, online bank transfer, or Solis Credit financing.</p>' +
+    '<p style="font-size:14px"><b>Ways to pay</b>, your choice when you answer: online at MyGG Online (' + GIR.PAY.ONLINE.replace(/^https?:\/\//, '').replace(/\/$/, '') + '), by card over the phone (we call you; we never take card numbers by message), in person at the branch or a Guardian service centre, or we collect a cheque from you. Solis Credit financing is also available.</p>' +
     '<p>Warm regards,<br><b>' + girEsc_(holder) + '</b><br>Ricky Rampersad Branch · Guardian Life of the Caribbean<br>Branch ' + GIR.BRANCH_TELS + ' · Guardian Direct ' + GIR.DIRECT_TEL + '</p>' +
     '</div><div style="padding:14px 22px;background:#f7f8fb;font:11px/1.5 Arial,sans-serif;color:#6b7785">' + tLegal_(null) + '</div></div>';
   return { subject: 'Your ' + r.lineLabel.toLowerCase() + ' renewal, ' + tDmy_(r.ren) + ' · policy ' + r.policy, html: html };
@@ -1053,9 +1075,15 @@ function girViewOf_(r, notice, letter, hist, claims, values) {
   var vh = {};
   (hist && hist.vehicles || []).forEach(function (x) { if (x.reg) vh[String(x.reg).replace(/\W/g, '')] = x.years || []; });
   return { key: r.key, policy: r.policy, line: r.lineLabel, client: r.client, ren: r.ren, lastPremium: r.lastPremium,
+    /* the driver's permit on file, for a motor renewal: shown back to the client, reminded when it is out of date */
+    permit: r.line === 'motor' && r.contact ? { no: r.contact.dp || '', exp: r.contact.dpExp || '' } : null,
     premium: notice ? notice.premium : 0, tax: notice ? notice.tax : 0, total: notice ? notice.total : 0, from: notice ? notice.from : '', to: notice ? notice.to : '',
     items: r.items.map(function (x) { var nn = (notice && notice.items || []).filter(function (n) { return n.reg && x.vehicle && n.reg.replace(/\W/g, '') === x.vehicle.replace(/\W/g, ''); })[0];
-      return { id: x.id, label: girItemLabel_(x), vehicle: x.vehicle, value: (values && values[x.id] && values[x.id].value) || (nn && nn.value) || x.value || x.cover || 0, lastValue: x.value || x.cover || 0,
+      /* THE 10% SUGGESTION (2 December 2026): a comprehensive vehicle with no figure from Guardian General's notice and
+         none set on the desk is proposed at last year's value less 10%, never carried over flat. */
+      var setV = (values && values[x.id] && values[x.id].value) || (nn && nn.value) || 0, lastV = x.value || x.cover || 0;
+      if (!setV && x.vehicle && girAdjustable_(x) && lastV) setV = Math.round(lastV * (1 - GIR.SUGGEST_PCT / 100));
+      return { id: x.id, label: girItemLabel_(x), vehicle: x.vehicle, value: setV || lastV, lastValue: lastV,
         kind: x.vehicle ? 'vehicle' : x.location ? 'location' : 'item', bank: x.assignee || '',
         // What this risk is covered for, in the client's words, and whether
         // there is a figure of theirs to adjust. The page reads `adjust`; it
@@ -1139,11 +1167,12 @@ function girRenewalTask_(r, st, who) {
   var d = girDigits_(r.policy), open = girTasks_(r).filter(function (t) { return /risk to renew/i.test(t.subject) && d && t.subject.replace(/\s+/g, '').indexOf(d) >= 0; })[0];
   if (open) return open.id;
   var owner = girUserId_(st && st['Holder e-mail']) || girUserId_(who.email) || (r.owner.active ? r.owner.id : '');
-  var due = gcmAddDays_(r.ren, -GIR.CALL_AT); if (due <= gcmToday_()) due = girAddWorking_(gcmToday_(), 2);
+  var due = girAddWorking_(gcmToday_(), GIR.ANSWER_WD), latest = gcmAddDays_(r.ren, -GIR.CALL_AT);
+  if (latest > gcmToday_() && latest < due) due = latest;
   var rec = { Subject: 'Risk to Renew for -' + String(r.client).toUpperCase() + ' ' + r.lineLabel + ' Renewal Date ' + girMdy_(r.ren) + ' Policy # ' + r.policy,
     WhatId: r.trans[0] || r.shells[0] || r.account, WhoId: r.contact.id || null, OwnerId: owner || undefined, ActivityDate: due, Priority: 'High', Status: 'In Progress', Task_Type__c: 'Renewa/PDl/Bill',
     Description: 'Opened by the renewal desk when the renewal letter went (' + who.name + ').\nThe client approves on their renewal page; their answer and comments come onto this task\'s Chatter. ' +
-      'No answer by ' + tDmy_(gcmAddDays_(r.ren, -GIR.CALL_AT)) + ': call them, and tell the branch manager. Nothing goes to Guardian General without the client\'s yes.\nThe desk: ' + GIR.DESK };
+      'No answer by ' + tDmy_(due) + ' (five working days): call them, and tell the branch manager. Nothing goes to Guardian General without the client\'s yes.\nThe desk: ' + GIR.DESK };
   if (!rec.WhoId) delete rec.WhoId;
   if (!rec.OwnerId) delete rec.OwnerId;
   var res = typeof gblSfwSave_ === 'function' ? gblSfwSave_('post', '/sobjects/Task', rec).res : tSfSend_('post', '/sobjects/Task', rec);
@@ -1941,7 +1970,8 @@ function girChaseOne_(r, st, who, manual) {
 
 /* ── the hourly run ────────────────────────────────────────────────────────────────────── */
 /** From gcmRefreshTick: once an hour on working days, 8:00 to 17:00. Guardian General's replies and the follow-ups; the
- *  client's reminders at 14 and 10 days; at 7 days with no answer, a call task and the branch manager told. */
+ *  client's reminder three working days after the letter; five working days with no answer (or 7 days before the renewal),
+ *  a call task and the branch manager told. */
 function girTick_(o) {
   o = o || {};
   var tz = tTz_(), now = new Date(), h = Number(Utilities.formatDate(now, tz, 'H')), today = gcmToday_();
@@ -1963,6 +1993,8 @@ function girTick_(o) {
           girSave_(key, { 'GG reply': rep, Stage: rep.ready ? 'confirmed' : stage });
           if (gcmText_(st['Follow task'])) girFeed_(gcmText_(st['Follow task']), 'Renewal desk · Guardian General replied ' + rep.at + ' (' + rep.from + '): "' + rep.subject + '"' + (rep.ready ? '. The documents look ready: the delivery is moved to the next working day.' : '.'));
           if (rep.ready && gcmText_(st.Event)) girMoveEvent_(gcmText_(st.Event), girNextWorking_(today));
+          /* confirmed: the client is told it is ready, and how to pay the way they chose */
+          if (rep.ready) { try { if (girPayReady_(r, st)) done.payReady = (done.payReady || 0) + 1; } catch (e) { girLog_(key, r, 'pay notice failed', 'the desk', String(e && e.message ? e.message : e).slice(0, 160)); } }
           girLog_(key, r, 'Guardian General replied', 'the desk', rep.subject);
           done.replies++;
         } else {
@@ -1971,7 +2003,10 @@ function girTick_(o) {
         }
       } else if (stage === 'sent' || stage === 'changes') {
         var days = gcmDays_(today, r.ren), rem = girJ_(st.Reminders, {}), sentTo = girSentTo_(st), email = sentTo[0] || '';
-        var step = days <= GIR.CALL_AT ? 'call' : days <= GIR.REMIND[1] ? 'r' + GIR.REMIND[1] : days <= GIR.REMIND[0] ? 'r' + GIR.REMIND[0] : '';
+        var wd = girWdBetween_(gcmYmd_(st['Sent at']), today);
+        var step = (wd >= GIR.ANSWER_WD || days !== null && days <= GIR.CALL_AT) ? 'call'
+          : (wd >= GIR.NUDGE_WD || days !== null && days <= GIR.REMIND[0]) ? 'r' : '';
+        if (step === 'r' && (rem.r10 || rem.r14)) return;      /* a reminder under the old keys counts */
         if (!step || rem[step]) return;
         /* a letter that went late gets two working days before the first reminder follows it */
         if (step !== 'call' && girWdBetween_(gcmYmd_(st['Sent at']), today) < 2) return;
@@ -2005,6 +2040,28 @@ function girTick_(o) {
         }
         girSave_(key, { Reminders: rem });
         girLog_(key, r, step === 'call' ? 'no answer: call task, branch manager told' : 'reminder to the client', 'the desk', step);
+      }
+      /* PAYMENT CHASE: they chose how to pay, and CHASE_WD working days later nothing is recorded as paid. One task, once. */
+      if (['approved', 'instructed', 'confirmed'].indexOf(stage) >= 0 && !gcmText_(st.Paid)) {
+        var ans0 = girJ_(st['Client answer'], null), rem0 = girJ_(st.Reminders, {});
+        if (ans0 && ans0.pay && ans0.pay.on && !rem0.pay && girWdBetween_(ans0.pay.on, today) >= GIR.PAY.CHASE_WD) {
+          var ptid = '';
+          try {
+            if (tSfOn_() && gcmText_(st.Test) !== 'Y') {
+              var pown = girUserId_(gcmText_(st['Holder e-mail']));
+              var ptk = { Subject: 'Payment not seen: ' + r.client + ' chose to pay ' + girPayWords_(ans0.pay).split(' (')[0] + ' · renewal ' + girMdy_(r.ren) + ' Policy # ' + r.policy,
+                WhatId: r.trans[0] || undefined, ActivityDate: today, Priority: 'High', Status: 'Not Started', Task_Type__c: 'Renewa/PDl/Bill',
+                Description: r.client + ' chose on ' + tDmy_(ans0.pay.on) + ' to pay ' + girPayWords_(ans0.pay) + '. Nothing is recorded as paid ' + GIR.PAY.CHASE_WD + ' working days later. Follow up today, and record the payment with its receipt number.' };
+              if (pown) ptk.OwnerId = pown;
+              if (!ptk.WhatId) delete ptk.WhatId;
+              ptid = String(gblSfwSave_('post', '/sobjects/Task', ptk).res.id || '');
+            }
+          } catch (e) {}
+          rem0.pay = { at: gcmWhen_(now), task: ptid };
+          girSave_(key, { Reminders: rem0 });
+          girLog_(key, r, 'payment not seen: follow-up task', 'the desk', girPayWords_(ans0.pay));
+          done.payChases = (done.payChases || 0) + 1;
+        }
       }
     } catch (e) { girLog_(key, r, 'hourly run failed', 'the desk', String(e && e.message ? e.message : e).slice(0, 200)); }
   });
@@ -2069,9 +2126,145 @@ function girView_(st) {
   var at = (GIR_STAGES[stage] || GIR_STAGES.sent).n;
   return Object.assign({}, v, { stage: stage, stageLabel: stage === 'changes' ? 'You asked for changes: we are on it' : stage === 'lost' ? 'Not renewing' : girStage_(stage).label,
     steps: steps.map(function (s) { return { k: s[0], label: s[1], done: at >= GIR_STAGES[s[0]].n && !(s[0] === 'approved' && stage === 'changes') }; }),
-    answer: a ? { decision: a.decision, at: a.at, comment: a.comment, values: a.values || {}, name: a.name } : null,
+    answer: a ? { decision: a.decision, at: a.at, comment: a.comment, values: a.values || {}, name: a.name, pay: a.pay ? girPayPublic_(a.pay) : null } : null,
+    /* the permit as it stands today: what they told us wins over what was on file when the letter went */
+    permit: v.permit ? girPermitState_(a && a.permit && a.permit.exp ? a.permit : v.permit, gcmToday_()) : null,
+    pay: { online: GIR.PAY.ONLINE, locations: GIR.PAY.LOCATIONS },
     comments: (a && a.history || []).concat(a && a.comment ? [{ at: a.at, text: a.comment, name: a.name }] : []).slice(-8),
     open: ['sent', 'changes', 'approved'].indexOf(stage) >= 0, holder: girTitle_(gcmText_(st.Holder)) || 'our renewals team', practice: gcmText_(st.Test) === 'Y' });
+}
+/* ── paying, and the driver's permit (2 December 2026) ─────────────────────────────────── */
+/** Where a permit stands on a day: none on file, expired, expiring within PERMIT_SOON days, or fine. */
+function girPermitState_(p, today) {
+  p = p || {};
+  var exp = gcmYmd_(p.exp), no = String(p.no || '').trim();
+  if (!exp) return { no: no, exp: '', state: 'none', days: null };
+  var d = gcmDays_(today, exp);
+  return { no: no, exp: exp, state: d < 0 ? 'expired' : d <= GIR.PERMIT_SOON ? 'soon' : 'ok', days: d };
+}
+/** A permit the client typed: a number of letters and digits, and an expiry that is a real date not long past. */
+function girPermitRead_(b, today) {
+  var p = girJ_(b.permit, null) || b.permit;
+  if (!p || (!p.no && !p.exp)) return { ok: true, permit: null };
+  var no = String(p.no || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 15), exp = gcmYmd_(p.exp);
+  if (p.no && no.length < 4) return { ok: false, error: 'Check your driver’s permit number.' };
+  if (p.exp && (!/^\d{4}-\d{2}-\d{2}$/.test(exp || '') || exp < gcmAddDays_(today, -3650) || exp > gcmAddDays_(today, 3650 * 2))) return { ok: false, error: 'Check your permit’s expiry date.' };
+  return { ok: true, permit: { no: no, exp: exp || '', at: gcmWhen_(new Date()) } };
+}
+/** How the client chose to pay. A card choice is a call, never a card number. */
+function girPayRead_(b, ren, today) {
+  var p = girJ_(b.pay, null) || b.pay;
+  if (!p || !p.how) return { ok: true, pay: null };
+  var how = String(p.how).toLowerCase();
+  if (GIR.PAY.HOWS.indexOf(how) < 0) return { ok: false, error: 'Choose how you would like to pay.' };
+  var out = { how: how, on: today, at: gcmWhen_(new Date()) };
+  if (how === 'location') {
+    var loc = String(p.where || '');
+    if (GIR.PAY.LOCATIONS.indexOf(loc) < 0) return { ok: false, error: 'Choose where you will pay.' };
+    out.where = loc;
+  }
+  if (how === 'card') out.slot = GIR.PAY.SLOTS.indexOf(String(p.slot || '')) >= 0 ? String(p.slot) : 'morning';
+  if (how === 'cheque') {
+    var day = gcmYmd_(p.day), slot = String(p.slot || ''), addr = String(p.address || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '') || day < today || !girWorking_(day)) return { ok: false, error: 'Choose a working day for us to collect the cheque.' };
+    if (ren && day > gcmAddDays_(ren, 14)) return { ok: false, error: 'Choose a day before your renewal, so you stay covered.' };
+    if (GIR.PAY.SLOTS.indexOf(slot) < 0) return { ok: false, error: 'Choose morning or afternoon for the collection.' };
+    if (addr.length < 6) return { ok: false, error: 'Give the address where we collect the cheque.' };
+    out.day = day; out.slot = slot; out.address = addr;
+  }
+  return { ok: true, pay: out };
+}
+/** The choice in words, for a person and for the client. */
+function girPayWords_(p) {
+  if (!p) return '';
+  return p.how === 'online' ? 'online at MyGG Online' : p.how === 'card' ? 'by card, over the phone (call them in the ' + (p.slot || 'morning') + ')' :
+    p.how === 'location' ? 'in person at ' + (p.where || 'a location') : 'by cheque, collected on ' + tDmy_(p.day) + ' in the ' + p.slot + ' at ' + p.address;
+}
+/** What the client's own page may show of their choice (no Salesforce ids). */
+function girPayPublic_(p) { return { how: p.how, where: p.where || '', day: p.day || '', slot: p.slot || '', address: p.address || '', words: girPayWords_(p) }; }
+/** The work a payment choice makes: a call for a card, a collection on the driver's calendar for a cheque. Live rows only;
+ *  in test mode it says what it would have done. */
+function girPayAct_(st, r, pay, contactId, test) {
+  if (!pay) return {};
+  var trans = (gcmText_(st['Last trans']).split(/\s+/).filter(String))[0] || '', today = gcmToday_();
+  if (test || !tSfOn_()) return { note: 'would ' + (pay.how === 'card' ? 'open a call task' : pay.how === 'cheque' ? 'book the cheque collection' : 'record the choice') + ' (test mode)' };
+  try {
+    if (pay.how === 'card') {
+      var owner = girUserId_(gcmText_(st['Holder e-mail']));
+      var tk = { Subject: 'Card payment by phone: call ' + r.client + ' (' + pay.slot + ') · renewal ' + girMdy_(r.ren) + ' Policy # ' + r.policy,
+        ActivityDate: girWorking_(today) ? today : girNextWorking_(today), Priority: 'High', Status: 'Not Started', Task_Type__c: 'Renewa/PDl/Bill',
+        Description: r.client + ' chose to pay their renewal by card over the phone, in the ' + pay.slot + '. Call them and key the card into the machine while they are on the line.\n' +
+          'Never write the card number down, and never take it by WhatsApp or e-mail. Record the receipt number on the payment.' };
+      if (owner) tk.OwnerId = owner;
+      if (trans) tk.WhatId = trans;
+      if (contactId) tk.WhoId = contactId;
+      return { task: String(gblSfwSave_('post', '/sobjects/Task', tk).res.id || '') };
+    }
+    if (pay.how === 'cheque') {
+      var dv = girDeliverer_();
+      if (!dv) return { note: 'no driver found for the collection' };
+      var start = Utilities.parseDate(pay.day + (pay.slot === 'afternoon' ? ' 13:00' : ' 09:00'), tTz_(), 'yyyy-MM-dd HH:mm');
+      var ev = { Subject: 'Collect renewal cheque: ' + r.client + ' · ' + r.policy, OwnerId: dv.id, StartDateTime: start.toISOString(), EndDateTime: new Date(start.getTime() + 3 * 3600000).toISOString(),
+        Location: pay.address.slice(0, 255), Description: r.client + ' asked us to collect a cheque for their renewal (policy ' + r.policy + ', renews ' + tDmy_(r.ren) + ') in the ' + pay.slot + ' at ' + pay.address + '. Give a receipt and record it on the payment.' };
+      if (trans) ev.WhatId = trans;
+      if (contactId) ev.WhoId = contactId;
+      return { event: String(gblSfwSave_('post', '/sobjects/Event', ev).res.id || ''), driver: dv.name };
+    }
+  } catch (e) { return { note: 'not booked in Salesforce: ' + String(e && e.message ? e.message : e).slice(0, 120) }; }
+  return {};
+}
+/** A permit the client gave us, onto their Contact: a blank is filled, a later expiry replaces an earlier one, and a
+ *  different permit number is never written over the one on file — a person checks that. */
+function girPermitSave_(contactId, p, test) {
+  if (!p || !contactId) return { note: '' };
+  if (test || !tSfOn_()) return { note: 'would update the permit on their record (test mode)' };
+  try {
+    var c = gcmQuery_("SELECT DP__c, Driver_s_Permit_Expiry__c FROM Contact WHERE Id = '" + svcSoqlLit_(contactId) + "' LIMIT 1")[0];
+    if (!c) return { note: 'contact not found' };
+    var have = String(c.DP__c || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(), haveExp = gcmYmd_(c.Driver_s_Permit_Expiry__c), up = {}, notes = [];
+    if (p.no && !have) up.DP__c = p.no;
+    else if (p.no && have && have !== p.no) notes.push('the client gave permit ' + p.no + ', different from ' + have + ' on file: check it before changing the record');
+    if (p.exp && (!haveExp || p.exp > haveExp)) up.Driver_s_Permit_Expiry__c = p.exp;
+    else if (p.exp && haveExp && p.exp < haveExp) notes.push('the client gave an expiry of ' + tDmy_(p.exp) + ', earlier than ' + tDmy_(haveExp) + ' on file: not changed');
+    if (Object.keys(up).length) tSfSend_('patch', '/sobjects/Contact/' + contactId, up);
+    return { updated: Object.keys(up), note: notes.join('; ') };
+  } catch (e) { return { note: 'permit not saved: ' + String(e && e.message ? e.message : e).slice(0, 120) }; }
+}
+/** Guardian General has confirmed the renewal: the client is told it is ready, with the way to pay they chose
+ *  (the online link, the call, the location, the collection). Sent once, to the address the letter went to. */
+function girPayReady_(r, st) {
+  var ans = girJ_(st['Client answer'], null), rem = girJ_(st.Reminders, {});
+  if (rem.ready) return false;
+  var sentTo = girSentTo_(st), email = sentTo[0] || '', test = gcmText_(st.Test) === 'Y' || !girLive_();
+  if (!gcmEmailOk_(email)) return false;
+  var view = girJ_(st['Client view'], null) || {}, pay = ans && ans.pay, key = gcmText_(st.Key);
+  var link = GIR.SITE + '?e=' + encodeURIComponent(email) + '&k=' + encodeURIComponent(key);
+  var how = !pay || pay.how === 'online'
+    ? '<p><a href="' + GIR.PAY.ONLINE + '" style="display:inline-block;background:#1FA8A0;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:9px">Pay online at MyGG Online</a></p>' +
+      '<p style="font-size:14px">Use your policy number, <b>' + tEsc_(r.policy) + '</b>. Prefer another way? Reply and tell us, or call the branch.</p>'
+    : pay.how === 'card' ? '<p>As you asked, we will call you in the <b>' + tEsc_(pay.slot) + '</b> to take the payment by card over the phone. We will never ask for your card number by message or e-mail.</p>'
+    : pay.how === 'location' ? '<p>You can pay at <b>' + tEsc_(pay.where) + '</b>. Bring your policy number, <b>' + tEsc_(r.policy) + '</b>.</p>'
+    : '<p>We will collect your cheque on <b>' + tEsc_(tDmy_(pay.day)) + '</b> in the ' + tEsc_(pay.slot) + ' at ' + tEsc_(pay.address) + ', and give you a receipt.</p>';
+  var html = '<div style="max-width:600px;font:15px/1.6 Arial,sans-serif;color:#1d2b3a"><p>Hello,</p><p>Good news: Guardian General has confirmed the renewal of your ' + tEsc_(String(r.lineLabel || '').toLowerCase()) +
+    ' policy <b>' + tEsc_(r.policy) + '</b>' + (view.total ? ', at <b>' + tEsc_(girMoney_(view.total)) + '</b> tax included' : '') + '. Your cover continues from ' + tEsc_(tDmy_(r.ren)) + ' once it is paid.</p>' + how +
+    '<p><a href="' + link + '">See your renewal</a> · Questions: the branch on ' + GIR.BRANCH_TELS + '.</p><p>Warm regards,<br>Ricky Rampersad Branch · Guardian Life of the Caribbean</p><div style="font-size:11px;color:#6b7785">' + tLegal_(null) + '</div></div>';
+  girMail_(email, (test ? '[TEST] ' : '') + 'Your renewal is ready to pay · policy ' + r.policy, html, { cc: test ? sentTo.slice(1) : GCM.COPY });
+  rem.ready = { at: gcmWhen_(new Date()) };
+  girSave_(key, { Reminders: rem });
+  st.Reminders = rem;                        /* the rest of this run reads the row it already has */
+  girLog_(key, r, 'client told it is ready to pay', 'the desk', pay ? girPayWords_(pay) : 'online');
+  return true;
+}
+/** The driver's permit, as part of the service, in a motor letter: expired or due within PERMIT_SOON days is reminded,
+ *  none on file is asked for, a current one is shown back so the client can tell us if it has changed. */
+function girPermitLetter_(r) {
+  if (!r || r.line !== 'motor' || !r.contact) return '';
+  var p = girPermitState_({ no: r.contact.dp, exp: r.contact.dpExp }, gcmToday_());
+  var box = function (bg, txt) { return '<p style="margin:18px 0 0;padding:10px 12px;border-radius:8px;background:' + bg + ';font-size:14px">' + txt + '</p>'; };
+  if (p.state === 'expired') return box('#FDECEA', '<b>Your driver’s permit</b>' + (p.no ? ' (' + girEsc_(p.no) + ')' : '') + ' is shown on our records as expired on ' + girEsc_(tDmy_(p.exp)) + '. If you have renewed it, add the new expiry date when you answer, so we keep your record right. If not, please renew it at the Licensing Office: you need a valid permit to drive.');
+  if (p.state === 'soon') return box('#FFF4DB', '<b>A reminder from us:</b> your driver’s permit' + (p.no ? ' (' + girEsc_(p.no) + ')' : '') + ' expires on ' + girEsc_(tDmy_(p.exp)) + '. When you have renewed it, add the new date when you answer, and we will update your record.');
+  if (p.state === 'none') return box('#EEF3FA', '<b>Your driver’s permit:</b> we have no permit on your record. Please add the number and expiry date when you answer, so your file is complete.');
+  return box('#E6F7EF', '<b>Your driver’s permit</b>' + (p.no ? ' ' + girEsc_(p.no) : '') + ' is on our records until ' + girEsc_(tDmy_(p.exp)) + '. If that has changed, tell us when you answer.');
 }
 /** gcm.renMine: the client's renewals. */
 function girMine_(p) {
@@ -2089,6 +2282,12 @@ function girTakeAnswer_(st, b, name, via) {
   var comment = String(b.comment || '').trim().slice(0, 1500);
   var vals = {}, got = girJ_(b.values, null) || b.values || {};
   var view = girJ_(st['Client view'], {}) || {};
+  /* how they will pay, and their driver's permit (2 December 2026). A yes needs a way to pay: it is what turns an
+     approval into a renewal that is actually paid for. */
+  var today0 = gcmToday_(), payR = girPayRead_(b, gcmYmd_(st.Renewal), today0), dpR = girPermitRead_(b, today0);
+  if (!payR.ok) return payR;
+  if (!dpR.ok) return dpR;
+  if (decision === 'approve' && !payR.pay && !(girJ_(st['Client answer'], null) || {}).pay) return { ok: false, error: 'Choose how you would like to pay.' };
   /* Risks the client says are no longer theirs. A fleet loses and gains vehicles every year, and
      before this the only way to say so was a sentence in the comment box that nobody could act on
      risk by risk. Only an id on their own letter counts, so a page cannot name a risk of anyone else's. */
@@ -2112,7 +2311,10 @@ function girTakeAnswer_(st, b, name, via) {
      a plain approval. Ticking them IS telling us what has changed, so it answers the comment the
      page would otherwise insist on. */
   if ((off.length || covList.length) && decision === 'approve') decision = 'changes';
-  if (decision !== 'approve' && !off.length && !covList.length && comment.length < 3) return { ok: false, error: decision === 'changes' ? 'Tell us what has changed.' : 'Write your question.' };
+  /* a new figure chosen for a risk is itself telling us what changed (the 10% suggestion is one tap) */
+  var anyVal = decision === 'changes' && (view.items || []).some(function (x) { return girNum_(got[x.id]) > 0 && Math.abs(girNum_(got[x.id]) - (x.value || 0)) >= 1; });
+  if (decision !== 'approve' && !off.length && !covList.length && !anyVal && comment.length < 3) return { ok: false, error: decision === 'changes' ? 'Tell us what has changed.' : 'Write your question.' };
+  if (anyVal && comment.length < 3) comment = 'New cover value chosen on the renewal page.';
   if ((off.length || covList.length) && comment.length < 3) {
     comment = [off.length ? off.length + ' risk' + (off.length === 1 ? '' : 's') + ' no longer ours: ' + off.map(function (x) { return x.label; }).join('; ') : '',
       covList.length ? covList.length + ' to third party: ' + covList.map(function (x) { return x.label; }).join('; ') : ''].filter(String).join('. ');
@@ -2138,17 +2340,26 @@ function girTakeAnswer_(st, b, name, via) {
   /* a question leaves the decision where it was */
   var ans = { decision: decision === 'question' ? (old ? old.decision : '') : decision, at: gcmWhen_(new Date()), name: String(name || '').slice(0, 80), comment: comment,
     values: Object.keys(vals).length ? vals : (old && old.values) || {}, off: off.length ? off : (old && old.off) || [],
-    cover: Object.keys(cover).length ? cover : (old && old.cover) || {}, via: via, history: hist.slice(-12) };
+    cover: Object.keys(cover).length ? cover : (old && old.cover) || {}, via: via, history: hist.slice(-12),
+    pay: payR.pay || (old && old.pay) || null, permit: dpR.permit || (old && old.permit) || null };
+  var r = { key: key, policy: gcmText_(st.Policy), client: gcmText_(st.Client), ren: gcmYmd_(st.Renewal) };
+  var testRow = gcmText_(st.Test) === 'Y' || !girLive_(), contactId = gcmText_(st.Contact);
+  /* the work a new payment choice makes, once; a choice already acted on is not booked twice */
+  var payDone = payR.pay && !(old && old.pay && old.pay.how === payR.pay.how && old.pay.day === payR.pay.day) ? girPayAct_(st, r, payR.pay, contactId, testRow) : {};
+  if (payR.pay) { ans.pay.task = payDone.task || (old && old.pay && old.pay.task) || ''; ans.pay.event = payDone.event || (old && old.pay && old.pay.event) || ''; }
+  var dpDone = dpR.permit ? girPermitSave_(contactId, dpR.permit, testRow) : {};
   var next = decision === 'approve' ? 'approved' : decision === 'changes' ? 'changes' : stage;
   girSave_(key, { 'Client answer': ans, Stage: next });
-  var r = { key: key, policy: gcmText_(st.Policy), client: gcmText_(st.Client) };
   /* Name every figure they changed and every risk they took off, on a change as well as on an
      approval: on a fleet "asked for changes" alone sends whoever reads it hunting through a
      comment box for which of sixty vehicles moved. */
   var newVals = (view.items || []).filter(function (x) { return vals[x.id]; }).map(function (x) { return x.label + ' ' + girWhole_(vals[x.id]) + (x.value ? ' (was ' + girWhole_(x.value) + ')' : ''); });
   var detail = (newVals.length ? '\nNew values (' + newVals.length + '): ' + newVals.join('; ') : '') +
     (covList.length ? '\nTo third party (' + covList.length + '): ' + covList.map(function (x) { return x.label; }).join('; ') : '') +
-    (off.length ? '\nNo longer theirs (' + off.length + '): ' + off.map(function (x) { return x.label; }).join('; ') : '');
+    (off.length ? '\nNo longer theirs (' + off.length + '): ' + off.map(function (x) { return x.label; }).join('; ') : '') +
+    (payR.pay ? '\nWill pay ' + girPayWords_(payR.pay) + (payDone.task ? ' · call task opened' : payDone.event ? ' · collection booked for ' + payDone.driver : payDone.note ? ' · ' + payDone.note : '') : '') +
+    (dpR.permit ? '\nDriver’s permit given: ' + (dpR.permit.no || '(number not given)') + (dpR.permit.exp ? ', expires ' + tDmy_(dpR.permit.exp) : '') +
+      (dpDone.updated && dpDone.updated.length ? ' · record updated' : '') + (dpDone.note ? ' · ' + dpDone.note : '') : '');
   var verb = decision === 'approve' ? 'APPROVED the renewal' : decision === 'changes' ? 'asked for changes' : 'asked a question';
   var said = verb + detail;
   girLog_(key, r, 'client ' + (decision === 'approve' ? 'approved' : decision === 'changes' ? 'asked for changes' : 'asked a question'), name || 'the client', comment);
@@ -2169,7 +2380,11 @@ function girTakeAnswer_(st, b, name, via) {
     '<p><b>' + tEsc_(r.client) + '</b> ' + tEsc_(verb) + ' on their renewal page' + (name ? ' (' + tEsc_(name) + ')' : '') + '.</p>' +
     (detail ? '<p>' + tEsc_(detail.replace(/^\n/, '')).replace(/\n/g, '<br>') + '</p>' : '') + (comment ? '<blockquote>' + tEsc_(comment) + '</blockquote>' : '') +
     '<p>' + (decision === 'approve' ? 'Next: proceed to renew on the desk.' : 'Next: answer them, and adjust before proceeding.') + ' <a href="' + GIR.DESK + '#' + encodeURIComponent(key) + '">Open it on the renewal desk</a></p>'); });
-  return { ok: true, said: decision === 'approve' ? 'Thank you. We will instruct Guardian General and let you know when your documents are ready.' : decision === 'changes' ? 'Thank you. We will look at the changes and come back to you before anything is renewed.' : 'Thank you. We will answer you shortly.' };
+  var paySaid = !payR.pay ? '' : payR.pay.how === 'online' ? ' When Guardian General confirms it, we will send you the link to pay online.' :
+    payR.pay.how === 'card' ? ' We will call you in the ' + payR.pay.slot + ' to take the card payment over the phone. We never ask for card numbers by message.' :
+    payR.pay.how === 'location' ? ' You can pay at ' + payR.pay.where + ' once we tell you it is ready.' :
+    ' We will collect your cheque on ' + tDmy_(payR.pay.day) + ' in the ' + payR.pay.slot + '.';
+  return { ok: true, said: (decision === 'approve' ? 'Thank you. We will instruct Guardian General and let you know when your documents are ready.' : decision === 'changes' ? 'Thank you. We will look at the changes and come back to you before anything is renewed.' : 'Thank you. We will answer you shortly.') + paySaid };
 }
 /** gcm.renAnswer: the client's answer from their page. */
 function girAnswer_(b) {
@@ -2270,7 +2485,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-11-11b';
+var GIR_BUILD = '2026-12-02a';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_() };

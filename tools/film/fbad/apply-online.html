@@ -1,0 +1,135 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Motor ad</title>
+<style>
+:root{--deep:#2C5FA8;--mid:#3A7BD5;--lite:#4C94E6;--sky:#EAF3FD;--ink:#14284B;--teal:#1FA8A0;--u:1px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#F4F8FD;font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+#bg{position:absolute;inset:0;background:radial-gradient(60% 50% at 15% 10%,#DCEBFC 0,transparent 70%),radial-gradient(55% 45% at 90% 95%,#D5F1EE 0,transparent 70%),#F6F9FD}
+.blob{position:absolute;border-radius:50%;filter:none;opacity:.55}
+.b1{width:60vmax;height:60vmax;left:-20vmax;top:-25vmax;background:radial-gradient(circle,#CFE2FA 0,transparent 65%);animation:drift 14s ease-in-out infinite alternate}
+.b2{width:55vmax;height:55vmax;right:-22vmax;bottom:-25vmax;background:radial-gradient(circle,#C9EEEA 0,transparent 65%);animation:drift 11s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translate(4vmax,3vmax)}}
+.scene{position:absolute;inset:0;opacity:0;display:flex;align-items:center;justify-content:center;gap:5vw;padding:5vw}
+.scene.act{opacity:1;animation:sin .6s cubic-bezier(.2,.8,.2,1) both}
+.scene.out{animation:sout .6s ease-in both}
+@keyframes sin{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+@keyframes sout{from{opacity:1}to{opacity:0;transform:scale(.97)}}
+.txt{flex:1;max-width:48vw}
+.kick{font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--mid);font-size:2.1vw;margin-bottom:1.6vw;opacity:0}
+.act .kick{animation:up .5s .15s both}
+h1{font-family:'Inter Display',Inter,sans-serif;font-weight:800;font-size:6.6vw;line-height:1.04;letter-spacing:-.02em}
+h1 .w{display:inline-block;opacity:0}
+.act h1 .w{animation:wordin .55s cubic-bezier(.2,1.3,.3,1) both}
+@keyframes wordin{from{opacity:0;transform:translateY(.5em) scale(.92)}to{opacity:1;transform:none}}
+h1 em{font-style:normal;color:var(--mid)}
+.sub{font-size:3.1vw;line-height:1.35;color:#3d5272;margin-top:2vw;font-weight:500;opacity:0}
+.act .sub{animation:up .6s both}
+@keyframes up{from{opacity:0;transform:translateY(1.2vw)}to{opacity:1;transform:none}}
+.phone{position:relative;width:39vw;aspect-ratio:780/1688;border-radius:4.6vw;background:#0F1E36;padding:1.1vw;box-shadow:0 3vw 6vw rgba(32,60,110,.28),0 0 0 .25vw #2a3f63;opacity:0;flex:none}
+.act .phone{animation:ph .8s cubic-bezier(.2,1,.3,1) .05s both,float 5s ease-in-out .9s infinite alternate}
+@keyframes ph{from{opacity:0;transform:translateY(8vw) rotate(4deg)}to{opacity:1;transform:none}}
+@keyframes float{to{transform:translateY(-1vw)}}
+.scr{position:relative;width:100%;height:100%;border-radius:3.6vw;overflow:hidden;background:#fff}
+.scr img{position:absolute;left:0;top:0;width:100%}
+.stamp{position:absolute;z-index:3;background:var(--teal);color:#fff;font-weight:800;font-size:2.2vw;padding:1vw 1.8vw;border-radius:99px;box-shadow:0 1.2vw 2.4vw rgba(20,120,110,.35);white-space:nowrap;opacity:0}
+.act .stamp{animation:pop .5s cubic-bezier(.2,1.6,.3,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.3) rotate(-8deg)}to{opacity:1;transform:rotate(-4deg)}}
+.tap{position:absolute;z-index:4;width:5vw;height:5vw;margin:-2.5vw 0 0 -2.5vw;border-radius:50%;border:.5vw solid var(--mid);opacity:0}
+.act .tap{animation:tap 1s ease-out both}
+@keyframes tap{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(2.2)}}
+.scan{position:absolute;left:0;right:0;height:18%;background:linear-gradient(180deg,transparent,rgba(58,123,213,.28),transparent);opacity:0;z-index:2}
+.act .scan{animation:scan 1.6s ease-in-out both}
+@keyframes scan{0%{opacity:0;top:5%}15%{opacity:1}85%{opacity:1}100%{opacity:0;top:80%}}
+.zoom{transform-origin:50% 80%}
+.act .zoom{animation:zm 3.4s ease-in-out .6s both}
+@keyframes zm{to{transform:scale(1.32)}}
+/* hook */
+.hook{flex-direction:column;text-align:center}
+.hook h1{font-size:8.4vw}
+.hook .sub{font-size:3.2vw}
+.mark{width:15vw;height:15vw;border-radius:3.6vw;background:#13408F;display:grid;place-items:center;margin:0 auto 3vw;opacity:0;box-shadow:0 2vw 4vw rgba(19,64,143,.3)}
+.mark img{width:86%}
+.act .mark{animation:pop2 .7s cubic-bezier(.2,1.5,.3,1) both}
+@keyframes pop2{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+.pills{display:flex;gap:1.4vw;justify-content:center;flex-wrap:wrap;margin-top:3vw}
+.pill{background:#fff;border:.2vw solid #CFE0F6;border-radius:99px;padding:1.1vw 2.2vw;font-weight:700;font-size:2.4vw;color:var(--deep);opacity:0}
+.act .pill{animation:up .5s both}
+.pill b{color:var(--teal)}
+/* cta */
+.cta{flex-direction:column;text-align:center}
+.url{display:inline-block;margin-top:3vw;background:linear-gradient(135deg,var(--mid),var(--deep));color:#fff;font-weight:800;font-size:3.7vw;padding:2vw 3.6vw;border-radius:2vw;box-shadow:0 2vw 4vw rgba(44,95,168,.35);opacity:0;position:relative;overflow:hidden}
+.act .url{animation:pop2 .6s cubic-bezier(.2,1.5,.3,1) both}
+.url::after{content:"";position:absolute;top:0;bottom:0;width:30%;left:-40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg)}
+.act .url::after{animation:sheen 1.4s ease-in-out 1.6s both}
+@keyframes sheen{to{left:120%}}
+.wa{margin-top:2.6vw;font-size:2.7vw;font-weight:600;color:#3d5272;opacity:0}
+.wa b{color:#128C7E}
+.act .wa{animation:up .5s both}
+.fine{position:absolute;left:0;right:0;bottom:3vw;text-align:center;font-size:1.7vw;color:#6b7c96;opacity:0}
+.act .fine{animation:up .5s both}
+/* portrait */
+body.port .scene{flex-direction:column;gap:6vw;padding:10vw 6vw}
+body.port .txt{max-width:none;text-align:center}
+body.port h1{font-size:10vw}
+body.port .kick{font-size:3.4vw}
+body.port .sub{font-size:5vw}
+body.port .phone{width:47vw}
+body.port .stamp{font-size:3.8vw}
+body.port .hook h1{font-size:12vw}
+body.port .hook .sub{font-size:5vw}
+body.port .mark{width:24vw;height:24vw}
+body.port .pill{font-size:4vw;padding:1.8vw 3.4vw}
+body.port .url{font-size:4.5vw;padding:3vw 4vw}
+body.port .wa{font-size:5vw}
+body.port .fine{font-size:2.8vw}
+body.port .tap{width:8vw;height:8vw;margin:-4vw 0 0 -4vw}
+</style></head><body>
+<div id="bg"><div class="blob b1"></div><div class="blob b2"></div></div>
+
+<section class="scene hook" data-d="3600">
+  <div class="mark"><img src="shots/mark.png" alt=""></div>
+  <h1><span class="w" style="animation-delay:.25s">Insuring</span> <span class="w" style="animation-delay:.4s">a</span> <span class="w" style="animation-delay:.55s"><em>car?</em></span></h1>
+  <p class="sub" style="animation-delay:1.1s">Apply on your phone. No sign-in code.</p>
+  <div class="pills"><span class="pill" style="animation-delay:1.7s">Motor insurance</span><span class="pill" style="animation-delay:1.9s">Guardian General</span><span class="pill" style="animation-delay:2.1s"><b>Any time</b></span></div>
+</section>
+
+<section class="scene" data-d="4400">
+  <div class="txt"><p class="kick">Step 1</p><h1><span class="w" style="animation-delay:.3s">Snap</span> <span class="w" style="animation-delay:.42s">your</span> <span class="w" style="animation-delay:.54s"><em>papers.</em></span></h1>
+  <p class="sub" style="animation-delay:1s">The dealer's invoice and your driver's permit. A photo is enough.</p></div>
+  <div class="phone"><div class="scr"><img src="shots/01-papers.png" alt=""><span class="tap" style="left:80%;top:55.6%;animation-delay:1.8s"></span><span class="tap" style="left:80%;top:68.2%;animation-delay:2.8s"></span></div></div>
+</section>
+
+<section class="scene" data-d="4400">
+  <div class="txt"><p class="kick">Step 2</p><h1><span class="w" style="animation-delay:.3s">The</span> <span class="w" style="animation-delay:.42s">form</span> <span class="w" style="animation-delay:.54s"><em>fills</em></span> <span class="w" style="animation-delay:.66s"><em>itself.</em></span></h1>
+  <p class="sub" style="animation-delay:1.1s">We read your papers. You check every answer.</p></div>
+  <div class="phone"><div class="scr"><img src="shots/step-2-vehicle.png" alt=""><div class="scan" style="animation-delay:.6s"></div><span class="stamp" style="left:18%;top:62%;animation-delay:2.1s">Filled in for you</span></div></div>
+</section>
+
+<section class="scene" data-d="4400">
+  <div class="txt"><p class="kick">Step 3</p><h1><span class="w" style="animation-delay:.3s">Guardian's</span> <span class="w" style="animation-delay:.42s">own</span> <span class="w" style="animation-delay:.54s">form,</span> <span class="w" style="animation-delay:.66s"><em>done.</em></span></h1>
+  <p class="sub" style="animation-delay:1.1s">See it before you send. Nothing to print.</p></div>
+  <div class="phone"><div class="scr"><img class="zoom" src="shots/03-guardian.png" alt=""></div></div>
+</section>
+
+<section class="scene" data-d="4200">
+  <div class="txt"><p class="kick">Step 4</p><h1><span class="w" style="animation-delay:.3s">Sent.</span> <span class="w" style="animation-delay:.5s">Your</span> <span class="w" style="animation-delay:.62s"><em>reference,</em></span> <span class="w" style="animation-delay:.74s"><em>at</em></span> <span class="w" style="animation-delay:.86s"><em>once.</em></span></h1>
+  <p class="sub" style="animation-delay:1.2s">Straight to Guardian General's quotes desk. We call you with the premium.</p></div>
+  <div class="phone"><div class="scr"><img src="shots/04-done.png" alt=""></div></div>
+</section>
+
+<section class="scene cta" data-d="5200">
+  <div class="mark"><img src="shots/mark.png" alt=""></div>
+  <h1><span class="w" style="animation-delay:.3s">Apply</span> <span class="w" style="animation-delay:.42s">in</span> <span class="w" style="animation-delay:.54s"><em>minutes.</em></span></h1>
+  <span class="url" style="animation-delay:1s">rickyrampersadbranch.com/motorquote</span>
+  <p class="wa" style="animation-delay:1.8s">Questions? WhatsApp <b>HELP 868</b><br>1-868-HELP-868</p>
+  <p class="fine" style="animation-delay:2.4s">Ricky Rampersad Branch · Guardian Group · Cover is subject to Guardian General's approval. Sample details shown.</p>
+</section>
+
+<script>
+var SC = Array.prototype.slice.call(document.querySelectorAll('.scene')), cur = 0, paused = false, timer = 0;
+function go(n){ var prev=SC[cur]; SC.forEach(function(s,i){ if(i!==n && !(s===prev && prev!==SC[n])) s.classList.remove('act','out'); });
+  if(prev && prev!==SC[n]){ prev.classList.add('out'); prev.classList.add('act'); }
+  SC[n].classList.remove('out'); SC[n].classList.add('act'); cur=n; clearTimeout(timer);
+  if(!paused && !window.__RENDER && n+1<SC.length) timer=setTimeout(function(){go(n+1)},+SC[n].dataset.d); }
+function fit(){ document.body.classList.toggle('port', innerHeight>innerWidth*1.2); }
+fit(); addEventListener('resize',fit); go(0);
+</script></body></html>

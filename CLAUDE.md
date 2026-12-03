@@ -6780,6 +6780,25 @@ is separate and untouched.
     is actually created, and the card's percentages and valuation rule). Every registration in it is invented.
   - **The test held the bug, again** — `card.html()` takes one renewal, not a list, so sixteen card checks
     failed against a page that was right. Fifth time in this product: **check which side holds the bug.**
+- **Motor renewals: 10%, the permit, and four ways to pay** (2 December 2026: "if it is comprehensive you are to suggest a
+  depreciation starting 10% ... a current drivers permit expiry ... a choice on payment whether online, we get the card details
+  ... come in at a location or we can collect a cheque ... timing is 5 working days").
+  - **Timing:** the letter goes 14 days out (`LETTER_BY`); the client has five working days FROM THE LETTER to answer
+    (`ANSWER_WD`): one reminder after three (`NUDGE_WD`), then a call task and the branch manager decides; the renewal task is due
+    on that fifth working day. `REMIND [10]` and `CALL_AT` 7 are only the latest those can come, for a letter that went late.
+  - **10%:** a comprehensive vehicle with no value from Guardian General's notice or the desk is proposed at last year's less
+    `SUGGEST_PCT` (10), and the page's suggested button is −10%. 20% is still the valuation limit. A new value chosen on the page
+    counts as the change, with no comment needed.
+  - **The permit** (motor only): the letter and the page show the Contact's `DP__c` and `Driver_s_Permit_Expiry__c`
+    (`girPermitState_`: expired, within `PERMIT_SOON` 90 days, fine, none on file) as a service reminder. A permit the client
+    types updates the Contact (`girPermitSave_`): a blank is filled, a later expiry replaces an earlier one, a different number
+    is never written (a person checks it).
+  - **Paying** (`GIR.PAY`, `girPayRead_`, `girPayAct_`): a yes needs a choice. Online (MyGG Online, `https://www.myggonline.app/`);
+    card by phone (a High task for the holder to call; **a card number is never taken in writing**, not on the page, WhatsApp or
+    e-mail); in person at one of `LOCATIONS`; or a cheque collected (an Event on the driver's calendar at the client's day,
+    morning or afternoon, and address). When Guardian General confirms, the client is e-mailed that it is ready to pay, the way
+    they chose (`girPayReady_`). No payment `PAY.CHASE_WD` (3) working days after the choice: one follow-up task. Test rows
+    book nothing in Salesforce and say what they would have done.
 - **The hourly run** (`girTick_`, from `gcmRefreshTick`, working days 8 to 17, once an hour): Guardian General's reply read
   from support@ (a Guardian address not ours, after the instruction); "ready for collection" moves the delivery to the
   next working day; no reply in 2 working days, a follow-up with the trail, every 2 working days, on the follow-up task's
@@ -7707,7 +7726,7 @@ quote as this goes to CRMSQuotes@guardianonline.onmicrosoft.com". `MOTOR-QUOTE-S
     forms"). A blob PDF in a new tab is blank on most phones: Android downloads it, and an iPhone will not load a blob
     made in another tab. The request form, the proposal and Know Your Policy now open in an in-page viewer (`viewOpen`,
     `viewPdf`): pdf.js 3.11.174 from cdnjs draws each page to a canvas, with Download the PDF and Back to my form beside
-    it. Its class is `mqv`, because `.pv` was already the permit line on the home screen and the two collided.
+    it. Its class is `mqv`, because `.pv` was already the permit line on the home screen and the two collided. Each page is drawn to a canvas (at most 1500 px wide) and turned into a picture, so an iPhone can pinch-zoom it and frees the memory; if pdf.js cannot load or draw within 25 s, the viewer offers **Open the form** (the filled PDF) instead of a blank box. Every step of a new quote after the first carries "See Guardian's form as it stands" (1 Dec 2026: "i still cannot preview the form"), so the preview is not only on the last step.
   - **Guardian's MotorGuard brochure sits under the cover choice** ("See what each cover gives you", `viewBrochure`),
     as two JPEGs (`motor-quote/forms/motorguard-1.jpg`, `-2.jpg`), rendered from the 8.4 MB brochure the branch manager
     sent, with its words in the alt text. The three cover lines now follow the brochure.
@@ -8438,6 +8457,14 @@ cleanly, on a live client-facing menu, for two words, is the wrong trade.**
 Change those two labels by hand in the respond.io Workflow Builder, which edits
 in place. The *behaviour* on the tap path is already right: the prompt's rule
 keys on "filing any new claim", not on what the button says.
+
+### A rating for client chats closed without a ticket — 2 December 2026
+
+Asked for as *"detect a star rating when a query is resolved"*, tested on a motor client Kamla handled directly in WhatsApp. "HELP 868 — Close, Confirm and Rate" asks only a contact with a HELP868 Ticket Ref, so a client served straight in the chat was never asked. **"WhatsApp — Resolved, rate us (no ticket)"** (respond.io workflow 1796244819051416, published at the branch manager's go) runs when staff close a chat (source user) and the contact has no Ticket Ref and a lifecycle of Customer, Hot Lead or Payment (ids 1267570, 1267568, 1267569; never Agent or New Lead, so agents and staff are not asked). It asks "satisfied it is all taken care of?" (Yes / No), then 5 to 1 stars; saves HELP868 Rating and a comment naming `$conversation.last_assignee`; 1 or 2 asks for a call-back; No reopens the chat with a CLIENT NOT SATISFIED note; no answer in 6 hours leaves it closed. A typed rating is not read: staff get a RATING NOT TAPPED note. **Buttons, never the list** (same evening: "no dropdown i want buttons and nice emojis"): WhatsApp shows tap buttons only for 3 options or fewer, so both rating flows (this one and Close, Confirm and Rate) ask in two rounds: ⭐⭐⭐⭐⭐ Excellent / ⭐⭐⭐⭐ Good / 👇 Lower rating, then ⭐⭐⭐ Okay / ⭐⭐ Poor / ⭐ Very poor; Yes/No reads ✅ Yes, all done / ❌ No, not yet. A branch matches the button text exactly, emojis included: change a label and its branch together. Never put more than 3 options on a client question. **Only closing the WhatsApp chat starts it**: closing the Salesforce task sends nothing (his choice: "will leave closing the case manual").
+
+### The Motor Desk, a second respond.io assistant — 2 December 2026
+
+Asked for in these words: *"can you create another agent that deals with Moto, insurance, quotes"*. **Motor Desk** (respond.io AI agent 76288801) takes a motor quote request inside the WhatsApp chat, so the client fills in no form: name, e-mail, owner, vehicle, registration (or `NEW - not registered`), value, cover, years driving, loan, accidents, use, no claim discount, windscreen, agent; a summary to confirm; then **one POST to the live motor-quote backend** (`action=submit`, `siteKey`, `guest.device = wa<phone>`, `flow: quick`). That is the same request the page's no-code link sends, so the quotes desk e-mail, the client's receipt, the Salesforce Opportunity and task all follow with no backend change, and a missing field comes back as "Still needed: …", which the agent asks for. Accepting a quote and renewing are sent to `/motorquote` (both need the e-mail sign-in); help, claims and the rest log a Query Pal ticket. It never prices and never says covered. It hands non-motor chats back to the HELP 868 Assistant. **Since 2 December 2026 (his "go") the HELP 868 Assistant hands every car chat to it**: an INSURING A CAR section (insure, quote, apply or renew a car, or a Motor quote: one hand-over line ending "Reply OK to start", then assign to Motor Desk, no ticket; a car claim stays with HELP 868) and `assignConversation` enabled for that alone. **HELP 868's prompt is at about 14,998 of 15,000 characters and is shared with the pendings work**: that same afternoon another session's update replaced it from an older copy and the first INSURING A CAR section was lost. Before any update, get the live prompt, edit that, and check INSURING A CAR and the PENDINGS sections are both still there. **An agent's car goes to the Motor Desk too**: the branch manager's own number is on the agents list, so his first test was read as an agent's question and routed to a support person; the AGENTS section now sends a car to INSURING A CAR first. **The Receptionist assistant (doctor and panel lists) also routes a car to the Motor Desk** (its `assignConversation`, 2 Dec 2026): a chat left with it after a doctor question had answered the car test itself and escalated it to Elizabeth. The prompt and the endpoint bodies live only in respond.io: the Query Pal key sits in the body and must never come into this public repository.
 
 ## The claims intake — `claims/` and `apps-script/Claims.gs`
 
