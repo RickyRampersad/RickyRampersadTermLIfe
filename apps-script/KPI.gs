@@ -29,7 +29,7 @@
    So the script now says who it is. Bump this in the same commit as any
    change to this file, and /redeploy will tell whoever did the deployment
    whether it worked, without them having to ask anybody. */
-var SCRIPT_VERSION = '2026-11-27z9';
+var SCRIPT_VERSION = '2026-12-03a';
 
 var CONFIG = {
   TZ: 'America/Port_of_Spain',
@@ -3132,6 +3132,7 @@ function nudgeDesk_(sid) {
 
 /** Noon. Somebody with no sign-in, no plan and nothing done hears about it while the afternoon can still be used. */
 function remindMidday(e) {
+  if (oneMailOn_()) return 'One e-mail a day is on (ONE_MAIL): the noon nudge is not sent.';
   if (nothingToReport_(e)) return 'Nobody signed in and nothing was filed — nobody nudged.';
   var date = todayISO_();
   var people = publicRoster_().filter(function (p) { return nudgeDesk_(p.staffId); });
@@ -3159,6 +3160,7 @@ function remindMidday(e) {
 /** Three o'clock. Anyone at work today with nothing closed, noted or logged gets one line asking for it before they
  *  leave. A desk whose day has already ended had its close-out notice half an hour before it did. */
 function remindCheckpoint(e) {
+  if (oneMailOn_()) return 'One e-mail a day is on (ONE_MAIL): the 3pm chase is not sent.';
   if (nothingToReport_(e)) return 'Nobody signed in and nothing was filed — nobody nudged.';
   var date = todayISO_();
   var people = publicRoster_().filter(function (p) { return nudgeDesk_(p.staffId); });
@@ -3913,6 +3915,21 @@ function housekeepingTick_() {
     return SCHEDULE[sid] && DAY_MAIL_DESKS.indexOf(sid) > -1 && !absent[sid];
   });
   var expected = function (sid) { return present[sid] || dsSent_(props.getProperty('daystart_first_' + sid + '_' + day)); };
+  // One e-mail a day (3 Dec 2026): the register comes from the Salesforce log-in, and the one e-mail goes at 11:30.
+  var oneMail = oneMailOn_();
+  if (oneMail) {
+    try { var synced = sfLoginSync_(day, mins, present, absent); if (synced.length) runlog_('Salesforce log-ins on the register: ' + synced.join(', ')); } catch (e) { try { runlog_('Salesforce log-in sync failed: ' + String(e && e.message || e).slice(0, 160)); } catch (e2) {} }
+    if (mins >= ONE_MAIL.AT && mins <= ONE_MAIL.AT + 60) {
+      var oneLogins = null;
+      people.forEach(function (p) {
+        var sid = String(p.staffId), key = 'onemail_' + sid + '_' + day;
+        if (props.getProperty(key) || (sent.length && late())) return;
+        if (oneLogins == null) { try { oneLogins = sfLoginsToday_(day); } catch (e) { oneLogins = {}; } }
+        var at = oneLogins[sid] != null ? mmText_(oneLogins[sid]) : (present[sid] || '');
+        if (timedSend_(props, key, now, function () { return sendOneMail_(p, day, at); })) sent.push(p.name + ' (one e-mail)');
+      });
+    }
+  }
 
   // The morning e-mail, half an hour before each desk's start (Ricky, 15
   // October 2026: "all will receive the email 30 minutes before they get in
@@ -3924,7 +3941,7 @@ function housekeepingTick_() {
   var morningSent = 0;
   people.forEach(function (p) {
     var sid = String(p.staffId), sp = parseSpan_(scheduleFor_(sid).hours || '');
-    if (!sp || mins < sp.start - staffMailLead_(sid) || mins > sp.start + 20 || morningSent >= MORNING_MAIL_PER_RUN) return;
+    if (oneMail || !sp || mins < sp.start - staffMailLead_(sid) || mins > sp.start + 20 || morningSent >= MORNING_MAIL_PER_RUN) return;
     if (dsMarkHolds_(props.getProperty('daystart_first_' + sid + '_' + day))) return;
     // Past the budget a second build waits ten minutes for the next run rather than be stopped part-way (21 Oct 2026).
     if (morningSent && late()) return;
@@ -3933,7 +3950,7 @@ function housekeepingTick_() {
     catch (e) { if (!(e && e.logged)) { try { runlog_('morning ' + sid + ' FAILED ' + hhmm_(new Date()) + ': ' + String(e && e.message || e).slice(0, 160)); } catch (e2) {} } }
   });
   // A desk with no morning e-mail ten minutes after its start: Mr Rampersad is told why (26 Oct 2026).
-  try { morningWatch_(day, mins, people, absent); } catch (e) {}
+  if (!oneMail) try { morningWatch_(day, mins, people, absent); } catch (e) {}
 
 
   // 5:00, the Branch Manager's own day; 11:00 his progress; 15:00 he closes out the day.
@@ -3968,7 +3985,7 @@ function housekeepingTick_() {
   // The progress check, half an hour before each person's lunch.
   people.forEach(function (p) {
     var sid = String(p.staffId);
-    if (!expected(sid)) return;
+    if (oneMail || !expected(sid)) return;
     var at = middayAt_(sid);
     if (mins < at || mins > at + HK_WINDOW_MIN) return;
     var key = 'md_' + sid + '_' + day;
@@ -3979,7 +3996,7 @@ function housekeepingTick_() {
   // Five minutes before each person's lunch: close off the morning (Ricky, 23 Oct 2026). The desks in today, and him.
   people.concat([{ staffId: 'ricky', name: nameFor_('ricky') }]).forEach(function (p) {
     var sid = String(p.staffId);
-    if (sid !== 'ricky' && !expected(sid)) return;
+    if (sid !== 'ricky' && (oneMail || !expected(sid))) return;
     var at = lunchOffAt_(sid);
     if (at == null || mins < at || mins > at + HK_WINDOW_MIN) return;
     var key = 'lunchoff_' + sid + '_' + day;
@@ -3989,7 +4006,7 @@ function housekeepingTick_() {
   // Before you leave: 45 minutes before the finish for the desks in CLOSEOUT.AT (Sasha 2:15 on 7 to 3, 3:15 the week of 26 Oct), half an hour otherwise.
   people.forEach(function (p) {
     var sid = String(p.staffId);
-    if (!expected(sid)) return;
+    if (oneMail || !expected(sid)) return;
     var at = closeoutAt_(sid);
     if (mins < at || mins > at + HK_WINDOW_MIN) return;
     var key = 'hkv2_' + sid + '_' + day;   // the official close-out (16 Oct); an earlier version's send does not stop it
@@ -4000,7 +4017,7 @@ function housekeepingTick_() {
   // reads "Did not close the day"; no automatic sign-out any more (Ricky, 19 Oct 2026).
   people.forEach(function (p) {
     var sid = String(p.staffId), endM = endFor_(sid);
-    if (!present[sid]) return;
+    if (oneMail || !present[sid]) return;
     var rk = 'ncrem_' + sid + '_' + day, mk = 'ncchk_' + sid + '_' + day;
     if (mins >= endM && mins <= endM + HK_WINDOW_MIN && !props.getProperty(rk)) {
       if (timedSend_(props, rk, now, function () { return closeoutCheck_(p, day, 'finish'); })) sent.push(p.name + ' (sign-off check)');
@@ -4313,6 +4330,7 @@ var ABSENT_GRACE_MIN = 15;
 function absentDueAt_(sid, day, startM, props) {
   var due = startM + ABSENT_AFTER_MIN;
   if (DAY_MAIL_DESKS.indexOf(sid) < 0) return due;
+  if (oneMailOn_()) return startM + ONE_MAIL.ABSENT_AFTER;
   var v = (props || PropertiesService.getScriptProperties()).getProperty('daystart_first_' + sid + '_' + day);
   if (!dsSent_(v)) return null;
   var at = minutesOf_(String(v));
@@ -4331,6 +4349,7 @@ function autoAbsentTick_(day, mins, present, absent) {
     if (due == null || mins < due) return;
     var key = 'autoabs_' + sid + '_' + day;
     if (props.getProperty(key)) return;
+    if (oneMailOn_() && DAY_MAIL_DESKS.indexOf(sid) > -1) { var d1 = null; try { d1 = sfkDayFor_(sid, day); } catch (e) { return; } if (!d1 || d1.lastAt != null) return; }
     props.setProperty(key, hhmm_(new Date()));
     try { if (writeAutoAbsent_(sid, day, due - ABSENT_AFTER_MIN)) { absent[sid] = 1; out.push(sid); } } catch (e) {}
   });
@@ -16005,6 +16024,100 @@ function mailRouteTest() {
  *  Branch Manager's assistant. Not the managers, and not anybody who has left
  *  but is still marked active on the Access tab. */
 var DAY_MAIL_DESKS = ['sasha', 'elizabeth', 'azariah', 'kamla', 'pawan'];
+/* ── One e-mail a day for the admin staff (3 December 2026, 2026-12-03a) ──
+ *  Ricky: "I want to cut down on the amount of unnecessary emails. Staff logs into Salesforce and checks their day ...
+ *  from 3 emails a day on reminders to 1 email to the admin staff, which must be actioned", then, the same minute:
+ *  "the opens are done in the afternoon unless the pendings are cleared ... we often work in blocks". He chose 11:30,
+ *  before anyone's lunch, and that every other staff reminder stops.
+ *  With ONE_MAIL on (Script Property ONE_MAIL = off puts the old e-mails back):
+ *   - no morning check-in e-mail, no progress check, no lunch close-off, no close-out notice, no sign-off check or
+ *     "did not close the day" mark, and no noon or 3pm nudge for the DAY_MAIL_DESKS. The Branch Manager's own mails,
+ *     the unit managers', the agents' and every report are unchanged;
+ *   - the register is read from Salesforce: each desk's first successful log-in today is its sign-in (sfLoginSync_),
+ *     and its last entry in Salesforce is its last seen. A desk is marked absent only when there is no log-in AND
+ *     nothing done in Salesforce by an hour after its start, because a session left open records no new log-in;
+ *   - at 11:30 each desk gets one e-mail (sendOneMail_): its log-in time, what Mr Rampersad and the managers wrote on
+ *     its tasks with no answer yet, the pendings due (the morning's block), the rest of what is due (the afternoon's,
+ *     once the pendings are clear), and the two scrubs: before lunch and 30 minutes before leaving, then log out. */
+var ONE_MAIL = { AT: 11 * 60 + 30, ABSENT_AFTER: 60, SYNC_EVERY_MIN: 10, LIST: 12, CC_BMA: true };
+function oneMailOn_() {
+  var v = ''; try { v = String(PropertiesService.getScriptProperties().getProperty('ONE_MAIL') || ''); } catch (e) {}
+  return !/^\s*off\s*$/i.test(v);
+}
+/** Each desk's first successful Salesforce log-in today, as minutes past midnight: { sid: min }. */
+function sfLoginsToday_(day) {
+  var users = sfkUsers_() || {}, bySf = {}, out = {};
+  DAY_MAIL_DESKS.forEach(function (s) { if (users[s] && users[s].id) bySf[users[s].id] = s; });
+  var ids = Object.keys(bySf); if (!ids.length) return out;
+  sfkQuery_("SELECT UserId, LoginTime FROM LoginHistory WHERE Status = 'Success' AND LoginTime >= " + sfkUtcAt_(day, 0) +
+    ' AND UserId IN (' + ids.map(soqlStr_).join(',') + ') ORDER BY LoginTime ASC LIMIT 500').forEach(function (r) {
+    var s = bySf[r.UserId], l = sfLocal_(r.LoginTime);
+    if (s && l && l.day === day && out[s] == null) out[s] = l.min;
+  });
+  return out;
+}
+/** Every ONE_MAIL.SYNC_EVERY_MIN minutes: a desk with a Salesforce log-in today and no sign-in on the register is signed
+ *  in at the log-in time. Fills `present`. Returns the desks signed in this run. */
+function sfLoginSync_(day, mins, present, absent) {
+  var props = PropertiesService.getScriptProperties(), slot = day + '_' + Math.floor(mins / ONE_MAIL.SYNC_EVERY_MIN);
+  if (props.getProperty('sflogin_slot') === slot) return [];
+  props.setProperty('sflogin_slot', slot);
+  var logins = sfLoginsToday_(day), out = [];
+  Object.keys(logins).forEach(function (sid) {
+    if (present[sid]) return;
+    var at = mmText_(logins[sid]);
+    try { recordAttendance_({ staffId: sid, name: nameFor_(sid), at: at, via: 'Salesforce log-in' }); present[sid] = at; if (absent[sid]) delete absent[sid]; out.push(sid); } catch (e) {}
+  });
+  return out;
+}
+/** The one e-mail. Returns true when it went. */
+function sendOneMail_(person, day, loginAt) {
+  var sid = String(person.staffId), to = emailFor_(sid);
+  if (!to) return false;
+  var name = nameFor_(sid), first = String(name).split(' ')[0], b_ = function (x) { return '<b>' + esc_(x) + '</b>'; };
+  var book = {}, news = null, base = '', sfOk = sfkConfigured_();
+  if (sfOk) {
+    try { book = (sfkOpenBook_(day) || {})[sid] || {}; } catch (e) { sfOk = false; }
+    try { news = wdNews_(sid, day, null); } catch (e) {}
+    try { base = sfkToken_().instance_url + '/'; } catch (e) {}
+  }
+  var open = function (id) { return base ? ' <a href="' + esc_(base + id) + '" style="color:' + MAIL.navy + ';font-weight:700">open &rarr;</a>' : ''; };
+  var pend = [], rest = [];
+  Object.keys(book).forEach(function (ty) { book[ty].forEach(function (t) {
+    if (!(t.late || t.due === day)) return;
+    (ty === 'Pendings' ? pend : rest).push({ t: t, ty: ty });
+  }); });
+  var byAge = function (a, b) { return String(a.t.due || '').localeCompare(String(b.t.due || '')); };
+  pend.sort(byAge); rest.sort(byAge);
+  var asks = ((news && news.items) || []).filter(function (x) { return x.k === 'note' && !x.answered && (x.role === 'bm' || x.role === 'um' || x.role === 'bma'); });
+  var row = function (x) { var t = x.t;
+    return '<li style="margin:0 0 6px">' + esc_(t.subject) + ' <span style="color:' + MAIL.muted + '">· ' + esc_(x.ty) + ' · ' +
+      (t.late ? '<b style="color:' + MAIL.red + '">due ' + esc_(shortDate_(t.due)) + '</b>' : 'due today') + '</span>' + open(t.id) + '</li>'; };
+  var list = function (arr) { return '<ul style="margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5">' + arr.slice(0, ONE_MAIL.LIST).map(row).join('') + '</ul>' +
+    (arr.length > ONE_MAIL.LIST ? '<div style="font-size:12px;color:' + MAIL.muted + '">and ' + (arr.length - ONE_MAIL.LIST) + ' more in Salesforce.</div>' : ''); };
+  var p = function (h) { return '<div style="font-size:14px;line-height:1.55;margin:0 0 12px">' + h + '</div>'; };
+  var html = p('Good morning, ' + esc_(first) + '. This is your one check for today. ' + (loginAt
+      ? 'Salesforce has you logged in at ' + b_(twelve_(loginAt)) + '.'
+      : '<b style="color:' + MAIL.red + '">Salesforce has no log-in from you today.</b> Your log-in is the register: if you are in, log in now.'));
+  html += sectionLabel_('1 · Answer these first (' + asks.length + ')') + (asks.length
+    ? '<ul style="margin:6px 0 12px;padding-left:18px;font-size:13px;line-height:1.5">' + asks.slice(0, ONE_MAIL.LIST).map(function (x) {
+        return '<li style="margin:0 0 6px"><b>' + esc_(x.by) + '</b> on ' + esc_(x.s) + ': <i>' + esc_(x.said) + '</i>' + open(x.id) + '</li>'; }).join('') + '</ul>'
+    : p('Nothing from Mr Rampersad or the managers is waiting on you. Thank you.'));
+  html += sectionLabel_('2 · Pendings: this morning\'s block (' + pend.length + ')') + (pend.length
+    ? list(pend) + p('<b>Pendings come first.</b> The other work below waits for the afternoon until these are cleared or moved with a note.')
+    : p('No pendings due. You may start on the work below.'));
+  html += sectionLabel_('3 · The rest of what is due: the afternoon (' + rest.length + ')') + (rest.length ? list(rest) : p('Nothing else is due today.'));
+  html += sectionLabel_('4 · Before lunch and before you leave') +
+    p('Before lunch, and again 30 minutes before you leave, go through your tasks and Chatter. Close each item with a note saying who was spoken to and what was agreed, or move it to a new date with the reason. Then log out of Salesforce: your log-in and log-out are your attendance.');
+  if (!sfOk) html += p('<i>Salesforce could not be read for this e-mail, so the lists above are empty. Work from your tasks in Salesforce.</i>');
+  var total = asks.length + pend.length + rest.length;
+  var cc = []; try { if (ONE_MAIL.CC_BMA && sid !== 'kamla') { var k = emailFor_('kamla'); if (k) cc.push(k); } } catch (e) {}
+  mailSend_({ to: to, cc: cc.join(','), name: 'Ricky Rampersad Branch',
+    subject: 'Your day · ' + shortDate_(day) + ' · ' + (total ? total + ' to action' : 'all clear') + (loginAt ? '' : ' · no Salesforce log-in'),
+    htmlBody: shell_('Your one check for today', prettyDate_(day) + ' · ' + esc_(name), html) });
+  return true;
+}
+
 
 /** What Salesforce says about one person's day, for the housekeeping e-mail. */
 function sfkDayFor_(staffId, day) {
@@ -24183,13 +24296,13 @@ function recordAttendance_(profile) {
   var cache = null, key = 'att_' + sid + '_' + day;
   try { cache = CacheService.getScriptCache(); var hit = cache.get(key); if (hit) return JSON.parse(hit); } catch (e) {}
 
-  var sh = attSheet_(), rows = sheetObjects_(sh), now = new Date();
+  var sh = attSheet_(), rows = sheetObjects_(sh), now = new Date(), at = profile.at || hhmm_(now);
   var found = attRow_(rows, day, sid), out;
   if (found && !timeStr_(found.row.FirstSignIn) && (String(found.row.MarkedBy || '') === 'tracker' || String(found.row.Status || '').toLowerCase() === 'absent')) {
     // Marked absent (by the clock, or ahead by a manager), and here after all: in, late by the minute (20 Oct 2026: whoever marked it).
     var auto = String(found.row.MarkedBy || '') === 'tracker';
-    var back = { FirstSignIn: hhmm_(now), LastSeen: hhmm_(now), Status: 'in', MarkedBy: sid, UpdatedAt: now,
-                 Reason: 'Signed in at ' + twelve_(hhmm_(now)) + (auto ? ', after the automatic absence' : ', though marked absent (' + String(found.row.Reason || 'no reason') + ')') };
+    var back = { FirstSignIn: at, LastSeen: at, Status: 'in', MarkedBy: profile.via || sid, UpdatedAt: now,
+                 Reason: (profile.via ? profile.via + ' at ' : 'Signed in at ') + twelve_(at) + (auto ? ', after the automatic absence' : ', though marked absent (' + String(found.row.Reason || 'no reason') + ')') };
     writeRow_(sh, found.at, colMap_(sh), back);
     out = attOut_(Object.assign({}, found.row, back), sid); out.first = true;
     // What moved away this morning and nobody has touched comes back.
@@ -24198,8 +24311,8 @@ function recordAttendance_(profile) {
     writeRow_(sh, found.at, colMap_(sh), { LastSeen: hhmm_(now), UpdatedAt: now });
     out = attOut_(found.row, sid); out.first = false;
   } else {
-    var o = { Date: day, StaffId: sid, Name: profile.name || sid, FirstSignIn: hhmm_(now),
-              LastSeen: hhmm_(now), SignedOut: '', Status: 'in', Reason: '', MarkedBy: sid,
+    var o = { Date: day, StaffId: sid, Name: profile.name || sid, FirstSignIn: at,
+              LastSeen: at, SignedOut: '', Status: 'in', Reason: profile.via || '', MarkedBy: profile.via ? 'salesforce' : sid,
               UpdatedAt: now };
     // In the sheet's own column order. Writing in ATT.head's order put every
     // value one or more columns over once SignedOut had been added on the end:
