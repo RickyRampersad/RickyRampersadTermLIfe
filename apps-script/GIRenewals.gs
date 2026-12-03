@@ -951,11 +951,11 @@ function girItemLabel_(x) {
 }
 /** The letter's own words without the AI: plain, from the facts. */
 function girTemplate_(r, notice) {
-  var first = r.contact.first || '', up = notice && r.lastPremium ? Math.round((notice.total - r.lastPremium) / r.lastPremium * 1000) / 10 : null;
+  var first = r.contact.first || '', up = notice && notice.total && r.lastPremium ? Math.round((notice.total - r.lastPremium) / r.lastPremium * 1000) / 10 : null;
   var noun = (GIR_LINES[r.line] && GIR_LINES[r.line].noun) || r.lineLabel.toLowerCase();
   if (r.line === 'motor' && r.items.length > 1) noun = 'vehicles';
   return { opening: 'Thank you for insuring your ' + noun + ' with us. Your policy ' + r.policy + ' renews on ' + tDmy_(r.ren) + '. ' +
-      (up === null ? 'The details are below.' : up > 0.5 ? 'This year\'s premium is ' + girMoney_(notice.total) + ', ' + up + '% more than last year.' : up < -0.5 ? 'This year\'s premium is ' + girMoney_(notice.total) + ', ' + Math.abs(up) + '% less than last year.' : 'This year\'s premium is ' + girMoney_(notice.total) + ', about the same as last year.'),
+      (up === null ? 'Below is what renews, with last year\'s value and premium beside this year\'s. Choose your values and how to pay on your renewal page, and Guardian General will confirm this year\'s premium; we will tell you it as soon as they do.' : up > 0.5 ? 'This year\'s premium is ' + girMoney_(notice.total) + ', ' + up + '% more than last year.' : up < -0.5 ? 'This year\'s premium is ' + girMoney_(notice.total) + ', ' + Math.abs(up) + '% less than last year.' : 'This year\'s premium is ' + girMoney_(notice.total) + ', about the same as last year.'),
     points: [], closing: 'Please approve your renewal, or tell us what has changed, on your renewal page.', ai: false };
 }
 /** Draft with AI: the three personal parts, from the facts. A person edits and an approver approves before anything goes. */
@@ -1689,6 +1689,12 @@ function girProceed_(who, r, st, b, save, po) {
   if (writeSf && !tSfOn_()) return { ok: false, error: 'Salesforce is not linked to this project.' };
   var values = Object.assign({}, girJ_(st && st.Values, {}));
   Object.keys(answer.values || {}).forEach(function (id) { var v = girNum_(answer.values[id]); if (v > 0) values[id] = { value: v, by: 'the client', src: 'client' }; });
+  /* A value the client approved AS PROPOSED is the value they said yes to (the 10% suggestion on their page and in their
+     letter), not last year's: without this a plain "approve" sent Guardian General last year's figure. */
+  (girJ_(st && st['Client view'], {}).items || []).forEach(function (vi) {
+    if (!vi || values[vi.id] || !vi.adjust || !vi.value || !vi.lastValue || Math.abs(vi.value - vi.lastValue) < 1) return;
+    values[vi.id] = { value: vi.value, by: 'the client, as proposed', src: 'client' };
+  });
   var today = gcmToday_(), holderEmail = gcmText_(st && st['Holder e-mail']), holder = girTitle_(gcmText_(st && st.Holder) || who.name);
   /* A risk the client took off is NOT renewed: no new cover term is made for it, which is
      exactly how a vehicle leaves cover — last year's term stays as the record of last year.
@@ -2344,7 +2350,7 @@ function girCoverSummaryHtml_(st) {
     var cover = off[x.id] ? 'Not renewing' : third ? 'Third party' + (tp[x.id] === 'tp' ? ' (from this year)' : '') : (x.coverage ? String(x.coverage).replace(/^(private|commercial)\s+/i, '') : 'Comprehensive');
     var last = (third && tp[x.id] !== 'tp' ? 'Third party' : x.lastValue ? 'Value ' + girWhole_(x.lastValue) : '') + (x.lastPremium ? '<br>Premium ' + girMoney_(x.lastPremium) : '');
     var now = off[x.id] ? '' : (third ? 'Covers others, not your vehicle' : newV ? 'Value ' + girWhole_(newV) : '') + (x.newPremium ? '<br>Premium ' + girMoney_(x.newPremium) : '');
-    return '<tr><td style="' + td + '">' + tEsc_(x.label) + '</td><td style="' + td + '">' + tEsc_(cover) + '</td><td style="' + td + '">' + last + '</td><td style="' + td + '">' + now + '</td></tr>';
+    return '<tr><td style="' + td + '">' + tEsc_(x.vehicle && x.coverage ? String(x.label).replace(/, [^,]*$/, '') : x.label) + '</td><td style="' + td + '">' + tEsc_(cover) + '</td><td style="' + td + '">' + last + '</td><td style="' + td + '">' + now + '</td></tr>';
   }).join('');
   var yrs = v.years || [], ly = yrs[yrs.length - 1];
   var lastLine = ly ? '<p style="font-size:14px;margin:8px 0 0">Last year, ' + tEsc_(tDmy_(ly.from)) + (ly.to ? ' to ' + tEsc_(tDmy_(ly.to)) : '') + ', your premium was <b>' + tEsc_(girMoney_(ly.premium || v.lastPremium)) + '</b>' +
@@ -2364,7 +2370,7 @@ function girPremTold_(r, st) {
   var notice = girJ_(st.Notice, null), view = girJ_(st['Client view'], null) || {};
   rem.prem = { at: gcmWhen_(new Date()), total: total };
   if (notice && notice.total && Math.abs(notice.total - total) < 1) { girSave_(gcmText_(st.Key), { Reminders: rem }); return false; }
-  view.total = total; st['Client view'] = view;
+  view.total = total; st['Client view'] = JSON.stringify(view);
   var ans = girJ_(st['Client answer'], null) || {}, pay = ans.pay;
   var last = view.lastPremium || 0, ch = last ? Math.round((total - last) / last * 1000) / 10 : null;
   girClientNote_(st, r, 'Your renewal premium · policy ' + r.policy,
@@ -2662,7 +2668,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-03a';
+var GIR_BUILD = '2026-12-03b';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_() };

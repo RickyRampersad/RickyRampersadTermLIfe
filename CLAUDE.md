@@ -6814,6 +6814,13 @@ is separate and untouched.
     value is proposed fresh each year. Vendor WhatsApp renewal figures were found and NOT used: none is independent.
   - Tests in the scratchpad: `gir3/sim.js` (the hourly run across ten renewals, nothing twice), `gir3/auto.js` (a value
     chosen on the page goes as a quote request), `gir3/page.js` (the rating card on a phone).
+  - **`/renewaldesk/example.html` is a worked example** (asked for as "show an example"): every message for one made-up
+    client (Anika Sample, two cars, renewing 20 Dec), written by the desk's own code. It is generated, never edited by hand:
+    `example/ex.js` in the scratchpad runs GIRenewals.gs in Node and writes the page. Re-run it after changing any client
+    message. Building it found three faults, fixed in 2026-12-03b: with no notice read, the letter said "This year's premium
+    is TT$0.00, about the same as last year"; a plain approve sent Guardian General last year's value instead of the 10%
+    proposed one the client said yes to (`girProceed_` now takes the client view's proposed value); and the premium e-mail
+    lost the client's name and the vehicle table (`girPremTold_` kept the view as an object where the note reads text).
 - **Motor renewals: 10%, the permit, and four ways to pay** (2 December 2026: "if it is comprehensive you are to suggest a
   depreciation starting 10% ... a current drivers permit expiry ... a choice on payment whether online, we get the card details
   ... come in at a location or we can collect a cheque ... timing is 5 working days").
