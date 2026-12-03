@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pendings on WhatsApp | Ricky Rampersad Branch</title>
+<meta name="description" content="Your pendings are live on WhatsApp: see every case, chase what is with Guardian, set a date on what is waiting on you. A 90 second tour.">
+<link rel="canonical" href="https://rickyrampersadbranch.com/whatsapppendings/">
+<meta property="og:type" content="video.other"><meta property="og:site_name" content="Ricky Rampersad Branch">
+<meta property="og:title" content="Your pendings are now on WhatsApp">
+<meta property="og:description" content="Send My pendings to HELP 868. Chase what is with Guardian, set a date on what is waiting on you. 90 second tour.">
+<meta property="og:url" content="https://rickyrampersadbranch.com/whatsapppendings/">
+<meta property="og:image" content="https://rickyrampersadbranch.com/help868/pendings-launch.jpg">
+<meta property="og:video" content="https://rickyrampersadbranch.com/help868/pendings-launch.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://rickyrampersadbranch.com/help868/pendings-launch.jpg">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/help868/mark.svg">
+<style>
+:root{--navy:#0d1f33;--card:#1b4268;--g:#25D366;--g2:#128c7e;--ink:#fff;--mut:#b9cadd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--navy);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 40px}
+header{display:flex;align-items:center;gap:12px;padding:16px 0}
+header img{width:44px;height:44px;border-radius:12px}header b{display:block}header span{font-size:14px;color:var(--mut)}
+h1{font-size:clamp(30px,8vw,42px);line-height:1.08;margin:8px 0 10px;letter-spacing:-.02em}h1 em{font-style:normal;color:var(--g)}
+p.lede{color:var(--mut);margin:0 0 18px}
+video{width:100%;border-radius:20px;background:#000;display:block;max-height:78vh;object-fit:contain}
+h2{font-size:22px;margin:30px 0 6px}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;color:#0d1f33;border-radius:18px;padding:18px 20px;font-size:16px;margin:10px 0 14px;border-left:8px solid var(--g)}
+.btns{display:grid;gap:10px}
+.btn{display:block;text-align:center;text-decoration:none;font-weight:700;font-size:18px;padding:16px 20px;border-radius:14px;border:0;cursor:pointer;font-family:inherit}
+.go{background:#128c7e;color:#fff}.alt{background:#fff;color:#0d1f33}.ghost{background:transparent;color:#fff;border:2px solid var(--card)}
+.note{color:var(--mut);font-size:14px;margin-top:12px}
+.btn:focus-visible{outline:3px solid #00CFEA;outline-offset:2px}
+</style></head><body><div class="wrap">
+<header><img src="/help868/mark.svg" alt=""><div><b>Ricky Rampersad Branch</b><span>HELP 868 · Pending Desk</span></div></header>
+<h1>Your pendings are <em>live on WhatsApp</em>.</h1>
+<p class="lede">See every case, chase what is with Guardian, set a date on what is waiting on you. Managers see their team.</p>
+<video controls playsinline preload="metadata" poster="/help868/pendings-launch.jpg" src="/help868/pendings-launch.mp4"></video>
+<h2>Post it to your clients and colleagues</h2>
+<p class="lede" style="margin-bottom:0">Tap Share on WhatsApp, pick a chat, and send. Or copy the message and post it anywhere.</p>
+<div class="msg" id="msg">*Your pendings are now on WhatsApp.*
+
+Send &quot;My pendings&quot; to HELP 868 and see every case: the days open, and who is holding it up. With Guardian? Tap Chase now and it replies on the last email, copying you and support. Waiting on you? It asks when you will submit, so nothing is chased by mistake.
+
+Managers: tap My team to see every agent.
+
+Watch the 90 second tour: https://rickyrampersadbranch.com/whatsapppendings/
+
+*Reply with one pending you are chasing today.*</div>
+<div class="btns">
+<a class="btn go" id="share" href="https://wa.me/?text=%2AYour%20pendings%20are%20now%20on%20WhatsApp.%2A%0A%0ASend%20%22My%20pendings%22%20to%20HELP%20868%20and%20see%20every%20case%3A%20the%20days%20open%2C%20and%20who%20is%20holding%20it%20up.%20With%20Guardian%3F%20Tap%20Chase%20now%20and%20it%20replies%20on%20the%20last%20email%2C%20copying%20you%20and%20support.%20Waiting%20on%20you%3F%20It%20asks%20when%20you%20will%20submit%2C%20so%20nothing%20is%20chased%20by%20mistake.%0A%0AManagers%3A%20tap%20My%20team%20to%20see%20every%20agent.%0A%0AWatch%20the%2090%20second%20tour%3A%20https%3A//rickyrampersadbranch.com/whatsapppendings/%0A%0A%2AReply%20with%20one%20pending%20you%20are%20chasing%20today.%2A" target="_blank" rel="noopener">Share on WhatsApp</a>
+<button class="btn alt" id="copy" type="button">Copy the message</button>
+<a class="btn ghost" id="try" href="#">Try it now: send My pendings</a>
+</div>
+<p class="note" id="status" role="status"></p>
+</div>
+<script>
+(function(){var NUM='18684357868',m=document.getElementById('msg'),st=document.getElementById('status');
+document.getElementById('try').href='https://wa.me/'+NUM+'?text='+encodeURIComponent('My pendings');
+document.getElementById('copy').onclick=function(){var t=m.textContent;
+ function ok(){st.textContent='Copied. Paste it into WhatsApp.';}
+ function old(){var r=document.createRange();r.selectNodeContents(m);var s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand('copy');ok()}catch(e){st.textContent='Press and hold the message, then Copy.'}}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,old);else old();};
+})();
+</script>
+<!-- rrb-views -->
+<script>
+(function(){var u='https://script.google.com/macros/s/AKfycbzL03on4sbwsbXd26RvV3cR_OxzGxf2058IJhMiQsMTA74bslyS_HXsmhCEeiSoho4F/exec';if(u.indexOf('http')!==0)return;try{
+(new Image()).src=u+'?p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent((document.referrer||'').slice(0,200))+'&z='+Date.now();
+}catch(e){}})();
+</script>
+</body></html>
