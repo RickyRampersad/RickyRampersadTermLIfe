@@ -43,7 +43,7 @@ var H868 = {
 };
 
 /** Shown by help868.ping so a deploy can be checked from outside: change it with every paste. */
-var H868_BUILD = '2026-12-03e · three-button client answers (Spoke to client first), manager team buttons';
+var H868_BUILD = '2026-12-03f · faster My pendings (one inbox look-up), manager team buttons';
 function help868Route_(p) {
   var action = String(p.action || '');
   if (action === 'help868.ping') return { ok: true, build: H868_BUILD, on: help868On_(), agents: help868Allow_().length, salesforce: help868SfOn_(), salesforceReady: help868SfReady_(),
@@ -341,7 +341,6 @@ function help868Pendings_(p, digits) {
   var byAgent = {}; rows.forEach(function (x) { var a = byAgent[x.agentName] = byAgent[x.agentName] || { agent: x.agentName, cases: 0, overdue: 0, noOpenTask: 0 };
     a.cases++; if (x.overdue > 0) a.overdue++; if (!x.openTasks) a.noOpenTask++; });
   rows.forEach(function (x) { delete x.agentName; x.received = help868DaysBack_(x.days); });
-  if (!wide && rows.length) { try { help868GroupActivity_(rows.slice(0, 3)); } catch (eA) {} }   // the last e-mail and the last task note, with dates, on the first cases
   var notOnReport = [];
   if (!wide) { var onRep = {}; rows.forEach(function (x) { onRep[x.policy] = 1; }); gone.forEach(function (x) { onRep[x.policy] = 1; }); notOnReport = help868SfOnlyPending_(s, '', onRep); }
   var sent = false, offerSent = false, teamSent = false;
@@ -351,7 +350,9 @@ function help868Pendings_(p, digits) {
       ['▶️ Work my list', '✅ Settled', '⚠️ My attention']);
     if (sent) {   // the same options as the group records, on the case where an action will help, chosen by who the case is waiting on
       var state = function (x) { return x.youDo.length ? 'agent' : (x.clientDo.length && !x.withGuardian.length) ? 'client' : 'guardian'; };
-      var f0 = rows.filter(function (x) { return state(x) === 'guardian'; })[0] || rows[0], st0 = state(f0), la = f0.lastActivity || {}, ln = [];
+      var f0 = rows.filter(function (x) { return state(x) === 'guardian'; })[0] || rows[0], st0 = state(f0), ln = [];
+      try { help868GroupActivity_([f0]); } catch (eA) {}   // the last e-mail and task note, for the one case the buttons are for (one look-up keeps the first call fast)
+      var la = f0.lastActivity || {};
       if (f0.received) ln.push('Received ' + help868NiceDay_(f0.received) + ' (' + f0.days + ' days).');
       if (la.email && la.email.on) ln.push('Last e-mail ' + help868NiceDay_(la.email.on) + (la.email.who === 'us' ? ', no reply since' : ', they replied') + '.');
       if (la.task && la.task.lastNoteOn) ln.push('Last task note ' + help868NiceDay_(la.task.lastNoteOn) + '.');
