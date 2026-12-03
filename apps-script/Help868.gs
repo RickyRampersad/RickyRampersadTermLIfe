@@ -39,7 +39,7 @@ var H868 = {
   LOG_HEAD: ['Reference', 'When', 'Category', 'Who', 'Role', 'Agent no.', 'Summary', 'Owner', 'Status', 'Number ending', 'Salesforce'],
   CATS: { pending: 'Pending application', payment: 'Premium or payment', general: 'General follow-up', other: 'Other' },
   ROLES: /^(agent|um|bm|abm|staff)$/,
-  PER_HOUR: 40, MAX_ROWS: 12, DUPE_MIN: 12, SUMMARY: 400, CODE_MIN: 10, CODE_TRIES: 5, CODE_GAP_SEC: 60, SESSION_MIN: 30, MAX_REQS: 12
+  PER_HOUR: 150, MAX_ROWS: 12, DUPE_MIN: 12, SUMMARY: 400, CODE_MIN: 10, CODE_TRIES: 5, CODE_GAP_SEC: 60, SESSION_MIN: 30, MAX_REQS: 12
 };
 
 function help868Route_(p) {

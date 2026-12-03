@@ -215,7 +215,7 @@ env.tSfSend_ = () => { throw new Error('boom'); };
 e = route({ key: KEY, action: 'help868.enquiry', phone: '8689990004', summary: 'Anything' });
 ok('Salesforce failing still files the enquiry', e.ok && e.filed && e.salesforce === 'failed', JSON.stringify(e));
 
-let limited = false; for (let i = 0; i < 45; i++) if (route({ key: KEY, action: 'help868.case', phone: '8689990003' }).limited) limited = true;
+let limited = false; for (let i = 0; i < 160; i++) if (route({ key: KEY, action: 'help868.case', phone: '8689990003' }).limited) limited = true;
 ok('one number is rate limited', limited);
 
 const out = route({ action: 'help868.ping' });
