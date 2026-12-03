@@ -1,17 +1,12 @@
 {
- "tts/out/pend3fix/01.mp3": [
+ "tts/out/pend3fix2/01.mp3": [
   "en",
   0.997,
-  "Chasing your pendings using phone calls, emails, and waiting. From today, it's one message on WhatsApp."
+  "Chasing your pinings took phone calls, emails, and a lot of waiting. From today, it's one message on WhatsApp."
  ],
- "tts/out/pend3fix/02.mp3": [
+ "tts/out/pend3fix2/02.mp3": [
   "en",
-  0.997,
-  "before chasing mint, finding the email, finding the thread, copying everyone, and hoping. Now you just tap Chase Now."
- ],
- "tts/out/pend3fix/03.mp3": [
-  "en",
-  0.994,
-  "No more digging. No more guessing. Your pendings, chaste and dated. Write on WhatsApp. Starting today, send my pendings."
+  0.998,
+  "Before you got to find the email, find the thread, copy everyone, and hope. Now you just tap Chase Now."
  ]
 }
