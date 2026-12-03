@@ -1,62 +1,17 @@
 {
- "tts/out/pend3/01.mp3": [
+ "tts/out/pend3fix/01.mp3": [
   "en",
   0.997,
-  "Chasing appending used to mean phone calls, emails, and waiting. From today, it's one message on WhatsApp."
+  "Chasing your pendings using phone calls, emails, and waiting. From today, it's one message on WhatsApp."
  ],
- "tts/out/pend3/02.mp3": [
+ "tts/out/pend3fix/02.mp3": [
   "en",
-  0.999,
-  "Which cases are open? Who has it? Did anyone reply? You had to dig through sheets, emails, and calls just to find out."
+  0.997,
+  "before chasing mint, finding the email, finding the thread, copying everyone, and hoping. Now you just tap Chase Now."
  ],
- "tts/out/pend3/03.mp3": [
-  "en",
-  0.991,
-  "Now send my pindings. Every case, the days it's been open and who is holding it up. In seconds."
- ],
- "tts/out/pend3/04.mp3": [
-  "en",
-  0.999,
-  "Waiting on you. Waiting on a client. Or with Guardian. Color-coded. So you know exactly where to start."
- ],
- "tts/out/pend3/05.mp3": [
-  "en",
-  0.996,
-  "You'll win a chase, find the email, find the thread, copy everyone, and hope. Now you just tap Chase Now."
- ],
- "tts/out/pend3/06.mp3": [
-  "en",
-  0.998,
-  "Help 868 finds the last email and replies on the same thread. You support and the branch are copied with the dates, so nobody has to explain it again."
- ],
- "tts/out/pend3/07.mp3": [
-  "en",
-  0.995,
-  "and it never chases by mistake. If a case is waiting on you, we ask when will you submit? You pick a day and we remind you that morning. Never twice in two working days."
- ],
- "tts/out/pend3/08.mp3": [
-  "en",
-  0.998,
-  "Waiting on a client, tap, spoke to client, then tell us what they said. Three taps, no scrolling, and it's always optional."
- ],
- "tts/out/pend3/09.mp3": [
-  "en",
-  0.998,
-  "Stuck, tap, ask support, and a real person picks it up with a whole case in front of them."
- ],
- "tts/out/pend3/10.mp3": [
-  "en",
-  0.999,
-  "Managers, you recognize the moment you message. Tap my team, you see every agent with their cases, what's overdue, and who to call first."
- ],
- "tts/out/pend3/11.mp3": [
-  "en",
-  0.998,
-  "And for the branch manager, the whole branch by agent, with what needs action today, what's escalated, and which dates were missed."
- ],
- "tts/out/pend3/12.mp3": [
+ "tts/out/pend3fix/03.mp3": [
   "en",
   0.994,
-  "No more digging. No more guessing. Your pendings, chaste, and dated. Right on WhatsApp. Starting today, send my pendings."
+  "No more digging. No more guessing. Your pendings, chaste and dated. Write on WhatsApp. Starting today, send my pendings."
  ]
 }
