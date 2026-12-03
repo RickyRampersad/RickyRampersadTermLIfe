@@ -43,7 +43,7 @@ var H868 = {
 };
 
 /** Shown by help868.ping so a deploy can be checked from outside: change it with every paste. */
-var H868_BUILD = '2026-12-03c · 150 an hour, three-button asks, one send in 45 s, typed dates';
+var H868_BUILD = '2026-12-03d · 150 an hour, three-button asks, one send in 45 s, typed dates, Salesforce-only pendings';
 function help868Route_(p) {
   var action = String(p.action || '');
   if (action === 'help868.ping') return { ok: true, build: H868_BUILD, on: help868On_(), agents: help868Allow_().length, salesforce: help868SfOn_(), salesforceReady: help868SfReady_(),
@@ -342,10 +342,12 @@ function help868Pendings_(p, digits) {
     a.cases++; if (x.overdue > 0) a.overdue++; if (!x.openTasks) a.noOpenTask++; });
   rows.forEach(function (x) { delete x.agentName; x.received = help868DaysBack_(x.days); });
   if (!wide && rows.length) { try { help868GroupActivity_(rows.slice(0, 3)); } catch (eA) {} }   // the last e-mail and the last task note, with dates, on the first cases
+  var notOnReport = [];
+  if (!wide) { var onRep = {}; rows.forEach(function (x) { onRep[x.policy] = 1; }); gone.forEach(function (x) { onRep[x.policy] = 1; }); notOnReport = help868SfOnlyPending_(s, '', onRep); }
   var sent = false, offerSent = false;
   if (!wide && rows.length) {
     var lines = rows.slice(0, 8).map(function (x) { return '• *' + help868Title_(x.client) + ', ' + x.policy + '* · ' + x.days + 'd' + (x.youDo.length ? ' · you: ' + x.youDo[0] : x.clientDo.length ? ' · client: ' + x.clientDo[0] : ' · with Guardian'); });
-    sent = help868Buttons_(digits, '*Your pendings, ' + help868First_(s.name) + '* (' + rows.length + ')' + '\n\n' + lines.join('\n') + (rows.length > 8 ? '\n…and ' + (rows.length - 8) + ' more' : '') + (gone.length ? '\n\n' + gone.length + ' already issued: nothing to send.' : '') + '\n\nTap *Work my list* to go one case at a time.',
+    sent = help868Buttons_(digits, '*Your pendings, ' + help868First_(s.name) + '* (' + rows.length + ')' + '\n\n' + lines.join('\n') + (rows.length > 8 ? '\n…and ' + (rows.length - 8) + ' more' : '') + (notOnReport.length ? '\n\n*In Salesforce but not on head office\'s report yet:*\n' + notOnReport.slice(0, 4).map(function (x) { return '• ' + x.client + ', ' + x.policy + ' · ' + (x.days != null ? x.days + 'd · ' : '') + x.status; }).join('\n') : '') + (gone.length ? '\n\n' + gone.length + ' already issued: nothing to send.' : '') + '\n\nTap *Work my list* to go one case at a time.',
       ['▶️ Work my list', '✅ Settled', '⚠️ My attention']);
     if (sent) {   // the same options as the group records, on the case where an action will help, chosen by who the case is waiting on
       var state = function (x) { return x.youDo.length ? 'agent' : (x.clientDo.length && !x.withGuardian.length) ? 'client' : 'guardian'; };
@@ -362,6 +364,7 @@ function help868Pendings_(p, digits) {
   }
   return { ok: true, verified: true, ready: true, sentToChat: sent || undefined, optionsSent: offerSent || undefined, name: help868First_(s.name), sees: sc.label, updated: ch.cu > -1 && ch.rows[0] ? String(ch.rows[0][ch.cu] || '') : '',
     byAgent: Object.keys(byAgent).length > 1 ? Object.keys(byAgent).map(function (k) { return byAgent[k]; }).sort(function (a, b) { return (b.overdue - a.overdue) || (b.cases - a.cases); }) : undefined,
+    notOnReport: notOnReport.length ? notOnReport : undefined,
     total: rows.length, overdue: rows.filter(function (x) { return x.overdue > 0; }).length, noOpenTask: rows.filter(function (x) { return !x.openTasks; }).length,
     shown: Math.min(rows.length, H868.MAX_ROWS), cases: rows.slice(0, H868.MAX_ROWS),
     alreadyIssued: gone.length ? gone.slice(0, H868.MAX_ROWS) : undefined,
@@ -422,13 +425,42 @@ function help868Report_(agentTest, typed) {
     openCount: open.length, closedCount: mine.length - open.length,
     requirements: open.slice(0, H868.MAX_REQS).map(function (r) { return { code: cell(r, c.code), name: cell(r, c.name), status: cell(r, c.st), whoActsNext: cell(r, c.who), rag: cell(r, c.rag), since: cell(r, c.rdate).slice(0, 10), lastToSettle: /^y/i.test(cell(r, c.last)) }; }) };
 }
+/** Cases Salesforce still shows as pending (Underwriting incomplete, Missing Reqts, Pending) that head office's pending report does not carry.
+ *  An agent saw one missing on 3 Dec 2026: the list reads only the report, so a case Salesforce holds as incomplete never showed. `typed` narrows to one
+ *  policy by its last digits. Group records stay on the group list. */
+function help868SfOnlyPending_(s, typed, onReport) {
+  var out = [];
+  try {
+    if (!help868SfReady_()) return out;
+    var id = help868AgentId_(s.name); if (!id) return out;
+    var q = "SELECT POLICY__c, FIRST_NAME__c, LAST_NAME__c, Contact__r.Name, App_Received_Date__c, Policy_Status_Description__c FROM CLIENT_PORTFOLIO__c WHERE AGENT__c = " + help868Lit_(id) +
+      " AND (Policy_Status_Description__c LIKE 'Underwriting incomplete%' OR Policy_Status_Description__c LIKE 'Missing%' OR Policy_Status_Description__c = 'Pending')" +
+      " AND RecordType.Name NOT IN ('LIFE(GROUP)','HEALTH (GROUP)')" + (typed ? " AND POLICY__c LIKE " + help868Lit_('%' + typed) : '') + " ORDER BY App_Received_Date__c ASC LIMIT 30";
+    var today = help868Today_(), seen = {};
+    tSfQuery_(q).forEach(function (r) {
+      var pol = String(r.POLICY__c || ''); if (!pol || seen[pol] || (onReport && onReport[pol])) return; seen[pol] = 1;
+      var rec = String(r.App_Received_Date__c || '');
+      out.push({ policy: pol, client: help868Title_([r.FIRST_NAME__c, r.LAST_NAME__c].filter(Boolean).join(' ') || String((r.Contact__r && r.Contact__r.Name) || '')), received: rec,
+        days: rec ? help868Days_(rec, today) : null, status: String(r.Policy_Status_Description__c || '') });
+    });
+  } catch (e) { help868Log_('salesforce-only pending look-up failed: ' + (e && e.message)); }
+  return out;
+}
 function help868Case_(p, digits) {
   var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
   var typed = String(p.policy || '').replace(/\D/g, '');
   if (typed.length < 4) return { ok: true, verified: true, found: false, message: 'Ask for the policy number, or at least its last four digits.' };
   var rep = help868Report_(help868Scope_(s).test, typed);
   if (rep.ambiguous) return { ok: true, verified: true, found: false, message: rep.count + ' cases you can see end that way. Ask for more of the number.' };
-  if (rep.none) return { ok: true, verified: true, found: false, message: rep.none };
+  if (rep.none) {
+    var so = help868SfOnlyPending_(s, typed)[0];
+    if (so) {
+      try { CacheService.getScriptCache().put('h868_offer_' + digits, JSON.stringify({ pol: so.policy, kind: 'ind', state: 'guardian' }), 1800); } catch (e3) {}
+      return { ok: true, verified: true, found: true, onSalesforceOnly: true, name: help868First_(s.name), policy: so.policy, client: so.client, received: so.received, daysSinceReceived: so.days, salesforceStatus: so.status,
+        message: 'This case IS yours, but it is not on head office\'s pending report yet. Salesforce shows it as "' + so.status + '"' + (so.received ? ' since ' + help868NiceDay_(so.received) + ' (' + so.days + ' days)' : '') + '. So I cannot see which requirement is open or who has it. Say that plainly, give the client name and policy, and offer Ask support (to ask head office for the requirements and add a task) and Remind me.' };
+    }
+    return { ok: true, verified: true, found: false, message: rep.none };
+  }
   var out = { ok: true, verified: true, found: true, name: help868First_(s.name), agent: help868First_(rep.agent), policy: rep.policy, client: rep.client, applicationNo: rep.app,
     underwritingComments: rep.comments, nextFollowUp: rep.nextFollowUp, underwriter: rep.underwriter, caseOfficer: rep.caseOfficer, suspense: rep.suspense, premium: rep.premium, daysSinceSubmission: rep.days, decision: rep.decision,
     openRequirements: rep.openCount, closedRequirements: rep.closedCount, requirements: rep.requirements };
@@ -2989,6 +3021,7 @@ function help868RemindAsk_(digits, policy) {
 function help868IndFollow_(s, digits, act, key) {
   var typed = String(key || '').replace(/\D/g, ''); if (typed.length < 4) return { ok: true, verified: true, sent: false, message: 'Say which policy.' };
   var rep = help868Report_(help868Scope_(s).test, typed);
+  if (rep.none) { var so = help868SfOnlyPending_(s, typed)[0]; if (so) rep = { policy: so.policy, client: so.client, days: so.days, requirements: [{ name: 'Not yet on head office\'s pending report (Salesforce: ' + so.status + ')', whoActsNext: '' }] }; }
   if (rep.none || rep.ambiguous) return { ok: true, verified: true, sent: false, reason: 'not_found', message: rep.none || 'More than one case ends that way. Give more of the number.' };
   var policy = rep.policy, iso = help868DaysBack_(rep.days), client = help868Title_(rep.client || '');
   if (act === 'remind') return help868RemindAsk_(digits, policy);

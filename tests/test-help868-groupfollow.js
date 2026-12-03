@@ -298,4 +298,12 @@ env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\
 graph.length = 0; ag = route({ ...base, action: 'help868.groups', followup: 'Chase 1000895017' });
 ok('filter: chased yesterday, so no second chase inside two working days', ag.reason === 'too_soon' && !graph.some(x => /\/reply$/.test(x.url)), JSON.stringify(ag).slice(0, 160));
 env.help868ReqIndex_ = ri0; env.help868Report_ = rep1;
+// a case Salesforce holds as incomplete but head office's report does not carry: it is shown, not denied
+const sq0 = env.tSfQuery_, rp2 = env.help868Report_;
+env.help868Report_ = () => ({ none: 'No pending case you can see matches those digits.' });
+env.tSfQuery_ = q => /Underwriting incomplete/.test(q) ? [{ POLICY__c: '5004000000', FIRST_NAME__c: 'PAT', LAST_NAME__c: 'SAMPLE', App_Received_Date__c: ago(36).slice(0, 10), Policy_Status_Description__c: 'Underwriting incomplete. Missing Reqts' }] : sq0(q);
+env.CacheService.getScriptCache().remove('h868_' + String(base.phone).replace(/\D/g, '').replace(/^1/, ''));
+const oc = route({ ...base, action: 'help868.case', policy: '0000' });
+ok('salesforce-only: a case Salesforce holds as incomplete is found, and says it is not on head office\'s report', oc.found === true && oc.onSalesforceOnly === true && /not on head office/.test(oc.message) && /Underwriting incomplete/.test(oc.message) && oc.client === 'Pat Sample', JSON.stringify(oc).slice(0, 200));
+env.tSfQuery_ = sq0; env.help868Report_ = rp2;
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed'); process.exit(fails ? 1 : 0);
