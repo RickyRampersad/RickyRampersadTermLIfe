@@ -217,17 +217,21 @@ h4.sub{margin:14px 0 4px;font-size:.95rem;color:var(--ink)}
       <li><b>Guardian General's notice.</b> Press <i>Find it in support@</i>: the desk reads the PDF for you. Check the figures, then save. No notice yet? Ask CRMS Renewals for it.</li>
       <li><b>Values.</b> From 45 days before: the client confirms each vehicle's value or the sums insured. Type what they say.</li>
       <li><b>The letter.</b> <i>Draft with AI</i> writes it from the record; read every word and change what you need. Send it for approval.</li>
-      <li><b>Approval.</b> The branch manager or the Branch Manager's Assistant approves, and it goes from support@ to the client at least 21 days before the renewal. The renewal task opens on last year's record.</li>
-      <li><b>The client's answer.</b> They sign in with a code to their e-mail, see the history since the policy began, and approve, ask for changes, or write a comment. It comes onto the task's Chatter. Reminders go at 14 and 10 days; at 7 days with no answer, call them, and the branch manager decides. Nothing renews without their yes.</li>
-      <li><b>Proceed to renew.</b> One press: the new year's billing record and cover terms in Salesforce with the confirmed values, a follow-up task, the instruction to Guardian General's renewals team (support@ and sales support copied), and the delivery in Pawan's calendar.</li>
+      <li><b>Approval.</b> The branch manager or the Branch Manager's Assistant approves, and it goes from support@ to the client <b>10 days before the renewal</b>. It shows every vehicle with its cover (comprehensive or third party), last year's value and premium, and this year's. The renewal task opens on last year's record.</li>
+      <li><b>The client's answer.</b> They sign in with a code to their e-mail and approve, choose a new value (proposed 10% under last year's; third party has no value to choose), move a vehicle to third party, or write. It comes onto the task's Chatter. With a yes they choose how to pay. Nothing renews without their yes.</li>
+      <li><b>To Guardian General, at once.</b> A yes, or a change made with the page's own choices, goes straight to Guardian General Renewals (support@ and sales support copied) as a quote request at the client's values. Salesforce gets the new year's billing record and cover terms, and <b>Pawan gets a task to follow up within two working days</b>. Words typed by the client wait for a person, who presses <i>Proceed to renew</i>.</li>
+      <li><b>This year's premium.</b> When Guardian General quotes, Pawan enters the premium on the new cover term(s). The client is told it, beside last year's, with how to pay the way they chose.</li>
+      <li><b>Day 5 and the renewal day.</b> No answer 5 days before: one reminder to the client and a call task. On the renewal day: still no answer, they are told their cover ends unless they say yes, and the approvers decide; renewed, they are thanked and told what comes next.</li>
       <li><b>Guardian General.</b> No reply in two working days: the desk follows up with the trail and posts it on Chatter, every two working days. Their "ready" moves the delivery to the next working day.</li>
+      <li><b>The day after.</b> A renewal that went ahead gets a star rating of how we handled it. Two stars or fewer tells the branch manager at once.</li>
       <li><b>Delivered and paid.</b> Mark both; the renewal is done.</li>
     </ol>
+    <p class="small"><a href="workflow.html">The whole workflow on one page, with the research behind it</a></p>
     <p class="muted small">Until the branch manager runs <code>girGoLive</code>, the desk is in test mode: letters and instructions go to you and the test inbox, marked TEST, and Salesforce is written only when you tick it.</p>
   </div>
 </dialog>
 <script src="girread.js?v=2026-11-11b"></script>
-<script src="desk.js?v=2026-11-27a"></script>
+<script src="desk.js?v=2026-12-03a"></script>
 <!-- rrb-views -->
 <script>
 (function(){var u='https://script.google.com/macros/s/AKfycbzL03on4sbwsbXd26RvV3cR_OxzGxf2058IJhMiQsMTA74bslyS_HXsmhCEeiSoho4F/exec';if(u.indexOf('http')!==0)return;try{

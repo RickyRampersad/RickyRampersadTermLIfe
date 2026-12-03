@@ -47,6 +47,7 @@ label{display:block;font-weight:700;color:var(--ink);font-size:.92rem;margin:12p
 .foot{font-size:.78rem;color:var(--dim);line-height:1.5;margin-top:24px}
 @media (prefers-reduced-motion:no-preference){.card,.rc{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}}
 @keyframes rise{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+.stars{display:flex;gap:6px;margin:10px 0 4px}.stars button{font-size:2.2rem;line-height:1;background:none;border:0;cursor:pointer;color:#C9D3E3;padding:4px;min-width:48px;min-height:48px}.stars button.on{color:#E0A100}
 .old{font-size:.9rem;color:var(--dim,#5E6E8A);margin:14px 0 0}.old a{color:inherit;font-weight:700}
 </style>
 </head>
@@ -137,7 +138,27 @@ async function load(said) {
   });
   if (WANT && !said) { const c = document.getElementById('rc-' + WANT); if (c && list.length > 1) c.scrollIntoView({ block: 'start' }); }
 }
-if (S && S.token) load();
+/* THE STAR RATING, from the e-mail the day after the renewal: the star tapped is chosen here, and nothing is recorded
+   until Send is pressed, so a mail scanner that opens every link rates nobody. The link is signed: no sign-in. */
+function rateCard() {
+  let n = Math.max(1, Math.min(5, Number(QS.get('rate')) || 5));
+  const words = ['', 'Poor', 'Not good', 'Okay', 'Good', 'Excellent'];
+  $('main').innerHTML = '<section class="card"><h1>How was your renewal?</h1><p class="lead">Tap the stars, add a word if you like, and press Send.</p>' +
+    '<div class="stars" role="radiogroup" aria-label="Your rating">' + [1, 2, 3, 4, 5].map(i => '<button type="button" role="radio" data-n="' + i + '" aria-label="' + i + ' of 5, ' + words[i] + '">★</button>').join('') + '</div>' +
+    '<p id="rw" class="lead" aria-live="polite"></p><label for="rc">Anything you would like to tell us? (optional)</label><textarea id="rc" class="field" rows="3" maxlength="1000"></textarea>' +
+    '<button class="btn" id="rs" type="button">Send my rating</button><p class="err" id="re"></p></section>';
+  const paint = () => { document.querySelectorAll('.stars button').forEach(b => { const on = Number(b.dataset.n) <= n; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(Number(b.dataset.n) === n)); }); $('rw').textContent = n + ' of 5 · ' + words[n]; };
+  document.querySelectorAll('.stars button').forEach(b => b.onclick = () => { n = Number(b.dataset.n); paint(); });
+  paint();
+  $('rs').onclick = async () => {
+    const b = $('rs'); b.disabled = true; b.textContent = 'Sending…'; $('re').textContent = '';
+    const r = await post({ action: 'gcm.renAnswer', rating: 1, key: WANT, sig: QS.get('s') || '', stars: n, comment: $('rc').value.trim() });
+    if (!r.ok) { b.disabled = false; b.textContent = 'Send my rating'; $('re').textContent = r.error; return; }
+    $('main').innerHTML = '<section class="card"><h1>Thank you</h1><p class="lead">' + esc(r.said) + '</p></section>';
+  };
+}
+if (QS.get('rate') && WANT && QS.get('s')) rateCard();
+else if (S && S.token) load();
 </script>
 <!-- rrb-views -->
 <script>
