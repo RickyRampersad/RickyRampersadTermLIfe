@@ -1446,5 +1446,36 @@
   "h": 1920,
   "capsize": 50,
   "capwrap": 26
+ },
+ "pend": {
+  "durs": [
+   4.954,
+   8.702,
+   6.374,
+   4.454,
+   10.454,
+   7.814,
+   5.774,
+   10.886
+  ],
+  "dur": 59.4,
+  "vox": "vopend",
+  "start": 0,
+  "musicgain": 0.5,
+  "duck": 0.45,
+  "dark": [],
+  "ticks": [],
+  "hits": [],
+  "capmode": "over",
+  "cap": "cap-pend",
+  "out": "../../help868/pendings-launch.mp4",
+  "mix": "pend-mix.wav",
+  "music": "bed-pend.wav",
+  "sfx": "sfx-pend.wav",
+  "ass": "captions-pend.ass",
+  "w": 1080,
+  "h": 1920,
+  "capsize": 50,
+  "capwrap": 26
  }
 }
