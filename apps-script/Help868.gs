@@ -43,7 +43,7 @@ var H868 = {
 };
 
 /** Shown by help868.ping so a deploy can be checked from outside: change it with every paste. */
-var H868_BUILD = '2026-12-03g · chase replies on the head-office thread (never an internal report), unit manager copied';
+var H868_BUILD = '2026-12-04a · work my list keeps going: Already done first, Next case / Pick a case after every answer, cases by client name';
 function help868Route_(p) {
   var action = String(p.action || '');
   if (action === 'help868.ping') return { ok: true, build: H868_BUILD, on: help868On_(), agents: help868Allow_().length, salesforce: help868SfOn_(), salesforceReady: help868SfReady_(),
@@ -65,6 +65,7 @@ function help868Route_(p) {
     return help868Premiums_(p, digits);
   }
   if (action === 'help868.pendings') return help868Pendings_(p, digits);
+  if (/^(help868\.case|help868\.next)$/.test(action) && String(p.buttons || '').toLowerCase().trim() === 'pick') return help868PickButtons_(p, digits);
   if (/^(help868\.case|help868\.next)$/.test(action) && H868K.ASK[String(p.buttons || '').toLowerCase().trim()]) return help868AskButtons_(p, digits);
   if (action === 'help868.next' || (action === 'help868.case' && !String(p.policy || '').replace(/\D/g, ''))) return help868Next_(p, digits);
   if (action === 'help868.case') return help868Case_(p, digits);
@@ -281,6 +282,7 @@ function help868ReportGrid_(sh, fresh) {
 }
 /** Every ten minutes (help868InstallMorning): the report copy and the issued check, ready before anyone asks. */
 function help868Warm() {
+  try { help868MailFlush_(); } catch (e) { help868Log_('warm, help mail: ' + (e && e.message)); }
   try { var ss = help868Book_(), tabs = ss ? help868Tabs_(ss) : []; if (tabs.length) help868ReportGrid_(tabs[0], true); } catch (e) { help868Log_('warm, report: ' + (e && e.message)); }
   try { help868Issued_(true); } catch (e) { help868Log_('warm, issued: ' + (e && e.message)); }
   try { help868Port_(true); } catch (e) { help868Log_('warm, portfolio: ' + (e && e.message)); }
@@ -454,6 +456,15 @@ function help868SfOnlyPending_(s, typed, onReport) {
 function help868Case_(p, digits) {
   var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
   var typed = String(p.policy || '').replace(/\D/g, '');
+  /* 4 Dec 2026 (Akaash typed "Ambika" and heard nothing): a client's name finds the case among the cases this person can see. */
+  if (typed.length < 4 && /[a-z]{3,}/i.test(String(p.policy || ''))) {
+    var byName = help868CaseByName_(s, String(p.policy));
+    if (byName.length === 1) typed = byName[0].pol;
+    else if (byName.length > 1) { var sentN = help868Buttons_(digits, '*More than one case matches "' + help868Clean_(p.policy).slice(0, 30) + '".* Which one?', byName.slice(0, 10).map(function (b) { return b.label; }));
+      return { ok: true, verified: true, found: false, matches: byName.slice(0, 10).map(function (b) { return b.label; }), sentToChat: sentN,
+        note: sentN ? 'The matching cases are ALREADY in the chat as a list. Reply with one short line only. A tap comes back as "Client · 1234": call One case with policy = those four digits.' : 'Ask which one: ' + byName.map(function (b) { return b.label; }).join(', ') + '.' }; }
+    else return { ok: true, verified: true, found: false, message: 'No pending case of yours matches that name. Ask for the policy number, or at least its last four digits.' };
+  }
   if (typed.length < 4) return { ok: true, verified: true, found: false, message: 'Ask for the policy number, or at least its last four digits.' };
   var rep = help868Report_(help868Scope_(s).test, typed);
   if (rep.ambiguous) return { ok: true, verified: true, found: false, message: rep.count + ' cases you can see end that way. Ask for more of the number.' };
@@ -1240,14 +1251,71 @@ function help868Commit_(p, digits) {
     } catch (e) { help868Log_('moved-date note failed: ' + (e && e.message)); }
   }
   sh.appendRow([ref, help868Stamp_(now), s.name, "'" + rep.policy, help868Clean_(p.item).slice(0, 120), kind, by, help868Clean_(p.note).slice(0, 200), 'Open']);
-  if (kind === 'need_help' || kind === 'cannot_reach') {
-    try { var sup = tSupportFor_(s.name), mail = sup && sup.name ? help868StaffMail_(sup.name) : ''; if (mail) svcMailSend_({ to: mail, subject: 'HELP 868: ' + help868First_(s.name) + ' needs help on ' + rep.policy + ' · ' + ref,
-      htmlBody: '<div style="font:14px/1.55 Arial,sans-serif"><p>' + help868Esc_(s.name) + ' says on policy <b>' + help868Esc_(rep.policy) + '</b> (' + help868Esc_(p.item || '') + '): <b>' + (kind === 'need_help' ? 'needs help' : 'cannot reach the client') + '</b>' + (p.note ? ': ' + help868Esc_(help868Clean_(p.note)) : '') + '.</p><p>Please call them and note what you did on the Salesforce task.</p><p>HELP 868</p></div>' }); } catch (e) {}
-  }
+  /* 4 Dec 2026: the e-mail to support waited inside this call and respond.io timed out ("couldn't record this update") though the
+   *  row was written. The e-mail now waits in a queue that help868Warm sends within ten minutes; the HELP comment is instant anyway. */
+  if (kind === 'need_help' || kind === 'cannot_reach') help868MailQueue_({ agent: s.name, policy: rep.policy, item: help868Clean_(p.item).slice(0, 120), kind: kind, ref: ref, note: help868Clean_(p.note).slice(0, 200) });
+  var nextBtns = false; try { nextBtns = help868Buttons_(digits, '*Saved (' + ref + ').* Tap *Next case* to keep going, or *Pick a case* to choose one.', H868K.ASK.after[1]); } catch (eB) {}
+
   var byTx = by ? Utilities.formatDate(new Date(by + 'T12:00:00'), help868Tz_(), 'EEE d MMM') : '';
   var again = missed.length && /^(will_send|client_booked)$/.test(kind) ? ' This is date number ' + (missed.length + 1) + ' on this one.' + (told ? ' ' + told + ' has been told and will call you.' : '') : '';
-  return { ok: true, ref: ref, by: by, datesMissed: missed.length, managerTold: told || undefined, message: (kind === 'will_send' ? 'Noted: you will send it by *' + byTx + '*. I will check the trail then.' + again : kind === 'client_booked' ? 'Noted: booked for *' + byTx + '*. I will check after that day.' :
+  return { ok: true, ref: ref, by: by, datesMissed: missed.length, managerTold: told || undefined, nextButtonsSent: nextBtns || undefined,
+    note: nextBtns ? 'Read back message in one line. The Next case, Pick a case and My pendings buttons are ALREADY in the chat: do not call One case now, wait for the tap.' : 'Read back message, then call One case with no policy for the next case.', message: (kind === 'will_send' ? 'Noted: you will send it by *' + byTx + '*. I will check the trail then.' + again : kind === 'client_booked' ? 'Noted: booked for *' + byTx + '*. I will check after that day.' :
     kind === 'client_done' ? 'Noted. I will look for it on the trail and with underwriting.' : kind === 'awaiting_client' ? 'Noted: you have spoken to the client and are waiting on them. I will check the case again in two working days.' : 'Noted. Your support person has been asked to call you.') + (kind === 'client_booked' ? again : '') };
+}
+/* ───────── work my list, refined (4 December 2026) ─────────
+ *  Akaash, 4 Dec: Work my list showed one case, the answer timed out, and he could not reach "the others to work on". Now every
+ *  answer is followed by Next case / Pick a case / My pendings as taps, a case can be found by the client's name, Pick a case lists
+ *  the cases still open for him today, and the support e-mail for Need help is queued instead of holding up the answer. */
+/** The cases this person can see whose client name contains every word typed. */
+function help868CaseByName_(s, typed) {
+  var rep = help868Cases_(); if (!rep) return [];
+  var words = String(typed).toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).filter(function (w) { return w.length >= 3; }); if (!words.length) return [];
+  var sc = help868Scope_(s), out = [];
+  Object.keys(rep.cases).forEach(function (pol) { var x = rep.cases[pol], nm = String(x.client || '').toLowerCase();
+    if (!sc.test(String(x.agent || '')) || !(x.agentDo.length || x.clientDo.length)) return;
+    if (words.every(function (w) { return nm.indexOf(w) > -1; })) out.push({ pol: pol, days: x.days, label: help868PickLabel_(x.client, pol) }); });
+  return out.sort(function (a, b) { return b.days - a.days; });
+}
+/** "Ambika Dubay-Ramkissoon" + 1000913210 -> "Ambika D-R · 3210" (a WhatsApp list row holds 24 characters). */
+function help868PickLabel_(client, pol) {
+  var parts = help868Title_(client || '').split(/\s+/).filter(Boolean), first = parts[0] || 'Client', rest = parts.slice(1).map(function (w) { return w.split('-').map(function (x) { return x.charAt(0); }).join('-'); }).join(' ');
+  var name = (first + (rest ? ' ' + rest : '')).slice(0, 16);
+  return name + ' · ' + String(pol).slice(-4);
+}
+/** Pick a case: the agent's open cases not answered today, oldest first, as a tap list (10 at most). */
+function help868PickButtons_(p, digits) {
+  var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
+  var rep = help868Cases_(); if (!rep) return { ok: true, verified: true, found: false, message: 'The pending list is not ready right now. A team member can check.' };
+  var tz = help868Tz_(), today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'), answered = {}, me = function (a) { return help868SameName_(a, s.name); }, iss = {};
+  try { iss = help868Issued_().map; } catch (e) {}
+  var ct = help868CommitTab_(true);
+  if (ct && ct.getLastRow() > 1) ct.getRange(2, 1, ct.getLastRow() - 1, H868T.HEAD.length).getValues().forEach(function (r) { if (me(r[2]) && String(r[1]).slice(0, 10) === today) answered[String(r[3]).replace(/\D/g, '')] = 1; });
+  var list = Object.keys(rep.cases).filter(function (pol) { var x = rep.cases[pol]; return me(x.agent) && !iss[pol] && !answered[pol] && (x.agentDo.length || x.clientDo.length); })
+    .sort(function (a, b) { return rep.cases[b].days - rep.cases[a].days; });
+  if (!list.length) return { ok: true, verified: true, found: false, message: 'Every case of yours has an answer today or is with the branch and head office. Nothing left to pick.' };
+  var labels = list.slice(0, 10).map(function (pol) { return help868PickLabel_(rep.cases[pol].client, pol); });
+  var sent = help868Buttons_(digits, '*Pick a case* (' + list.length + ' still to answer today' + (list.length > 10 ? ', the 10 oldest shown' : '') + '). Or type a client\'s name or the last four digits.', labels);
+  return { ok: true, verified: true, found: true, open: list.length, options: labels, sentToChat: sent,
+    note: sent ? 'The list is ALREADY in the chat. Reply with one short line only. A tap comes back as "Client · 1234": call One case with policy = those four digits.' : 'Offer these cases by name: ' + labels.join(', ') + '.' };
+}
+/** Need help / can't reach: the e-mail to the support person waits here and help868Warm sends it. */
+function help868MailQueue_(m) {
+  /* No script lock: the letter batches hold it for minutes, and HELP 868 must never wait on them. Each entry is its own property. */
+  try { m.at = new Date().toISOString(); PropertiesService.getScriptProperties().setProperty('H868_MAILQ_' + Date.now() + '_' + Math.floor(Math.random() * 1e6), JSON.stringify(m)); }
+  catch (e3) { help868Log_('mail queue: ' + (e3 && e3.message)); }
+}
+function help868MailFlush_() {
+  var pr = PropertiesService.getScriptProperties(), all = pr.getProperties(), q = [], sent = 0;
+  Object.keys(all).filter(function (k) { return k.indexOf('H868_MAILQ_') === 0; }).sort().forEach(function (k) { try { q.push(JSON.parse(all[k])); } catch (e) {} pr.deleteProperty(k); });
+  if (!q.length) return 0;
+  q.forEach(function (m) {
+    try { var sup = tSupportFor_(m.agent), mail = sup && sup.name ? help868StaffMail_(sup.name) : ''; if (!mail) return;
+      svcMailSend_({ to: mail, subject: 'HELP 868: ' + help868First_(m.agent) + ' needs help on ' + m.policy + ' · ' + m.ref,
+        htmlBody: '<div style="font:14px/1.55 Arial,sans-serif"><p>' + help868Esc_(m.agent) + ' says on policy <b>' + help868Esc_(m.policy) + '</b> (' + help868Esc_(m.item || '') + '): <b>' + (m.kind === 'need_help' ? 'needs help' : 'cannot reach the client') + '</b>' + (m.note ? ': ' + help868Esc_(m.note) : '') + '.</p><p>Please call them and note what you did on the Salesforce task.</p><p>HELP 868</p></div>' });
+      sent++;
+    } catch (e2) { help868Log_('mail flush: ' + (e2 && e2.message)); }
+  });
+  return sent;
 }
 /** policy -> the open commitment with the latest date (for the action engine). */
 function help868Commitments_() {
@@ -2440,9 +2508,10 @@ function help868Yours_(name, nowArg) {
  *  in words instead (never numbers). */
 var H868K = {
   SETS: {
-    agent: [['📅 Today', 'Promise or update: will_send, by Today'], ['📅 Tomorrow', 'Promise or update: will_send, by Tomorrow'], ['📅 Later this week', 'Promise or update: will_send, by Later this week'],
-      ['📅 Next week', 'Promise or update: will_send, by Next week'], ['✅ Already sent', 'Reported done: ask how, to whom and which day with buttons'], ['🆘 Need help', 'Promise or update: need_help']],
-    client: [['💬 Spoke to client', 'Show the next buttons: set spoke (call help868.case with buttons=spoke)'], ['📅 Booked', 'Ask when with buttons = when, then Promise or update: client_booked'], ['🆘 Need help', 'Promise or update: need_help']],
+    /* 4 Dec 2026 (Akaash): what is already done comes FIRST, three buttons at most (four become a drop-down list). */
+    agent: [['✅ Already sent', 'Reported done: ask how, to whom and which day with buttons'], ['📅 Set a date', 'Ask when with buttons = when, then Promise or update: will_send'], ['🆘 Need help', 'Promise or update: need_help']],
+    client: [['✅ Already done', 'Promise or update: client_done'], ['📅 Booked', 'Ask when with buttons = when, then Promise or update: client_booked'], ['💬 Other update', 'Show the next buttons: call help868.case with buttons=other']],
+    other: [['💬 Spoke to client', 'Promise or update: awaiting_client'], ["📵 Can't reach them", 'Promise or update: cannot_reach'], ['🆘 Need help', 'Promise or update: need_help']],
     spoke: [['✅ Client did it', 'Promise or update: client_done'], ['⏳ Awaiting client', 'Promise or update: awaiting_client'], ["📵 Can't reach them", 'Promise or update: cannot_reach']],
     promise: [["✅ Yes, it's sent", 'Reported done: ask how, to whom and which day with buttons'], ['📅 Not yet', 'Ask the new date with buttons = when, then Promise or update: will_send'], ['🆘 Need help', 'Promise or update: need_help']],
     booked: [['✅ Yes, done', 'Promise or update: client_done'], ['📅 It moved', 'Ask the new date with buttons = when, then Promise or update: client_booked'], ["📵 Can't reach them", 'Promise or update: cannot_reach']]
@@ -2452,7 +2521,9 @@ var H868K = {
     whom: ['Who did you give it to?', ['Azariah', 'Sasha', 'Elizabeth', 'Kamla', 'Front desk', 'Head office']],
     day: ['Which day?', ['Today', 'Yesterday', 'Earlier this week']],
     when: ['By when?', ['📅 Tomorrow', '📅 In 3 days', '📅 Next week']],
-    spoke: ['What did the client say?', ['✅ Client did it', '⏳ Awaiting client', "📵 Can't reach them"]]
+    spoke: ['What did the client say?', ['✅ Client did it', '⏳ Awaiting client', "📵 Can't reach them"]],
+    other: ['What is happening on this one?', ['💬 Spoke to client', "📵 Can't reach them", '🆘 Need help']],
+    after: ['Saved. What next?', ['▶️ Next case', '🔎 Pick a case', '📋 My pendings']]
   }
 };
 /** A quick reply to the person's WhatsApp: the text, then the tap options. true when respond.io took it. */
