@@ -236,6 +236,7 @@ function gcmDoPost_(b) {
       case 'gcm.renAct':         return typeof girAct_ === 'function' ? girAct_(b) : { ok: false, error: 'GIRenewals.gs is not in the project yet.' };
       case 'gcm.renCode':        return typeof girCode_ === 'function' ? girCode_(b) : { ok: false, error: 'Renewals are being updated. Please call the branch.' };
       case 'gcm.renIn':          return typeof girIn_ === 'function' ? girIn_(b) : { ok: false, error: 'Renewals are being updated. Please call the branch.' };
+      case 'gcm.renWa':          return typeof girWa_ === 'function' ? girWa_(b) : { ok: false, route: 'unknown', said: 'Thank you. A member of our team will message you here shortly.' };
       case 'gcm.renAnswer':      return typeof girAnswer_ === 'function' ? girAnswer_(b) : { ok: false, error: 'Renewals are being updated. Please call the branch.' };
       case 'gcm.renGroupAnswer': return typeof girGroupAnswer_ === 'function' ? girGroupAnswer_(b) : { ok: false, error: 'Renewals are being updated. Please call the branch.' };
     }
