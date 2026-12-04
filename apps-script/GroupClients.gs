@@ -156,6 +156,8 @@ function gcmDoGet_(p) {
                                    sends: gcmSendLabel_(gcmNextSend_()), monday: gcmHasMondayTrigger_(),
                                    /* new members who fill in their own part (GroupBilling.gs, 17 November 2026) */
                                    enrol: typeof gblEnrolGet_ === 'function' ? 1 : 0,
+                                   /* employee details from the group's own page (GroupBilling.gs, 4 December 2026): 'test' until GCM_CENSUS_SF is on */
+                                   census: typeof gblClientCensus_ === 'function' ? (gblCensusLive_() ? 'live' : 'test') : 0,
                                    /* corporate clients with general insurance (28 November 2026): signing in by policy number */
                                    corporate: 1,
                                    hold: (function () { try { var h = gcmHoldState_(); return { all: !!h.all, groups: Object.keys(h.groups).length + h.legacy.length }; } catch (e) { return 0; } })(),
@@ -175,6 +177,7 @@ function gcmDoGet_(p) {
       case 'gcm.client':  return gcmClient_(p);
       case 'gcm.clientPeople': return typeof gblClientPeople_ === 'function' ? gblClientPeople_(p) : { ok: false, error: 'Our service pages are being updated. Please e-mail us instead.' };
       case 'gcm.clientForm': return typeof gblClientForm_ === 'function' ? gblClientForm_(p) : { ok: false, error: 'Our service pages are being updated. Please e-mail us instead.' };
+      case 'gcm.clientCensus': return typeof gblClientCensus_ === 'function' ? gblClientCensus_(p) : { ok: false, error: 'This part of your page is being set up. Please e-mail us the details instead.' };
       /* a new member's own part of their enrolment, by the code in their link (GroupBilling.gs, 17 November 2026) */
       case 'gcm.enrolGet': return typeof gblEnrolGet_ === 'function' ? gblEnrolGet_(p) : { ok: false, error: 'Online enrolment is being set up. Please ask your employer for the paper form.' };
       case 'gcm.wall':    return gcmWall_(p);
@@ -231,6 +234,7 @@ function gcmDoPost_(b) {
       case 'gcm.clientPost':  return typeof gblClientPost_ === 'function' ? gblClientPost_(b) : { ok: false, error: 'Our service pages are being updated. Please e-mail us instead.' };
       case 'gcm.clientTell':  return typeof gblClientTell_ === 'function' ? gblClientTell_(b) : { ok: false, error: 'Our service pages are being updated. Please e-mail us instead.' };
       case 'gcm.clientFormSend': return typeof gblClientFormSend_ === 'function' ? gblClientFormSend_(b) : { ok: false, error: 'Our service pages are being updated. Please e-mail us instead.' };
+      case 'gcm.clientCensusSave': return typeof gblClientCensusSave_ === 'function' ? gblClientCensusSave_(b) : { ok: false, error: 'This part of your page is being set up. Please e-mail us the details instead.' };
       case 'gcm.enrolSubmit': return typeof gblEnrolSubmit_ === 'function' ? gblEnrolSubmit_(b) : { ok: false, error: 'Online enrolment is being set up. Please ask your employer for the paper form.' };
       /* general insurance renewals (GIRenewals.gs): a press on the desk, the client's code and answer, a group's answer */
       case 'gcm.renAct':         return typeof girAct_ === 'function' ? girAct_(b) : { ok: false, error: 'GIRenewals.gs is not in the project yet.' };

@@ -5110,7 +5110,26 @@ management wall"). `GROUP-CLIENTS-SETUP.md` has the steps.
       under the synchronous Promise) and `tests/e2e-enrol-invite.js` (75, Playwright, a phone and a laptop: the group
       page's invite, panel, check and approve; the employee's page from the link to "Your part is done"; a wrong link;
       the page without one). `SHOTS=<folder>` saves screenshots.
-  - **Links to send, on the staff page, to paste into respond.io** (23 November 2026: "if the staff even me is on and this
+  - **Employee details, typed by the group itself** (4 December 2026: Xtra Foods wanted better benefits for supervisors and
+  managers, and the Group Life bill carries no salary or job title; asked for as "a link ... she clicks, she goes on to the
+  records and it updates ... the name, their occupation, and their income, the gross ... it goes onto the Salesforce records").
+  - **Where**: the group's page, Your people → *Employee details* (`client.html?form=details`, also on Home's list and on the
+    staff page's Links to send). One card a person on the Group Life plan (Group Health when there is no life plan), one row a
+    person however many records: job title, Staff / Supervisor / Manager, gross yearly salary (TT$), and "Name spelt wrong?".
+    Counts and the average salary by category sit above the list. What is typed is kept in the tab (sessionStorage, never
+    localStorage, because it is salaries) until saved; only what changed is sent.
+  - **Backend** (`GroupBilling.gs`): `gcm.clientCensus` (read) and `gcm.clientCensusSave` (POST), behind the group's own
+    sign-in. `gblMembers_` now reads `Occupation__c` and `ANNUAL_INCOME__c`. Every save is a row on the **Group Census** tab
+    (who, when, Test, what Salesforce took), one `census` row on Group Changes, and one internal e-mail to the account owner
+    with sales support copied (marked [TEST] in test mode) listing the changes, the name corrections and the averages.
+  - **Test mode until `GCM_CENSUS_SF` reads `on`** (Script property in the group project): nothing in Salesforce changes,
+    rows are marked Test, the page says "Trial run". Once on, each saved person's live group policy records get
+    `Occupation__c` (in capitals, as the org keeps it) and `ANNUAL_INCOME__c` through one composite update, `allOrNone`
+    false; **the trial run's rows are passed over**, so practice figures never reach Salesforce. A blank never wipes a
+    Salesforce value. **A name is never written from here**: a correction goes to the team to make by hand, because the name
+    is what matches the person to Guardian Life's bill. `gcm.ping` answers `census: 'test' | 'live'`.
+  - `tests/test-group-census.js` (57, the real file in a sandbox) and `tests/e2e-group-census.js` (48, phone and laptop).
+- **Links to send, on the staff page, to paste into respond.io** (23 November 2026: "if the staff even me is on and this
     is supposed to be up we should be able to copy and paste the link into the respond io"). A panel under each group's
     account bar on `groupclientmanagement/index.html` (`linksHtml`, `bindLinks`, `invHtml`):
     - **This group's links**, open by default, each with **Copy link**: their service page, and the films

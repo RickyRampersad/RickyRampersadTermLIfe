@@ -462,6 +462,25 @@ details.svc .scroll{margin-top:8px}
   .progress .pin{padding:0 14px}
 }
 @media (prefers-reduced-motion:reduce){.kpi{transition:none}.kpi:hover{transform:none}}
+/* employee details (4 December 2026): one card a person, three boxes, the save at the foot */
+.cen-intro{margin:0 0 12px}
+.cen-test{background:var(--warnBg);border:1px solid var(--warnLine,#F3C58C);color:var(--warn);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.cen-cats{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 14px}
+.cen-cats th,.cen-cats td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}.cen-cats td.num,.cen-cats th.num{text-align:right;font-variant-numeric:tabular-nums}
+.cen{border:1px solid var(--line);border-left:5px solid var(--line2);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#fff}
+.cen.done{border-left-color:var(--good)}.cen.chg{border-left-color:var(--warnMark);background:#FFFCF6}
+.cen .ct{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px}
+.cen h3{margin:0;font-size:16px;font-weight:600;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.cen .cl{font-size:13px;color:var(--muted)}
+.cen .cf{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+.cen .cf label{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
+.cen .cs{font-size:12px;color:var(--muted);margin:6px 0 0}
+.cen .nfx{margin-top:8px}.cen .nfb{background:none;border:0;padding:4px 0;color:var(--primary);font-size:14px;text-decoration:underline;cursor:pointer}
+.cen-bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:0 0 12px;font-size:14px}
+.cen-bar b{font-variant-numeric:tabular-nums}.cen-bar .sp{flex:1 1 auto}
+.cen-save{border:1px solid var(--primaryLine);background:var(--primarySoft);border-radius:12px;padding:14px 16px;margin:14px 0 6px}
+.cen-save .tick{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;font-size:14px}.cen-save .tick input{width:20px;height:20px;margin-top:1px;flex:none}
+@media (max-width:640px){.cen .cf{grid-template-columns:1fr 1fr}.cen .cf>div:first-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -661,7 +680,9 @@ function bindBrate() {
 /* the portal (26 November 2026) opens on Home; the weekly letter and its reminder open on the items, the bill e-mail on
    the billing, and a link carrying ?form= (the "ready for you to check" e-mail) on Join & leave */
 const TAB = (QS.get('tab') || '').toLowerCase();
-let CT = /(^|[?&])form=/.test(location.search) ? 'forms' : ['billing', 'people', 'items', 'forms', 'help'].indexOf(TAB) >= 0 ? TAB : FROM === 'letter' || FROM === 'reminder' ? 'items' : 'home';
+/* ?form=details (the link we send to update employee details) opens Your people on Employee details */
+const DETAILS_LINK = /(^|[?&])(form|view)=details(&|$)/.test(location.search);
+let CT = DETAILS_LINK ? 'people' : /(^|[?&])form=/.test(location.search) ? 'forms' : ['billing', 'people', 'items', 'forms', 'help'].indexOf(TAB) >= 0 ? TAB : FROM === 'letter' || FROM === 'reminder' ? 'items' : 'home';
 /* ?tab=renewals opens on the renewals once they are read (they arrive after the page) */
 const WANT_REN = /(^|[?&])tab=renewals(&|$)/.test(location.search);
 /* the menu: grouped, one place for each thing; on a phone the first four sit in a tab bar and the rest under More */
@@ -1304,7 +1325,7 @@ function homeHtml(hasBill) {
   const emp = !GEN();
   TODO = [['items', '', 'Check this week’s items', 'items'], hasBill ? ['billing', 'payment', 'Tell us about a payment', 'pay'] : null,
     emp ? ['forms', 'enrol', 'Add a new employee', 'forms'] : null, emp ? ['forms', 'change', 'Someone has left, or a change', 'leave'] : null,
-    hasBill ? ['billing', '', 'See my bill', 'billing'] : null, emp ? ['people', '', 'See my employees', 'people'] : null,
+    hasBill ? ['billing', '', 'See my bill', 'billing'] : null, emp ? ['people', '', 'See my employees', 'people'] : null, emp ? ['people', 'details', 'Update employee details', 'people'] : null,
     renOn() ? ['renewals', '', 'See my renewals', 'renewals'] : null, hasBill ? ['billing', 'question', 'Ask about my bill', 'help'] : null,
     ['help', '', 'Get help, or ask us on WhatsApp', 'help']].filter(Boolean);
   const acts = [];
@@ -1391,20 +1412,155 @@ function itemsHtml() {
   return h;
 }
 /* your people in three parts: who is pending, who has a date coming up, and everyone */
-let PV = '';
+let PV = DETAILS_LINK ? 'details' : '';
 function peopleTabHtml() {
   const nP = Array.isArray(D.pending) ? D.pending.length : -1, nC = D.coming ? D.coming.count : -1, views = [];
   if (nP >= 0) views.push(['pending', 'Pending applications', nP]);
   if (nC >= 0) views.push(['coming', 'Coming up', nC]);
   views.push(['list', 'Everyone on your plans', null]);
+  views.push(['details', 'Employee details', null]);
   if (!views.some(v => v[0] === PV)) PV = nP > 0 ? 'pending' : 'list';
   return pageHead('Your people', 'Your employees on Group Health, Group Life and Pension. Choose what to see.') +
     '<div class="seg" role="tablist" aria-label="Show">' + views.map(v => '<button type="button" role="tab" class="sg" data-pv="' + v[0] + '" aria-selected="' + (PV === v[0]) + '">' + esc(v[1]) + (v[2] != null ? '<b>' + v[2] + '</b>' : '') + '</button>').join('') + '</div>' +
-    (PV === 'pending' ? pendHtml() : PV === 'coming' ? comingHtml() : peopleHtml());
+    (PV === 'pending' ? pendHtml() : PV === 'coming' ? comingHtml() : PV === 'details' ? censusHtml() : peopleHtml());
 }
 function bindPeopleTab() {
   document.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { PV = b.dataset.pv; render(); });
-  if (PV === 'pending') bindPend(); else if (PV === 'list') bindPeople();
+  if (PV === 'pending') bindPend(); else if (PV === 'list') bindPeople(); else if (PV === 'details') bindCensus();
+}
+/* employee details (4 December 2026): each person's job title, whether they are staff, a supervisor or a manager, and
+   their gross yearly salary, typed by the group and saved to our records. What is typed is kept in this tab until it is
+   saved, so moving between people or pages never loses it. */
+const CEN = { data: null, busy: false, err: '', q: '', f: 'all', limit: 40, edit: {}, open: {}, said: '', saving: false, auth: false, serr: '' };
+const cenKey = () => 'rrb-gcm-census:' + (CRED.lb || '').toUpperCase();
+/* typed salaries are kept for this tab only (sessionStorage), never left on a shared computer */
+function cenKeep() { try { sessionStorage.setItem(cenKey(), JSON.stringify({ edit: CEN.edit, at: Date.now() })); } catch (e) {} }
+function cenRestore() { try { const o = JSON.parse(sessionStorage.getItem(cenKey()) || '{}'); if (o && o.edit && !Object.keys(CEN.edit).length) CEN.edit = o.edit; } catch (e) {} }
+async function loadCensus(force) {
+  if (CEN.busy || (CEN.data && !force)) return;
+  CEN.busy = true; CEN.err = '';
+  let r;
+  try { r = JSON.parse(await (await fetch(SVC + '?action=gcm.clientCensus&lb=' + encodeURIComponent(CRED.lb) + '&code=' + encodeURIComponent(CRED.code) + (force ? '&fresh=Y' : '') + '&z=' + Date.now())).text()); }
+  catch (e) { r = { ok: false, error: 'We could not reach our records. Please try again.' }; }
+  CEN.busy = false;
+  if (!r || !r.ok) CEN.err = (r && r.error) || 'We could not read your employees just now.';
+  else {
+    CEN.data = r; cenRestore();
+    const known = {}; r.people.forEach(p => known[p.key] = p);
+    Object.keys(CEN.edit).forEach(k => { if (!known[k]) delete CEN.edit[k]; });
+  }
+  if (CT === 'people' && PV === 'details') { const s = document.querySelector('.cens'); if (s) { s.outerHTML = censusHtml(); bindCensus(); } }
+}
+const cenPayText = n => n > 0 ? Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '';
+const cenPayNum = v => { const s = String(v == null ? '' : v).replace(/TT\$?|\$|,|\s/gi, ''); return s === '' ? null : Number(s); };
+function cenVal(p) {
+  const e = CEN.edit[p.key] || {};
+  return { job: e.job != null ? e.job : p.job || '', cat: e.cat != null ? e.cat : p.cat || '', pay: e.pay != null ? e.pay : cenPayText(p.pay), nameFix: e.nameFix != null ? e.nameFix : p.nameFix || '' };
+}
+function cenChanged(p) {
+  const e = CEN.edit[p.key]; if (!e) return false;
+  const v = cenVal(p), pay = cenPayNum(v.pay);
+  return v.job.trim() !== (p.job || '') || v.cat !== (p.cat || '') || (pay != null && pay !== (p.pay || 0)) || v.nameFix.trim() !== (p.nameFix || '');
+}
+const cenFilled = p => { const v = cenVal(p); return !!(v.job.trim() && v.cat && cenPayNum(v.pay)); };
+function censusHtml() {
+  let h = '<section class="ppl cens" aria-labelledby="cenh"><h2 id="cenh">Employee details</h2>';
+  if (!CEN.data) return h + (CEN.err ? '<p class="err" role="alert">' + esc(CEN.err) + '</p><button class="btn ghost sm" type="button" id="cretry">Try again</button>'
+    : '<p class="sub" aria-live="polite">Reading your employees from our records…</p>') + '</section>';
+  const R = CEN.data, S = R.summary;
+  h += '<p class="sub cen-intro">For each person on your ' + esc(R.label) + ' plan: their job title, whether they are <b>staff</b>, a <b>supervisor</b> or a <b>manager</b>, and their <b>gross yearly salary</b>. It keeps our records right and lets us plan your benefits by level. Fill in what you know; you can come back to the rest.</p>' +
+    (R.live ? '' : '<div class="cen-test" role="note"><b>Trial run.</b> What you save reaches our team and is kept on file. Our system records are not changed yet.</div>') +
+    '<div class="ytiles"><div><b>' + S.total + '</b><span>on ' + esc(R.label) + '</span></div><div><b>' + S.job + '</b><span>with a job title</span></div><div><b>' + S.cat + '</b><span>with a category</span></div><div><b>' + S.pay + '</b><span>with a salary</span></div></div>';
+  if (S.byCat.some(c => c.cat !== 'Not set'))
+    h += '<table class="cen-cats"><thead><tr><th>Category</th><th class="num">People</th><th class="num">Average salary</th><th class="num">Range</th></tr></thead><tbody>' +
+      S.byCat.map(c => '<tr><td>' + esc(c.cat) + '</td><td class="num">' + c.n + '</td><td class="num">' + (c.avg ? money(c.avg).replace(/\.00$/, '') : '–') + '</td><td class="num">' + (c.paid > 1 ? money(c.min).replace(/\.00$/, '') + ' – ' + money(c.max).replace(/\.00$/, '') : '–') + '</td></tr>').join('') + '</tbody></table>';
+  if (CEN.said) h += '<p class="psent" role="status">' + esc(CEN.said) + '</p>';
+  const nChg = R.people.filter(cenChanged).length, nTodo = R.people.filter(p => !cenFilled(p)).length;
+  h += '<div class="pbar"><label for="cf">Show</label><select class="field" id="cf">' +
+    [['all', 'Everyone', R.people.length], ['todo', 'Not filled in yet', nTodo], ['changed', 'Changed, not saved', nChg]].map(o => '<option value="' + o[0] + '"' + (CEN.f === o[0] ? ' selected' : '') + '>' + o[1] + ' (' + o[2] + ')</option>').join('') + '</select>' +
+    '<label for="cq" class="vh">Find a name</label><input class="field" id="cq" type="search" placeholder="Find a name" value="' + esc(CEN.q) + '" autocomplete="off"></div>' +
+    '<div class="cen-bar" id="cbar">' + cenBarHtml(nChg) + '</div><div id="clist">' + censusList() + '</div>' + cenSaveHtml(nChg) + '</section>';
+  return h;
+}
+function cenBarHtml(n) { return '<span class="sp"><b id="cn">' + n + '</b> ' + (n === 1 ? 'person' : 'people') + ' changed, not saved yet</span><button class="btn sm" type="button" id="ctosave"' + (n ? '' : ' disabled') + ' style="margin-top:0">Save</button>'; }
+function censusList() {
+  const R = CEN.data, q = CEN.q.toLowerCase().trim();
+  const list = R.people.filter(p => (CEN.f === 'todo' ? !cenFilled(p) : CEN.f === 'changed' ? cenChanged(p) : true) && (!q || (p.name + ' ' + (p.nameFix || '') + ' ' + (p.cert || '')).toLowerCase().indexOf(q) >= 0));
+  if (!list.length) return '<p class="pnone">' + (q ? 'No one by that name in this list.' : CEN.f === 'todo' ? 'Everyone is filled in. Thank you.' : CEN.f === 'changed' ? 'Nothing changed yet.' : 'No one is on your plan in our records.') + '</p>';
+  let h = list.slice(0, CEN.limit).map(cenCard).join('');
+  if (list.length > CEN.limit) h += '<button class="btn ghost sm" type="button" id="cmore">Show the next ' + Math.min(40, list.length - CEN.limit) + ' of ' + (list.length - CEN.limit) + '</button>';
+  return h;
+}
+function cenCard(p) {
+  const v = cenVal(p), k = esc(p.key), chg = cenChanged(p), id = 'c' + p.key.replace(/[^A-Za-z0-9]/g, '');
+  const showFix = CEN.open[p.key] || v.nameFix;
+  return '<article class="cen' + (chg ? ' chg' : cenFilled(p) ? ' done' : '') + '" data-ck="' + k + '"><div class="ct"><h3>' + esc(p.name) + '</h3><span class="cl">' + esc(p.lines.join(' and ')) + (p.cert ? ' · ' + esc(p.cert) : '') + '</span></div>' +
+    '<div class="cf"><div><label for="' + id + 'j">Job title</label><input class="field" id="' + id + 'j" data-f="job" maxlength="80" value="' + esc(v.job) + '" placeholder="e.g. Sales Supervisor" autocomplete="off"></div>' +
+    '<div><label for="' + id + 'c">Category</label><select class="field" id="' + id + 'c" data-f="cat"><option value="">Choose…</option>' + CEN.data.cats.map(c => '<option' + (v.cat === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></div>' +
+    '<div><label for="' + id + 'p">Gross a year (TT$)</label><input class="field" id="' + id + 'p" data-f="pay" inputmode="decimal" value="' + esc(v.pay) + '" placeholder="e.g. 96,000" autocomplete="off"></div></div>' +
+    (showFix ? '<div class="nfx"><label for="' + id + 'n" style="font-size:13px;font-weight:600;display:block;margin:0 0 4px">The name as it should read</label><input class="field" id="' + id + 'n" data-f="nameFix" maxlength="80" value="' + esc(v.nameFix) + '" autocomplete="off"></div>'
+      : '<button type="button" class="nfb" data-nfix="' + k + '">Name spelt wrong?</button>') +
+    (p.saved ? '<p class="cs">Last sent ' + esc(dmy(p.saved)) + (p.by ? ' by ' + esc(p.by) : '') + '</p>' : p.from === 'records' ? '<p class="cs">From our records: change anything that is not right.</p>' : '') + '</article>';
+}
+function cenSaveHtml(n) {
+  return '<div class="cen-save" id="csave"><h3 style="margin:0 0 4px">Save the details</h3><p class="sub" style="margin:0 0 10px">' + (CEN.data.live ? 'They go to our team and onto our records.' : 'They go to our team and are kept on file (trial run).') + ' Only what you changed is sent.</p>' +
+    '<div class="row2"><div><label for="cnm">Your name</label><input class="field" id="cnm" maxlength="80" value="' + esc(myName()) + '"></div><div><label for="crl">Your role (optional)</label><input class="field" id="crl" maxlength="80" value="' + esc(A._role || '') + '" placeholder="e.g. HR Manager"></div></div>' +
+    '<label class="tick"><input type="checkbox" id="cauth"' + (CEN.auth ? ' checked' : '') + '> <span>I may give these details for ' + esc(D.group) + '.</span></label>' +
+    '<div class="err" id="cerr" role="alert">' + esc(CEN.serr) + '</div><button class="btn full" type="button" id="cgo"' + (CEN.saving ? ' disabled' : '') + '>' + (CEN.saving ? 'Saving…' : 'Save ' + n + ' ' + (n === 1 ? 'person' : 'people')) + '</button></div>';
+}
+function cenRecount() {
+  const n = CEN.data.people.filter(cenChanged).length, b = $('cbar'); if (b) { b.innerHTML = cenBarHtml(n); const t = $('ctosave'); if (t) t.onclick = () => $('csave').scrollIntoView({ block: 'center' }); }
+  const g = $('cgo'); if (g && !CEN.saving) g.textContent = 'Save ' + n + ' ' + (n === 1 ? 'person' : 'people');
+}
+function bindCensus() {
+  if (!CEN.data && !CEN.busy && !CEN.err) loadCensus();
+  const re = $('cretry'); if (re) re.onclick = () => { CEN.err = ''; const s = document.querySelector('.cens'); if (s) { s.outerHTML = censusHtml(); bindCensus(); } };
+  if (!CEN.data) return;
+  const f = $('cf'); if (f) f.onchange = () => { CEN.f = f.value; CEN.limit = 40; drawCensus(); };
+  const q = $('cq'); if (q) q.oninput = () => { CEN.q = q.value; CEN.limit = 40; drawCensus(); };
+  const t = $('ctosave'); if (t) t.onclick = () => $('csave').scrollIntoView({ block: 'center' });
+  const au = $('cauth'); if (au) au.onchange = () => { CEN.auth = au.checked; if (au.checked) { CEN.serr = ''; $('cerr').textContent = ''; } };
+  const go = $('cgo'); if (go) go.onclick = saveCensus;
+  bindCensusList();
+}
+function drawCensus() { const l = $('clist'); if (l) { l.innerHTML = censusList(); bindCensusList(); } }
+function bindCensusList() {
+  const byKey = {}; CEN.data.people.forEach(p => byKey[p.key] = p);
+  document.querySelectorAll('.cen [data-f]').forEach(el => {
+    const card = el.closest('.cen'), p = byKey[card.dataset.ck];
+    const on = () => {
+      const e = CEN.edit[p.key] = CEN.edit[p.key] || {};
+      e[el.dataset.f] = el.value;
+      if (!cenChanged(p)) delete CEN.edit[p.key];
+      card.classList.toggle('chg', cenChanged(p)); card.classList.toggle('done', !cenChanged(p) && cenFilled(p));
+      cenKeep(); cenRecount();
+    };
+    el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', on);
+    if (el.dataset.f === 'pay') el.addEventListener('blur', () => { const n = cenPayNum(el.value); if (n != null && isFinite(n) && n > 0) { el.value = cenPayText(n); on(); } });
+  });
+  document.querySelectorAll('[data-nfix]').forEach(b => b.onclick = () => { CEN.open[b.dataset.nfix] = true; drawCensus(); const i = document.querySelector('.cen[data-ck="' + b.dataset.nfix + '"] [data-f="nameFix"]'); if (i) i.focus(); });
+  const more = $('cmore'); if (more) more.onclick = () => { CEN.limit += 40; drawCensus(); };
+}
+async function saveCensus() {
+  const R = CEN.data, err = $('cerr'); CEN.serr = ''; err.textContent = '';
+  const rows = R.people.filter(cenChanged).map(p => { const v = cenVal(p); return { key: p.key, job: v.job.trim(), cat: v.cat, pay: v.pay, nameFix: v.nameFix.trim() }; });
+  const name = $('cnm').value.trim(), role = $('crl').value.trim();
+  if (!rows.length) { err.textContent = 'Nothing has changed yet. Type a job title, pick a category or enter a salary first.'; return; }
+  const badPay = R.people.filter(cenChanged).filter(p => { const n = cenPayNum(cenVal(p).pay); return n != null && !(isFinite(n) && n >= R.minPay && n <= R.maxPay); });
+  if (badPay.length) { err.textContent = 'Check the yearly salary for ' + badPay.slice(0, 3).map(p => p.name).join(', ') + (badPay.length > 3 ? ' and ' + (badPay.length - 3) + ' more' : '') + ': a figure in TT$, for example 96,000.'; return; }
+  if (!name) { err.textContent = 'Add your name, so our team knows who sent the details.'; $('cnm').focus(); return; }
+  if (!$('cauth').checked) { err.textContent = 'Please tick that you may give these details for ' + D.group + '.'; return; }
+  CEN.saving = true; const go = $('cgo'); go.disabled = true; go.textContent = 'Saving…';
+  let r;
+  try { r = JSON.parse(await (await fetch(SVC, { method: 'POST', body: JSON.stringify({ action: 'gcm.clientCensusSave', lb: CRED.lb, code: CRED.code, name, role, authorised: 'Y', rows }) })).text()); }
+  catch (e) { r = { ok: false, error: 'We could not reach our system. What you typed is kept on this device: try again shortly.' }; }
+  CEN.saving = false;
+  if (!r.ok) { CEN.serr = r.error || 'Not saved.'; err.textContent = CEN.serr; go.disabled = false; cenRecount(); return; }
+  try { localStorage.setItem(nameKey(), name.slice(0, 80)); } catch (e) {}
+  A._role = role;
+  CEN.said = r.said || 'Saved. Thank you.'; CEN.edit = {}; CEN.open = {}; CEN.auth = false; cenKeep();
+  CEN.data = null; await loadCensus(true);
+  const s = document.querySelector('.cens'); if (s) s.scrollIntoView({ block: 'start' });
 }
 /* help: WhatsApp first, the person who looks after them, and the film */
 function helpHtml() {
