@@ -43,7 +43,7 @@ var H868 = {
 };
 
 /** Shown by help868.ping so a deploy can be checked from outside: change it with every paste. */
-var H868_BUILD = '2026-12-04a · work my list keeps going: Already done first, Next case / Pick a case after every answer, cases by client name';
+var H868_BUILD = '2026-12-04a · work my list keeps going: Already done first, Next case / Pick a case after every answer, cases by client name, newest-dated report tab wins';
 function help868Route_(p) {
   var action = String(p.action || '');
   if (action === 'help868.ping') return { ok: true, build: H868_BUILD, on: help868On_(), agents: help868Allow_().length, salesforce: help868SfOn_(), salesforceReady: help868SfReady_(),
@@ -384,7 +384,22 @@ function help868Pendings_(p, digits) {
 /** The pending report tabs, newest first, by the date in the name (tReportTabs_ in Transition.gs, the same project). */
 function help868Tabs_(ss) {
   if (typeof tReportTabs_ === 'function') return tReportTabs_(ss.getSheets(), H868.REPORT);
-  return ss.getSheets().filter(function (sh) { return /^branch[ _-]*pendings?(?![a-z])/i.test(sh.getName()); });
+  /* 5 Dec 2026: the first matching tab in the workbook won, so a new day's report placed after Monday's was never read. The
+   *  newest date in the name wins now (2026-12-05, 05-12-2026, 5.12.2026); a tab with no date in its name comes last. */
+  return help868ByDate_(ss.getSheets().filter(function (sh) { return /^branch[ _-]*pendings?(?![a-z])/i.test(sh.getName()); }));
+}
+/** A date in a tab's name, as yyyy-MM-dd: 2026-12-05, 20261205, 05-12-2026, 5.12.2026 (day first, as the branch writes it). */
+function help868TabDay_(name) {
+  var n = String(name || ''), m = /(20\d{2})[-_. ]?(\d{2})[-_. ]?(\d{2})/.exec(n);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = /(\d{1,2})[-_. \/](\d{1,2})[-_. \/](20\d{2})/.exec(n);
+  if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  return '';
+}
+/** Newest-dated first; the workbook's own order breaks ties. */
+function help868ByDate_(sheets) {
+  return sheets.map(function (sh, i) { return { sh: sh, i: i, d: help868TabDay_(sh.getName()) }; })
+    .sort(function (a, b) { return a.d === b.d ? a.i - b.i : (a.d < b.d ? 1 : -1); }).map(function (x) { return x.sh; });
 }
 /** Policy -> client name, from the newest pending report (empty when it cannot be read). Agents see their own clients by name
  *  (Ricky, 24 Nov 2026: "they should be able to see their policy number and all details ... and the client name"). */
@@ -542,6 +557,8 @@ function help868Cols_(sh, want) {
 /** The newest tab whose first row holds every heading in `need` (named tabs first, newest by the date in the name). */
 function help868FindTab_(ss, prefix, need) {
   var sheets = ss.getSheets(), named = typeof tReportTabs_ === 'function' ? tReportTabs_(sheets, prefix) : [];
+  /* 5 Dec 2026: tabs whose name starts with the prefix are tried newest-dated first, so a fresh export beats Monday's. */
+  if (!named.length) { var key = String(prefix || '').toLowerCase().replace(/[^a-z]/g, ''); named = help868ByDate_(sheets.filter(function (s) { return String(s.getName()).toLowerCase().replace(/[^a-z]/g, '').indexOf(key) === 0; })); }
   var rest = sheets.filter(function (s) { return named.indexOf(s) < 0; }), all = named.concat(rest);
   for (var i = 0; i < all.length; i++) {
     try {
