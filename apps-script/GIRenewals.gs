@@ -60,16 +60,22 @@ var GIR = {
   CC: ['support@rickyrampersadbranch.com', 'rickyrampersadsalessupport@myguardiangroup.com'],
   CHASE_WD: 2,                                 // no reply from Guardian General in two working days: follow up with the trail
   CHASE_MAX: 4,                                // after this many, the branch manager is told
-  /* TIMING (2 December 2026, the branch manager: "2 week before the renewal ... timing is 5 working days"). The
-     letter goes two weeks out; the client has five working days FROM THE LETTER to answer: one reminder after three
-     working days, and after five (or seven days before the renewal, whichever comes first) a person calls and the
-     branch manager decides. Until then it was 21 days, reminders at 14 and 10. */
-  LETTER_BY: 14,                               // the letter goes at least this many days before the renewal
+  /* TIMING (3 December 2026, the branch manager: "10 days before renewals, things actually go ... 10 days, 5 days, and
+     the day on the renewal. And afterwards, the day after the renewal experience, a star rating"). Four touches:
+       day -10  the letter (it must be approved by then);
+       day -5   one reminder to the client, and a call task for the person who has the renewal if there is no answer;
+       day 0    renewed: "your cover renews today" with what happens next; not answered: their cover ends today unless
+                they say yes, and the approvers are told;
+       day +1   a star rating of how we handled the renewal, for a renewal that went ahead.
+     Until then: 14 days, a reminder after three working days and a call after five (2 Dec); before that 21 days. */
+  LETTER_BY: 10,                               // the letter goes at least this many days before the renewal
   VALUE_DAYS: 45,                              // a value check is due from this many days before
-  ANSWER_WD: 5,                                // working days from the letter for the client to answer; then a call
-  NUDGE_WD: 3,                                 // working days from the letter to the one reminder
-  REMIND: [10],                                // the reminder goes no later than this many days before the renewal
-  CALL_AT: 7,                                  // and the call no later than this: whichever of the two comes first
+  REMIND_AT: 5,                                // the one reminder, and the call task when there is no answer
+  RATE_AFTER: 1,                               // the star rating goes this many days after the renewal
+  RATE_UNTIL: 7,                               // and not later than this (a long weekend or a missed run)
+  RATE_LOW: 2,                                 // this many stars or fewer: the approvers are told at once
+  REMIND: [5],                                 // kept for anything still reading it
+  CALL_AT: 5,                                  // a renewal still unanswered this close is late on the desk
   /* PAYING (2 December 2026: "a choice on payment whether online, we get the card details to put through if they are
      busy, come in at a location or we can collect a cheque"). A card number is NEVER taken in writing — not on the
      page, not on WhatsApp, not by e-mail: the card choice books a call and staff key it into the machine. */
@@ -97,7 +103,7 @@ var GIR_HEAD = {
   'GI Renewals': ['Key', 'Policy', 'Line', 'Client', 'Account', 'Contact', 'E-mail', 'Renewal', 'Stage', 'Holder', 'Holder e-mail',
     'Last trans', 'Notice', 'Values', 'Letter', 'Submitted by', 'Approved by', 'Approved at', 'Sent at', 'Sent to', 'Test', 'Task',
     'Client view', 'Client answer', 'Reminders', 'Proceed by', 'Proceed at', 'GG to', 'GG subject', 'GG sent at', 'GG mail',
-    'New trans', 'New risks', 'Follow task', 'Event', 'Chases', 'GG reply', 'Delivered', 'Paid', 'Outcome', 'Updated', 'Req task', 'Recon'],
+    'New trans', 'New risks', 'Follow task', 'Event', 'Chases', 'GG reply', 'Delivered', 'Paid', 'Outcome', 'Updated', 'Req task', 'Recon', 'Rating'],
   'GI Renewal Log': ['When', 'Key', 'Policy', 'Client', 'Step', 'By', 'Detail']
 };
 /* The lines, in the order the desk shows them. pre: the policy number's middle letters; rt: Salesforce's cover-term
@@ -471,7 +477,7 @@ function girList_(p) {
   var today = gcmToday_(), ym = girMonthOk_(p.month) ? String(p.month) : girAddYears_(today, 0).slice(0, 7);
   var list;
   try { list = girMarkRenewed_(girBundle_(girMonthRisks_(ym), ym)); } catch (e) { return { ok: false, error: String(e && e.message ? e.message : e).slice(0, 300) }; }
-  var st = girState_(), lines = {}, tiles = { all: 0, mine: 0, noLetter: 0, waiting: 0, approved: 0, instructed: 0, done: 0, late: 0, noEmail: 0 };
+  var st = girState_(), lines = {}, tiles = { all: 0, mine: 0, noLetter: 0, waiting: 0, approved: 0, instructed: 0, done: 0, late: 0, noEmail: 0, noMobile: 0 };
   var rows = list.map(function (r) {
     var s = st[r.key] || null, stage = girStageOf_(r, s), days = gcmDays_(today, r.ren);
     var holder = s ? gcmText_(s.Holder) : '', notice = s ? girJ_(s.Notice, null) : null, answer = s ? girJ_(s['Client answer'], null) : null;
@@ -480,7 +486,7 @@ function girList_(p) {
       ['sent', 'changes'].indexOf(stage) >= 0 && days !== null && days <= GIR.CALL_AT;
     var row = { key: r.key, policy: r.policy, line: r.line, lineLabel: r.lineLabel, client: r.client, ren: r.ren, days: days, n: r.items.length,
       what: girWhatShort_(r), lastPremium: r.lastPremium, newTotal: notice ? notice.total || 0 : 0, stage: stage, stageLabel: girStage_(stage).label,
-      holder: holder, owner: r.owner.name || '', ownerActive: r.owner.active, email: email ? 1 : 0, noEnd: r.noEnd, late: !!late,
+      holder: holder, owner: r.owner.name || '', ownerActive: r.owner.active, email: email ? 1 : 0, mobile: girWaPhone_(r.contact.mobile || '') ? 1 : 0, noEnd: r.noEnd, late: !!late,
       mine: !!(holder && gcmSameName_(holder, who.name)) || (!holder && !!who.email && r.owner.email === String(who.email).toLowerCase()),
       answer: answer ? answer.decision : '', renewedInSf: !!r.newer };
     lines[r.line] = (lines[r.line] || 0) + 1;
@@ -493,10 +499,11 @@ function girList_(p) {
     if (['delivered', 'done', 'renewed'].indexOf(stage) >= 0) tiles.done++;
     if (row.late) tiles.late++;
     if (!email) tiles.noEmail++;
+    if (!row.mobile) tiles.noMobile++;
     return row;
   }).sort(function (a, b) { return String(a.ren).localeCompare(String(b.ren)) || String(a.client).localeCompare(String(b.client)); });
   return { ok: true, month: ym, monthLabel: girMonthLabel_(ym), today: today, rows: rows, lines: GIR_LINE_ORDER.map(function (k) { return { k: k, label: GIR_LINES[k].label, n: lines[k] || 0 }; }),
-    tiles: tiles, me: { name: who.name, role: who.role, title: who.title, approver: who.approver }, live: girLive_(), mail: !!tMsCreds_(), ai: !!gcmAiKey_() };
+    tiles: tiles, me: { name: who.name, role: who.role, title: who.title, approver: who.approver }, live: girLive_(), mail: !!tMsCreds_(), ai: !!gcmAiKey_(), waOnly: !girClientEmail_() };
 }
 /** What renews, in a few words: "XBA2000 Kia Sportage", "3 vehicles", "LP 12 Sample Road".
  *  (Both examples are invented. The first cut of this comment carried a real registration — on four
@@ -538,7 +545,7 @@ function girOne_(p) {
   var log = girRows_(GIR.LOG).filter(function (x) { return gcmText_(x.Key) === r.key; }).map(function (x) { return { at: gcmWhen_(x.When), step: gcmText_(x.Step), by: gcmText_(x.By), detail: gcmText_(x.Detail) }; }).reverse();
   return { ok: true, today: today, me: { name: who.name, role: who.role, title: who.title, approver: who.approver }, live: girLive_(), mail: !!tMsCreds_(), ai: !!gcmAiKey_(),
     r: girPublic_(r), stage: stage, stageLabel: girStage_(stage).label, days: gcmDays_(today, r.ren),
-    holder: s ? gcmText_(s.Holder) : '', email: (s && gcmText_(s['E-mail'])) || r.contact.email || '',
+    holder: s ? gcmText_(s.Holder) : '', email: (s && gcmText_(s['E-mail'])) || r.contact.email || '', waOnly: !girClientEmail_(), waOn: girWaOn_(),
     history: hist, claims: claims, bills: bills, tasks: tasks, insights: insights, notice: notice, values: s ? girJ_(s.Values, {}) : {},
     letter: letter, submittedBy: s ? gcmText_(s['Submitted by']) : '', approvedBy: s ? gcmText_(s['Approved by']) : '', approvedAt: s ? gcmWhen_(s['Approved at']) : '',
     sentAt: s && s['Sent at'] ? gcmWhen_(s['Sent at']) : '', sentTo: s ? gcmText_(s['Sent to']) : '', test: s ? gcmText_(s.Test) === 'Y' : false,
@@ -945,11 +952,11 @@ function girItemLabel_(x) {
 }
 /** The letter's own words without the AI: plain, from the facts. */
 function girTemplate_(r, notice) {
-  var first = r.contact.first || '', up = notice && r.lastPremium ? Math.round((notice.total - r.lastPremium) / r.lastPremium * 1000) / 10 : null;
+  var first = r.contact.first || '', up = notice && notice.total && r.lastPremium ? Math.round((notice.total - r.lastPremium) / r.lastPremium * 1000) / 10 : null;
   var noun = (GIR_LINES[r.line] && GIR_LINES[r.line].noun) || r.lineLabel.toLowerCase();
   if (r.line === 'motor' && r.items.length > 1) noun = 'vehicles';
   return { opening: 'Thank you for insuring your ' + noun + ' with us. Your policy ' + r.policy + ' renews on ' + tDmy_(r.ren) + '. ' +
-      (up === null ? 'The details are below.' : up > 0.5 ? 'This year\'s premium is ' + girMoney_(notice.total) + ', ' + up + '% more than last year.' : up < -0.5 ? 'This year\'s premium is ' + girMoney_(notice.total) + ', ' + Math.abs(up) + '% less than last year.' : 'This year\'s premium is ' + girMoney_(notice.total) + ', about the same as last year.'),
+      (up === null ? 'Below is what renews, with last year\'s value and premium beside this year\'s. Choose your values and how to pay on your renewal page, and Guardian General will confirm this year\'s premium; we will tell you it as soon as they do.' : up > 0.5 ? 'This year\'s premium is ' + girMoney_(notice.total) + ', ' + up + '% more than last year.' : up < -0.5 ? 'This year\'s premium is ' + girMoney_(notice.total) + ', ' + Math.abs(up) + '% less than last year.' : 'This year\'s premium is ' + girMoney_(notice.total) + ', about the same as last year.'),
     points: [], closing: 'Please approve your renewal, or tell us what has changed, on your renewal page.', ai: false };
 }
 /** Draft with AI: the three personal parts, from the facts. A person edits and an approver approves before anything goes. */
@@ -969,11 +976,24 @@ function girLetterHtml_(r, st, o) {
   var first = girFirst_(r.contact.first || r.contact.name) || 'there', link = GIR.SITE + '?e=' + encodeURIComponent(st.email || '') + '&k=' + encodeURIComponent(r.key);
   var holder = st.holder || 'our renewals team';
   var td = 'padding:8px 10px;border-bottom:1px solid #e7ebf2;font:14px/1.4 Arial,sans-serif;color:#1d2b3a', th = td + ';font-weight:700;background:#f4f6fa';
+  /* EVERY RISK WITH ITS COVER, LAST YEAR AND THIS YEAR (3 December 2026: "mention the comprehensive and the third party,
+     with data built in if it was renewed last year, at what value and what premium was paid"). Showing last year's
+     premium beside the new one is the single disclosure that most helps a client judge a renewal (FCA PS16/21's own
+     evaluation), and a value that falls with the vehicle keeps the client from being under-insured at a claim. */
   var items = r.items.map(function (x) {
-    var nv = values[x.id] ? values[x.id].value : 0, nn = (notice.items || []).filter(function (n) { return n.reg && x.vehicle && n.reg.replace(/\W/g, '') === x.vehicle.replace(/\W/g, ''); })[0];
-    var val = nv || (nn && nn.value) || x.value || x.cover;
-    return '<tr><td style="' + td + '">' + girEsc_(girItemLabel_(x)) + '</td><td style="' + td + ';text-align:right">' + (val ? girWhole_(val) : '') + '</td></tr>';
+    var nn = (notice.items || []).filter(function (n) { return n.reg && x.vehicle && n.reg.replace(/\W/g, '') === x.vehicle.replace(/\W/g, ''); })[0];
+    var third = /third\s*party/i.test(String(x.coverage || '')), lastV = x.value || x.cover || 0;
+    var nv = values[x.id] ? values[x.id].value : 0, val = nv || (nn && nn.value) || (x.vehicle && !third && girAdjustable_(x) && lastV ? Math.round(lastV * (1 - GIR.SUGGEST_PCT / 100)) : lastV);
+    var cov = x.vehicle ? (third ? 'Third party' : String(x.coverage || 'Comprehensive').replace(/^(private|commercial)\s+/i, '')) : String(x.coverage || '');
+    var lastCell = (x.vehicle && third ? 'Third party' : lastV ? girWhole_(lastV) : '') + (x.total ? '<br><span style="color:#5b6670">premium ' + girMoney_(x.total) + '</span>' : '');
+    var nowCell = (x.vehicle && third ? 'Covers others only' : val ? girWhole_(val) + (x.vehicle && !nv && !(nn && nn.value) && val !== lastV ? '<br><span style="color:#5b6670">proposed, ' + GIR.SUGGEST_PCT + '% under last year</span>' : '') : '') +
+      (nn && nn.total ? '<br><span style="color:#5b6670">premium ' + girMoney_(nn.total) + '</span>' : '');
+    return '<tr><td style="' + td + '">' + girEsc_(x.vehicle && x.coverage ? girItemLabel_(x).replace(/, [^,]*$/, '') : girItemLabel_(x)) + '</td><td style="' + td + '">' + girEsc_(cov) + '</td><td style="' + td + ';text-align:right">' + lastCell + '</td><td style="' + td + ';text-align:right">' + nowCell + '</td></tr>';
   }).join('');
+  var lastYear = (hist.years || []).slice(-1)[0], lastPaid = 0, lastPaidOn = '', lastOwed = 0;
+  if (lastYear) (lastYear.bills || []).forEach(function (b) { lastPaid += b.paid || 0; lastOwed += b.owed || 0; if (b.firstPaid && (!lastPaidOn || b.firstPaid < lastPaidOn)) lastPaidOn = b.firstPaid; });
+  var renewedLine = lastYear ? 'You renewed with us last year, ' + tDmy_(lastYear.from) + (lastYear.to ? ' to ' + tDmy_(lastYear.to) : '') + ', at a premium of ' + girMoney_(lastYear.premium || r.lastPremium) + ', tax included' +
+    (lastPaid ? ', paid' + (lastPaidOn ? ' on ' + tDmy_(lastPaidOn) : '') : '') + (lastOwed > 1 ? ' (' + girMoney_(lastOwed) + ' is still owed on it)' : '') + '.' : '';
   var change = notice.total && r.lastPremium ? Math.round((notice.total - r.lastPremium) / r.lastPremium * 1000) / 10 : null;
   /* every year since the policy began, oldest first; a year with a claim says so */
   var hy = hist.years || [], hmax = Math.max.apply(null, hy.map(function (z) { return z.premium || 1; }).concat([1]));
@@ -993,7 +1013,9 @@ function girLetterHtml_(r, st, o) {
     '<div style="background:#0d1f33;padding:18px 22px;color:#fff;font:700 18px Arial,sans-serif"><img src="' + GIR.LOGO + '" alt="" width="40" height="40" style="vertical-align:middle;border-radius:8px;margin-right:10px">Your ' + girEsc_(r.lineLabel.toLowerCase()) + ' renewal · ' + girEsc_(tDmy_(r.ren)) + '</div>' +
     '<div style="padding:20px 22px;font:15px/1.6 Arial,sans-serif;color:#1d2b3a">' +
     '<p>Dear ' + girEsc_(first) + ',</p><p>' + girEsc_(L.opening || '') + '</p>' +
-    '<p style="margin:18px 0 6px;font-weight:700">What renews · policy ' + girEsc_(r.policy) + '</p><table style="width:100%;border-collapse:collapse"><tr><td style="' + th + '">Item</td><td style="' + th + ';text-align:right">Value or sum insured</td></tr>' + items + '</table>' +
+    '<p style="margin:18px 0 6px;font-weight:700">What renews · policy ' + girEsc_(r.policy) + '</p>' + (renewedLine ? '<p style="margin:0 0 8px;font-size:14px">' + girEsc_(renewedLine) + '</p>' : '') +
+    '<table style="width:100%;border-collapse:collapse"><tr><td style="' + th + '">What is insured</td><td style="' + th + '">Cover</td><td style="' + th + ';text-align:right">Last year</td><td style="' + th + ';text-align:right">This year</td></tr>' + items + '</table>' +
+    (r.line === 'motor' ? '<p style="margin:8px 0 0;font-size:13px;color:#5b6670">Comprehensive covers your own vehicle as well as the damage you may do to others; third party covers only the damage to others. A vehicle\'s value falls every year, so we propose it ' + GIR.SUGGEST_PCT + '% under last year\'s: choose the figure when you answer (more than 20% either way needs a valuation). Third party has no value to choose: confirm it and you are done.</p>' : '') +
     (notice.total ? '<table style="width:100%;border-collapse:collapse;margin-top:14px"><tr><td style="' + th + '">Premium, tax included</td><td style="' + th + ';text-align:right">Amount</td></tr>' +
       '<tr><td style="' + td + '">Last year</td><td style="' + td + ';text-align:right">' + girMoney_(r.lastPremium) + '</td></tr>' +
       '<tr><td style="' + td + '"><b>This year</b>, ' + girEsc_(tDmy_(notice.from)) + ' to ' + girEsc_(tDmy_(notice.to)) + '</td><td style="' + td + ';text-align:right"><b>' + girMoney_(notice.total) + '</b>' + (change !== null ? '<br><span style="color:#5b6670;font-size:12px">' + (change > 0 ? '+' : '') + change + '%</span>' : '') + '</td></tr></table>' : '') +
@@ -1074,7 +1096,9 @@ function girViewOf_(r, notice, letter, hist, claims, values) {
      Only where there is a figure of the client's own to compare — a third party has none. */
   var vh = {};
   (hist && hist.vehicles || []).forEach(function (x) { if (x.reg) vh[String(x.reg).replace(/\W/g, '')] = x.years || []; });
-  return { key: r.key, policy: r.policy, line: r.lineLabel, client: r.client, ren: r.ren, lastPremium: r.lastPremium,
+  return { key: r.key, policy: r.policy, line: r.lineLabel, client: r.client, ren: r.ren, lastPremium: r.lastPremium, first: r.contact ? r.contact.first || '' : '',
+    /* the client's mobile, for WhatsApp (4 December 2026): their own number, which their own page may show */
+    mobile: r.contact ? r.contact.mobile || '' : '',
     /* the driver's permit on file, for a motor renewal: shown back to the client, reminded when it is out of date */
     permit: r.line === 'motor' && r.contact ? { no: r.contact.dp || '', exp: r.contact.dpExp || '' } : null,
     premium: notice ? notice.premium : 0, tax: notice ? notice.tax : 0, total: notice ? notice.total : 0, from: notice ? notice.from : '', to: notice ? notice.to : '',
@@ -1084,7 +1108,8 @@ function girViewOf_(r, notice, letter, hist, claims, values) {
       var setV = (values && values[x.id] && values[x.id].value) || (nn && nn.value) || 0, lastV = x.value || x.cover || 0;
       if (!setV && x.vehicle && girAdjustable_(x) && lastV) setV = Math.round(lastV * (1 - GIR.SUGGEST_PCT / 100));
       return { id: x.id, label: girItemLabel_(x), vehicle: x.vehicle, value: setV || lastV, lastValue: lastV,
-        kind: x.vehicle ? 'vehicle' : x.location ? 'location' : 'item', bank: x.assignee || '',
+        lastPremium: girR_(x.total || 0), newPremium: nn && nn.total ? girR_(nn.total) : 0,
+        kind: x.vehicle ? 'vehicle' : x.location ? 'location' : 'item', bank: x.assignee || '', ws: x.windscreen || 0,
         // What this risk is covered for, in the client's words, and whether
         // there is a figure of theirs to adjust. The page reads `adjust`; it
         // never works it out for itself, so a third party can never be
@@ -1167,12 +1192,12 @@ function girRenewalTask_(r, st, who) {
   var d = girDigits_(r.policy), open = girTasks_(r).filter(function (t) { return /risk to renew/i.test(t.subject) && d && t.subject.replace(/\s+/g, '').indexOf(d) >= 0; })[0];
   if (open) return open.id;
   var owner = girUserId_(st && st['Holder e-mail']) || girUserId_(who.email) || (r.owner.active ? r.owner.id : '');
-  var due = girAddWorking_(gcmToday_(), GIR.ANSWER_WD), latest = gcmAddDays_(r.ren, -GIR.CALL_AT);
-  if (latest > gcmToday_() && latest < due) due = latest;
+  var due = gcmAddDays_(r.ren, -GIR.REMIND_AT);
+  if (due <= gcmToday_()) due = girNextWorking_(gcmToday_());
   var rec = { Subject: 'Risk to Renew for -' + String(r.client).toUpperCase() + ' ' + r.lineLabel + ' Renewal Date ' + girMdy_(r.ren) + ' Policy # ' + r.policy,
     WhatId: r.trans[0] || r.shells[0] || r.account, WhoId: r.contact.id || null, OwnerId: owner || undefined, ActivityDate: due, Priority: 'High', Status: 'In Progress', Task_Type__c: 'Renewa/PDl/Bill',
     Description: 'Opened by the renewal desk when the renewal letter went (' + who.name + ').\nThe client approves on their renewal page; their answer and comments come onto this task\'s Chatter. ' +
-      'No answer by ' + tDmy_(due) + ' (five working days): call them, and tell the branch manager. Nothing goes to Guardian General without the client\'s yes.\nThe desk: ' + GIR.DESK };
+      'No answer by ' + tDmy_(due) + ' (five days before the renewal): the client is reminded and you call them; on the renewal day the branch manager decides. Nothing goes to Guardian General without the client\'s yes.\nThe desk: ' + GIR.DESK };
   if (!rec.WhoId) delete rec.WhoId;
   if (!rec.OwnerId) delete rec.OwnerId;
   var res = typeof gblSfwSave_ === 'function' ? gblSfwSave_('post', '/sobjects/Task', rec).res : tSfSend_('post', '/sobjects/Task', rec);
@@ -1516,7 +1541,7 @@ function girAct_(b) {
       case 'approve': return girApproveSend_(who, r, st, b, save);
       case 'phoneYes': {
         var how = String(b.text || '').trim();
-        if (how.length < 10) return { ok: false, error: 'Say who said yes, how (call, e-mail, in person) and when.' };
+        if (how.length < 10) return { ok: false, error: 'Say who said yes, how (WhatsApp, call, e-mail, in person) and when.' };
         /* Carry forward what the client already told us on their own page. Without this a yes
            taken on the telephone REPLACED their answer, so the values they typed and the risks
            they ticked off were lost — and Proceed then renewed a vehicle they had removed, at
@@ -1619,20 +1644,30 @@ function girApproveSend_(who, r, st, b, save) {
   if (!notice) return { ok: false, error: 'Guardian General\'s notice has not been read: the letter needs the new premium.' };
   if (!letter) return { ok: false, error: 'There is no letter to approve.' };
   var email = gcmText_(st && st['E-mail']) || r.contact.email;
-  if (!gcmEmailOk_(email)) return { ok: false, error: 'There is no e-mail for the client. Add one first.' };
+  /* In test mode the letter goes to the approver and the test inbox, never the client, so a client with no e-mail
+     on file must not stop a test (5 Dec 2026: a motor client with no e-mail held the whole test at Approve). */
+  /* WhatsApp is the client's channel; the e-mail is a copy. A client needs one or the other, never both. */
+  var mailOn = girClientEmail_(), noMail = !mailOn || !gcmEmailOk_(email), mobile = girWaPhone_(r.contact.mobile || '');
+  if (girLive_() && !mobile && noMail) return { ok: false, error: mailOn ? 'There is no e-mail and no mobile for the client. Add one of them first.' : 'There is no mobile for the client in Salesforce. The renewal goes on WhatsApp: add their mobile first.' };
+  if (girLive_() && !girWaOn_() && noMail) return { ok: false, error: 'WhatsApp is switched off (GIR_WA), so nothing would reach the client.' };
+  if (noMail) email = mailOn ? '(no e-mail on file: WhatsApp only)' : '(WhatsApp only)';
   var live = girLive_(), claims = girClaims_(r), hist = girHistory_(r, { claims: claims }), values = girJ_(st && st.Values, {});
   var holder = gcmText_(st && st.Holder) || who.name;
   var test = !live, to = test ? girTestTo_(who, [gcmText_(st && st['Holder e-mail'])]) : [email];
   var m = girLetterHtml_(r, { notice: notice, letter: letter, values: values, hist: hist, email: test ? to[0] : email, holder: girTitle_(holder) },
     { banner: test ? '<b>TEST</b> · the renewal desk is in test mode. Live, this goes to <b>' + tEsc_(email) + '</b> with sales support copied.' : '' });
-  girMail_(to[0], (test ? '[TEST] ' : '') + m.subject, m.html, { cc: test ? to.slice(1) : GCM.COPY });
+  if (mailOn && (test || !noMail)) girMail_(to[0], (test ? '[TEST] ' : '') + m.subject, m.html, { cc: test ? to.slice(1) : GCM.COPY });
   var task = '', wrote = test ? gcmYes_(b.writeSf) : true;
   if (wrote && tSfOn_()) { try { task = girRenewalTask_(r, st, who); } catch (e) { task = ''; } }
   if (task) girFeed_(task, 'Renewal desk · renewal letter ' + (test ? '(TEST) ' : '') + 'sent to ' + (test ? to[0] : email) + ', approved by ' + who.name + '. New premium ' + girMoney_(notice.total) + ' (last year ' + girMoney_(r.lastPremium) + '). The client approves on their renewal page; their answer comes here.');
   save({ Stage: 'sent', 'Approved by': who.name, 'Approved at': new Date(), 'Sent at': new Date(), 'Sent to': test ? to.join(', ') : email, Test: test ? 'Y' : '', Task: task || gcmText_(st && st.Task),
     'Client view': girClientView_(r, notice, letter, hist, claims, values) });
   girLog_(r.key, r, test ? 'letter sent (TEST)' : 'letter sent', who.name, (test ? to.join(', ') : email) + (task ? '; renewal task ' + task : ''));
-  return { ok: true, said: test ? 'Approved. TEST: the letter went to ' + to.join(', ') + ' (not the client). Any of you can sign in at ' + GIR.SITE + ' with your own e-mail and answer it as the client.' + (task ? ' The renewal task is open.' : '') : 'Approved and sent to ' + email + '. The renewal task is open on last year\'s record.' };
+  /* the same letter on WhatsApp, when WhatsApp is on and there is a mobile (test mode: the test phone) */
+  var wa = {}; try { var stW = girState_()[r.key]; if (stW) wa = girWaLetter_(stW, r); } catch (e) { wa = { ok: false }; }
+  if (!mailOn) return { ok: true, wa: wa.ok ? wa.phone : '', said: wa.ok ? 'Approved. The renewal went on WhatsApp to ' + wa.phone + (test ? ' (TEST: your test phone, not the client)' : '') + '.' + (task ? ' The renewal task is open.' : '')
+    : 'Approved, but the WhatsApp did not go: ' + (wa.skipped || wa.error || 'see the log') + '. Nothing reached the client.' };
+  return { ok: true, wa: wa.ok ? wa.phone : '', said: test ? 'Approved. TEST: the letter went to ' + to.join(', ') + ' (not the client). Any of you can sign in at ' + GIR.SITE + ' with your own e-mail and answer it as the client.' + (task ? ' The renewal task is open.' : '') : 'Approved and sent to ' + email + '. The renewal task is open on last year\'s record.' };
 }
 
 /* ── proceed to renew ──────────────────────────────────────────────────────────────────── */
@@ -1649,15 +1684,30 @@ function girThirdParty_(cov) {
   if (/comprehensive/i.test(s)) return s.replace(/comprehensive/i, 'Third Party');
   return /private/i.test(s) ? 'Private Third Party' : 'Commercial Third Party';
 }
-function girProceed_(who, r, st, b, save) {
+function girProceed_(who, r, st, b, save, po) {
+  po = po || {};
   var stage = girStageOf_(r, st), notice = girJ_(st && st.Notice, null), answer = girJ_(st && st['Client answer'], null);
   if (['instructed', 'confirmed', 'delivered', 'done'].indexOf(stage) >= 0) return { ok: false, error: 'This renewal was already instructed on ' + gcmWhen_(st['Proceed at']) + '.' };
-  if (!answer || answer.decision !== 'approve') return { ok: false, error: 'Never without the client\'s yes: they approve on their renewal page, or record their yes (call, e-mail) first.' };
-  if (!notice) return { ok: false, error: 'Guardian General\'s notice has not been read.' };
+  /* AUTO (3 December 2026, the branch manager: "when the client clicks on the amount ... the email goes to Guardian
+     General Renewals email. So they will prepare the quote and opens a task for Pawan to follow up within a 2-day
+     turnaround ... he populates the risk. So at least he has the premium"). The client's own answer sends it: a yes, or
+     a change made only by the page's own choices (a value, third party, a risk taken off). Words typed in a change still
+     wait for a person. With no notice read yet it goes as a quote request at the client's values, and the risk is made
+     with no premium for Pawan to fill in once Guardian General quotes. */
+  var autoOk = po.auto && answer && (answer.decision === 'approve' || answer.decision === 'changes' && answer.structured);
+  if (!answer || answer.decision !== 'approve' && !autoOk) return { ok: false, error: 'Never without the client\'s yes: they approve on their renewal page, or record their yes (call, e-mail) first.' };
+  var quote = false;
+  if (!notice) { if (!po.auto) return { ok: false, error: 'Guardian General\'s notice has not been read.' }; notice = { items: [], reqs: [], total: 0, premium: 0 }; quote = true; }
   var live = girLive_(), test = !live, writeSf = live || gcmYes_(b.writeSf);
   if (writeSf && !tSfOn_()) return { ok: false, error: 'Salesforce is not linked to this project.' };
   var values = Object.assign({}, girJ_(st && st.Values, {}));
   Object.keys(answer.values || {}).forEach(function (id) { var v = girNum_(answer.values[id]); if (v > 0) values[id] = { value: v, by: 'the client', src: 'client' }; });
+  /* A value the client approved AS PROPOSED is the value they said yes to (the 10% suggestion on their page and in their
+     letter), not last year's: without this a plain "approve" sent Guardian General last year's figure. */
+  (girJ_(st && st['Client view'], {}).items || []).forEach(function (vi) {
+    if (!vi || values[vi.id] || !vi.adjust || !vi.value || !vi.lastValue || Math.abs(vi.value - vi.lastValue) < 1) return;
+    values[vi.id] = { value: vi.value, by: 'the client, as proposed', src: 'client' };
+  });
   var today = gcmToday_(), holderEmail = gcmText_(st && st['Holder e-mail']), holder = girTitle_(gcmText_(st && st.Holder) || who.name);
   /* A risk the client took off is NOT renewed: no new cover term is made for it, which is
      exactly how a vehicle leaves cover — last year's term stays as the record of last year.
@@ -1705,10 +1755,12 @@ function girProceed_(who, r, st, b, save) {
       var prem = n && n.premium ? n.premium : perItem ? 0 : (first ? notice.premium : 0);
       var incl = n && n.total ? girR_(n.total) : perItem ? 0 : (first ? girR_(notice.total) : 0);
       if (prem && !incl) incl = girIncl_(prem, notice);
+      if (quote) { prem = 0; incl = 0; }
+      var qFrom = notice.from || r.ren, qTo = notice.to || gcmAddDays_(girAddYears_(r.ren, 1), -1);
       Object.assign(body, { RecordTypeId: x.rtId, TRANSACTIONS__c: out.trans, Client_Portfolio_Look_Up__c: x.shell, Account_Relation__c: r.account, Policy__c: notice.policy || x.policy,
-        Carrier__c: 'Guardian General', From__c: notice.from, To__c: notice.to, Premium_01_Cover_01__c: girR_(prem), Risk_Classification__c: 'Renewal',
+        Carrier__c: 'Guardian General', From__c: qFrom, To__c: qTo, Premium_01_Cover_01__c: prem ? girR_(prem) : undefined, Risk_Classification__c: 'Renewal',
         Asset_Description__c: 'Renewed through the renewal desk on ' + tDmy_(today) + ' by ' + who.name + ', on the client\'s yes (' + (answer.via === 'staff' ? answer.comment : 'their renewal page, ' + answer.at) + '). ' +
-          'Guardian General notice' + (notice.tranId ? ' Tran Id ' + notice.tranId : '') + ': ' + girMoney_(notice.total) + ' tax included.' + (!perItem && keep.length > 1 ? ' The notice gives one premium for the policy: it is on the first item.' : '') +
+          (quote ? 'Sent as a quote request: the premium is entered here when Guardian General quotes.' : 'Guardian General notice' + (notice.tranId ? ' Tran Id ' + notice.tranId : '') + ': ' + girMoney_(notice.total) + ' tax included.') + (!perItem && keep.length > 1 ? ' The notice gives one premium for the policy: it is on the first item.' : '') +
           (taken.length ? ' The client took ' + taken.length + ' risk(s) off at this renewal: ' + taken.map(function (t) { return girItemLabel_(t); }).join('; ') + '.' : '') });
       if (r.contact.id) body.Insured__c = r.contact.id;
       /* MOVED TO THIRD PARTY by the client. The vehicle is renewed — a term IS created — but
@@ -1725,6 +1777,7 @@ function girProceed_(who, r, st, b, save) {
           ' carries the premium to hold.';
       }
       if (incl) body.Total_Premiums_Gov_t_Inclusive__c = incl;
+      if (body.Premium_01_Cover_01__c === undefined) delete body.Premium_01_Cover_01__c;
       var v = toTp[x.id] ? 0 : (values[x.id] ? values[x.id].value : (n && n.value ? n.value : 0));
       if (v) body.Cover1__c = v;
       if (!toTp[x.id] && n && n.windscreen) body.Windscreen__c = n.windscreen;
@@ -1733,13 +1786,17 @@ function girProceed_(who, r, st, b, save) {
       out.risks.push(String(rr.res.id || '')); out.dropped = out.dropped.concat(rr.dropped);
       first = false;
     });
-    var due = girAddWorking_(today, GIR.CHASE_WD);
-    var task = { Subject: 'Renewal follow up: ' + String(r.client).toUpperCase() + ' ' + r.lineLabel + ' Policy # ' + (notice.policy || r.policy) + ' renewal ' + girMdy_(r.ren) + ' (instructed ' + girMdy_(today) + ')',
+    var due = girAddWorking_(today, GIR.CHASE_WD), dvT = girDeliverer_();
+    /* the follow-up is Pawan's (GIR.DELIVER): he chases Guardian General inside the two working days and enters this
+       year's premium on the new cover term(s), which is what the client is then told */
+    var task = { Subject: 'Renewal follow up: ' + String(r.client).toUpperCase() + ' ' + r.lineLabel + ' Policy # ' + (notice.policy || r.policy) + ' renewal ' + girMdy_(r.ren) + ' (instructed ' + girMdy_(today) + ')' + (quote ? ' - enter this year\'s premium on the risk' : ''),
       WhatId: out.trans, ActivityDate: due, Priority: 'High', Status: 'In Progress', Task_Type__c: 'Renewa/PDl/Bill',
-      Description: 'Instructed to Guardian General by the renewal desk on ' + tDmy_(today) + ' (' + who.name + ').\nIf Guardian General does not reply in ' + GIR.CHASE_WD + ' working days the desk follows up with the trail and posts it here.\n' +
+      Description: (po.auto ? 'Sent to Guardian General Renewals automatically on ' + tDmy_(today) + ', on the client\'s own answer on their renewal page.' : 'Instructed to Guardian General by the renewal desk on ' + tDmy_(today) + ' (' + who.name + ').') +
+        '\nTurnaround: ' + GIR.CHASE_WD + ' working days, by ' + tDmy_(due) + '. Follow up with Guardian General if their quote is not in; the desk also follows up with the trail and posts it here.\n' +
+        'When their quote comes: enter this year\'s premium on the new cover term' + (out.risks.length === 1 ? '' : 's') + ' (Premium_01 before tax, Total Premiums with the tax), and check the value and the cover against what the client chose. The client is told the premium and how to pay the way they chose once it is on the risk.\n' +
         'Then: collect the schedule and certificates at Endeavour, deliver them (the delivery is in the calendar), and follow the payment until Guardian General confirms the receipt.' + (r.assignees.length ? '\nThe certificate also goes to ' + r.assignees.join(', ') + '.' : '') };
     if (r.contact.id) task.WhoId = r.contact.id;
-    if (ownerId) task.OwnerId = ownerId;
+    if (dvT && dvT.id) task.OwnerId = dvT.id; else if (ownerId) task.OwnerId = ownerId;
     try { out.follow = String(gblSfwSave_('post', '/sobjects/Task', task).res.id || ''); } catch (e) { out.dropped.push('the follow-up task (' + String(e.message || e).slice(0, 80) + ')'); }
     if (girReqList_(notice).length && !girJ_(st && st['Req task'], null)) {
       var rq = girReqTask_(r, st, who, { notice: notice });
@@ -1754,7 +1811,7 @@ function girProceed_(who, r, st, b, save) {
       var ev = { Subject: 'Deliver renewal documents: ' + r.client + ' · ' + (notice.policy || r.policy), OwnerId: dv.id, WhatId: out.trans, StartDateTime: start.toISOString(), EndDateTime: end.toISOString(),
         Location: (r.items[0].location || r.client).slice(0, 255),
         Description: 'Collect the renewal schedule and certificates for ' + (notice.policy || r.policy) + ' at Endeavour once Guardian General says they are ready (the desk moves this appointment when they reply), and deliver them to ' + r.client +
-          (r.contact.name ? ' (' + r.contact.name + (r.contact.mobile ? ', ' + r.contact.mobile : '') + ')' : '') + '.\nPremium ' + girMoney_(notice.total) + ', tax included. Ways to pay: branch (card, Linx, cash, cheque), card by phone, bank transfer, Solis Credit.' +
+          (r.contact.name ? ' (' + r.contact.name + (r.contact.mobile ? ', ' + r.contact.mobile : '') + ')' : '') + '.\nPremium ' + (notice.total ? girMoney_(notice.total) + ', tax included' : 'to come from Guardian General\'s quote') + '. Ways to pay: branch (card, Linx, cash, cheque), card by phone, bank transfer, Solis Credit.' +
           (r.assignees.length ? '\nA copy of the certificate goes to ' + r.assignees.join(', ') + '.' : '') };
       if (r.contact.id) ev.WhoId = r.contact.id;
       try { out.event = String(gblSfwSave_('post', '/sobjects/Event', ev).res.id || ''); out.deliverer = dv.name; } catch (e) { out.dropped.push('the delivery appointment (' + String(e.message || e).slice(0, 80) + ')'); }
@@ -1762,9 +1819,12 @@ function girProceed_(who, r, st, b, save) {
   }
   /* the instruction */
   var regs = keep.map(function (x) { return x.vehicle; }).filter(String);
-  var subject = r.line === 'motor' ? 'Renewal Due -' + girMdy_(r.ren) + ' Policy #' + (notice.policy || r.policy) + '- Vehicle # - ' + (regs.length > 3 ? regs.length + ' vehicles' : regs.join(', ')) + ' - Insured - ' + r.client
-    : 'Proceed to Renew: ' + r.client + ' ' + r.lineLabel + ' Policy # ' + (notice.policy || r.policy) + ' due ' + girMdy_(r.ren);
+  var subject = (quote ? 'Renewal Quote Request - ' : '') + (r.line === 'motor' ? 'Renewal Due -' + girMdy_(r.ren) + ' Policy #' + (notice.policy || r.policy) + '- Vehicle # - ' + (regs.length > 3 ? regs.length + ' vehicles' : regs.join(', ')) + ' - Insured - ' + r.client
+    : 'Proceed to Renew: ' + r.client + ' ' + r.lineLabel + ' Policy # ' + (notice.policy || r.policy) + ' due ' + girMdy_(r.ren));
   var lines = ['<p>Dear Team,</p>',
+    quote ? '<p>Please prepare the renewal quote for <b>' + tEsc_(r.policy) + '</b> for <b>' + tEsc_(r.client) + '</b>, due <b>' + tEsc_(tDmy_(r.ren)) + '</b>, at the cover and values below, confirmed by the client, and renew on their yes. ' +
+      'Last year\'s premium was ' + tEsc_(girMoney_(r.lastPremium)) + ', tax included. Please send the quote within ' + GIR.CHASE_WD + ' working days.</p>' +
+      '<ul>' + keep.map(function (x) { var v = toTp[x.id] ? 0 : (values[x.id] ? values[x.id].value : x.value); return '<li>' + tEsc_(x.vehicle && x.coverage ? girItemLabel_(x).replace(/, [^,]*$/, '') : girItemLabel_(x)) + ': ' + (toTp[x.id] ? 'third party' : tEsc_(String(x.coverage || 'cover')) + (v ? ', value ' + tEsc_(girWhole_(v)) : '')) + '</li>'; }).join('') + '</ul>' :
     '<p>Please proceed to renew <b>' + tEsc_(notice.policy || r.policy) + '</b> for <b>' + tEsc_(r.client) + '</b>, due <b>' + tEsc_(tDmy_(r.ren)) + '</b>, on the terms of your renewal notice' +
       (notice.preparedOn ? ' of ' + tEsc_(tDmy_(notice.preparedOn)) : '') + (notice.tranId ? ' (Tran Id ' + tEsc_(notice.tranId) + ')' : '') + ': ' + tEsc_(girMoney_(notice.total)) + ', tax included.</p>',
     taken.length ? '<p><b>Please take these off cover at renewal — the client says they are no longer theirs:</b></p><ul>' +
@@ -1775,7 +1835,7 @@ function girProceed_(who, r, st, b, save) {
     answer.comment && answer.via !== 'staff' ? '<p>The client noted: “' + tEsc_(answer.comment) + '”</p>' : '',
     notice.reqs && notice.reqs.length ? '<p>Documents you asked for:</p><ul>' + notice.reqs.map(function (q) { return '<li>' + tEsc_(q) + '</li>'; }).join('') + '</ul><p>We will send any not already with you as the client provides them.</p>' : '',
     r.assignees.length ? '<p>' + tEsc_(r.assignees.join(', ')) + ' is noted on the policy: please issue its copy of the certificate.</p>' : '',
-    '<p>Please confirm when the schedule and certificates are ready for collection at Endeavour.</p>',
+    '<p>' + (quote ? 'Please reply with the quote, and confirm when the schedule and certificates are ready for collection at Endeavour.' : 'Please confirm when the schedule and certificates are ready for collection at Endeavour.') + '</p>',
     '<p>Regards,<br><b>' + tEsc_(holder) + '</b><br>Renewal Support · Ricky Rampersad Branch</p>'];
   var html = lines.join('');
   var to = test ? girTestTo_(who) : girGgTo_(r.line), cc = test ? [] : GIR.CC.slice();
@@ -2002,44 +2062,67 @@ function girTick_(o) {
           if (c.ok && !c.skipped) done.chases++;
         }
       } else if (stage === 'sent' || stage === 'changes') {
-        var days = gcmDays_(today, r.ren), rem = girJ_(st.Reminders, {}), sentTo = girSentTo_(st), email = sentTo[0] || '';
-        var wd = girWdBetween_(gcmYmd_(st['Sent at']), today);
-        var step = (wd >= GIR.ANSWER_WD || days !== null && days <= GIR.CALL_AT) ? 'call'
-          : (wd >= GIR.NUDGE_WD || days !== null && days <= GIR.REMIND[0]) ? 'r' : '';
-        if (step === 'r' && (rem.r10 || rem.r14)) return;      /* a reminder under the old keys counts */
-        if (!step || rem[step]) return;
-        /* a letter that went late gets two working days before the first reminder follows it */
-        if (step !== 'call' && girWdBetween_(gcmYmd_(st['Sent at']), today) < 2) return;
-        if (step === 'call') {
-          var tid = '';
-          try {
-            if (tSfOn_() && gcmText_(st.Test) !== 'Y') {
-              var owner = girUserId_(gcmText_(st['Holder e-mail']));
-              var tk = { Subject: 'Call the client: renewal ' + girMdy_(r.ren) + ' Policy # ' + r.policy + ' - ' + r.client + ' has not answered the renewal letter', WhatId: r.trans[0] || undefined,
-                ActivityDate: today, Priority: 'High', Status: 'Not Started', Task_Type__c: 'Renewa/PDl/Bill', Description: 'The renewal letter went ' + gcmWhen_(st['Sent at']) + ' and the client has not answered. Call them today. Nothing goes to Guardian General without their yes; the branch manager decides what happens if there is none.' };
-              if (owner) tk.OwnerId = owner;
-              if (!tk.WhatId) delete tk.WhatId;
-              tid = String(gblSfwSave_('post', '/sobjects/Task', tk).res.id || '');
-            }
-          } catch (e) {}
-          girApprovers_().forEach(function (a) { girInternal_(a.email, (gcmText_(st.Test) === 'Y' ? '[TEST] ' : '') + 'No answer, ' + days + ' days to go · ' + r.client + ' · ' + r.policy,
-            '<p><b>' + tEsc_(r.client) + '</b> has not answered the renewal letter for ' + tEsc_(r.lineLabel) + ' ' + tEsc_(r.policy) + ', which renews on <b>' + tEsc_(tDmy_(r.ren)) + '</b>. A call task is open' + (gcmText_(st.Holder) ? ' for ' + tEsc_(gcmText_(st.Holder)) : '') +
-            '. Nothing goes to Guardian General without their yes: please decide what happens if they cannot be reached.</p><p><a href="' + GIR.DESK + '#' + encodeURIComponent(key) + '">Open it on the renewal desk</a></p>'); });
-          rem.call = { at: gcmWhen_(now), task: tid };
-          done.calls++;
-        } else {
-          if (!gcmEmailOk_(email)) return;
-          var view = girJ_(st['Client view'], null) || {}, test = gcmText_(st.Test) === 'Y';
-          var link = GIR.SITE + '?e=' + encodeURIComponent(email) + '&k=' + encodeURIComponent(key);
-          var html = '<div style="max-width:600px;font:15px/1.6 Arial,sans-serif;color:#1d2b3a"><p>Hello,</p><p>A reminder that your ' + tEsc_(String(r.lineLabel).toLowerCase()) + ' policy <b>' + tEsc_(r.policy) + '</b> renews on <b>' + tEsc_(tDmy_(r.ren)) +
-            '</b>, in ' + days + ' days' + (view.total ? ', at ' + tEsc_(girMoney_(view.total)) + ' tax included' : '') + '. We renew only once you say yes.</p><p><a href="' + link + '" style="display:inline-block;background:#0d1f33;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:9px">Review and approve your renewal</a></p>' +
-            '<p>Or simply reply to this e-mail, or call the branch on ' + GIR.BRANCH_TELS + '.</p><p>Warm regards,<br>Ricky Rampersad Branch · Guardian Life of the Caribbean</p><div style="font-size:11px;color:#6b7785">' + tLegal_(null) + '</div></div>';
-          girMail_(email, (test ? '[TEST] ' : '') + 'Reminder: your renewal on ' + tDmy_(r.ren) + ' · policy ' + r.policy, html, { cc: test ? sentTo.slice(1) : GCM.COPY });
-          rem[step] = { at: gcmWhen_(now) };
-          done.reminders++;
+        /* THE CLIENT'S TIMELINE (3 December 2026): the letter by day -10, one reminder at day -5 with a call task for the
+           person who has it, and on the renewal day itself a last word: their cover ends today unless they say yes. */
+        var days = gcmDays_(today, r.ren), rem = girJ_(st.Reminders, {}), test = gcmText_(st.Test) === 'Y';
+        if (days === null) return;
+        if (girDayOf_(r.ren, days, today) && !rem.d0) {
+          girClientNote_(st, r, 'Your ' + String(r.lineLabel).toLowerCase() + ' policy renews today · policy ' + r.policy,
+            '<p>' + (days === 0 ? 'Today, ' : 'On ') + '<b>' + tEsc_(tDmy_(r.ren)) + '</b>' + (days === 0 ? ', is' : ' was') + ' the renewal date of your ' + tEsc_(String(r.lineLabel).toLowerCase()) + ' policy <b>' + tEsc_(r.policy) + '</b>. We have not heard from you, and we never renew without your yes, so <b>your cover ends today unless you tell us to renew</b>.</p>' +
+            girCoverSummaryHtml_(st) + '<p>' + girBtn_(girLinkFor_(st, r), 'Renew now') + '</p><p>Or reply to this e-mail, or call the branch on ' + GIR.BRANCH_TELS + '.</p>');
+          girApprovers_().concat(gcmText_(st['Holder e-mail']) ? [{ email: gcmText_(st['Holder e-mail']) }] : []).forEach(function (a, i, arr) {
+            if (!a.email || arr.map(function (z) { return z.email; }).indexOf(a.email) !== i) return;
+            girInternal_(a.email, (test ? '[TEST] ' : '') + 'Renews today, no answer · ' + r.client + ' · ' + r.policy, '<p><b>' + tEsc_(r.client) + '</b> renews today (' + tEsc_(tDmy_(r.ren)) + ') and has not answered. The client has been told their cover ends today unless they say yes. Please decide today.</p><p><a href="' + GIR.DESK + '#' + encodeURIComponent(key) + '">Open it on the renewal desk</a></p>');
+          });
+          try { girWaReminder_(st, r); } catch (e) {}
+          rem.d0 = { at: gcmWhen_(now) };
+          girSave_(key, { Reminders: rem });
+          girLog_(key, r, 'renewal day, no answer: client and approvers told', 'the desk', '');
+          done.dayOf = (done.dayOf || 0) + 1;
+          return;
         }
+        if (days > GIR.REMIND_AT || days <= 0 || rem.r5 || rem.d0) return;
+        /* a letter that went late gets two working days before the reminder follows it, unless the renewal is close */
+        if (girWdBetween_(gcmYmd_(st['Sent at']), today) < 2 && days > 2) return;
+        girClientNote_(st, r, 'Reminder: your renewal on ' + tDmy_(r.ren) + ' · policy ' + r.policy,
+          '<p>A reminder that your ' + tEsc_(String(r.lineLabel).toLowerCase()) + ' policy <b>' + tEsc_(r.policy) + '</b> renews on <b>' + tEsc_(tDmy_(r.ren)) + '</b>, in ' + days + ' day' + (days === 1 ? '' : 's') + '. We renew only once you say yes.</p>' +
+          girCoverSummaryHtml_(st) + '<p>' + girBtn_(girLinkFor_(st, r), 'Review and approve your renewal') + '</p><p>Or simply reply to this e-mail, or call the branch on ' + GIR.BRANCH_TELS + '.</p>');
+        var tid = '';
+        try {
+          if (tSfOn_() && !test && girLive_()) {
+            var owner = girUserId_(gcmText_(st['Holder e-mail']));
+            var tk = { Subject: 'Call the client: renewal ' + girMdy_(r.ren) + ' Policy # ' + r.policy + ' - ' + r.client + ' has not answered the renewal letter', WhatId: r.trans[0] || undefined,
+              ActivityDate: today, Priority: 'High', Status: 'Not Started', Task_Type__c: 'Renewa/PDl/Bill', Description: 'The renewal letter went ' + gcmWhen_(st['Sent at']) + ' and the client has not answered; ' + days + ' days to the renewal. A reminder went today. Call them today: the cover, last year\'s value and premium, and this year\'s. Nothing goes to Guardian General without their yes.' };
+            if (owner) tk.OwnerId = owner;
+            if (!tk.WhatId) delete tk.WhatId;
+            tid = String(gblSfwSave_('post', '/sobjects/Task', tk).res.id || '');
+          }
+        } catch (e) {}
+        try { girWaReminder_(st, r); } catch (e) {}
+        rem.r5 = { at: gcmWhen_(now), task: tid };
         girSave_(key, { Reminders: rem });
-        girLog_(key, r, step === 'call' ? 'no answer: call task, branch manager told' : 'reminder to the client', 'the desk', step);
+        girLog_(key, r, 'reminder to the client, call task', 'the desk', days + ' days to go');
+        done.reminders++;
+      }
+      /* THIS YEAR'S PREMIUM, once Pawan has put it on the risk: the client is told, once, with last year beside it. */
+      if (stage === 'instructed' && !girJ_(st.Reminders, {}).prem) { try { if (girPremTold_(r, st)) done.premTold = (done.premTold || 0) + 1; } catch (e) { girLog_(key, r, 'premium notice failed', 'the desk', String(e && e.message ? e.message : e).slice(0, 160)); } }
+      /* THE RENEWAL DAY for a renewal that went ahead, and THE STAR RATING the day after. */
+      if (GIR_GONE_AHEAD.indexOf(stage) >= 0) {
+        var dd = gcmDays_(today, r.ren), remG = girJ_(st.Reminders, {});
+        if (dd !== null && girDayOf_(r.ren, dd, today) && !remG.d0) {
+          girClientNote_(st, r, 'Your ' + String(r.lineLabel).toLowerCase() + ' cover renews today · policy ' + r.policy,
+            '<p>Your ' + tEsc_(String(r.lineLabel).toLowerCase()) + ' policy <b>' + tEsc_(r.policy) + '</b> ' + (dd === 0 ? 'renews today' : 'renewed on') + ', <b>' + tEsc_(tDmy_(r.ren)) + '</b>. Thank you for renewing with us.</p>' + girCoverSummaryHtml_(st) +
+            '<p>' + (gcmText_(st.Paid) ? 'Your payment is recorded. ' : 'If you have not paid yet, please do so the way you chose, so your cover continues without a gap. ') +
+            (gcmText_(st.Delivered) ? 'Your documents have been delivered.' : 'We will deliver your schedule and certificate as soon as Guardian General issues them.') + '</p>');
+          try { girWaToday_(st, r); } catch (e) {}
+          remG.d0 = { at: gcmWhen_(now) };
+          girSave_(key, { Reminders: remG });
+          girLog_(key, r, 'renewal day: client told it renews today', 'the desk', '');
+          done.dayOf = (done.dayOf || 0) + 1;
+        } else if (dd !== null && dd <= -GIR.RATE_AFTER && dd >= -GIR.RATE_UNTIL && !remG.rate && !gcmText_(st.Rating)) {
+          var waR = {}; try { waR = girWaRating_(st, r) || {}; } catch (e) {}
+          if (girRateAsk_(r, st) || waR.ok) { remG.rate = { at: gcmWhen_(now) }; girSave_(key, { Reminders: remG }); girLog_(key, r, 'star rating asked', 'the desk', gcmText_(st.Holder)); done.rateAsked = (done.rateAsked || 0) + 1; }
+        }
       }
       /* PAYMENT CHASE: they chose how to pay, and CHASE_WD working days later nothing is recorded as paid. One task, once. */
       if (['approved', 'instructed', 'confirmed'].indexOf(stage) >= 0 && !gcmText_(st.Paid)) {
@@ -2160,7 +2243,9 @@ function girPayRead_(b, ren, today) {
   var out = { how: how, on: today, at: gcmWhen_(new Date()) };
   if (how === 'location') {
     var loc = String(p.where || '');
-    if (GIR.PAY.LOCATIONS.indexOf(loc) < 0) return { ok: false, error: 'Choose where you will pay.' };
+    /* on WhatsApp the client says "in person" without choosing the office (three buttons is all WhatsApp shows) */
+    if (p.any) loc = 'any of our offices';
+    else if (GIR.PAY.LOCATIONS.indexOf(loc) < 0) return { ok: false, error: 'Choose where you will pay.' };
     out.where = loc;
   }
   if (how === 'card') out.slot = GIR.PAY.SLOTS.indexOf(String(p.slot || '')) >= 0 ? String(p.slot) : 'morning';
@@ -2236,7 +2321,17 @@ function girPayReady_(r, st) {
   var ans = girJ_(st['Client answer'], null), rem = girJ_(st.Reminders, {});
   if (rem.ready) return false;
   var sentTo = girSentTo_(st), email = sentTo[0] || '', test = gcmText_(st.Test) === 'Y' || !girLive_();
-  if (!gcmEmailOk_(email)) return false;
+  if (!girClientEmail_() || !gcmEmailOk_(email)) {
+    /* mobile only: Guardian General's confirmation goes on WhatsApp, with the premium and the way they chose to pay */
+    var v0 = girJ_(st['Client view'], null) || {}, n0 = girJ_(st.Notice, null) || {};
+    /* this year's premium already went on WhatsApp (girPremTold_): the same message twice is noise, so only mark it */
+    var w0 = rem.prem ? { ok: true } : girWaPremium_(st, r, v0.total || n0.total || 0);
+    if (!w0.ok) return false;
+    rem.ready = { at: gcmWhen_(new Date()), via: 'whatsapp' };
+    girSave_(gcmText_(st.Key), { Reminders: rem }); st.Reminders = rem;
+    girLog_(gcmText_(st.Key), r, 'client told it is ready to pay (WhatsApp)', 'the desk', ans && ans.pay ? girPayWords_(ans.pay) : 'online');
+    return true;
+  }
   var view = girJ_(st['Client view'], null) || {}, pay = ans && ans.pay, key = gcmText_(st.Key);
   var link = GIR.SITE + '?e=' + encodeURIComponent(email) + '&k=' + encodeURIComponent(key);
   var how = !pay || pay.how === 'online'
@@ -2254,6 +2349,106 @@ function girPayReady_(r, st) {
   st.Reminders = rem;                        /* the rest of this run reads the row it already has */
   girLog_(key, r, 'client told it is ready to pay', 'the desk', pay ? girPayWords_(pay) : 'online');
   return true;
+}
+/* ── the client's timeline: what every message carries, this year's premium, the star rating ─────── */
+/* A renewal that went ahead: these get the renewal-day note and, the day after, the star rating. */
+ /** The renewal day's note goes on the day, or on the first working day after a renewal that fell on a weekend or holiday. */
+function girDayOf_(ren, days, today) { return days === 0 || days < 0 && !girWorking_(ren) && girNextWorking_(ren) === today; }
+var GIR_GONE_AHEAD = ['approved', 'instructed', 'confirmed', 'delivered', 'done'];
+function girBtn_(href, words) { return '<a href="' + href + '" style="display:inline-block;background:#0d1f33;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:9px">' + tEsc_(words) + '</a>'; }
+function girLinkFor_(st, r) { var e = girSentTo_(st)[0] || ''; return GIR.SITE + '?e=' + encodeURIComponent(e) + '&k=' + encodeURIComponent(gcmText_(st.Key) || r.key); }
+/** One e-mail to the client, in the desk's frame. Test rows go to the addresses the test letter went to, marked TEST. */
+function girClientNote_(st, r, subject, body) {
+  if (!girClientEmail_()) return false;
+  var sentTo = girSentTo_(st), email = sentTo[0] || '', test = gcmText_(st.Test) === 'Y' || !girLive_();
+  if (!gcmEmailOk_(email)) return false;
+  var first = girFirst_((girJ_(st['Client view'], null) || {}).first || '') || '';
+  var html = '<div style="max-width:620px;font:15px/1.6 Arial,sans-serif;color:#1d2b3a"><p><img src="' + GIR.LOGO + '" alt="" width="36" height="36" style="border-radius:8px"></p><p>' + (first ? 'Dear ' + tEsc_(first) + ',' : 'Hello,') + '</p>' + body +
+    '<p>Warm regards,<br><b>' + tEsc_(gcmText_(st.Holder) || 'Our renewals team') + '</b><br>Ricky Rampersad Branch · Guardian Life of the Caribbean</p><div style="font-size:11px;color:#6b7785">' + tLegal_(null) + '</div></div>';
+  girMail_(email, (test ? '[TEST] ' : '') + subject, html, { cc: test ? sentTo.slice(1) : GCM.COPY });
+  return true;
+}
+/** Every risk on one line each: the cover (comprehensive or third party), last year's value and premium, and this year's.
+ *  Read from the client's stored view, so it is what their letter and their page say. */
+function girCoverSummaryHtml_(st) {
+  var v = girJ_(st['Client view'], null) || {}, items = v.items || [];
+  if (!items.length) return '';
+  var td = 'padding:7px 8px;border-bottom:1px solid #e7ebf2;font:13px/1.4 Arial,sans-serif;color:#1d2b3a;vertical-align:top', th = td + ';font-weight:700;background:#f4f6fa';
+  var ans = girJ_(st['Client answer'], null) || {}, tp = ans.cover || {}, vals = ans.values || {}, off = {}; (ans.off || []).forEach(function (o) { off[o.id] = true; });
+  var rows = items.slice(0, 12).map(function (x) {
+    var third = /third\s*party/i.test(String(x.coverage || '')) || tp[x.id] === 'tp', newV = vals[x.id] || x.value;
+    var cover = off[x.id] ? 'Not renewing' : third ? 'Third party' + (tp[x.id] === 'tp' ? ' (from this year)' : '') : (x.coverage ? String(x.coverage).replace(/^(private|commercial)\s+/i, '') : 'Comprehensive');
+    var last = (third && tp[x.id] !== 'tp' ? 'Third party' : x.lastValue ? 'Value ' + girWhole_(x.lastValue) : '') + (x.lastPremium ? '<br>Premium ' + girMoney_(x.lastPremium) : '');
+    var now = off[x.id] ? '' : (third ? 'Covers others, not your vehicle' : newV ? 'Value ' + girWhole_(newV) : '') + (x.newPremium ? '<br>Premium ' + girMoney_(x.newPremium) : '');
+    return '<tr><td style="' + td + '">' + tEsc_(x.vehicle && x.coverage ? String(x.label).replace(/, [^,]*$/, '') : x.label) + '</td><td style="' + td + '">' + tEsc_(cover) + '</td><td style="' + td + '">' + last + '</td><td style="' + td + '">' + now + '</td></tr>';
+  }).join('');
+  var yrs = v.years || [], ly = yrs[yrs.length - 1];
+  var lastLine = ly ? '<p style="font-size:14px;margin:8px 0 0">Last year, ' + tEsc_(tDmy_(ly.from)) + (ly.to ? ' to ' + tEsc_(tDmy_(ly.to)) : '') + ', your premium was <b>' + tEsc_(girMoney_(ly.premium || v.lastPremium)) + '</b>' +
+    (ly.paid ? ', paid' + (ly.paidOn ? ' on ' + tEsc_(tDmy_(ly.paidOn)) : '') : '') + (ly.owed > 1 ? ', with ' + tEsc_(girMoney_(ly.owed)) + ' still owed' : '') + '.' + (v.total ? ' This year: <b>' + tEsc_(girMoney_(v.total)) + '</b>, tax included.' : '') + '</p>' : '';
+  return '<table style="width:100%;border-collapse:collapse;margin:12px 0 0"><tr><td style="' + th + '">What is insured</td><td style="' + th + '">Cover</td><td style="' + th + '">Last year</td><td style="' + th + '">This year</td></tr>' + rows + '</table>' +
+    (items.length > 12 ? '<p style="font-size:13px;color:#5b6670">and ' + (items.length - 12) + ' more on your renewal page.</p>' : '') + lastLine +
+    '<p style="font-size:13px;color:#5b6670;margin:8px 0 0">Comprehensive covers your own vehicle as well as the damage you may do to others; third party covers only the damage to others. A vehicle\'s value falls every year, so we propose it ' + GIR.SUGGEST_PCT + '% under last year\'s: you choose the figure on your renewal page (more than 20% either way needs a valuation).</p>';
+}
+/** Once Pawan has put this year's premium on the new cover term(s): the client is told it, beside last year's, and how to
+ *  pay the way they chose. A renewal whose notice already gave the premium was told it in the letter, unless it changed. */
+function girPremTold_(r, st) {
+  var risks = girJ_(st['New risks'], []).filter(String), rem = girJ_(st.Reminders, {});
+  if (!risks.length || rem.prem || !tSfOn_()) return false;
+  var rows = gcmQuery_('SELECT Id, Premium_01_Cover_01__c, Total_Premiums_Gov_t_Inclusive__c FROM Risk_Details__c WHERE Id IN (' + gcmIn_(risks) + ')');
+  if (!rows.length || rows.some(function (x) { return !girNum_(x.Total_Premiums_Gov_t_Inclusive__c) && !girNum_(x.Premium_01_Cover_01__c); })) return false;
+  var total = girR_(rows.reduce(function (a, x) { return a + (girNum_(x.Total_Premiums_Gov_t_Inclusive__c) || girIncl_(x.Premium_01_Cover_01__c, null)); }, 0));
+  var notice = girJ_(st.Notice, null), view = girJ_(st['Client view'], null) || {};
+  rem.prem = { at: gcmWhen_(new Date()), total: total };
+  if (notice && notice.total && Math.abs(notice.total - total) < 1) { girSave_(gcmText_(st.Key), { Reminders: rem }); return false; }
+  view.total = total; st['Client view'] = JSON.stringify(view);
+  var ans = girJ_(st['Client answer'], null) || {}, pay = ans.pay;
+  var last = view.lastPremium || 0, ch = last ? Math.round((total - last) / last * 1000) / 10 : null;
+  girClientNote_(st, r, 'Your renewal premium · policy ' + r.policy,
+    '<p>Guardian General has quoted your renewal of policy <b>' + tEsc_(r.policy) + '</b>: <b>' + tEsc_(girMoney_(total)) + '</b>, tax included' + (last ? ' (last year ' + tEsc_(girMoney_(last)) + (ch !== null ? ', ' + (ch > 0 ? '+' : '') + ch + '%' : '') + ')' : '') + '.</p>' +
+    girCoverSummaryHtml_(st) + '<p>' + (pay ? 'You chose to pay ' + tEsc_(girPayWords_(pay)) + '. ' : '') + 'We will tell you as soon as it is ready to pay, and your cover continues from ' + tEsc_(tDmy_(r.ren)) + '.</p><p>' + girBtn_(girLinkFor_(st, r), 'See your renewal') + '</p>');
+  try { girWaPremium_(st, r, total); } catch (e) {}
+  girSave_(gcmText_(st.Key), { Reminders: rem, 'Client view': view });
+  st.Reminders = rem;
+  if (gcmText_(st['Follow task'])) girFeed_(gcmText_(st['Follow task']), 'Renewal desk · this year\'s premium is on the risk (' + girMoney_(total) + '): the client has been told it.');
+  girLog_(gcmText_(st.Key), r, 'client told this year\'s premium', 'the desk', girMoney_(total));
+  return true;
+}
+/* THE STAR RATING (3 December 2026: "the day after the renewal experience, a star rating"). Five links; each opens the
+   client's page with that star chosen, and nothing is recorded until they press Send there, so a mail scanner that opens
+   every link rates nobody. The link is signed, so no sign-in is needed and nobody can rate a renewal not theirs. */
+function girRateSig_(key) {
+  var props = PropertiesService.getScriptProperties(), sec = props.getProperty('GIR_RATE_SECRET');
+  if (!sec) { sec = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('GIR_RATE_SECRET', sec); }
+  return Utilities.computeHmacSha256Signature(String(key), sec).map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('').slice(0, 24);
+}
+function girRateAsk_(r, st) {
+  var key = gcmText_(st.Key), sig = girRateSig_(key), who = girFirst_(gcmText_(st.Holder)) || 'our team';
+  var stars = [1, 2, 3, 4, 5].map(function (n) {
+    return '<a href="' + GIR.SITE + '?rate=' + n + '&k=' + encodeURIComponent(key) + '&s=' + sig + '" style="display:inline-block;margin:0 4px;font-size:30px;line-height:1;color:#E0A100;text-decoration:none" title="' + n + ' of 5">' + '&#9733;'.repeat(n) + '</a>';
+  }).join('<br>');
+  return girClientNote_(st, r, 'How was your renewal? · policy ' + r.policy,
+    '<p>Your ' + tEsc_(String(r.lineLabel).toLowerCase()) + ' policy <b>' + tEsc_(r.policy) + '</b> renewed yesterday. Thank you for staying with us.</p>' +
+    '<p><b>How did ' + tEsc_(who) + ' and our team handle your renewal?</b> Tap a rating; it takes ten seconds, and you can add a word if you like.</p><p style="line-height:2">' + stars + '</p>' +
+    '<p style="font-size:13px;color:#5b6670">1 is poor, 5 is excellent. Your rating goes to the branch manager as well as to ' + tEsc_(who) + '.</p>');
+}
+/** A rating from the client's page (gcm.renAnswer with rating:1), on a signed link: no sign-in. */
+function girRateTake_(b) {
+  var key = String(b.key || ''), stars = Math.round(Number(b.stars));
+  if (!key || String(b.sig || '') !== girRateSig_(key)) return { ok: false, error: 'That rating link is not complete. Please use the link in our e-mail.' };
+  if (!(stars >= 1 && stars <= 5)) return { ok: false, error: 'Choose from one to five stars.' };
+  var st = girState_()[key];
+  if (!st) return { ok: false, error: 'We could not find that renewal. Please call the branch on ' + GIR.BRANCH_TELS + '.' };
+  var comment = String(b.comment || '').trim().slice(0, 1000), old = girJ_(st.Rating, null), test = gcmText_(st.Test) === 'Y';
+  var rt = { stars: stars, comment: comment, at: gcmWhen_(new Date()), holder: gcmText_(st.Holder), before: old ? old.stars : null };
+  girSave_(key, { Rating: rt });
+  var r = { key: key, policy: gcmText_(st.Policy), client: gcmText_(st.Client) };
+  girLog_(key, r, 'client rated the renewal ' + stars + ' of 5', 'the client', comment);
+  if (gcmText_(st.Task) && !test) girFeed_(gcmText_(st.Task), 'Renewal desk · the client rated the renewal ' + stars + ' of 5' + (rt.holder ? ' (handled by ' + rt.holder + ')' : '') + (comment ? ': "' + comment + '"' : '.'));
+  var tell = [gcmText_(st['Holder e-mail'])].concat(stars <= GIR.RATE_LOW ? girApprovers_().map(function (a) { return a.email; }) : []).filter(function (e, i, arr) { return e && arr.indexOf(e) === i; });
+  tell.forEach(function (e) { girInternal_(e, (test ? '[TEST] ' : '') + (stars <= GIR.RATE_LOW ? 'LOW RATING ' : 'Rating ') + stars + '/5 · renewal · ' + r.client + ' · ' + r.policy,
+    '<p><b>' + tEsc_(r.client) + '</b> rated their renewal <b>' + stars + ' of 5</b>' + (rt.holder ? ' (handled by ' + tEsc_(rt.holder) + ')' : '') + '.</p>' + (comment ? '<blockquote>' + tEsc_(comment) + '</blockquote>' : '') +
+    (stars <= GIR.RATE_LOW ? '<p>Please call them today.</p>' : '') + '<p><a href="' + GIR.DESK + '#' + encodeURIComponent(key) + '">Open it on the renewal desk</a></p>'); });
+  return { ok: true, said: stars >= 4 ? 'Thank you! We are glad we looked after you well.' : stars === 3 ? 'Thank you. We will look at how to do better.' : 'Thank you for telling us. The branch manager will call you.' };
 }
 /** The driver's permit, as part of the service, in a motor letter: expired or due within PERMIT_SOON days is reminded,
  *  none on file is asked for, a current one is shown back so the client can tell us if it has changed. */
@@ -2279,7 +2474,7 @@ function girTakeAnswer_(st, b, name, via) {
   var key = gcmText_(st.Key), stage = gcmText_(st.Stage), decision = String(b.decision || '').toLowerCase();
   if (['approve', 'changes', 'question'].indexOf(decision) < 0) return { ok: false, error: 'Choose approve, changes or a question.' };
   if (['sent', 'changes', 'approved'].indexOf(stage) < 0 && decision !== 'question') return { ok: false, error: 'This renewal is already with Guardian General. Send us a question instead.' };
-  var comment = String(b.comment || '').trim().slice(0, 1500);
+  var comment = String(b.comment || '').trim().slice(0, 1500), typed = comment.length >= 3;
   var vals = {}, got = girJ_(b.values, null) || b.values || {};
   var view = girJ_(st['Client view'], {}) || {};
   /* how they will pay, and their driver's permit (2 December 2026). A yes needs a way to pay: it is what turns an
@@ -2341,15 +2536,30 @@ function girTakeAnswer_(st, b, name, via) {
   var ans = { decision: decision === 'question' ? (old ? old.decision : '') : decision, at: gcmWhen_(new Date()), name: String(name || '').slice(0, 80), comment: comment,
     values: Object.keys(vals).length ? vals : (old && old.values) || {}, off: off.length ? off : (old && old.off) || [],
     cover: Object.keys(cover).length ? cover : (old && old.cover) || {}, via: via, history: hist.slice(-12),
-    pay: payR.pay || (old && old.pay) || null, permit: dpR.permit || (old && old.permit) || null };
+    pay: payR.pay || (old && old.pay) || null, permit: dpR.permit || (old && old.permit) || null,
+    /* a change made only with the page's own choices (a value, third party, a risk off) and no words typed: it goes to
+       Guardian General as it stands, like a yes. Words typed wait for a person. */
+    structured: decision === 'changes' && !typed && !!(anyVal || off.length || covList.length) };
   var r = { key: key, policy: gcmText_(st.Policy), client: gcmText_(st.Client), ren: gcmYmd_(st.Renewal) };
   var testRow = gcmText_(st.Test) === 'Y' || !girLive_(), contactId = gcmText_(st.Contact);
   /* the work a new payment choice makes, once; a choice already acted on is not booked twice */
   var payDone = payR.pay && !(old && old.pay && old.pay.how === payR.pay.how && old.pay.day === payR.pay.day) ? girPayAct_(st, r, payR.pay, contactId, testRow) : {};
   if (payR.pay) { ans.pay.task = payDone.task || (old && old.pay && old.pay.task) || ''; ans.pay.event = payDone.event || (old && old.pay && old.pay.event) || ''; }
   var dpDone = dpR.permit ? girPermitSave_(contactId, dpR.permit, testRow) : {};
-  var next = decision === 'approve' ? 'approved' : decision === 'changes' ? 'changes' : stage;
+  var next = decision === 'approve' ? 'approved' : decision === 'changes' ? (ans.structured ? 'approved' : 'changes') : stage;
   girSave_(key, { 'Client answer': ans, Stage: next });
+  /* THE CLIENT'S ANSWER GOES TO GUARDIAN GENERAL RENEWALS AT ONCE (3 December 2026): a yes, or a change made only with
+     the page's choices. Guardian General quotes; Pawan's follow-up task (two working days) is to put this year's premium
+     on the risk. In test mode it goes to the test inbox and Salesforce is not written. */
+  var autoSent = null;
+  if (decision !== 'question' && (ans.decision === 'approve' || ans.structured)) {
+    try {
+      var rrA = girFind_(key), stA = girState_()[key] || st;
+      autoSent = rrA ? girProceed_({ name: 'the renewal desk, on the client\'s answer', email: '' }, rrA, stA, {}, function (patch) { girSave_(key, patch); }, { auto: true })
+        : { ok: false, error: 'the renewal could not be found in Salesforce for its month' };
+    } catch (e) { autoSent = { ok: false, error: String(e && e.message ? e.message : e).slice(0, 200) }; }
+    if (!autoSent.ok) girLog_(key, r, 'auto send to Guardian General did not go', 'the desk', autoSent.error);
+  }
   /* Name every figure they changed and every risk they took off, on a change as well as on an
      approval: on a fleet "asked for changes" alone sends whoever reads it hunting through a
      comment box for which of sixty vehicles moved. */
@@ -2376,18 +2586,22 @@ function girTakeAnswer_(st, b, name, via) {
   if (task && !owner && tSfOn_()) { try { var t = gcmQuery_("SELECT OwnerId FROM Task WHERE Id = '" + svcSoqlLit_(task) + "' LIMIT 1")[0]; owner = t ? String(t.OwnerId || '') : ''; } catch (e) {} }
   if (task) girFeed_(task, 'From the client on their renewal page' + (name ? ' (' + name + ')' : '') + ' · ' + via + ': ' + said + (comment ? '\n"' + comment + '"' : '') + '\n', owner);
   var tell = [gcmText_(st['Holder e-mail'])].concat(girApprovers_().map(function (a) { return a.email; })).filter(function (e, i, arr) { return e && arr.indexOf(e) === i; });
-  tell.forEach(function (e) { girInternal_(e, (test ? '[TEST] ' : '') + (decision === 'approve' ? 'Approved' : decision === 'changes' ? 'Changes asked' : 'Question') + ' · renewal · ' + r.client + ' · ' + r.policy,
+  tell.forEach(function (e) { girInternal_(e, (test ? '[TEST] ' : '') + (autoSent && autoSent.ok ? 'Sent to Guardian General' : decision === 'approve' ? 'Approved' : decision === 'changes' ? 'Changes asked' : 'Question') + ' · renewal · ' + r.client + ' · ' + r.policy,
     '<p><b>' + tEsc_(r.client) + '</b> ' + tEsc_(verb) + ' on their renewal page' + (name ? ' (' + tEsc_(name) + ')' : '') + '.</p>' +
     (detail ? '<p>' + tEsc_(detail.replace(/^\n/, '')).replace(/\n/g, '<br>') + '</p>' : '') + (comment ? '<blockquote>' + tEsc_(comment) + '</blockquote>' : '') +
-    '<p>' + (decision === 'approve' ? 'Next: proceed to renew on the desk.' : 'Next: answer them, and adjust before proceeding.') + ' <a href="' + GIR.DESK + '#' + encodeURIComponent(key) + '">Open it on the renewal desk</a></p>'); });
+    '<p>' + (autoSent && autoSent.ok ? 'Sent to Guardian General Renewals automatically; Pawan has the follow-up task (' + GIR.CHASE_WD + ' working days) to put this year\'s premium on the risk.' :
+      autoSent ? 'It did NOT go to Guardian General automatically (' + tEsc_(autoSent.error) + '): proceed to renew on the desk.' :
+      decision === 'approve' ? 'Next: proceed to renew on the desk.' : 'Next: answer them, and adjust before proceeding.') + ' <a href="' + GIR.DESK + '#' + encodeURIComponent(key) + '">Open it on the renewal desk</a></p>'); });
   var paySaid = !payR.pay ? '' : payR.pay.how === 'online' ? ' When Guardian General confirms it, we will send you the link to pay online.' :
     payR.pay.how === 'card' ? ' We will call you in the ' + payR.pay.slot + ' to take the card payment over the phone. We never ask for card numbers by message.' :
     payR.pay.how === 'location' ? ' You can pay at ' + payR.pay.where + ' once we tell you it is ready.' :
     ' We will collect your cheque on ' + tDmy_(payR.pay.day) + ' in the ' + payR.pay.slot + '.';
-  return { ok: true, said: (decision === 'approve' ? 'Thank you. We will instruct Guardian General and let you know when your documents are ready.' : decision === 'changes' ? 'Thank you. We will look at the changes and come back to you before anything is renewed.' : 'Thank you. We will answer you shortly.') + paySaid };
+  return { ok: true, said: (autoSent && autoSent.ok ? 'Thank you. Your renewal has gone to Guardian General. We will tell you this year\'s premium as soon as they confirm it, and when your documents are ready.' :
+    decision === 'approve' ? 'Thank you. We will instruct Guardian General and let you know when your documents are ready.' : decision === 'changes' ? 'Thank you. We will look at the changes and come back to you before anything is renewed.' : 'Thank you. We will answer you shortly.') + paySaid };
 }
 /** gcm.renAnswer: the client's answer from their page. */
 function girAnswer_(b) {
+  if (b.rating) return girRateTake_(b);
   var email = girSession_(b.token);
   if (!email) return { ok: false, expired: true, error: 'Please sign in again.' };
   var st = girRowsFor_(email).filter(function (x) { return gcmText_(x.Key) === String(b.key || ''); })[0];
@@ -2485,10 +2699,11 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-02a';
+var GIR_BUILD = '2026-12-05c';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
-  return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_() };
+  return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_(),
+    whatsapp: { on: girWaOn_(), token: !!girWaProp_(GIR_WA.TOKEN_PROP), testPhone: !!girWaPhone_(girWaProp_(GIR_WA.TEST_PROP)) } };
 }
 /** The editor's Run button: the letters, reminders and instructions go to clients and Guardian General from now on. */
 function girGoLive() {
@@ -2505,3 +2720,210 @@ function girPracticeSaid_(o) {
 }
 function girTestMode() { PropertiesService.getScriptProperties().deleteProperty(GIR.LIVE_PROP); return tSay_('The renewal desk is in test mode: client and Guardian General mail goes to the person who pressed and to ' + GIR.TEST_TO.join(', ') + ', marked TEST.'); }
 function girTickNow() { var r = girTick_({ force: true }); return tSay_(JSON.stringify(r.done || r)); }
+
+/* ── WHATSAPP, THROUGH RESPOND.IO (4 December 2026) ─────────────────────────────────────────────────────────────────
+   The branch manager: "the objective is moving away from emails, moving away from portals, and using Salesforce and
+   Respond.io", then "i dont want to use website i want just whats app and salesforce and email".
+
+   Every client touch on the timeline also goes as an approved WhatsApp template when the client has a mobile on file;
+   the e-mail still goes, as the record. A template's buttons are answered INSIDE WhatsApp:
+     1. the desk opens the client's chat (so the HELP 868 Tap Menu, which runs only on a chat the client opens, never
+        fires), hands it to the Motor Desk assistant, and sends the template;
+     2. the client taps a button; the Motor Desk assistant copies the button's words into the contact field
+        rrb_renewal_tap and says nothing;
+     3. that starts the respond.io workflow "Motor renewal — WhatsApp answers", which asks the tap-button questions
+        (each comprehensive vehicle's value, how to pay, what changed, the rating) and posts every answer here,
+        to gcm.renWa, signed with the same HMAC as the star-rating links (girRateSig_), so no password sits in respond.io.
+   Answers go through girTakeAnswer_, exactly as the renewal page's do: a yes goes to Guardian General at once and Pawan
+   gets his two-day task. A card number is never asked for or taken on WhatsApp.
+
+   Switches (Script properties): RESPOND_TOKEN (the respond.io Developer API key), GIR_WA = 'on' to send, GIR_WA_TEST
+   (the phone every WhatsApp goes to while the desk is in test mode, e.g. +18685551234). Until GIR_WA is on, nothing is
+   sent on WhatsApp; until girGoLive, every WhatsApp goes to GIR_WA_TEST and never to a client. */
+var GIR_WA = {
+  API: 'https://api.respond.io/v2',
+  CHANNEL: 573325,                                   // WhatsApp Business (HELP 868)
+  AI: 76288801,                                      // the Motor Desk assistant, which catches the taps
+  ON_PROP: 'GIR_WA', TOKEN_PROP: 'RESPOND_TOKEN', TEST_PROP: 'GIR_WA_TEST',
+  FLEET_AT: 4,                                       // this many vehicles or more: the several-vehicles template
+  FOOTER: 'Ricky Rampersad Branch · Guardian General Insurance',
+  YES: ['Yes, renew it', 'Something changed', 'Please call me'],
+  RATE: ['Excellent', 'Good', 'Lower rating']
+};
+/* The approved templates' own text, copied exactly as Meta approved it (respond.io stores what is sent). */
+var GIR_WA_TPL = {
+  rrb_renewal_comp: { body: 'Hello {{1}} 👋\n\nYour motor renewal with Guardian General is ready.\n\n🚗 *Vehicle:* {{2}}\n📄 *Policy:* {{3}}\n🛡️ *Cover:* Comprehensive (your own vehicle and others)\n💰 *Value:* {{4}} last year, {{5}} proposed this year\n🪟 *Windscreen:* {{6}}\n🏦 *Financed by:* {{7}}\n📅 *Renews on:* {{8}}\n🧾 *Last year you paid:* {{9}}\n\nWe propose the value 10% lower because a vehicle loses value each year. Tap Yes to renew with these details, or tell us what has changed. We will then ask how you would like to pay.', footer: true, buttons: 'YES' },
+  rrb_renewal_tp: { body: 'Hello {{1}} 👋\n\nYour motor renewal with Guardian General is ready.\n\n🚗 *Vehicle:* {{2}}\n📄 *Policy:* {{3}}\n🛡️ *Cover:* Third party (damage to others, not your own vehicle)\n📅 *Renews on:* {{4}}\n🧾 *Last year you paid:* {{5}}\n\nTap Yes to renew with these details, or tell us what has changed. Would you like your own vehicle covered too? Tap Please call me and we will explain the options.', footer: false, buttons: 'YES' },
+  rrb_renewal_ready: { body: 'Hello {{1}} 👋\n\nYour motor renewal with Guardian General is ready.\n\n📄 *Policy:* {{2}}\n📅 *Renews on:* {{3}}\n🚗 *What renews:* {{4}}\n🧾 *Last year you paid:* {{5}}\n\nTap Yes to renew with these details, or tell us what has changed. We will then ask how you would like to pay.', footer: true, buttons: 'YES' },
+  rrb_renewal_reminder: { body: '⏰ Hello {{1}}, a reminder that your motor cover renews on {{2}} and we have not had your answer yet. Nothing renews without your yes. Please tap below.', footer: true, buttons: 'YES' },
+  rrb_renewal_premium: { body: '💵 Hello {{1}}, Guardian General has confirmed this year\'s premium for your motor renewal: *{{2}}*, tax included. Last year it was {{3}}. Please pay {{4}} before {{5}}. Reply here if you have any questions.', footer: true },
+  rrb_renewal_today: { body: '✅ Hello {{1}}, your motor cover with Guardian General renews today, {{2}}. {{3}} Thank you for staying with us. Reply here if you need anything. 🙏', footer: true },
+  rrb_renewal_rating: { body: '⭐ Hello {{1}}, your motor renewal went ahead. How did {{2}} and our team handle it? Please tap below.', footer: true, buttons: 'RATE' }
+};
+/* MOBILE ONLY (5 Dec 2026: "the objective is to only do mobile"): the client hears from the desk on WhatsApp alone. No letter,
+   reminder or note goes to a client by e-mail unless the GIR_CLIENT_EMAIL Script property reads 'on'. Staff e-mails are unchanged. */
+function girClientEmail_() { return girWaProp_('GIR_CLIENT_EMAIL') === 'on'; }
+function girWaProp_(k) { try { return String(PropertiesService.getScriptProperties().getProperty(k) || '').trim(); } catch (e) { return ''; } }
+function girWaOn_() { return girWaProp_(GIR_WA.ON_PROP) === 'on' && !!girWaProp_(GIR_WA.TOKEN_PROP); }
+/** A Trinidad mobile in E.164 (+1868…), or '' when it is not one we can text. */
+function girWaPhone_(m) {
+  var d = String(m || '').replace(/\D/g, '');
+  if (d.length === 7) d = '868' + d;
+  if (d.length === 10 && /^868/.test(d)) d = '1' + d;
+  return /^1868\d{7}$/.test(d) ? '+' + d : '';
+}
+/** One variable as Meta accepts it: never empty, no new lines, no runs of spaces, short. */
+function girWaVar_(s, fb) { var v = String(s === null || s === undefined ? '' : s).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, 600); return v || fb || '-'; }
+function girWaApi_(method, path, body) {
+  var res = UrlFetchApp.fetch(GIR_WA.API + path, { method: method, contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + girWaProp_(GIR_WA.TOKEN_PROP) }, payload: body ? JSON.stringify(body) : undefined });
+  var code = res.getResponseCode(), text = res.getContentText();
+  if (code >= 300) throw new Error('respond.io ' + code + ': ' + String(text).slice(0, 200));
+  try { return JSON.parse(text || '{}'); } catch (e) { return {}; }
+}
+/** Send one approved template to the client (or, in test mode, to GIR_WA_TEST). Never throws: a WhatsApp that cannot go
+ *  is logged, and the e-mail that went beside it stands. */
+function girWaSend_(st, r, name, params) {
+  var key = gcmText_(st.Key) || r.key, test = gcmText_(st.Test) === 'Y' || !girLive_();
+  if (!girWaOn_()) return { ok: false, skipped: 'WhatsApp is off (GIR_WA)' };
+  var view = girJ_(st['Client view'], null) || {}, mobile = girWaPhone_(view.mobile || (r.contact && r.contact.mobile) || '');
+  var phone = test ? girWaPhone_(girWaProp_(GIR_WA.TEST_PROP)) : mobile;
+  if (!phone) { girLog_(key, r, 'WhatsApp not sent', 'the desk', test ? 'no GIR_WA_TEST phone set' : 'no mobile on file'); return { ok: false, skipped: 'no phone' }; }
+  var t = GIR_WA_TPL[name];
+  if (!t) return { ok: false, error: 'no template ' + name };
+  var comps = [{ type: 'body', text: t.body, parameters: params.map(function (p) { return { type: 'text', text: girWaVar_(p) }; }) }];
+  if (t.footer) comps.push({ type: 'footer', text: GIR_WA.FOOTER });
+  if (t.buttons) comps.push({ type: 'buttons', buttons: GIR_WA[t.buttons].map(function (b) { return { type: 'quick_reply', text: b }; }) });
+  var id = 'phone:' + phone;
+  try {
+    girWaApi_('post', '/contact/create_or_update/' + encodeURIComponent(id), { custom_fields: [
+      { name: 'rrb_renewal_key', value: key }, { name: 'rrb_renewal_sig', value: girRateSig_(key) }, { name: 'rrb_renewal_tap', value: '-' }] });
+    try { girWaApi_('post', '/contact/' + encodeURIComponent(id) + '/conversation/status', { status: 'open' }); } catch (e) {}
+    try { girWaApi_('post', '/contact/' + encodeURIComponent(id) + '/conversation/assignee', { assignee: GIR_WA.AI }); } catch (e) {}
+    girWaApi_('post', '/contact/' + encodeURIComponent(id) + '/message', { channelId: GIR_WA.CHANNEL,
+      message: { type: 'whatsapp_template', template: { name: name, languageCode: 'en', components: comps } } });
+    girLog_(key, r, 'WhatsApp ' + name + (test ? ' (TEST)' : ''), 'the desk', phone);
+    return { ok: true, phone: phone };
+  } catch (e) {
+    girLog_(key, r, 'WhatsApp ' + name + ' did not send', 'the desk', String(e && e.message ? e.message : e).slice(0, 200));
+    return { ok: false, error: String(e && e.message ? e.message : e).slice(0, 200) };
+  }
+}
+/* What the client sees in each template, read from their stored view (the same facts as the letter). */
+function girWaFirst_(st) { return girFirst_((girJ_(st['Client view'], null) || {}).first || '') || 'there'; }
+function girWaVehicle_(x) { return String(x.label || '').replace(/, [^,()]*$/, ''); }
+function girWaLastPaid_(v) {
+  var yrs = v.years || [], ly = yrs[yrs.length - 1], amt = (ly && ly.premium) || v.lastPremium || 0;
+  return amt ? girMoney_(amt) + (ly && ly.paidOn ? ' on ' + tDmy_(ly.paidOn) : '') : 'Not on our record';
+}
+function girWaComp_(x) { return x.kind === 'vehicle' && x.adjust && !/third\s*party/i.test(String(x.coverage || '')); }
+/** The letter, on WhatsApp: one comprehensive car, one third party car, or several vehicles in one line. */
+function girWaLetter_(st, r) {
+  var v = girJ_(st['Client view'], null) || {}, items = (v.items || []).filter(function (x) { return x.kind === 'vehicle'; });
+  if (!items.length || r.line && r.line !== 'motor' && !/motor/i.test(String(v.line || ''))) return { ok: false, skipped: 'not a motor renewal' };
+  var first = girWaFirst_(st), pol = v.policy || r.policy, ren = tDmy_(v.ren || r.ren), paid = girWaLastPaid_(v);
+  if (items.length === 1) {
+    var x = items[0];
+    if (girWaComp_(x)) return girWaSend_(st, r, 'rrb_renewal_comp', [first, girWaVehicle_(x), pol, girWhole_(x.lastValue || x.value), girWhole_(x.value),
+      x.ws ? girWhole_(x.ws) : 'Not covered, ask us to add it', x.bank || 'Not financed', ren, paid]);
+    return girWaSend_(st, r, 'rrb_renewal_tp', [first, girWaVehicle_(x), pol, ren, paid]);
+  }
+  var comp = items.filter(girWaComp_), tp = items.length - comp.length;
+  var what = items.length >= GIR_WA.FLEET_AT
+    ? items.length + ' vehicles: ' + comp.length + ' comprehensive' + (comp.length ? ' (' + girWhole_(comp.reduce(function (a, x) { return a + (x.lastValue || 0); }, 0)) + ' last year, ' + girWhole_(comp.reduce(function (a, x) { return a + (x.value || 0); }, 0)) + ' proposed)' : '') + ', ' + tp + ' third party. Every vehicle is listed in our e-mail.'
+    : items.map(function (x) { return girWaVehicle_(x) + ', ' + (girWaComp_(x) ? 'comprehensive, ' + girWhole_(x.lastValue || x.value) + ' last year, ' + girWhole_(x.value) + ' proposed' : 'third party'); }).join('. ') + '.';
+  return girWaSend_(st, r, 'rrb_renewal_ready', [first, pol, ren, what, paid]);
+}
+function girWaReminder_(st, r) { return girWaSend_(st, r, 'rrb_renewal_reminder', [girWaFirst_(st), tDmy_(r.ren)]); }
+function girWaPremium_(st, r, total) {
+  var v = girJ_(st['Client view'], null) || {}, pay = (girJ_(st['Client answer'], null) || {}).pay;
+  var how = !pay ? 'the way that suits you' : pay.how === 'online' ? 'online at MyGG Online' : pay.how === 'card' ? 'by card when we call you' : pay.how === 'location' ? 'in person' + (pay.where && !/^any/i.test(pay.where) ? ' at ' + pay.where : ' at any of our offices') : 'by cheque when we collect it';
+  return girWaSend_(st, r, 'rrb_renewal_premium', [girWaFirst_(st), girMoney_(total), v.lastPremium ? girMoney_(v.lastPremium) : 'not on our record', how, tDmy_(r.ren)]);
+}
+function girWaToday_(st, r) {
+  return girWaSend_(st, r, 'rrb_renewal_today', [girWaFirst_(st), tDmy_(r.ren), gcmText_(st.Paid) ? 'Your payment is recorded.' : 'If you have not paid yet, please pay today.']);
+}
+function girWaRating_(st, r) { return girWaSend_(st, r, 'rrb_renewal_rating', [girWaFirst_(st), girFirst_(gcmText_(st.Holder)) || 'our team']); }
+
+/* ── gcm.renWa: the respond.io workflow's calls. Every call carries the renewal key and its signature (the contact
+   fields rrb_renewal_key and rrb_renewal_sig, set by girWaSend_). What the client chose so far is kept on the row
+   under Reminders.wa until the answer is taken. Replies are plain strings, ready for the workflow to show. ── */
+function girWaState_(st) { var rem = girJ_(st.Reminders, {}); return rem.wa || {}; }
+function girWaSaveState_(key, st, wa) { var rem = girJ_(st.Reminders, {}); rem.wa = wa; girSave_(key, { Reminders: rem }); st.Reminders = JSON.stringify(rem); }
+function girWaQuestion_(v, wa) {
+  var comp = (v.items || []).filter(girWaComp_), i = wa.i || 0;
+  if (i >= comp.length) return { done: 'yes', q: '', n: String(comp.length) };
+  var x = comp[i];
+  return { done: 'no', n: String(comp.length), at: String(i + 1),
+    q: (comp.length > 1 ? 'Vehicle ' + (i + 1) + ' of ' + comp.length + '\n' : '') + '🚗 *' + girWaVehicle_(x) + '*\nInsured last year: *' + girWhole_(x.lastValue || x.value) + '*\nWe propose: *' + girWhole_(x.value) + '* (10% less)\n\nTap *Use proposed*, *Keep last year\'s*, or *Other value* to type your own.' };
+}
+function girWa_(b) {
+  var key = String(b.key || '').trim(), sig = String(b.sig || '').trim();
+  if (!key || key === '-' || sig !== girRateSig_(key)) return { ok: false, route: 'unknown', said: 'Thank you. A member of our team will message you here shortly.' };
+  var st = girState_()[key];
+  if (!st) return { ok: false, route: 'unknown', said: 'Thank you. A member of our team will message you here shortly.' };
+  var v = girJ_(st['Client view'], null) || {}, wa = girWaState_(st), act = String(b.act || ''), r = { key: key, policy: gcmText_(st.Policy), client: gcmText_(st.Client), ren: gcmYmd_(st.Renewal) };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { ok: false, route: 'unknown', said: 'Sorry, we are busy for a moment. A member of our team will message you here shortly.' };
+  try {
+    if (act === 'tap') {
+      var tap = String(b.tap || '').trim().toLowerCase(), route = 'unknown';
+      if (/^yes/.test(tap)) route = /fleet/.test(tap) ? 'fleet' : 'yes';
+      else if (/^something|^changes/.test(tap)) route = 'changes';
+      else if (/^please call/.test(tap)) route = 'call';
+      else if (/^excellent|^good/.test(tap)) route = 'rate';
+      else if (/^lower/.test(tap)) route = 'ratelow';
+      wa = { tap: tap, at: gcmWhen_(new Date()), i: 0, values: {} };
+      girWaSaveState_(key, st, wa);
+      girLog_(key, r, 'WhatsApp tap: ' + (b.tap || ''), 'the client', '');
+      var q = girWaQuestion_(v, wa);
+      return { ok: true, route: route, n: q.n, many: Number(q.n) > 1 ? 'yes' : 'no' };
+    }
+    if (act === 'next') return Object.assign({ ok: true }, girWaQuestion_(v, wa));
+    if (act === 'val' || act === 'all') {
+      var comp = (v.items || []).filter(girWaComp_), i = wa.i || 0, said = '';
+      if (act === 'all') { wa.i = comp.length; said = 'Thank you. We have used the proposed value for every comprehensive vehicle.'; }
+      else if (i < comp.length) {
+        var x = comp[i], c = String(b.choice || '').trim(), n = girNum_(c);
+        var val = /^use/i.test(c) ? x.value : /^keep/i.test(c) ? (x.lastValue || x.value) : n;
+        if (!(val > 0)) return { ok: true, done: 'no', said: 'Please type the value in TT$, for example 75000.', again: 'yes' };
+        wa.values = wa.values || {}; wa.values[x.id] = val; wa.i = i + 1;
+        var far = x.lastValue && Math.abs(val - x.lastValue) / x.lastValue > 0.2;
+        said = (far ? 'Noted: ' + girWhole_(val) + '. That is more than 20% from last year\'s value, so Guardian General will need a valuation; we will call you about it.' : 'Noted: ' + girWhole_(val) + '.');
+        if (far) wa.valuation = (wa.valuation || []).concat([girWaVehicle_(x)]);
+      }
+      girWaSaveState_(key, st, wa);
+      return Object.assign({ ok: true, said: said, again: 'no' }, girWaQuestion_(v, wa));
+    }
+    if (act === 'answer') {
+      var decision = String(b.decision || 'approve'), pay = null, how = String(b.how || '').toLowerCase();
+      if (decision === 'approve') {
+        if (/online/.test(how)) pay = { how: 'online' };
+        else if (/card/.test(how)) pay = { how: 'card', slot: /after/i.test(String(b.slot || '')) ? 'afternoon' : 'morning' };
+        else pay = { how: 'location', any: true };
+      }
+      var comment = decision === 'question' ? 'Please call me (tapped on WhatsApp).' : String(b.comment || '').trim();
+      if (wa.valuation && wa.valuation.length) comment = (comment ? comment + ' ' : '') + 'Valuation needed (more than 20% from last year): ' + wa.valuation.join('; ') + '.';
+      var res = girTakeAnswer_(st, { decision: decision === 'approve' && Object.keys(wa.values || {}).some(function (id) { var it = (v.items || []).filter(function (x) { return x.id === id; })[0]; return it && Math.abs(wa.values[id] - it.value) >= 1; }) ? 'changes' : decision,
+        values: wa.values || {}, pay: pay, comment: comment }, girWaFirst_(st) + ' (WhatsApp)', 'on WhatsApp');
+      wa.done = gcmWhen_(new Date()); girWaSaveState_(key, girState_()[key] || st, wa);
+      return { ok: !!res.ok, said: res.ok ? res.said.replace(/ When Guardian General confirms it, we will send you the link to pay online\./, ' When Guardian General confirms the premium, we will tell you here and send the link to pay online.') : 'Thank you. ' + (res.error || '') + ' A member of our team will message you here shortly.' };
+    }
+    if (act === 'rate') {
+      var pick = String(b.pick || '').trim().toLowerCase();
+      var stars = /^excellent/.test(pick) ? 5 : /^good/.test(pick) ? 4 : /^okay/.test(pick) ? 3 : /^very/.test(pick) ? 1 : /^poor/.test(pick) ? 2 : Math.round(Number(b.stars));
+      if (!(stars >= 1 && stars <= 5)) return { ok: false, said: 'Thank you. A member of our team will message you here shortly.' };
+      var rr = girRateTake_({ key: key, sig: sig, stars: stars, comment: String(b.comment || '').trim() });
+      return { ok: !!rr.ok, said: rr.ok ? rr.said : 'Thank you. A member of our team will message you here shortly.' };
+    }
+    if (act === 'done') {
+      /* End of a WhatsApp answer: clear Renewal Tap to - so the next tap (even the same button) starts the flow again.
+         respond.io refuses a flow that writes the field it is triggered by, so the desk writes it. */
+      var ph = girWaPhone_(b.phone || '');
+      if (!ph || !girWaOn_()) return { ok: false };
+      try { girWaApi_('post', '/contact/create_or_update/' + encodeURIComponent('phone:' + ph), { custom_fields: [{ name: 'rrb_renewal_tap', value: '-' }] }); return { ok: true }; }
+      catch (e) { girLog_(key, r, 'WhatsApp tap not cleared', 'the desk', String(e && e.message ? e.message : e).slice(0, 200)); return { ok: false }; }
+    }
+    return { ok: false, route: 'unknown', said: 'Thank you. A member of our team will message you here shortly.' };
+  } finally { try { lock.releaseLock(); } catch (e) {} }
+}

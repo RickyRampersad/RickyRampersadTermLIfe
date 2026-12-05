@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Motor Renewal Workflow</title>
+<link rel="icon" href="/orphan-transition/board-mark.png">
+<style>
+:root{--deep:#2C5FA8;--blue:#3A7BD5;--sky:#EAF3FD;--teal:#1FA8A0;--ink:#1B2A44;--body:#3A4A66;--dim:#5E6E8A;--line:#DDE6F2;--amber:#8a5a00;--amberbg:#FFF4DB}
+*{box-sizing:border-box}
+body{margin:0;background:#F6F9FE;color:var(--body);font:1rem/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 16px;display:flex;gap:12px;align-items:center}
+header img{width:40px;height:40px;border-radius:10px;background:#13408F}
+header b{color:var(--ink);font-size:1.05rem;display:block}header span{font-size:.85rem;color:var(--dim)}
+main{max-width:880px;margin:0 auto;padding:20px 16px 60px}
+h1{color:var(--ink);font-size:clamp(1.5rem,1.2rem + 1.2vw,2.1rem);line-height:1.2;margin:8px 0 6px}
+h2{color:var(--ink);font-size:1.2rem;margin:34px 0 10px}
+.lead{color:var(--dim);margin:0 0 16px}
+.card{background:#fff;border:1px solid #E3EAF5;border-radius:16px;padding:18px 18px;margin:0 0 14px}
+.tl{list-style:none;margin:0;padding:0;position:relative}
+.tl:before{content:"";position:absolute;left:52px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl li{display:grid;grid-template-columns:44px 1fr;gap:20px;margin:0 0 16px;position:relative}
+.day{font-weight:800;color:#fff;background:var(--blue);border-radius:10px;text-align:center;padding:6px 0;font-size:.85rem;height:fit-content}
+.day.g{background:var(--teal)}.day.a{background:#B26A00}
+.tl h3{margin:0 0 2px;color:var(--ink);font-size:1rem}
+.tl p{margin:0;font-size:.95rem}
+.who{display:inline-block;font-size:.75rem;font-weight:700;color:var(--deep);background:var(--sky);border-radius:999px;padding:1px 9px;margin-left:6px}
+table{width:100%;border-collapse:collapse;font-size:.93rem}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--ink);background:#F2F6FC}
+.note{background:var(--amberbg);border-radius:12px;padding:12px 14px;color:#5a3d00;font-size:.93rem}
+.src{font-size:.85rem;color:var(--dim)}.src a{color:var(--deep)}
+ul{padding-left:20px}li{margin:4px 0}
+@media (max-width:520px){.tl:before{left:40px}.tl li{grid-template-columns:36px 1fr;gap:12px}.day{font-size:.75rem}}
+</style>
+</head>
+<body>
+<header><img src="/orphan-transition/board-mark.png" alt=""><div><b>Motor renewals: how we work</b><span>Ricky Rampersad Branch · Guardian General Insurance</span></div></header>
+<main>
+<h1>From last year to a renewed, paid, rated policy</h1>
+<p class="lead">Every motor renewal follows the same steps, in the same order, on the renewal desk (<a href="/renewaldesk/">/renewaldesk/</a>). The client never has to chase us: we go to them at 10 days, 5 days, on the day, and the day after.</p>
+<p><a href="/renewaldesk/live.html" style="display:inline-block;background:#EAF3FD;color:#2C5FA8;font-weight:700;text-decoration:none;padding:8px 14px;border-radius:999px;margin:0 6px 6px 0">Try it live: tap through as the client</a> <a href="/renewaldesk/example.html" style="display:inline-block;background:#EAF3FD;color:#2C5FA8;font-weight:700;text-decoration:none;padding:8px 14px;border-radius:999px">See a worked example: every e-mail, from the letter to the star rating</a></p>
+
+<div class="card">
+<h2 style="margin-top:0">The timeline</h2>
+<ol class="tl">
+  <li><span class="day">−45</span><div><h3>Look at last year <span class="who">whoever has it</span></h3><p>Open the renewal: what was insured, the cover (comprehensive or third party), last year's value and premium, when it was paid, claims since the policy began. The value check starts here.</p></div></li>
+  <li><span class="day">−12</span><div><h3>Guardian General's notice, and the letter <span class="who">whoever has it</span></h3><p>Read the notice from support@ if it is in (the desk reads the PDF). Draft the letter, then send it for approval. The Branch Manager or the Branch Manager's Assistant approves every letter.</p></div></li>
+  <li><span class="day">−10</span><div><h3>The letter goes to the client <span class="who">the system</span></h3><p>Every vehicle on one line: its cover, last year's value and premium, and this year's. A comprehensive vehicle is proposed 10% under last year's value. Third party has no value to choose: they confirm it.</p></div></li>
+  <li><span class="day g">Their answer</span><div><h3>The client answers on their renewal page</h3><p>Approve, choose a new value, move a vehicle to third party, or write to us; and choose how to pay. Their answer goes onto the renewal task's Chatter.</p></div></li>
+  <li><span class="day g">Same day</span><div><h3>Straight to Guardian General Renewals <span class="who">the system</span></h3><p>Their yes, or a change made with the page's own choices, goes at once to CRMS Renewals (support@ and sales support copied) as a quote request at the client's cover and values. Salesforce gets the new year's billing record and cover term(s). If the client wrote words, a person reads them first and presses <i>Proceed to renew</i>.</p></div></li>
+  <li><span class="day g">+2 working days</span><div><h3>Pawan follows up and fills in the premium <span class="who">Pawan</span></h3><p>His task: chase Guardian General's quote inside two working days, then enter this year's premium on the new cover term (before tax and with the tax). The client is told the premium, beside last year's, and how to pay the way they chose.</p></div></li>
+  <li><span class="day a">−5</span><div><h3>No answer yet <span class="who">the system, then whoever has it</span></h3><p>One reminder to the client, with the same table. A call task opens for whoever has the renewal: call them today.</p></div></li>
+  <li><span class="day a">0</span><div><h3>The renewal day <span class="who">the system</span></h3><p>Still no answer: the client is told their cover ends today unless they say yes, and the Branch Manager decides. Renewed: the client is thanked and told what comes next (payment, documents).</p></div></li>
+  <li><span class="day">+1</span><div><h3>A star rating <span class="who">the client</span></h3><p>For a renewal that went ahead: "How did we handle your renewal?" One tap, one to five stars. Two stars or fewer goes to the Branch Manager at once, and someone calls them that day.</p></div></li>
+  <li><span class="day">After</span><div><h3>Documents and payment <span class="who">Pawan</span></h3><p>Guardian General's "ready" moves the delivery in Pawan's calendar to the next working day. Mark delivered and paid; the renewal is done.</p></div></li>
+</ol>
+</div>
+
+<h2>Comprehensive or third party</h2>
+<table>
+<tr><th></th><th>Comprehensive</th><th>Third party</th></tr>
+<tr><td>What it covers</td><td>The client's own vehicle, and the damage they may do to others</td><td>Only the damage they may do to others</td></tr>
+<tr><td>What we ask</td><td>The value: proposed 10% under last year's, because a vehicle loses value every year. They may choose 5 to 20% either way.</td><td>Nothing to choose: they confirm, and it goes</td></tr>
+<tr><td>A value more than 20% away from last year's</td><td>Needs a valuation</td><td>Not applicable</td></tr>
+<tr><td>Moving cover</td><td>They can move a vehicle to third party on their page. It is still renewed; the value comes off.</td><td>Moving to comprehensive is a conversation: call them</td></tr>
+</table>
+
+<h2>When the client messages us on WhatsApp</h2>
+<p class="lead">Every message the desk sends today is an e-mail. A client can still write to HELP 868 on WhatsApp (1-868-HELP-868) at any hour. This is what happens when they do.</p>
+<ol class="tl">
+  <li><span class="day">1</span><div><h3>The client writes about their renewal <span class="who">Client</span></h3><p>Our WhatsApp assistant sees it is about a car and passes the chat to the Motor Desk assistant. A home or property renewal stays with the Support Desk.</p></div></li>
+  <li><span class="day">2</span><div><h3>"Have you received your renewal letter?" <span class="who">Motor Desk</span></h3><p><b>Yes:</b> it sends the link to their renewal page, rickyrampersadbranch.com/myrenewal. There they approve, say something has changed, or ask a question, exactly as from the letter, and the desk carries on by itself. <b>Not yet:</b> it tells them the letter comes by e-mail before the renewal date.</p></div></li>
+  <li><span class="day">3</span><div><h3>They want a person <span class="who">Motor Desk</span></h3><p>It takes their name, the registration or policy number, and what they want: renew as it is, renew with a change, or talk to us first. It logs a ticket for the renewal desk and tags Pawan in the chat, so respond.io notifies him.</p></div></li>
+  <li><span class="day g">4</span><div><h3>Pawan answers in the chat <span class="who">Pawan</span></h3><p>He opens the renewal on the desk and replies on WhatsApp. If they say yes there, he writes it in <b>"They said yes on WhatsApp, the phone, by e-mail or in person"</b> (who, how, when) and presses <b>Record their yes</b>. The reminders stop. Then <b>Proceed to renew</b> sends the request to Guardian General as usual.</p></div></li>
+</ol>
+<p class="note">On WhatsApp the assistant never gives a price, never says they are covered, and never takes a card number. A client who wants to pay by card gets a call.</p>
+
+<h2>Rules that never bend</h2>
+<ul>
+  <li><b>Nothing renews without the client's yes.</b></li>
+  <li><b>A card number is never taken in writing</b>: not on the page, not on WhatsApp, not by e-mail. "Card" means we call them.</li>
+  <li>Every message shows <b>last year's premium beside this year's</b>, and every vehicle's cover type.</li>
+  <li>The letter is approved by the Branch Manager or the Branch Manager's Assistant before it goes.</li>
+  <li>Guardian General has <b>two working days</b> to quote; after that the desk follows up with the trail, every two working days.</li>
+  <li>Until the Branch Manager switches it on (<code>girGoLive</code>), the desk is in test mode: everything goes to the person who pressed and the test inbox, marked TEST, and nothing reaches a client or Guardian General.</li>
+</ul>
+
+<h2>Why it is built this way</h2>
+<div class="card">
+<ul>
+  <li><b>Most drivers shop at renewal.</b> 57% of US auto insurance customers shopped for a new policy in the past year, the highest in J.D. Power's 19 years of the study; about 30% of those switched. The renewal is where a client is won or lost.</li>
+  <li><b>Telling them first protects the relationship.</b> Customers told in advance of a price rise scored 37 points higher in satisfaction (J.D. Power, 2022), and the advice is to explain the reason, through the channel the client prefers. That is why the premium goes to them with last year's beside it, before anything is due.</li>
+  <li><b>Showing last year's premium works.</b> When the UK regulator made insurers show last year's premium at every renewal, it prompted 11% to 18% more people to switch or negotiate when prices rose sharply. We show it because a client who can see it trusts what we tell them.</li>
+  <li><b>Clients want us to reach out at renewal.</b> 74% of auto insurance customers want contact at renewal, but only 46% had any personal contact during the term (LexisNexis, 2,014 drivers). Agents think they check in far more than clients feel they do (94% against 69%).</li>
+  <li><b>The value matters at a claim.</b> A comprehensive payout is the market value of the vehicle on the day; a value that is never adjusted leaves the client paying for cover they cannot collect, or short at a total loss. That is why we propose the value fresh every year.</li>
+  <li><b>Unhappy clients do not renew.</b> 38% of auto insurance customers were not very satisfied in 2025, and those clients are far less likely to renew. The rating the day after tells us who, while there is time to fix it.</li>
+</ul>
+<p class="src">Sources: <a href="https://www.jdpower.com/business/press-releases/2025-us-insurance-shopping-study">J.D. Power 2025 U.S. Insurance Shopping Study</a> · <a href="https://www.jdpower.com/business/press-releases/2025-us-auto-insurance-study">J.D. Power 2025 U.S. Auto Insurance Study</a> · <a href="https://www.jdpower.com/business/press-releases/2022-us-auto-insurance-study">J.D. Power 2022 U.S. Auto Insurance Study</a> · <a href="https://www.jdpower.com/business/press-releases/2023-us-auto-insurance-study">J.D. Power 2023</a> · <a href="https://www.fca.org.uk/publications/increasing-transparency-and-engagement-renewal-general-insurance-markets-ps16-21">FCA PS16/21</a> · <a href="https://www.fca.org.uk/news/press-releases/fca-require-insurance-firms-publish-details-last-year%E2%80%99s-premium">FCA: publishing last year's premium</a> · <a href="https://risk.lexisnexis.com/-/media/files/insurance/the%20outreach%20blueprint%202020%20pdf.pdf">LexisNexis, The Outreach Blueprint (2020)</a> · <a href="https://propertycasualty360.com/2020/10/08/policyholders-want-more-engagement-%E2%80%95-but-on-their-own-terms/?amp=1">PropertyCasualty360 (Nationwide survey)</a> · <a href="https://www.which.co.uk/news/article/car-insurance-settlement-values-a6XYE9X6KzwE">Which?: car insurance settlement values</a>. The studies are from the US and the UK; none is of Trinidad and Tobago.</p>
+</div>
+
+<p class="note"><b>Coming next:</b> the desk sends the timeline itself on WhatsApp (the letter, the reminder at day −5, the renewal day and the star rating), with the answers going into Salesforce. Each of those messages needs a template approved by Meta before the first one can go, and e-mail stays as the backup for any client without WhatsApp or a mobile on file. Until then, WhatsApp is how the client reaches us, not how we reach them.</p>
+</main>
+<!-- rrb-views -->
+<script>
+(function(){var u='https://script.google.com/macros/s/AKfycbzL03on4sbwsbXd26RvV3cR_OxzGxf2058IJhMiQsMTA74bslyS_HXsmhCEeiSoho4F/exec';if(u.indexOf('http')!==0)return;try{
+(new Image()).src=u+'?p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent((document.referrer||'').slice(0,200))+'&z='+Date.now();
+}catch(e){}})();
+</script>
+</body>
+</html>

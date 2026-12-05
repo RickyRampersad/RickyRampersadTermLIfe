@@ -63,7 +63,8 @@ function head() {
     '<br><button type="button" onclick="document.getElementById(\'help\').showModal()">How it works</button> · <button type="button" onclick="signOut()">Sign out</button>';
 }
 function testBanner(d) {
-  return d.live ? '' : '<div class="banner test"><b>Test mode: practise freely.</b> These are this month\'s real renewals, read from Salesforce. A letter goes to whoever approves it, the person who has the renewal and the test inbox, marked TEST, never to the client; answer it as the client at <a href="/myrenewal/" target="_blank" rel="noopener">rickyrampersadbranch.com/myrenewal</a> with your own e-mail. Instructions go to you, not Guardian General. Salesforce is written only when you tick it on a step, and comments stay on the desk\'s log. The branch manager switches it live.</div>';
+  return d.live ? '' : '<div class="testbar"><span class="tag">TEST MODE</span><span>Practise freely: nothing reaches a client or Guardian General.</span>' +
+    '<details><summary>What test mode does</summary>These are this month\'s real renewals, read from Salesforce. The WhatsApp goes to your test phone, never the client. Instructions go to you, not Guardian General. Salesforce is written only when you tick it on a step. The branch manager switches it live.</details></div>';
 }
 
 /* ── the month ── */
@@ -75,7 +76,7 @@ async function loadMonth(ym) {
   if (!d.ok) { $('main').innerHTML = '<div class="card empty">' + esc(d.error || 'Not read.') + ' <button class="btn ghost sm" onclick="loadMonth(F.month)">Try again</button></div>'; return; }
   LIST = d; drawList();
 }
-const TILES = [['all', 'Renewing'], ['mine', 'Yours'], ['noLetter', 'No letter yet'], ['waiting', 'Waiting on the client'], ['approved', 'Client said yes'], ['instructed', 'With Guardian General'], ['done', 'Done'], ['late', 'Behind'], ['noEmail', 'No e-mail']];
+const TILES = [['all', 'Renewing'], ['mine', 'Yours'], ['noLetter', 'No letter yet'], ['waiting', 'Waiting on the client'], ['approved', 'Client said yes'], ['instructed', 'With Guardian General'], ['done', 'Done'], ['late', 'Behind'], ['noEmail', 'No e-mail'], ['noMobile', 'No mobile']];
 function tileMatch(r, t) {
   if (!t || t === 'all') return true;
   if (t === 'mine') return r.mine;
@@ -86,6 +87,7 @@ function tileMatch(r, t) {
   if (t === 'done') return ['delivered', 'done', 'renewed'].includes(r.stage);
   if (t === 'late') return r.late;
   if (t === 'noEmail') return !r.email;
+  if (t === 'noMobile') return r.mobile === 0;
   return true;
 }
 function drawList() {
@@ -97,12 +99,13 @@ function drawList() {
   const q = F.q.trim().toLowerCase();
   const rows = d.rows.filter(r => (!F.line || r.line === F.line) && tileMatch(r, F.tile) && (!q || (r.client + ' ' + r.policy + ' ' + r.what + ' ' + (r.holder || '')).toLowerCase().indexOf(q) >= 0));
   const lines = d.lines.filter(l => l.n);
+  const tl = TILES.filter(([k]) => d.waOnly && d.tiles.noMobile !== undefined ? k !== 'noEmail' : k !== 'noMobile');
   $('main').innerHTML = testBanner(d) +
     '<div class="mbar"><h1>Renewals in ' + esc(d.monthLabel) + '</h1><div class="mnav">' +
       '<button class="btn ghost sm" type="button" aria-label="Month before" onclick="loadMonth(ymAdd(F.month,-1))">‹</button>' +
       '<label class="sr" for="mSel" style="position:absolute;left:-9999px">Month</label><select class="field" id="mSel" onchange="loadMonth(this.value)">' + opts.join('') + '</select>' +
       '<button class="btn ghost sm" type="button" aria-label="Month after" onclick="loadMonth(ymAdd(F.month,1))">›</button></div></div>' +
-    '<div class="tiles">' + TILES.map(([k, l]) => '<button type="button" class="tile' + (F.tile === k || (!F.tile && k === 'all') ? ' on' : '') + (k === 'late' && d.tiles.late ? ' alert' : '') + (k === 'done' ? ' good' : '') + (k === 'instructed' ? ' vio' : '') +
+    '<div class="tiles">' + tl.map(([k, l]) => '<button type="button" class="tile' + (F.tile === k || (!F.tile && k === 'all') ? ' on' : '') + (k === 'late' && d.tiles.late ? ' alert' : '') + (k === 'done' ? ' good' : '') + (k === 'instructed' ? ' vio' : '') +
       '" onclick="F.tile=\'' + k + '\';keepView();drawList()"><b>' + (d.tiles[k] || 0) + '</b><span>' + l + '</span></button>').join('') + '</div>' +
     '<div class="chips"><button type="button" class="chip' + (!F.line ? ' on' : '') + '" onclick="F.line=\'\';keepView();drawList()">Every line<span class="n">' + d.rows.length + '</span></button>' +
       lines.map(l => '<button type="button" class="chip' + (F.line === l.k ? ' on' : '') + '" onclick="F.line=\'' + l.k + '\';keepView();drawList()">' + esc(l.label) + '<span class="n">' + l.n + '</span></button>').join('') + '</div>' +
@@ -113,15 +116,17 @@ function drawList() {
 }
 function rowHtml(r) {
   const n = STAGE_N[r.stage] || 1, pctDone = r.stage === 'lost' ? 100 : Math.round(Math.min(11, n) / 11 * 100), dd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r.ren);
-  const flags = [r.late ? '<span class="pill bad">Behind</span>' : '', !r.email ? '<span class="pill bad">No e-mail</span>' : '', r.noEnd ? '<span class="pill warn">No end date in Salesforce</span>' : '',
+  const flags = [r.late ? '<span class="pill bad">Behind</span>' : '', (r.mobile === 0 ? '<span class="pill bad">No mobile</span>' : r.mobile === undefined && !r.email ? '<span class="pill bad">No e-mail</span>' : ''), r.noEnd ? '<span class="pill warn">No end date in Salesforce</span>' : '',
     r.answer === 'changes' ? '<span class="pill bad">Asked for changes</span>' : '', r.ownerActive === false ? '<span class="pill warn">Owner has left</span>' : '', r.mine ? '<span class="pill">Yours</span>' : ''].join('');
-  return '<button type="button" class="row" onclick="openOne(\'' + esc(r.key) + '\')"><div class="day' + (r.late ? ' late' : '') + '"><b>' + (dd ? +dd[3] : '') + '</b><span>' + (dd ? MON[+dd[2] - 1] : '') + '</span></div>' +
+  return '<button type="button" class="row t-' + (STAGE_TONE[r.stage] || 'none') + (r.late ? ' late' : '') + '" onclick="openOne(\'' + esc(r.key) + '\')"><div class="day' + (r.late ? ' late' : '') + '"><b>' + (dd ? +dd[3] : '') + '</b><span>' + (dd ? MON[+dd[2] - 1] : '') + '</span></div>' +
     '<div class="rt"><h3>' + esc(r.client) + '</h3><div class="sub">' + esc(r.lineLabel) + ' · ' + esc(r.policy) + ' · ' + esc(r.what) + '</div>' +
     '<div class="flags"><span class="pill ' + (STAGE_TONE[r.stage] || '') + '">' + esc(r.stageLabel) + '</span>' + flags + '</div><div class="bar"><i style="width:' + pctDone + '%"></i></div></div>' +
     '<div class="rr"><div class="p">' + (r.newTotal ? money(r.newTotal) : money(r.lastPremium)) + '</div><div class="muted">' + (r.newTotal ? 'was ' + money(r.lastPremium) : 'last year') + '</div>' +
-    '<div class="muted">' + (r.days === null ? '' : r.days < 0 ? Math.abs(r.days) + ' days ago' : r.days === 0 ? 'today' : 'in ' + r.days + ' days') + '</div><div class="muted">' + esc(r.holder || 'Nobody yet') + '</div></div></button>';
+    '<div class="muted">' + (r.days === null ? '' : r.days < 0 ? Math.abs(r.days) + ' days ago' : r.days === 0 ? 'today' : 'in ' + r.days + ' days') + '</div><div class="who-row"><span class="av' + (r.holder ? '' : ' none') + '" aria-hidden="true">' + (r.holder ? esc(initials(r.holder)) : '?') + '</span><span class="muted">' + esc(r.holder || 'Nobody yet') + '</span></div></div></button>';
 }
 
+const initials = n => String(n || '').replace(/[^A-Za-z ]/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '·';
+const WA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg>';
 /* ── one renewal ── */
 const STEPS = ['Last year', 'Notice', 'Reconcile', 'Letter', 'Approve', 'Client', 'Proceed', 'Guardian General', 'Delivered'];
 
@@ -176,7 +181,9 @@ function reconStep(d, r) {
   const gap = Math.abs((k.theirPremium || 0) - (k.ourPremium || 0)) >= 1;
   const vals = (k.rows || []).some(x => x.cover);
   const pct = Math.round((k.taxRate || 0) * 10000) / 100;
-  return '<h2>Reconcile</h2><p class="lead">Our record beside Guardian General\'s notice, risk by risk, <b>tax included on both sides</b> — the notice prints its premiums before tax, and the figure under each one is what it prints. Tick what ties; write a query on what does not, then send the queries to them as one clarification. A motor notice gives the premium per vehicle, not the sum insured: the client confirms values on their own page.</p>' +
+  const go = '<div class="banner info" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>This year\'s notice replaces last year\'s figures.</b> Differences from last year are expected. Checking each risk below is optional.</span>' +
+    '<button class="btn teal" type="button" id="rUse">Use the notice and go to the letter</button></div>';
+  return '<h2>Reconcile</h2>' + go + '<p class="lead">Last year\'s record beside this year\'s notice, tax included on both sides. Tick what ties; write a query on anything that does not, and send the queries to Guardian General in one e-mail. The client confirms each value on WhatsApp.</p>' +
     '<div class="rtiles">' + tiles + '</div>' +
     (k.itemsTie ? '' : '<div class="banner warn"><b>The notice does not add up.</b> Its own items come to ' + money(k.noticeItems) +
       ' against a notice total of ' + money(k.noticeTotal) + '. Query that first: nothing else can be trusted until it ties.</div>') +
@@ -191,7 +198,7 @@ function reconStep(d, r) {
     '<div class="rwrap"><table class="rtab"><thead><tr><th>Risk</th><th class="num">Our record<br><span class="muted small">tax incl.</span></th><th class="num">The notice<br><span class="muted small">tax incl.</span></th><th class="num">Difference</th><th>Where it stands</th><th>Right</th><th>Clarification</th>' +
     (vals ? '<th>Value to insure</th>' : '') + '</tr></thead>' +
     '<tbody>' + k.rows.map(x => reconRow(x, { values: vals, set: d.values || {} })).join('') + '</tbody></table></div>' +
-    (vals ? '<p class="small muted">The premium is what reconciles against the notice. <b>Value to insure</b> is the sum insured, which is ours until the client confirms it: type it here if they telephone it in, or leave it and they set it on their own renewal page.</p>' : '') +
+    (vals ? '<p class="small muted">The premium is what reconciles against the notice. <b>Value to insure</b> is the sum insured, which is ours until the client confirms it: type it here if they telephone it in, or leave it and they choose it on WhatsApp.</p>' : '') +
     '<div class="acts"><button class="btn ghost" type="button" id="rAllOk">Tick every one that ties</button>' +
     '<button class="btn" type="button" id="rSave">Save the reconciliation</button></div>' +
     '<h4 class="sub">Clarification to Guardian General</h4>' +
@@ -249,18 +256,51 @@ async function openOne(key, keepStep) {
   drawOne();
 }
 async function backToList() { if (!LIST || LIST.month !== F.month) await loadMonth(F.month); else drawList(); }
+function heroHtml(d, days, take) {
+  const r = d.r, dd = d.days, pct = dd === null ? 0 : dd <= 0 ? 100 : Math.max(4, Math.min(100, Math.round((45 - dd) / 45 * 100)));
+  const rc = dd === null ? '#3A7BD5' : dd <= 0 ? '#B3261E' : dd <= 10 ? '#D99A00' : '#3A7BD5';
+  const mob = r.contact && r.contact.mobile;
+  return '<div class="hero"><div class="big" aria-hidden="true">' + esc(initials(r.client)) + '</div>' +
+    '<div><h1>' + esc(r.client) + '</h1><div class="sub">' + esc(r.lineLabel) + ' · ' + esc(r.policy) + ' · ' + esc(dmy(r.ren)) + ', ' + esc(days) + '</div>' +
+      '<div class="flags"><span class="pill ' + (STAGE_TONE[d.stage] || '') + '">' + esc(d.stageLabel) + '</span>' +
+      (mob ? '<span class="chan">' + WA_ICON + 'WhatsApp ' + esc(mob) + '</span>' : '<span class="pill bad">No mobile in Salesforce</span>') +
+      (d.test && d.sentAt ? '<span class="pill warn">Sent in test mode</span>' : '') + '</div>' +
+      '<div class="acts" style="margin-top:10px">' + take + (d.sfUrl && r.trans[0] ? ' <a class="btn ghost sm" target="_blank" rel="noopener" href="' + esc(d.sfUrl + r.trans[0]) + '">Last year in Salesforce</a>' : '') + '</div></div>' +
+    '<div class="side"><div class="ring" style="--p:' + pct + ';--rc:' + rc + '"><div><span>' + (dd === null ? '' : dd < 0 ? 'days ago' : dd === 0 ? 'renews' : 'days') + '</span><b' + (dd === 0 ? ' class="sm"' : '') + '>' + (dd === null ? '–' : dd === 0 ? 'Today' : Math.abs(dd)) + '</b><span>' + (dd > 0 ? 'to go' : '') + '</span></div></div></div></div>';
+}
+/* The WhatsApp the client receives, drawn from the approved template's own words and this renewal's figures. */
+function waPreview(d) {
+  const r = d.r, items = r.items || [], first = (r.contact && r.contact.name || r.client || '').split(/\s+/)[0] || 'there';
+  const comp = x => x.kind === 'vehicle' && !/third\s*party/i.test(String(x.coverage || ''));
+  const nItem = x => ((d.notice && d.notice.items) || []).find(n => n.reg && x.vehicle && n.reg.replace(/\W/g, '').toUpperCase() === String(x.vehicle).replace(/\W/g, '').toUpperCase()) || {};
+  const veh = x => [x.year, x.make, x.model, x.vehicle ? '(' + x.vehicle + ')' : ''].filter(Boolean).join(' ');
+  const ren = dmy(r.ren), paid = money(r.lastPremium);
+  let body;
+  if (items.length === 1 && comp(items[0])) {
+    const x = items[0], set = d.values && d.values[x.id], prop = set ? set.value : (nItem(x).value || Math.round((x.value || x.cover || 0) * 0.9));
+    body = 'Hello ' + first + ' 👋\n\nYour motor renewal with Guardian General is ready.\n\n🚗 *Vehicle:* ' + veh(x) + '\n📄 *Policy:* ' + r.policy + '\n🛡️ *Cover:* Comprehensive\n💰 *Value:* ' + whole(x.value || x.cover) + ' last year, ' + whole(prop) + ' proposed this year\n📅 *Renews on:* ' + ren + '\n🧾 *Last year you paid:* ' + paid;
+  } else if (items.length === 1) {
+    body = 'Hello ' + first + ' 👋\n\nYour motor renewal with Guardian General is ready.\n\n🚗 *Vehicle:* ' + veh(items[0]) + '\n📄 *Policy:* ' + r.policy + '\n🛡️ *Cover:* Third party\n📅 *Renews on:* ' + ren + '\n🧾 *Last year you paid:* ' + paid;
+  } else {
+    body = 'Hello ' + first + ' 👋\n\nYour motor renewal with Guardian General is ready.\n\n📄 *Policy:* ' + r.policy + '\n📅 *Renews on:* ' + ren + '\n🚗 *What renews:* ' + items.length + ' vehicles\n🧾 *Last year you paid:* ' + paid;
+  }
+  const fmt = t => esc(t).replace(/\*([^*]+)\*/g, '<b>$1</b>');
+  return '<div><div class="phone" role="img" aria-label="Preview of the WhatsApp the client receives"><div class="scr"><div class="top"><span class="pic"></span><div><b>HELP 868</b><small>Ricky Rampersad Branch</small></div></div>' +
+    '<div class="chat"><div class="bub">' + fmt(body) + '<span class="ft">Ricky Rampersad Branch · Guardian General Insurance</span></div>' +
+    ['Yes, renew it', 'Something changed', 'Please call me'].map(b => '<span class="qr">' + b + '</span>').join('') + '</div></div></div>' +
+    '<p class="phcap">What ' + esc(first) + ' receives on WhatsApp' + (d.live ? '' : ' (test mode: your test phone)') + '</p></div>';
+}
 function drawOne() {
   const d = ONE, r = d.r;
   const days = d.days === null ? '' : d.days < 0 ? 'renewed ' + Math.abs(d.days) + ' days ago' : d.days === 0 ? 'renews today' : 'renews in ' + d.days + ' days';
   const take = d.holder ? '<span class="pill">' + esc(d.holder) + ' has it</span>' + (d.holder !== d.me.name ? ' <button class="btn ghost sm" type="button" onclick="doAct(\'take\')">Take it over</button>' : '') : '<button class="btn sm" type="button" onclick="doAct(\'take\')">Take it</button>';
   $('main').innerHTML = testBanner(d) +
     '<p><button class="btn ghost sm" type="button" onclick="backToList()">‹ ' + esc(ymLabel(F.month)) + '</button></p>' +
-    '<div class="dtop"><div><h1>' + esc(r.client) + '</h1><div class="sub">' + esc(r.lineLabel) + ' · ' + esc(r.policy) + ' · ' + esc(dmy(r.ren)) + ', ' + esc(days) + '</div>' +
-      '<div class="flags" style="margin-top:8px"><span class="pill ' + (STAGE_TONE[d.stage] || '') + '">' + esc(d.stageLabel) + '</span>' + (d.test && d.sentAt ? '<span class="pill warn">Letter sent in test mode</span>' : '') + '</div></div>' +
-      '<div class="acts" style="margin:0">' + take + (d.sfUrl && r.trans[0] ? ' <a class="btn ghost sm" target="_blank" rel="noopener" href="' + esc(d.sfUrl + r.trans[0]) + '">Last year in Salesforce</a>' : '') + '</div></div>' +
+    heroHtml(d, days, take) +
     (d.stage === 'renewed' ? '<div class="banner info"><b>Already renewed in Salesforce.</b> A newer term for this policy begins ' + esc(dmy(r.newer && r.newer.from)) + '. Nothing to do here unless the desk should still write to the client.</div>' : '') +
     (d.stage === 'lost' ? '<div class="banner info"><b>Not renewing.</b> ' + esc(d.outcome) + '</div>' : '') +
-    '<ol class="steps">' + STEPS.map((s, i) => '<li><button type="button" class="step' + (stepDone(d, i) ? ' done' : '') + '"' + (STEP === i ? ' aria-current="step"' : '') + ' onclick="STEP=' + i + ';drawOne()"><span class="n">' + (stepDone(d, i) && STEP !== i ? '✓' : i + 1) + '</span><span class="t">' + s + '</span></button></li>').join('') + '</ol>' +
+    '<ol class="track">' + STEPS.map((s, i) => '<li class="' + (STEP === i ? 'cur' : stepDone(d, i) ? 'done' : '') + '"><button type="button"' + (STEP === i ? ' aria-current="step"' : '') + ' onclick="STEP=' + i + ';drawOne()" aria-label="Step ' + (i + 1) + ': ' + s + '"><span class="d">' + (stepDone(d, i) && STEP !== i ? '✓' : i + 1) + '</span><span class="t">' + s + '</span></button></li>').join('') + '</ol>' +
+    '<div class="stepnow">Step <b>' + (STEP + 1) + ' of ' + STEPS.length + '</b> · <b>' + STEPS[STEP] + '</b><span class="bar"><i style="width:' + Math.round(STEPS.filter((x, i) => stepDone(d, i)).length / STEPS.length * 100) + '%"></i></span></div>' +
     '<div class="two"><div class="card panel" id="panel">' + panel(STEP) + '</div><div>' + sideHtml() + '</div></div>' +
     '<div class="card"><h2 style="font-size:1.1rem;margin-bottom:6px">Every step so far</h2>' + (d.log.length ? '<ul class="log">' + d.log.map(l => '<li><b>' + esc(l.at) + '</b> · ' + esc(l.step) + ' · ' + esc(l.by) + (l.detail ? ' · <span class="muted">' + esc(l.detail) + '</span>' : '') + '</li>').join('') + '</ul>' : '<p class="muted">Nothing yet.</p>') +
     '<div class="acts">' + (d.stage !== 'lost' && d.stage !== 'done' ? '<button class="btn warn sm" type="button" onclick="lost()">The client is not renewing</button>' : '') +
@@ -310,17 +350,17 @@ function panel(i) {
   }
   if (i === 4) {
     const can = d.me.approver, L = d.letter;
-    return '<h2>Approve and send</h2><p class="lead">The branch manager or the Branch Manager\'s Assistant approves every letter: its points are advice. It goes from support@, at least 21 days before the renewal, with sales support copied. The renewal task opens on last year\'s record.</p>' +
+    return '<h2>Approve and send</h2><p class="lead">The branch manager or the Branch Manager\'s Assistant approves. One press sends the renewal to the client on WhatsApp, 10 days before it is due, and opens the renewal task on last year\'s record.</p><div class="apprgrid"><div>' +
       (d.sentAt ? '<div class="banner info"><b>Sent ' + esc(d.sentAt) + '</b> to ' + esc(d.sentTo) + (d.test ? ' (test)' : '') + ', approved by ' + esc(d.approvedBy) + '.</div>' : '') +
       (!L ? '<p class="muted">No letter yet.</p>' : d.stage !== 'approval' && !d.sentAt ? '<p>' + (d.submittedBy ? 'Sent back to ' + esc(d.submittedBy) + '.' : 'Not sent for approval yet.') + '</p><div class="acts"><button class="btn" type="button" onclick="STEP=3;drawOne()">Go to the letter</button></div>' :
-        (d.stage === 'approval' ? '<p>' + esc(d.submittedBy) + ' sent it for approval.</p><div class="acts"><button class="btn ghost" type="button" id="aPrev">Read the letter</button></div><div id="aPv"></div>' +
-          (can ? '<p class="small">It goes to <b>' + esc(d.email || 'no e-mail on file') + '</b>' + (d.live ? '' : ' (test mode: to you and the test inbox instead)') + '.</p>' + (d.live ? '' : '<label class="tickrow"><input type="checkbox" id="aSf"> Open the renewal task in Salesforce too (only for a renewal that is really going ahead)</label>') +
-            '<div class="acts"><button class="btn teal" type="button" id="aGo"' + (d.email ? '' : ' disabled') + '>Approve and send</button></div><label class="l" for="aWhy">Or send it back, saying what to change</label><textarea class="field" id="aWhy" style="min-height:60px"></textarea><div class="acts"><button class="btn ghost" type="button" id="aBack">Send it back</button></div>'
-            : '<p class="muted">Waiting for the branch manager or the Branch Manager\'s Assistant.</p>') : ''));
+        (d.stage === 'approval' ? '<p>' + esc(d.submittedBy) + ' sent it for approval.</p><div class="acts"><button class="btn ghost" type="button" id="aPrev">Read the full letter</button></div><div id="aPv"></div>' +
+          (can ? '<p class="small">It goes on WhatsApp' + (d.r.contact && d.r.contact.mobile ? ' to <b>' + esc(d.r.contact.mobile) + '</b>' : '') + (d.email && !d.waOnly ? ', with a copy by e-mail to <b>' + esc(d.email) + '</b>' : '') + (d.live && !(d.r.contact && d.r.contact.mobile) ? ' · <b style="color:#B4232A">No mobile in Salesforce: add it first</b>' : '') + '.</p>' + (d.live ? '' : '<p class="small"><b>Test mode:</b> the WhatsApp goes to your test phone, never the client.' + (d.waOnly ? '' : ' The e-mail copy goes to you and the test inbox.') + '</p>') + (d.live ? '' : '<label class="tickrow"><input type="checkbox" id="aSf"> Open the renewal task in Salesforce too (only for a renewal that is really going ahead)</label>') +
+            '<div class="acts"><button class="btn teal" type="button" id="aGo"' + (!d.live || (d.r.contact && d.r.contact.mobile) || (d.email && !d.waOnly) ? '' : ' disabled') + '>Approve and send</button></div><label class="l" for="aWhy">Or send it back, saying what to change</label><textarea class="field" id="aWhy" style="min-height:60px"></textarea><div class="acts"><button class="btn ghost" type="button" id="aBack">Send it back</button></div>'
+            : '<p class="muted">Waiting for the branch manager or the Branch Manager\'s Assistant.</p>') : '')) + '</div>' + waPreview(d) + '</div>';
   }
   if (i === 5) {
     const a = d.answer, rem = d.reminders || {};
-    return '<h2>The client\'s answer</h2><p class="lead">They sign in with a code to their e-mail, see their renewal and its history since the policy began, and approve, ask for changes, or write. It comes onto the renewal task\'s Chatter. The letter goes 14 days out and they have five working days to answer: a reminder after three, and after five with no answer, call them. With a yes they choose how to pay: online (MyGG Online), card by phone (we call; never a card number in writing), in person, or we collect a cheque. Nothing renews without their yes.</p>' +
+    return '<h2>The client\'s answer</h2><p class="lead">They sign in with a code to their e-mail, see their renewal and its history since the policy began, and approve, ask for changes, or write. It comes onto the renewal task\'s Chatter. The letter goes 10 days out; at 5 days with no answer they get one reminder and you get a call task; on the renewal day they are told their cover ends unless they say yes, and the day after a renewal that went ahead they are asked for a star rating. Their yes, or a change made with the page\'s own choices, goes to Guardian General Renewals at once, and Pawan has two working days to put this year\'s premium on the risk. With a yes they choose how to pay: online (MyGG Online), card by phone (we call; never a card number in writing), in person, or we collect a cheque. Nothing renews without their yes.</p>' +
       (!d.sentAt ? '<p class="muted">The letter has not gone yet.</p>' : '') +
       (a ? '<div class="ans"><b>' + ({ approve: 'Approved', changes: 'Asked for changes', '': 'Wrote to us' }[a.decision || ''] || esc(a.decision)) + '</b> · ' + esc(a.at) + (a.name ? ' · ' + esc(a.name) : '') + (a.comment ? '<p style="margin:6px 0 0">“' + esc(a.comment) + '”</p>' : '') +
         (a.values && Object.keys(a.values).length ? '<p class="small" style="margin:6px 0 0">New values: ' + Object.keys(a.values).map(id => { const x = d.r.items.find(z => z.id === id); return esc(x ? itemLabel(x) : id) + ' ' + whole(a.values[id]); }).join('; ') + '</p>' : '') +
@@ -331,8 +371,8 @@ function panel(i) {
           (a.pay.task ? ' · call task opened' : a.pay.event ? ' · collection on the driver\'s calendar' : '') + '</p>' : '') +
         (a.permit ? '<p class="small" style="margin:6px 0 0"><b>Driver\'s permit given:</b> ' + esc(a.permit.no || '(no number)') + (a.permit.exp ? ', expires ' + esc(a.permit.exp) : '') + '</p>' : '') +
         ((a.history || []).length ? '<details class="small"><summary>Earlier</summary><ul>' + a.history.map(h => '<li>' + esc(h.at) + ' · ' + esc(h.name || '') + ': ' + esc(h.text || '') + '</li>').join('') + '</ul></details>' : '') + '</div>' : (d.sentAt ? '<p>No answer yet.</p>' : '')) +
-      (d.sentAt ? '<p class="small muted">Reminders: ' + (['r14', 'r10', 'r', 'call', 'ready', 'pay'].map(k => rem[k] ? ({ r14: '14 days', r10: '10 days', r: 'reminder', call: 'no answer: call', ready: 'told it is ready to pay', pay: 'payment not seen: follow-up task' }[k]) + ' ' + esc(rem[k].at) : '').filter(String).join(' · ') || 'none yet') + '</p>' : '') +
-      '<label class="l" for="pYes">They said yes on the phone, by e-mail or in person</label><textarea class="field" id="pYes" style="min-height:60px" placeholder="Who said yes, how, and when"></textarea><div class="acts"><button class="btn ghost" type="button" id="pYesGo">Record their yes</button></div>' +
+      (d.sentAt ? '<p class="small muted">Reminders: ' + (['r14', 'r10', 'r', 'call', 'r5', 'd0', 'prem', 'ready', 'pay', 'rate'].map(k => rem[k] ? ({ r14: '14 days', r10: '10 days', r: 'reminder', call: 'no answer: call', r5: '5 days: reminder and call task', d0: 'renewal day', prem: 'told this year\'s premium', ready: 'told it is ready to pay', pay: 'payment not seen: follow-up task', rate: 'star rating asked' }[k]) + ' ' + esc(rem[k].at) : '').filter(String).join(' · ') || 'none yet') + '</p>' : '') +
+      '<label class="l" for="pYes">They said yes on WhatsApp, the phone, by e-mail or in person</label><textarea class="field" id="pYes" style="min-height:60px" placeholder="Who said yes, how, and when"></textarea><div class="acts"><button class="btn ghost" type="button" id="pYesGo">Record their yes</button></div>' +
       '<label class="l" for="cm">A comment on the renewal task\'s Chatter</label><textarea class="field" id="cm" style="min-height:60px"></textarea><div class="acts"><button class="btn ghost" type="button" id="cmGo">Post it</button></div>' +
       (a && a.decision === 'approve' ? '<div class="acts"><button class="btn teal" type="button" onclick="STEP=6;drawOne()">Next: proceed to renew</button></div>' : '');
   }
@@ -510,6 +550,13 @@ function wire(i) {
       if (Object.keys(v).length) await doAct('values', { values: v });
       if (Object.keys(rows).length) await doAct('recon', { rows: rows });
     });
+    /* The notice is this year's figures: tick every risk as right (no query left open) and go on to the letter. */
+    on('rUse', async () => {
+      const rows = {};
+      (ONE.recon.rows || []).forEach(x => { const q = document.querySelector('[data-rq="' + CSS.escape(x.id) + '"]'); const text = q ? q.value.trim() : (x.q || ''); rows[x.id] = text ? { ok: false, q: text } : { ok: true, q: '' }; });
+      if (Object.keys(rows).length) { const r = await act('recon', { rows: rows }); if (!r.ok) { toast(r.error || 'Not saved.', true); return; } }
+      STEP = 3; await openOne(ONE.r.key, true);
+    });
     on('rAskGo', async () => {
       const rows = gather(), text = $('rAsk').value.trim();
       const anyQ = Object.keys(rows).some(id => rows[id].q);
@@ -566,7 +613,8 @@ function noticeForm(n, name) {
   const items = n.items || [], other = n.key && n.key !== ONE.r.key.split('|')[0] && GirRead.polKey(n.replaces || '') !== ONE.r.key.split('|')[0];
   $('nForm').innerHTML = '<div class="pt" style="background:#fff">' + (name ? '<p class="small muted">Read from <b>' + esc(name) + '</b>. Check every figure against the PDF before you save.</p>' : '') +
     ((n.warnings || []).length ? '<div class="banner test">' + n.warnings.map(esc).join('<br>') + '</div>' : '') +
-    (other ? '<div class="banner test">This notice is for <b>' + esc(n.policy) + '</b>, not ' + esc(ONE.r.policy) + '.<label class="tickrow"><input type="checkbox" id="nOther"> It replaces the old policy number</label></div>' : '') +
+    /* This year's notice often carries a new policy number. It replaces last year's: no tick to remember (5 Dec 2026, "simplify"). */
+    (other ? '<div class="banner info">This year\'s notice is for <b>' + esc(n.policy) + '</b>. It replaces last year\'s number, ' + esc(ONE.r.policy) + ', when you save.</div>' : '') +
     '<div class="grid2"><div><label class="l" for="nPol">Policy number</label><input class="field" id="nPol" value="' + esc(n.policy || '') + '"></div><div><label class="l" for="nTran">Tran Id</label><input class="field" id="nTran" value="' + esc(n.tranId || '') + '"></div>' +
     '<div><label class="l" for="nFrom">From</label><input class="field" type="date" id="nFrom" value="' + esc(n.from || '') + '"></div><div><label class="l" for="nTo">To</label><input class="field" type="date" id="nTo" value="' + esc(n.to || '') + '"></div>' +
     '<div><label class="l" for="nPrem">Premium</label><input class="field" inputmode="decimal" id="nPrem" value="' + (n.premium || '') + '"></div><div><label class="l" for="nTax">Tax</label><input class="field" inputmode="decimal" id="nTax" value="' + (n.tax || '') + '"></div>' +
@@ -580,7 +628,7 @@ function noticeForm(n, name) {
     const out = Object.assign({}, NOTICE_DRAFT, { policy: $('nPol').value.trim(), key: GirRead.polKey($('nPol').value), tranId: $('nTran').value.trim(), from: $('nFrom').value, to: $('nTo').value,
       premium: num('nPrem'), tax: num('nTax'), total: num('nTot'), reqs: $('nReqs').value.split('\n').map(s => s.trim()).filter(String), kyc: $('nKyc').checked });
     out.items = (NOTICE_DRAFT.items || []).map((x, k) => { const el = document.querySelector('[data-iv="' + k + '"]'); return Object.assign({}, x, { value: el ? Number(el.value.replace(/[^0-9.]/g, '')) || 0 : x.value }); });
-    const r = await act('notice', { notice: out, confirmOther: $('nOther') && $('nOther').checked ? 'Y' : '' });
+    const r = await act('notice', { notice: out, confirmOther: 'Y' });
     if (!r.ok) { toast(r.error, true); return; }
     toast(r.said); STEP = 2; await openOne(ONE.r.key, true);
   };
