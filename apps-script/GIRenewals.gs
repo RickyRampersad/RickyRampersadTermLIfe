@@ -2537,6 +2537,7 @@ function girTakeAnswer_(st, b, name, via) {
     values: Object.keys(vals).length ? vals : (old && old.values) || {}, off: off.length ? off : (old && old.off) || [],
     cover: Object.keys(cover).length ? cover : (old && old.cover) || {}, via: via, history: hist.slice(-12),
     pay: payR.pay || (old && old.pay) || null, permit: dpR.permit || (old && old.permit) || null,
+    delivery: girDelRead_(b) || (old && old.delivery) || null,
     /* a change made only with the page's own choices (a value, third party, a risk off) and no words typed: it goes to
        Guardian General as it stands, like a yes. Words typed wait for a person. */
     structured: decision === 'changes' && !typed && !!(anyVal || off.length || covList.length) };
@@ -2568,6 +2569,7 @@ function girTakeAnswer_(st, b, name, via) {
     (covList.length ? '\nTo third party (' + covList.length + '): ' + covList.map(function (x) { return x.label; }).join('; ') : '') +
     (off.length ? '\nNo longer theirs (' + off.length + '): ' + off.map(function (x) { return x.label; }).join('; ') : '') +
     (payR.pay ? '\nWill pay ' + girPayWords_(payR.pay) + (payDone.task ? ' · call task opened' : payDone.event ? ' · collection booked for ' + payDone.driver : payDone.note ? ' · ' + payDone.note : '') : '') +
+    (ans.delivery ? '\nDocuments: ' + girDelWords_(ans.delivery) : '') +
     (dpR.permit ? '\nDriver’s permit given: ' + (dpR.permit.no || '(number not given)') + (dpR.permit.exp ? ', expires ' + tDmy_(dpR.permit.exp) : '') +
       (dpDone.updated && dpDone.updated.length ? ' · record updated' : '') + (dpDone.note ? ' · ' + dpDone.note : '') : '');
   var verb = decision === 'approve' ? 'APPROVED the renewal' : decision === 'changes' ? 'asked for changes' : 'asked a question';
@@ -2699,7 +2701,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-05c';
+var GIR_BUILD = '2026-12-05d';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_(),
@@ -2857,6 +2859,40 @@ function girWaQuestion_(v, wa) {
   return { done: 'no', n: String(comp.length), at: String(i + 1),
     q: (comp.length > 1 ? 'Vehicle ' + (i + 1) + ' of ' + comp.length + '\n' : '') + '🚗 *' + girWaVehicle_(x) + '*\nInsured last year: *' + girWhole_(x.lastValue || x.value) + '*\nWe propose: *' + girWhole_(x.value) + '* (10% less)\n\nTap *Use proposed*, *Keep last year\'s*, or *Other value* to type your own.' };
 }
+/* HOW THE CLIENT WANTS THEIR CERTIFICATE AND SCHEDULE (5 Dec 2026, "would they like it delivered to them, would they
+   like to collect it at one of our locations, giving options"). Delivered by the branch's driver, collected at an office,
+   or a copy on WhatsApp and e-mail with the originals held for them. */
+function girDelRead_(b) {
+  var d = girJ_(b.delivery, null) || b.delivery;
+  if (!d) return null;
+  if (typeof d === 'string') d = { how: d };
+  var how = String(d.how || '').toLowerCase(), where = String(d.where || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  how = /deliver/.test(how) ? 'deliver' : /collect|pick/.test(how) ? 'collect' : /copy|e-?mail|whatsapp|digital/.test(how) ? 'copy' : '';
+  if (!how) return null;
+  if (how === 'collect') { var hit = GIR.PAY.LOCATIONS.filter(function (l) { return l.toLowerCase().indexOf(where.toLowerCase()) >= 0 || where.toLowerCase().indexOf(l.toLowerCase().split(',')[0]) >= 0; })[0]; where = hit || where || 'any of our offices'; }
+  return { how: how, where: where, at: gcmWhen_(new Date()) };
+}
+function girDelWords_(d) {
+  if (!d) return '';
+  return d.how === 'deliver' ? 'deliver them to ' + (d.where || 'the address on file') : d.how === 'collect' ? 'they will collect them at ' + (d.where || 'one of our offices') : 'a copy on WhatsApp and e-mail; originals kept for them';
+}
+/* The Motor Desk assistant's view of one renewal: everything it needs to talk the client through it, in plain values. */
+function girWaBrief_(st, key) {
+  var v = girJ_(st['Client view'], null) || {}, items = v.items || [], ren = gcmYmd_(st.Renewal), today = gcmToday_();
+  var veh = items.map(function (x, i) {
+    var comp = girWaComp_(x);
+    return { n: i + 1, vehicle: girWaVehicle_(x) || x.label, cover: comp ? 'Comprehensive' : (x.coverage ? String(x.coverage).replace(/^(private|commercial)\s+/i, '') : 'Third party'),
+      comprehensive: comp ? 'yes' : 'no', lastYearValue: comp ? girWhole_(x.lastValue || x.value) : '', proposedValue: comp ? girWhole_(x.value) : '',
+      windscreen: x.ws ? girWhole_(x.ws) : 'not covered', financedBy: x.bank || 'not financed', lastYearPremium: x.lastPremium ? girMoney_(x.lastPremium) : '' };
+  });
+  var ans = girJ_(st['Client answer'], null);
+  return { ok: true, first: girWaFirst_(st), policy: gcmText_(st.Policy), renews: tDmy_(ren), daysLeft: String(gcmDays_(today, ren)),
+    vehicles: veh, vehicleCount: String(veh.length), comprehensiveCount: String(veh.filter(function (x) { return x.comprehensive === 'yes'; }).length),
+    vehiclesText: veh.map(function (x) { return x.n + '. ' + x.vehicle + ' · ' + x.cover + (x.comprehensive === 'yes' ? ' · value last year ' + x.lastYearValue + ', proposed ' + x.proposedValue : '') + (x.financedBy !== 'not financed' ? ' · financed by ' + x.financedBy : ''); }).join('\n'),
+    lastPaid: girWaVar_(girWaLastPaid_(v), 'not on our record'), lookedAfterBy: girFirst_(gcmText_(st.Holder)) || 'our renewals team',
+    payWays: 'Online at MyGG Online (' + GIR.PAY.ONLINE + '); card by phone (we call you, never type a card number here); in person at one of our offices; or a cheque we collect',
+    offices: GIR.PAY.LOCATIONS.join('; '), alreadyAnswered: ans && ans.decision ? ans.decision : 'no', stage: gcmText_(st.Stage) };
+}
 function girWa_(b) {
   var key = String(b.key || '').trim(), sig = String(b.sig || '').trim();
   if (!key || key === '-' || sig !== girRateSig_(key)) return { ok: false, route: 'unknown', said: 'Thank you. A member of our team will message you here shortly.' };
@@ -2866,6 +2902,31 @@ function girWa_(b) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return { ok: false, route: 'unknown', said: 'Sorry, we are busy for a moment. A member of our team will message you here shortly.' };
   try {
+    /* THE MOTOR DESK ASSISTANT'S CALLS (5 Dec 2026). The workflow's web-request step cannot read an Apps Script reply
+       (it does not follow Google's redirect), so the assistant, which can, holds the renewal conversation itself. */
+    if (act === 'brief') { girLog_(key, r, 'WhatsApp: the assistant opened the renewal' + (b.tap ? ' (' + b.tap + ')' : ''), 'the desk', ''); return girWaBrief_(st, key); }
+    if (act === 'ai') {
+      var items0 = v.items || [], byN = function (list) { var out = {}; String(list || '').split(/[^0-9]+/).filter(String).forEach(function (n) { var x = items0[Number(n) - 1]; if (x) out[x.id] = true; }); return out; };
+      var dec = String(b.decision || '').toLowerCase(), vals0 = {}, tpIds = byN(b.tp), cov0 = {};
+      String(b.values || '').split(/[;\n]+|,\s*(?=\d+\s*[=:])/).forEach(function (pair) { var m = /^\s*(\d+)\s*[=:]\s*(?:TT\$)?\s*([\d,.]+)/i.exec(pair); if (m) { var x = items0[Number(m[1]) - 1], n0 = girNum_(m[2]); if (x && n0 > 0) vals0[x.id] = n0; } });
+      Object.keys(tpIds).forEach(function (id) { cov0[id] = 'tp'; });
+      var ph = String(b.pay || '').toLowerCase(), pay0 = null;
+      if (/online|mygg/.test(ph)) pay0 = { how: 'online' };
+      else if (/card|phone/.test(ph)) pay0 = { how: 'card', slot: /after/i.test(String(b.slot || '')) ? 'afternoon' : 'morning' };
+      else if (/cheque|check/.test(ph)) pay0 = b.day && b.address ? { how: 'cheque', day: b.day, slot: /after/i.test(String(b.slot || '')) ? 'afternoon' : 'morning', address: b.address } : null;
+      else if (/person|office|branch|location/.test(ph)) pay0 = { how: 'location', any: true };
+      var notes = [String(b.changes || '').trim(), String(b.comment || '').trim(), /cheque|check/.test(ph) && !pay0 ? 'Would like to pay by cheque, collected: please book the collection.' : '', b.when ? 'Best time to call: ' + b.when + '.' : ''].filter(String).join(' ');
+      if (dec === 'notrenewing') { dec = 'changes'; notes = 'NOT RENEWING. ' + (notes || 'Did not say why.'); }
+      if (dec === 'call') dec = 'question';
+      if (['approve', 'changes', 'question'].indexOf(dec) < 0) return { ok: false, said: 'Please choose approve, changes, call or notrenewing.' };
+      if (dec === 'question' && notes.length < 3) notes = 'Please call me (asked on WhatsApp).';
+      var res0 = girTakeAnswer_(st, { decision: dec, values: vals0, off: byN(b.sold), cover: cov0, pay: pay0 ? pay0 : (dec === 'approve' && /cheque|check/.test(ph) ? { how: 'location', any: true } : null),
+        delivery: b.delivery ? { how: b.delivery, where: b.where || '' } : null, comment: notes }, girWaFirst_(st) + ' (WhatsApp)', 'on WhatsApp');
+      if (!res0.ok) return { ok: false, said: res0.error || 'Not taken.' };
+      var stNow = girState_()[key] || st, stage0 = gcmText_(stNow.Stage);
+      return { ok: true, outcome: stage0 === 'approved' || stage0 === 'instructed' ? 'sent to Guardian General' : stage0 === 'changes' ? 'with the team to review' : 'call requested',
+        said: res0.said || 'Thank you. It is noted.' };
+    }
     if (act === 'tap') {
       var tap = String(b.tap || '').trim().toLowerCase(), route = 'unknown';
       if (/^yes/.test(tap)) route = /fleet/.test(tap) ? 'fleet' : 'yes';
