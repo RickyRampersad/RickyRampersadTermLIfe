@@ -477,7 +477,7 @@ function girList_(p) {
   var today = gcmToday_(), ym = girMonthOk_(p.month) ? String(p.month) : girAddYears_(today, 0).slice(0, 7);
   var list;
   try { list = girMarkRenewed_(girBundle_(girMonthRisks_(ym), ym)); } catch (e) { return { ok: false, error: String(e && e.message ? e.message : e).slice(0, 300) }; }
-  var st = girState_(), lines = {}, tiles = { all: 0, mine: 0, noLetter: 0, waiting: 0, approved: 0, instructed: 0, done: 0, late: 0, noEmail: 0 };
+  var st = girState_(), lines = {}, tiles = { all: 0, mine: 0, noLetter: 0, waiting: 0, approved: 0, instructed: 0, done: 0, late: 0, noEmail: 0, noMobile: 0 };
   var rows = list.map(function (r) {
     var s = st[r.key] || null, stage = girStageOf_(r, s), days = gcmDays_(today, r.ren);
     var holder = s ? gcmText_(s.Holder) : '', notice = s ? girJ_(s.Notice, null) : null, answer = s ? girJ_(s['Client answer'], null) : null;
@@ -486,7 +486,7 @@ function girList_(p) {
       ['sent', 'changes'].indexOf(stage) >= 0 && days !== null && days <= GIR.CALL_AT;
     var row = { key: r.key, policy: r.policy, line: r.line, lineLabel: r.lineLabel, client: r.client, ren: r.ren, days: days, n: r.items.length,
       what: girWhatShort_(r), lastPremium: r.lastPremium, newTotal: notice ? notice.total || 0 : 0, stage: stage, stageLabel: girStage_(stage).label,
-      holder: holder, owner: r.owner.name || '', ownerActive: r.owner.active, email: email ? 1 : 0, noEnd: r.noEnd, late: !!late,
+      holder: holder, owner: r.owner.name || '', ownerActive: r.owner.active, email: email ? 1 : 0, mobile: girWaPhone_(r.contact.mobile || '') ? 1 : 0, noEnd: r.noEnd, late: !!late,
       mine: !!(holder && gcmSameName_(holder, who.name)) || (!holder && !!who.email && r.owner.email === String(who.email).toLowerCase()),
       answer: answer ? answer.decision : '', renewedInSf: !!r.newer };
     lines[r.line] = (lines[r.line] || 0) + 1;
@@ -499,10 +499,11 @@ function girList_(p) {
     if (['delivered', 'done', 'renewed'].indexOf(stage) >= 0) tiles.done++;
     if (row.late) tiles.late++;
     if (!email) tiles.noEmail++;
+    if (!row.mobile) tiles.noMobile++;
     return row;
   }).sort(function (a, b) { return String(a.ren).localeCompare(String(b.ren)) || String(a.client).localeCompare(String(b.client)); });
   return { ok: true, month: ym, monthLabel: girMonthLabel_(ym), today: today, rows: rows, lines: GIR_LINE_ORDER.map(function (k) { return { k: k, label: GIR_LINES[k].label, n: lines[k] || 0 }; }),
-    tiles: tiles, me: { name: who.name, role: who.role, title: who.title, approver: who.approver }, live: girLive_(), mail: !!tMsCreds_(), ai: !!gcmAiKey_() };
+    tiles: tiles, me: { name: who.name, role: who.role, title: who.title, approver: who.approver }, live: girLive_(), mail: !!tMsCreds_(), ai: !!gcmAiKey_(), waOnly: !girClientEmail_() };
 }
 /** What renews, in a few words: "XBA2000 Kia Sportage", "3 vehicles", "LP 12 Sample Road".
  *  (Both examples are invented. The first cut of this comment carried a real registration — on four

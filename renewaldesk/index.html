@@ -187,6 +187,70 @@ dialog.help ol li{margin:6px 0}
 .nt i{display:block;font-style:normal;color:var(--dim);font-size:.78rem}
 h4.sub{margin:14px 0 4px;font-size:.95rem;color:var(--ink)}
 .tile.bad b{color:var(--bad)}
+
+.tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,6.4rem),1fr))}
+.tile b{font-size:1.5rem}.tile span{font-size:.78rem;line-height:1.25}
+/* ── The refresh (5 Dec 2026, "the look and feel and interface must improve, it's boring") ──────────────
+   Same light page and ocean blue; more depth and a clearer story: a compact test strip, a hero per renewal,
+   a connected step track, and the WhatsApp the client will receive drawn beside the approve button. */
+header{background:linear-gradient(100deg,#13408F 0%,#2C5FA8 45%,#3A7BD5 100%);padding:12px 18px}
+header::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(500px 120px at 85% -40%,rgba(255,255,255,.22),transparent 70%)}
+header{position:sticky}
+.testbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:#fff;border:1px solid #F0D58A;border-left:5px solid #E9B949;border-radius:14px;padding:9px 14px;margin:0 0 16px;font-size:.92rem;color:#4A3200;box-shadow:var(--sh)}
+.testbar .tag{background:#FFF1C9;color:#7A4B00;font-weight:800;font-size:.72rem;letter-spacing:.08em;border-radius:99px;padding:4px 10px}
+.testbar details{flex:1 1 100%;font-size:.86rem;color:#5E4A1A}.testbar summary{cursor:pointer;font-weight:700;color:#7A4B00}
+.tile{position:relative;overflow:hidden;padding:12px 14px 12px 16px}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#C9D8EE}
+.tile.on::before{background:var(--blue)}.tile.alert::before{background:var(--bad)}.tile.good::before{background:var(--ok)}.tile.vio::before{background:var(--vio)}
+.row{position:relative;overflow:hidden;padding-left:18px}
+.row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:#C9D8EE}
+.row.t-ok::before{background:var(--ok)}.row.t-bad::before,.row.late::before{background:var(--bad)}.row.t-warn::before{background:#E9B949}.row.t-vio::before{background:var(--vio)}
+.av{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-size:.72rem;font-weight:800;color:#fff;background:linear-gradient(135deg,#3A7BD5,#1FA8A0);vertical-align:middle}
+.av.none{background:#E6EDF7;color:var(--dim)}
+.who-row{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+@media (max-width:640px){.who-row{justify-content:flex-start}}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:linear-gradient(135deg,#fff 0%,#F4F9FF 100%);border:1px solid #DCE7F6;border-radius:20px;padding:18px 20px;box-shadow:0 14px 36px rgba(44,95,168,.12);margin:0 0 16px}
+.hero .big{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:1.35rem;font-weight:800;color:#fff;background:linear-gradient(135deg,#2C5FA8,#1FA8A0);box-shadow:0 8px 20px rgba(31,168,160,.28)}
+.hero h1{font-size:clamp(1.35rem,1.1rem + .9vw,1.9rem);letter-spacing:-.015em;overflow-wrap:anywhere}
+.hero .sub{color:var(--dim);margin-top:2px}
+.hero .flags{margin-top:8px}
+.hero .side{display:flex;flex-direction:column;align-items:center;gap:8px}
+.ring{--p:0;width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--rc,#3A7BD5) calc(var(--p)*1%),#E6EDF7 0)}
+.ring>div{width:68px;height:68px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;line-height:1.05}
+.ring b{font-size:1.35rem;color:var(--ink)}.ring b.sm{font-size:1rem}.ring span{font-size:.58rem;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.chan{display:inline-flex;align-items:center;gap:5px;background:#E7F8EE;color:#0B6B3A;border-radius:99px;padding:4px 10px;font-size:.78rem;font-weight:800}
+.chan svg{width:14px;height:14px}
+@media (max-width:640px){.hero{grid-template-columns:auto minmax(0,1fr)}.hero .side{grid-column:1/-1;flex-direction:row;justify-content:space-between;width:100%}.ring{width:70px;height:70px}.ring>div{width:54px;height:54px}.ring b{font-size:1.1rem}}
+.track{list-style:none;padding:0;margin:0 0 6px;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));position:relative}
+.track li{position:relative;text-align:center}
+.track li::before{content:"";position:absolute;top:17px;left:-50%;width:100%;height:3px;background:#DCE5F2;z-index:0}
+.track li:first-child::before{display:none}
+.track li.done::before,.track li.cur::before{background:linear-gradient(90deg,var(--ok),var(--blue))}
+.track button{position:relative;z-index:1;background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;padding:0 2px;color:var(--dim);font-weight:700;font-size:.74rem;line-height:1.2}
+.track .d{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2.5px solid #CFDCEE;color:var(--dim);font-size:.9rem;font-weight:800;transition:transform .15s}
+.track button:hover .d{transform:scale(1.08)}
+.track li.done .d{background:var(--ok);border-color:var(--ok);color:#fff}
+.track li.cur .d{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 0 6px #D6E6FA}
+.track li.cur button{color:var(--ink)}
+.stepnow{display:flex;align-items:center;gap:10px;margin:12px 0 14px;font-size:.92rem;color:var(--dim)}
+.stepnow b{color:var(--ink)}
+.stepnow .bar{flex:1;height:6px;border-radius:99px;background:#E6EDF7;overflow:hidden;max-width:260px}
+.stepnow .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--teal))}
+@media (max-width:640px){.track .t{display:none}.track .d{width:28px;height:28px;font-size:.78rem}.track li::before{top:13px}}
+.panel{border-top:4px solid var(--blue)}
+.apprgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:20px;align-items:start}
+@media (max-width:820px){.apprgrid{grid-template-columns:1fr}}
+.phone{border-radius:28px;background:#1B2A44;padding:10px;box-shadow:0 18px 40px rgba(27,42,68,.25);max-width:300px;margin:0 auto}
+.phone .scr{border-radius:20px;overflow:hidden;background:#ECE5DD}
+.phone .top{background:#075E54;color:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:.85rem}
+.phone .top .pic{width:28px;height:28px;border-radius:50%;background:#fff url(/orphan-transition/board-mark.png) center/cover}
+.phone .top small{display:block;opacity:.8;font-size:.7rem}
+.phone .chat{padding:12px 10px 14px}
+.bub{background:#fff;border-radius:2px 12px 12px 12px;padding:9px 10px 6px;font-size:.8rem;line-height:1.45;color:#111B21;box-shadow:0 1px 1px rgba(0,0,0,.08);white-space:pre-wrap}
+.bub .ft{display:block;color:#667781;font-size:.68rem;margin-top:6px}
+.qr{display:block;background:#fff;border-radius:10px;margin-top:5px;text-align:center;color:#027EB5;font-weight:700;font-size:.8rem;padding:8px;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.phcap{text-align:center;font-size:.76rem;color:var(--dim);margin-top:8px}
+@media (prefers-reduced-motion:no-preference){.bub,.qr{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}.qr:nth-of-type(2){animation-delay:.08s}.ring{transition:--p .6s}}
 </style>
 </head>
 <body>
@@ -214,11 +278,11 @@ h4.sub{margin:14px 0 4px;font-size:.95rem;color:var(--ink)}
     <ol>
       <li><b>Pick the month.</b> Every Guardian General policy renewing that month is listed from Salesforce, by line. Open one and press <i>Take it</i>.</li>
       <li><b>Last year.</b> What renews, the premium since the policy began, claims, last year's payment, and what the record says. Anyone can help: it is all on one page.</li>
-      <li><b>Guardian General's notice.</b> Press <i>Find it in support@</i>: the desk reads the PDF for you. Check the figures, then save. No notice yet? Ask CRMS Renewals for it.</li>
+      <li><b>Guardian General's notice.</b> Press <i>Find it in support@</i>: the desk reads the PDF for you. Check the figures, then save. A new policy number replaces last year's by itself.</li><li><b>Reconcile (optional).</b> Press <i>Use the notice and go to the letter</i>, or check each risk and query what differs.</li>
       <li><b>Values.</b> From 45 days before: the client confirms each vehicle's value or the sums insured. Type what they say.</li>
       <li><b>The letter.</b> <i>Draft with AI</i> writes it from the record; read every word and change what you need. Send it for approval.</li>
-      <li><b>Approval.</b> The branch manager or the Branch Manager's Assistant approves, and it goes from support@ to the client <b>10 days before the renewal</b>. It shows every vehicle with its cover (comprehensive or third party), last year's value and premium, and this year's. The renewal task opens on last year's record.</li>
-      <li><b>The client's answer.</b> They sign in with a code to their e-mail and approve, choose a new value (proposed 10% under last year's; third party has no value to choose), move a vehicle to third party, or write. It comes onto the task's Chatter. With a yes they choose how to pay. Nothing renews without their yes.</li>
+      <li><b>Approval.</b> The branch manager or the Branch Manager's Assistant approves, and the renewal goes to the client <b>on WhatsApp, 10 days before it is due</b>: every vehicle with its cover, last year's value and premium, and three buttons: Yes, renew it · Something changed · Please call me. The approve step shows exactly what they will see. No e-mail goes to the client.</li>
+      <li><b>The client's answer, on WhatsApp.</b> They tap a button, confirm each vehicle's value (proposed 10% under last year's, more than 20% away needs a valuation), and choose how to pay. It comes onto the renewal and its Salesforce task.</li>
       <li><b>To Guardian General, at once.</b> A yes, or a change made with the page's own choices, goes straight to Guardian General Renewals (support@ and sales support copied) as a quote request at the client's values. Salesforce gets the new year's billing record and cover terms, and <b>Pawan gets a task to follow up within two working days</b>. Words typed by the client wait for a person, who presses <i>Proceed to renew</i>.</li>
       <li><b>This year's premium.</b> When Guardian General quotes, Pawan enters the premium on the new cover term(s). The client is told it, beside last year's, with how to pay the way they chose.</li>
       <li><b>Day 5 and the renewal day.</b> No answer 5 days before: one reminder to the client and a call task. On the renewal day: still no answer, they are told their cover ends unless they say yes, and the approvers decide; renewed, they are thanked and told what comes next.</li>
@@ -227,11 +291,11 @@ h4.sub{margin:14px 0 4px;font-size:.95rem;color:var(--ink)}
       <li><b>Delivered and paid.</b> Mark both; the renewal is done.</li>
     </ol>
     <p class="small"><a href="workflow.html">The whole workflow on one page, with the research behind it</a></p>
-    <p class="muted small">Until the branch manager runs <code>girGoLive</code>, the desk is in test mode: letters and instructions go to you and the test inbox, marked TEST, and Salesforce is written only when you tick it.</p>
+    <p class="muted small">Until the branch manager runs <code>girGoLive</code>, the desk is in test mode: the WhatsApp goes to your test phone, instructions go to you, marked TEST, and Salesforce is written only when you tick it.</p>
   </div>
 </dialog>
 <script src="girread.js?v=2026-11-11b"></script>
-<script src="desk.js?v=2026-12-05a"></script>
+<script src="desk.js?v=2026-12-05b"></script>
 <!-- rrb-views -->
 <script>
 (function(){var u='https://script.google.com/macros/s/AKfycbzL03on4sbwsbXd26RvV3cR_OxzGxf2058IJhMiQsMTA74bslyS_HXsmhCEeiSoho4F/exec';if(u.indexOf('http')!==0)return;try{
