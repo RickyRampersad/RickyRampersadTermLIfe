@@ -2679,7 +2679,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-04a';
+var GIR_BUILD = '2026-12-05a';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_(),
@@ -2892,6 +2892,14 @@ function girWa_(b) {
       if (!(stars >= 1 && stars <= 5)) return { ok: false, said: 'Thank you. A member of our team will message you here shortly.' };
       var rr = girRateTake_({ key: key, sig: sig, stars: stars, comment: String(b.comment || '').trim() });
       return { ok: !!rr.ok, said: rr.ok ? rr.said : 'Thank you. A member of our team will message you here shortly.' };
+    }
+    if (act === 'done') {
+      /* End of a WhatsApp answer: clear Renewal Tap to - so the next tap (even the same button) starts the flow again.
+         respond.io refuses a flow that writes the field it is triggered by, so the desk writes it. */
+      var ph = girWaPhone_(b.phone || '');
+      if (!ph || !girWaOn_()) return { ok: false };
+      try { girWaApi_('post', '/contact/create_or_update/' + encodeURIComponent('phone:' + ph), { custom_fields: [{ name: 'rrb_renewal_tap', value: '-' }] }); return { ok: true }; }
+      catch (e) { girLog_(key, r, 'WhatsApp tap not cleared', 'the desk', String(e && e.message ? e.message : e).slice(0, 200)); return { ok: false }; }
     }
     return { ok: false, route: 'unknown', said: 'Thank you. A member of our team will message you here shortly.' };
   } finally { try { lock.releaseLock(); } catch (e) {} }
