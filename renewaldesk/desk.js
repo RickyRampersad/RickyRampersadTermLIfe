@@ -176,7 +176,9 @@ function reconStep(d, r) {
   const gap = Math.abs((k.theirPremium || 0) - (k.ourPremium || 0)) >= 1;
   const vals = (k.rows || []).some(x => x.cover);
   const pct = Math.round((k.taxRate || 0) * 10000) / 100;
-  return '<h2>Reconcile</h2><p class="lead">Our record beside Guardian General\'s notice, risk by risk, <b>tax included on both sides</b> — the notice prints its premiums before tax, and the figure under each one is what it prints. Tick what ties; write a query on what does not, then send the queries to them as one clarification. A motor notice gives the premium per vehicle, not the sum insured: the client confirms values on their own page.</p>' +
+  const go = '<div class="banner info" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>This year\'s notice replaces last year\'s figures.</b> Differences from last year are expected. Checking each risk below is optional.</span>' +
+    '<button class="btn teal" type="button" id="rUse">Use the notice and go to the letter</button></div>';
+  return '<h2>Reconcile</h2>' + go + '<p class="lead">Our record beside Guardian General\'s notice, risk by risk, <b>tax included on both sides</b> — the notice prints its premiums before tax, and the figure under each one is what it prints. Tick what ties; write a query on what does not, then send the queries to them as one clarification. A motor notice gives the premium per vehicle, not the sum insured: the client confirms values on their own page.</p>' +
     '<div class="rtiles">' + tiles + '</div>' +
     (k.itemsTie ? '' : '<div class="banner warn"><b>The notice does not add up.</b> Its own items come to ' + money(k.noticeItems) +
       ' against a notice total of ' + money(k.noticeTotal) + '. Query that first: nothing else can be trusted until it ties.</div>') +
@@ -510,6 +512,13 @@ function wire(i) {
       if (Object.keys(v).length) await doAct('values', { values: v });
       if (Object.keys(rows).length) await doAct('recon', { rows: rows });
     });
+    /* The notice is this year's figures: tick every risk as right (no query left open) and go on to the letter. */
+    on('rUse', async () => {
+      const rows = {};
+      (ONE.recon.rows || []).forEach(x => { const q = document.querySelector('[data-rq="' + CSS.escape(x.id) + '"]'); const text = q ? q.value.trim() : (x.q || ''); rows[x.id] = text ? { ok: false, q: text } : { ok: true, q: '' }; });
+      if (Object.keys(rows).length) { const r = await act('recon', { rows: rows }); if (!r.ok) { toast(r.error || 'Not saved.', true); return; } }
+      STEP = 3; await openOne(ONE.r.key, true);
+    });
     on('rAskGo', async () => {
       const rows = gather(), text = $('rAsk').value.trim();
       const anyQ = Object.keys(rows).some(id => rows[id].q);
@@ -566,7 +575,8 @@ function noticeForm(n, name) {
   const items = n.items || [], other = n.key && n.key !== ONE.r.key.split('|')[0] && GirRead.polKey(n.replaces || '') !== ONE.r.key.split('|')[0];
   $('nForm').innerHTML = '<div class="pt" style="background:#fff">' + (name ? '<p class="small muted">Read from <b>' + esc(name) + '</b>. Check every figure against the PDF before you save.</p>' : '') +
     ((n.warnings || []).length ? '<div class="banner test">' + n.warnings.map(esc).join('<br>') + '</div>' : '') +
-    (other ? '<div class="banner test">This notice is for <b>' + esc(n.policy) + '</b>, not ' + esc(ONE.r.policy) + '.<label class="tickrow"><input type="checkbox" id="nOther"> It replaces the old policy number</label></div>' : '') +
+    /* This year's notice often carries a new policy number. It replaces last year's: no tick to remember (5 Dec 2026, "simplify"). */
+    (other ? '<div class="banner info">This year\'s notice is for <b>' + esc(n.policy) + '</b>. It replaces last year\'s number, ' + esc(ONE.r.policy) + ', when you save.</div>' : '') +
     '<div class="grid2"><div><label class="l" for="nPol">Policy number</label><input class="field" id="nPol" value="' + esc(n.policy || '') + '"></div><div><label class="l" for="nTran">Tran Id</label><input class="field" id="nTran" value="' + esc(n.tranId || '') + '"></div>' +
     '<div><label class="l" for="nFrom">From</label><input class="field" type="date" id="nFrom" value="' + esc(n.from || '') + '"></div><div><label class="l" for="nTo">To</label><input class="field" type="date" id="nTo" value="' + esc(n.to || '') + '"></div>' +
     '<div><label class="l" for="nPrem">Premium</label><input class="field" inputmode="decimal" id="nPrem" value="' + (n.premium || '') + '"></div><div><label class="l" for="nTax">Tax</label><input class="field" inputmode="decimal" id="nTax" value="' + (n.tax || '') + '"></div>' +
@@ -580,7 +590,7 @@ function noticeForm(n, name) {
     const out = Object.assign({}, NOTICE_DRAFT, { policy: $('nPol').value.trim(), key: GirRead.polKey($('nPol').value), tranId: $('nTran').value.trim(), from: $('nFrom').value, to: $('nTo').value,
       premium: num('nPrem'), tax: num('nTax'), total: num('nTot'), reqs: $('nReqs').value.split('\n').map(s => s.trim()).filter(String), kyc: $('nKyc').checked });
     out.items = (NOTICE_DRAFT.items || []).map((x, k) => { const el = document.querySelector('[data-iv="' + k + '"]'); return Object.assign({}, x, { value: el ? Number(el.value.replace(/[^0-9.]/g, '')) || 0 : x.value }); });
-    const r = await act('notice', { notice: out, confirmOther: $('nOther') && $('nOther').checked ? 'Y' : '' });
+    const r = await act('notice', { notice: out, confirmOther: 'Y' });
     if (!r.ok) { toast(r.error, true); return; }
     toast(r.said); STEP = 2; await openOne(ONE.r.key, true);
   };
