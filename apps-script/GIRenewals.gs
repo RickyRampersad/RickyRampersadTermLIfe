@@ -544,7 +544,7 @@ function girOne_(p) {
   var log = girRows_(GIR.LOG).filter(function (x) { return gcmText_(x.Key) === r.key; }).map(function (x) { return { at: gcmWhen_(x.When), step: gcmText_(x.Step), by: gcmText_(x.By), detail: gcmText_(x.Detail) }; }).reverse();
   return { ok: true, today: today, me: { name: who.name, role: who.role, title: who.title, approver: who.approver }, live: girLive_(), mail: !!tMsCreds_(), ai: !!gcmAiKey_(),
     r: girPublic_(r), stage: stage, stageLabel: girStage_(stage).label, days: gcmDays_(today, r.ren),
-    holder: s ? gcmText_(s.Holder) : '', email: (s && gcmText_(s['E-mail'])) || r.contact.email || '',
+    holder: s ? gcmText_(s.Holder) : '', email: (s && gcmText_(s['E-mail'])) || r.contact.email || '', waOnly: !girClientEmail_(), waOn: girWaOn_(),
     history: hist, claims: claims, bills: bills, tasks: tasks, insights: insights, notice: notice, values: s ? girJ_(s.Values, {}) : {},
     letter: letter, submittedBy: s ? gcmText_(s['Submitted by']) : '', approvedBy: s ? gcmText_(s['Approved by']) : '', approvedAt: s ? gcmWhen_(s['Approved at']) : '',
     sentAt: s && s['Sent at'] ? gcmWhen_(s['Sent at']) : '', sentTo: s ? gcmText_(s['Sent to']) : '', test: s ? gcmText_(s.Test) === 'Y' : false,
@@ -1646,15 +1646,16 @@ function girApproveSend_(who, r, st, b, save) {
   /* In test mode the letter goes to the approver and the test inbox, never the client, so a client with no e-mail
      on file must not stop a test (5 Dec 2026: a motor client with no e-mail held the whole test at Approve). */
   /* WhatsApp is the client's channel; the e-mail is a copy. A client needs one or the other, never both. */
-  var noMail = !gcmEmailOk_(email);
-  if (noMail && girLive_() && !girWaPhone_(r.contact.mobile || '')) return { ok: false, error: 'There is no e-mail and no mobile for the client. Add one of them first.' };
-  if (noMail) email = '(no e-mail on file: WhatsApp only)';
+  var mailOn = girClientEmail_(), noMail = !mailOn || !gcmEmailOk_(email), mobile = girWaPhone_(r.contact.mobile || '');
+  if (girLive_() && !mobile && noMail) return { ok: false, error: mailOn ? 'There is no e-mail and no mobile for the client. Add one of them first.' : 'There is no mobile for the client in Salesforce. The renewal goes on WhatsApp: add their mobile first.' };
+  if (girLive_() && !girWaOn_() && noMail) return { ok: false, error: 'WhatsApp is switched off (GIR_WA), so nothing would reach the client.' };
+  if (noMail) email = mailOn ? '(no e-mail on file: WhatsApp only)' : '(WhatsApp only)';
   var live = girLive_(), claims = girClaims_(r), hist = girHistory_(r, { claims: claims }), values = girJ_(st && st.Values, {});
   var holder = gcmText_(st && st.Holder) || who.name;
   var test = !live, to = test ? girTestTo_(who, [gcmText_(st && st['Holder e-mail'])]) : [email];
   var m = girLetterHtml_(r, { notice: notice, letter: letter, values: values, hist: hist, email: test ? to[0] : email, holder: girTitle_(holder) },
     { banner: test ? '<b>TEST</b> · the renewal desk is in test mode. Live, this goes to <b>' + tEsc_(email) + '</b> with sales support copied.' : '' });
-  if (test || !noMail) girMail_(to[0], (test ? '[TEST] ' : '') + m.subject, m.html, { cc: test ? to.slice(1) : GCM.COPY });
+  if (mailOn && (test || !noMail)) girMail_(to[0], (test ? '[TEST] ' : '') + m.subject, m.html, { cc: test ? to.slice(1) : GCM.COPY });
   var task = '', wrote = test ? gcmYes_(b.writeSf) : true;
   if (wrote && tSfOn_()) { try { task = girRenewalTask_(r, st, who); } catch (e) { task = ''; } }
   if (task) girFeed_(task, 'Renewal desk · renewal letter ' + (test ? '(TEST) ' : '') + 'sent to ' + (test ? to[0] : email) + ', approved by ' + who.name + '. New premium ' + girMoney_(notice.total) + ' (last year ' + girMoney_(r.lastPremium) + '). The client approves on their renewal page; their answer comes here.');
@@ -1663,6 +1664,8 @@ function girApproveSend_(who, r, st, b, save) {
   girLog_(r.key, r, test ? 'letter sent (TEST)' : 'letter sent', who.name, (test ? to.join(', ') : email) + (task ? '; renewal task ' + task : ''));
   /* the same letter on WhatsApp, when WhatsApp is on and there is a mobile (test mode: the test phone) */
   var wa = {}; try { var stW = girState_()[r.key]; if (stW) wa = girWaLetter_(stW, r); } catch (e) { wa = { ok: false }; }
+  if (!mailOn) return { ok: true, wa: wa.ok ? wa.phone : '', said: wa.ok ? 'Approved. The renewal went on WhatsApp to ' + wa.phone + (test ? ' (TEST: your test phone, not the client)' : '') + '.' + (task ? ' The renewal task is open.' : '')
+    : 'Approved, but the WhatsApp did not go: ' + (wa.skipped || wa.error || 'see the log') + '. Nothing reached the client.' };
   return { ok: true, wa: wa.ok ? wa.phone : '', said: test ? 'Approved. TEST: the letter went to ' + to.join(', ') + ' (not the client). Any of you can sign in at ' + GIR.SITE + ' with your own e-mail and answer it as the client.' + (task ? ' The renewal task is open.' : '') : 'Approved and sent to ' + email + '. The renewal task is open on last year\'s record.' };
 }
 
@@ -2116,8 +2119,8 @@ function girTick_(o) {
           girLog_(key, r, 'renewal day: client told it renews today', 'the desk', '');
           done.dayOf = (done.dayOf || 0) + 1;
         } else if (dd !== null && dd <= -GIR.RATE_AFTER && dd >= -GIR.RATE_UNTIL && !remG.rate && !gcmText_(st.Rating)) {
-          try { girWaRating_(st, r); } catch (e) {}
-          if (girRateAsk_(r, st)) { remG.rate = { at: gcmWhen_(now) }; girSave_(key, { Reminders: remG }); girLog_(key, r, 'star rating asked', 'the desk', gcmText_(st.Holder)); done.rateAsked = (done.rateAsked || 0) + 1; }
+          var waR = {}; try { waR = girWaRating_(st, r) || {}; } catch (e) {}
+          if (girRateAsk_(r, st) || waR.ok) { remG.rate = { at: gcmWhen_(now) }; girSave_(key, { Reminders: remG }); girLog_(key, r, 'star rating asked', 'the desk', gcmText_(st.Holder)); done.rateAsked = (done.rateAsked || 0) + 1; }
         }
       }
       /* PAYMENT CHASE: they chose how to pay, and CHASE_WD working days later nothing is recorded as paid. One task, once. */
@@ -2317,7 +2320,17 @@ function girPayReady_(r, st) {
   var ans = girJ_(st['Client answer'], null), rem = girJ_(st.Reminders, {});
   if (rem.ready) return false;
   var sentTo = girSentTo_(st), email = sentTo[0] || '', test = gcmText_(st.Test) === 'Y' || !girLive_();
-  if (!gcmEmailOk_(email)) return false;
+  if (!girClientEmail_() || !gcmEmailOk_(email)) {
+    /* mobile only: Guardian General's confirmation goes on WhatsApp, with the premium and the way they chose to pay */
+    var v0 = girJ_(st['Client view'], null) || {}, n0 = girJ_(st.Notice, null) || {};
+    /* this year's premium already went on WhatsApp (girPremTold_): the same message twice is noise, so only mark it */
+    var w0 = rem.prem ? { ok: true } : girWaPremium_(st, r, v0.total || n0.total || 0);
+    if (!w0.ok) return false;
+    rem.ready = { at: gcmWhen_(new Date()), via: 'whatsapp' };
+    girSave_(gcmText_(st.Key), { Reminders: rem }); st.Reminders = rem;
+    girLog_(gcmText_(st.Key), r, 'client told it is ready to pay (WhatsApp)', 'the desk', ans && ans.pay ? girPayWords_(ans.pay) : 'online');
+    return true;
+  }
   var view = girJ_(st['Client view'], null) || {}, pay = ans && ans.pay, key = gcmText_(st.Key);
   var link = GIR.SITE + '?e=' + encodeURIComponent(email) + '&k=' + encodeURIComponent(key);
   var how = !pay || pay.how === 'online'
@@ -2345,6 +2358,7 @@ function girBtn_(href, words) { return '<a href="' + href + '" style="display:in
 function girLinkFor_(st, r) { var e = girSentTo_(st)[0] || ''; return GIR.SITE + '?e=' + encodeURIComponent(e) + '&k=' + encodeURIComponent(gcmText_(st.Key) || r.key); }
 /** One e-mail to the client, in the desk's frame. Test rows go to the addresses the test letter went to, marked TEST. */
 function girClientNote_(st, r, subject, body) {
+  if (!girClientEmail_()) return false;
   var sentTo = girSentTo_(st), email = sentTo[0] || '', test = gcmText_(st.Test) === 'Y' || !girLive_();
   if (!gcmEmailOk_(email)) return false;
   var first = girFirst_((girJ_(st['Client view'], null) || {}).first || '') || '';
@@ -2684,7 +2698,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-05b';
+var GIR_BUILD = '2026-12-05c';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_(),
@@ -2745,6 +2759,9 @@ var GIR_WA_TPL = {
   rrb_renewal_today: { body: '✅ Hello {{1}}, your motor cover with Guardian General renews today, {{2}}. {{3}} Thank you for staying with us. Reply here if you need anything. 🙏', footer: true },
   rrb_renewal_rating: { body: '⭐ Hello {{1}}, your motor renewal went ahead. How did {{2}} and our team handle it? Please tap below.', footer: true, buttons: 'RATE' }
 };
+/* MOBILE ONLY (5 Dec 2026: "the objective is to only do mobile"): the client hears from the desk on WhatsApp alone. No letter,
+   reminder or note goes to a client by e-mail unless the GIR_CLIENT_EMAIL Script property reads 'on'. Staff e-mails are unchanged. */
+function girClientEmail_() { return girWaProp_('GIR_CLIENT_EMAIL') === 'on'; }
 function girWaProp_(k) { try { return String(PropertiesService.getScriptProperties().getProperty(k) || '').trim(); } catch (e) { return ''; } }
 function girWaOn_() { return girWaProp_(GIR_WA.ON_PROP) === 'on' && !!girWaProp_(GIR_WA.TOKEN_PROP); }
 /** A Trinidad mobile in E.164 (+1868…), or '' when it is not one we can text. */
