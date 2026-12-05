@@ -747,7 +747,7 @@ function help868FreshPass_(nowArg) {
     var to = help868List_(help868Prop_('HELP868_FRESH_TO')); if (!to.length) to = help868List_(help868Owner_());
     if (to.length) {
       var e = help868Esc_;
-      var html = '<div style="font:14px/1.55 Arial,sans-serif"><p>Good morning,</p><p>The Branch Portfolio workbook is not all current. Please refresh what is listed before the walls, the premium-due e-mails or Penny are relied on today.</p><ul>' +
+      var html = '<div style="font:14px/1.55 Arial,sans-serif"><p>Good morning,</p><p>The Branch Portfolio workbook is not all current. Please refresh what is listed before the walls, the premium-due e-mails or the Pending Desk are relied on today.</p><ul>' +
         f.problems.map(function (p) { return '<li>' + e(p) + '</li>'; }).join('') + '</ul>' +
         (f.clash.policies.length ? '<p>For example:</p><table cellpadding="5" style="border-collapse:collapse;font:13px Arial,sans-serif"><tr style="background:#07131f;color:#fff"><th align="left">Policy</th><th align="left">The older tab says</th><th align="left">In force on</th></tr>' +
           f.clash.policies.map(function (c) { return '<tr style="border-bottom:1px solid #ddd"><td>' + e(c.policy) + '</td><td>' + e(c.says) + '</td><td>' + e(c.newer) + '</td></tr>'; }).join('') + '</table>' : '') +
@@ -1190,7 +1190,7 @@ function help868MorningAt8Today() {
   var tz = help868Tz_(), now = new Date(), at = new Date(Utilities.formatDate(now, tz, "yyyy-MM-dd'T'08:00:00XXX"));
   if (at <= now) throw new Error('8am has already passed today. Run help868Morning to send now instead.');
   ScriptApp.newTrigger('help868Morning').timeBased().at(at).create();
-  console.log('HELP 868: Penny runs once at ' + Utilities.formatDate(at, tz, 'h:mm a') + ' today. Mode: ' + (help868Prop_('HELP868_ACTIONS') || 'preview') + '.');
+  console.log('HELP 868: the Pending Desk runs once at ' + Utilities.formatDate(at, tz, 'h:mm a') + ' today. Mode: ' + (help868Prop_('HELP868_ACTIONS') || 'preview') + '.');
 }
 /** Run once from the editor: a 7am trigger for help868Morning, replacing any earlier one. */
 function help868InstallMorning() {
@@ -1864,7 +1864,7 @@ function help868Submitted_(p, digits) {
     try {
       var e = help868Esc_;
       tMsSend_(approver, (mine ? 'Approve: ' : 'Check: ') + help868First_(who) + ' reports ' + pol.slice(-4) + ' submitted · ' + ref,
-        '<div style="font:14px/1.55 Arial,sans-serif"><p><b>' + e(ref) + '</b> · ' + e(who) + ' told Penny on WhatsApp (number ending ' + e(digits.slice(-4)) + '):</p>' +
+        '<div style="font:14px/1.55 Arial,sans-serif"><p><b>' + e(ref) + '</b> · ' + e(who) + ' told the Pending Desk on WhatsApp (number ending ' + e(digits.slice(-4)) + '):</p>' +
         '<p style="border-left:3px solid #D99B2E;padding-left:10px">Policy ' + e(pol) + ': <b>' + e(items) + '</b>' + (on ? ', on ' + e(on) : '') + (how ? ', ' + e(how) : '') + (to ? ', to ' + e(to) : '') + '.</p>' +
         (mine ? '<p>Trail found: ' + lb.length + ' Log Book line(s), ' + mail.length + ' support@ e-mail(s), ' + (notes.length ? 'last Chatter ' + e(notes[0].day) + ' by ' + e(help868First_(notes[0].by)) : 'no Chatter on an open task') + '. The report still shows ' + rep.openCount + ' open.</p>' +
           '<p><a href="' + e(link) + '" style="display:inline-block;background:#1F2430;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:700">Review the e-mail to underwriting support</a></p>' +
@@ -1958,7 +1958,7 @@ function help868SubHandover_(x) {
     try {
       tMsSend_(x.approver, 'HELP 868: ' + help868First_(x.who) + ' reports ' + x.pol + ' done, nothing has left the branch · ' + x.ref,   // no time in a subject (Ricky, 28 Nov 2026): the body asks
         '<div style="font:14px/1.55 Arial,sans-serif;color:#1F2430"><p><b>' + e(x.ref) + '</b></p>' +
-        '<p>' + e(x.who) + ' told Penny on WhatsApp that on policy <b>' + e(x.pol) + '</b>, <b>' + e(x.items) + '</b> is done' +
+        '<p>' + e(x.who) + ' told the Pending Desk on WhatsApp that on policy <b>' + e(x.pol) + '</b>, <b>' + e(x.items) + '</b> is done' +
         (x.on ? ', on ' + e(x.on) : '') + (x.how ? ', ' + e(x.how) : '') + (x.to ? ', handed to ' + e(x.to) : '') + '.</p>' +
         '<p>' + e(why) + ' The pending report still shows open:</p><ul>' + openTxt.map(function (t) { return '<li>' + e(t) + '</li>'; }).join('') + '</ul>' +
         '<p>An item is done only when head office has it and the pending report shows it cleared. The step between the agent and head office is sales support\'s.</p>' +
@@ -2022,11 +2022,11 @@ function help868WatchPass_(nowArg) {
       set('Status', 'Cleared on the report ' + today); set('Checked', help868Stamp_(now)); out.cleared++;
       var to = line.agent || approver;
       if (to) try { tMsSend_(to, 'Cleared: ' + subj, '<div style="font:14px/1.55 Arial,sans-serif"><p>' + (rep.none ? 'Policy ' + e(pol) + ' is no longer on the pending report.' :
-        'On policy ' + e(pol) + ', ' + e(codes.join(', ')) + ' no longer shows open on the pending report.') + ' Reported to Penny as ' + e(r[0]) + ' on ' + e(when) + '. Thank you.</p>' +
+        'On policy ' + e(pol) + ', ' + e(codes.join(', ')) + ' no longer shows open on the pending report.') + ' Reported to the Pending Desk as ' + e(r[0]) + ' on ' + e(when) + '. Thank you.</p>' +
         (rep.none ? '' : '<p>Still open on the policy: ' + e(openNow.join(', ') || 'nothing') + '.</p>') + '<p>Ricky Rampersad Branch</p></div>', { cc: [approver].filter(function (a) { return a && a !== to; }) }); } catch (err) {}
       continue;
     }
-    if (rep.source && rep.source < when) { set('Checked', help868Stamp_(now) + ' · report data from ' + rep.source + ', older than the report to Penny'); out.lag++; continue; }
+    if (rep.source && rep.source < when) { set('Checked', help868Stamp_(now) + ' · report data from ' + rep.source + ', older than the report to the Pending Desk'); out.lag++; continue; }
     var due = r[col('Due')] ? new Date(String(r[col('Due')]).replace(' ', 'T')) : null;
     var last = String(r[col('Checked')] || '').slice(0, 10) || when;
     var fresh = help868Mailbox_(pol).filter(function (m) { return m.day >= last && m.day >= when && !/H8S-\d/.test(m.gist); });
@@ -2465,7 +2465,7 @@ function help868GroupPost_(nowArg) {
   return ['*Branch Pending · ' + Utilities.formatDate(now, tz, 'EEE d MMM') + '*',
     (one ? '*' + one + (one === 1 ? ' case is' : ' cases are') + ' one requirement from settlement.* ' : '') + open + ' open: ' + waiting + (waiting === 1 ? ' needs' : ' need') + ' something from you or your client, ' + ho + (ho === 1 ? ' is' : ' are') + ' with the branch and head office and we are pressing them.' + (settled ? ' ' + settled + ' settled this week.' : '') + (rep.asOf ? ' Data of ' + rep.asOf + '.' : '') + (fw && fw.say ? ' ' + fw.say : ''),   // the warning is an object: its words, never [object Object] (2 Dec 2026)
     lines.join('\n'),
-    'A concern on a case? Message HELP 868 and say *work my list*. Penny has every case in full, what is already on the trail, and will take your date.',
+    'A concern on a case? Message HELP 868 and say *work my list*. The Pending Desk has every case in full, what is already on the trail, and will take your date.',
     'Reply here with the one case you are closing today.'].filter(Boolean).join('\n\n');
 }
 function help868RioText_(digits, text) {
