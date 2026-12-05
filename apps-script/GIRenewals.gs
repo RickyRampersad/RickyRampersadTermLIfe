@@ -1643,7 +1643,10 @@ function girApproveSend_(who, r, st, b, save) {
   if (!notice) return { ok: false, error: 'Guardian General\'s notice has not been read: the letter needs the new premium.' };
   if (!letter) return { ok: false, error: 'There is no letter to approve.' };
   var email = gcmText_(st && st['E-mail']) || r.contact.email;
-  if (!gcmEmailOk_(email)) return { ok: false, error: 'There is no e-mail for the client. Add one first.' };
+  /* In test mode the letter goes to the approver and the test inbox, never the client, so a client with no e-mail
+     on file must not stop a test (5 Dec 2026: a motor client with no e-mail held the whole test at Approve). */
+  if (!gcmEmailOk_(email) && girLive_()) return { ok: false, error: 'There is no e-mail for the client. Add one first.' };
+  if (!gcmEmailOk_(email)) email = '(no e-mail on file)';
   var live = girLive_(), claims = girClaims_(r), hist = girHistory_(r, { claims: claims }), values = girJ_(st && st.Values, {});
   var holder = gcmText_(st && st.Holder) || who.name;
   var test = !live, to = test ? girTestTo_(who, [gcmText_(st && st['Holder e-mail'])]) : [email];
@@ -2679,7 +2682,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-05a';
+var GIR_BUILD = '2026-12-05b';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_(),
