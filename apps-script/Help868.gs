@@ -43,7 +43,7 @@ var H868 = {
 };
 
 /** Shown by help868.ping so a deploy can be checked from outside: change it with every paste. */
-var H868_BUILD = '2026-12-04a · work my list keeps going: Already done first, Next case / Pick a case after every answer, cases by client name, newest-dated report tab wins';
+var H868_BUILD = '2026-12-05a · more taps: next list after premiums, open an agent from the branch list, Act today, help868.buttons for any desk';
 function help868Route_(p) {
   var action = String(p.action || '');
   if (action === 'help868.ping') return { ok: true, build: H868_BUILD, on: help868On_(), agents: help868Allow_().length, salesforce: help868SfOn_(), salesforceReady: help868SfReady_(),
@@ -55,6 +55,7 @@ function help868Route_(p) {
   var digits = help868Digits_(p.phone);
   if (!digits) return { ok: false, error: 'No WhatsApp number was sent.' };
   if (!help868Rate_(digits)) return { ok: false, error: 'Too many requests from this number. A person will follow up.', limited: true };
+  if (action === 'help868.buttons') return help868SendButtons_(p, digits);   // no sign-in: it only sends taps back to the number that asked
   if (action === 'help868.mine') return help868Mine_(p, digits);   // a client's own applications, by their WhatsApp number (no sign-in: the number is the proof)
   if (action === 'help868.code') return help868Code_(p, digits);
   if (action === 'help868.verify') return help868Verify_(p, digits);
@@ -365,7 +366,7 @@ function help868Pendings_(p, digits) {
       else offerSent = help868Buttons_(digits, ttl + ' It is with Guardian and nothing is owed by you or the client. Chase now (I e-mail whoever holds it and copy you and support), set a date and I will remind you, or ask support to look at it.', ['Chase now', '⏰ Remind me', '🆘 Ask support']);
       if (manager) {   // a manager is offered the team the moment he is recognised (3 Dec 2026, Akaash): tap buttons, never a typed menu
         var isUm = /^um$/.test(String(s.role)), tl = isUm ? '👥 My team' : '🏢 The branch';
-        try { teamSent = help868Buttons_(digits, '*' + help868First_(s.name) + ', you can also see ' + (isUm ? 'the agents in your unit' : 'every agent') + '.* Tap ' + tl.replace(/^\S+\s/, '') + ' for each agent and what is overdue, or Needs action today for what to chase first.', [tl, '🚨 Needs action today']); } catch (eT) {}
+        try { teamSent = help868Buttons_(digits, '*' + help868First_(s.name) + ', you can also see ' + (isUm ? 'the agents in your unit' : 'every agent') + '.* Tap ' + tl.replace(/^\S+\s/, '') + ' for each agent and what is overdue, or Act today for what to chase first.', [tl, '🚨 Act today']); } catch (eT) {}
       }
     }
   }
@@ -2963,7 +2964,7 @@ function help868DuesText_(f, first, asOf, band, hasListing) {
   out.push('💸 *Clawed back in ' + f.month + '* (' + f.claws.length + (f.clawAmt ? ' · ' + money(f.clawAmt) : '') + ') · ' + f.lastMonth + ': ' + f.clawsLast + (f.claws.length ? '\n' + help868DuesList_(f.claws, H868D.SHOW, cLine) : ''));
   if (f.listing.length) out.push('📋 *On head office\'s clawback listing* (' + f.listing.length + '): undelivered. A signed script scanned to M-Files in time saves the commission.\n' + help868DuesList_(f.listing, H868D.SHOW, hLine));
   else if (!hasListing) out.push('_Head office\'s clawback listing is not in the Branch Portfolio yet._');
-  out.push('Call the 45s and 60s today. Reply *premiums 60* (or 45, 90) for a whole list, *lapses* or *clawbacks*.');
+  out.push('Call the 45s and 60s today. Tap below for a whole list.');
   return head + '\n\n' + out.join('\n\n');
 }
 /** One line for the morning WhatsApp; '' when there is nothing. */
@@ -2982,6 +2983,25 @@ function help868DuesMine_(name, no) {
   return function (r) { return n && r.n ? r.n === n : help868SameName_(r.a, name); };
 }
 /** help868.premiums: an agent's own; a manager's own, or (scope all) one line per agent, or one named agent. */
+/* Tap buttons after a premiums list (5 Dec 2026, Ricky: "want more tap buttons"): the next list is one tap, never a typed word. */
+function help868PremTaps_(digits, band) {
+  var b = String(band || ''), all = [['📋 Premiums 45', '45'], ['📋 Premiums 60', '60'], ['📋 Premiums 90', '90'], ['📉 Lapses', 'lapses'], ['💸 Clawbacks', 'clawbacks'], ['📋 My pendings', 'pend']];
+  try { return help868Buttons_(digits, '*What next?*', all.filter(function (x) { return x[1] !== b; }).map(function (x) { return x[0]; })); } catch (e) { return false; }
+}
+function help868PremWho_(name) {   // a list row is 24 characters at most, so a long name keeps its first name and an initial
+  var w = String(name || '').trim().split(/\s+/), t = w.join(' ');
+  if (t.length > 20) t = (w[0] + ' ' + (w[w.length - 1] || '').charAt(0)).trim();
+  return t.slice(0, 20);
+}
+/* Any desk can show its own choices as taps (5 Dec 2026): title + options (| or newline separated), up to ten, twenty characters each. */
+function help868SendButtons_(p, digits) {
+  var opts = (Array.isArray(p.options) ? p.options : String(p.options || '').split(/\s*[|\n]\s*/)).map(function (x) { return String(x).trim(); }).filter(String);
+  var title = String(p.title || '').trim();
+  if (!title || !opts.length) return { ok: false, error: 'Send a title and at least one option.' };
+  var ok = help868Buttons_(digits, title, opts.slice(0, 10));
+  return ok ? { ok: true, buttonsSent: true, note: 'The buttons are ALREADY in the chat. Say nothing more; wait for the tap.' }
+            : { ok: false, buttonsSent: false, why: H868K.why, note: 'The buttons could not be sent. Ask the question in one short line instead.' };
+}
 function help868Premiums_(p, digits) {
   var s = help868Session_(digits); if (!s) return H868_NEED_CODE;
   var D = help868Dues_(); if (!D) return { ok: true, verified: true, ready: false, message: 'The Branch Portfolio could not be read just now. A team member can check.' };
@@ -2992,6 +3012,7 @@ function help868Premiums_(p, digits) {
     var who = (D.rows.filter(function (r) { return sc1.test(r.a); })[0] || {}).a || String(p.agent);
     var f1 = help868DuesFor_(D, function (r) { return sc1.test(r.a); });
     var t1 = help868DuesText_(f1, help868Title_(who), D.asOf, p.band, !!D.listing), sent1 = help868RioText_(digits, t1).ok;
+    if (sent1) help868PremTaps_(digits, p.band);
     return { ok: true, verified: true, agent: who, sentToChat: sent1 || undefined, message: sent1 ? undefined : t1,
       note: sent1 ? 'The list is ALREADY in the chat. Reply with one short line only.' : 'Send message EXACTLY as one message.' };
   }
@@ -3008,13 +3029,15 @@ function help868Premiums_(p, digits) {
       by.slice(0, 20).map(function (x) { return '• *' + x.agent + '*: ' + x.hit45 + '·' + x.hit60 + '·' + x.hit90 + ' today · ' + x.overdue + ' overdue' + (x.lapses ? ' · ' + x.lapses + ' lapsed' : '') + (x.clawbacks ? ' · ' + x.clawbacks + ' clawed back' : '') + (x.listing ? ' · ' + x.listing + ' on the listing' : ''); }).join('\n') +
       '\n\nAsk for one agent by name for their clients.';
     var sent = help868RioText_(digits, txt).ok;
+    if (sent && by.length) { try { help868Buttons_(digits, '*Open one agent?* Tap a name for their clients.', by.slice(0, 10).map(function (x) { return help868PremWho_(x.agent); })); } catch (eW) {} }
     return { ok: true, verified: true, scope: sc.all ? 'branch' : 'unit', byAgent: by.slice(0, 20), sentToChat: sent || undefined, message: sent ? undefined : txt,
       note: sent ? 'The figures are ALREADY in the chat. Reply with one short line only.' : 'Send message EXACTLY as one message.' };
   }
   var f = help868DuesFor_(D, help868DuesMine_(s.name, s.no)), text = help868DuesText_(f, first, D.asOf, p.band, !!D.listing), ok = help868RioText_(digits, text).ok;
+  if (ok) help868PremTaps_(digits, p.band);
   return { ok: true, verified: true, name: first, sentToChat: ok || undefined, message: ok ? undefined : text,
     counts: { hit45: f.marks[0].list.length, hit60: f.marks[1].list.length, hit90: f.marks[2].list.length, overdue: f.bands.reduce(function (t, b) { return t + b.list.length; }, 0), lapses: f.lapses.length, clawbacks: f.claws.length, listing: f.listing.length },
-    note: ok ? 'The list is ALREADY in the chat. Reply with one short line only, e.g. Reply premiums 60 for the whole 60 to 89 list.' : 'Send message EXACTLY as one message, nothing before or after.' };
+    note: ok ? 'The list and its tap buttons are ALREADY in the chat. Reply with one short line only.' : 'Send message EXACTLY as one message, nothing before or after.' };
 }
 
 
