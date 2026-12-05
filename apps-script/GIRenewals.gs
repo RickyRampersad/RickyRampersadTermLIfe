@@ -1645,14 +1645,16 @@ function girApproveSend_(who, r, st, b, save) {
   var email = gcmText_(st && st['E-mail']) || r.contact.email;
   /* In test mode the letter goes to the approver and the test inbox, never the client, so a client with no e-mail
      on file must not stop a test (5 Dec 2026: a motor client with no e-mail held the whole test at Approve). */
-  if (!gcmEmailOk_(email) && girLive_()) return { ok: false, error: 'There is no e-mail for the client. Add one first.' };
-  if (!gcmEmailOk_(email)) email = '(no e-mail on file)';
+  /* WhatsApp is the client's channel; the e-mail is a copy. A client needs one or the other, never both. */
+  var noMail = !gcmEmailOk_(email);
+  if (noMail && girLive_() && !girWaPhone_(r.contact.mobile || '')) return { ok: false, error: 'There is no e-mail and no mobile for the client. Add one of them first.' };
+  if (noMail) email = '(no e-mail on file: WhatsApp only)';
   var live = girLive_(), claims = girClaims_(r), hist = girHistory_(r, { claims: claims }), values = girJ_(st && st.Values, {});
   var holder = gcmText_(st && st.Holder) || who.name;
   var test = !live, to = test ? girTestTo_(who, [gcmText_(st && st['Holder e-mail'])]) : [email];
   var m = girLetterHtml_(r, { notice: notice, letter: letter, values: values, hist: hist, email: test ? to[0] : email, holder: girTitle_(holder) },
     { banner: test ? '<b>TEST</b> · the renewal desk is in test mode. Live, this goes to <b>' + tEsc_(email) + '</b> with sales support copied.' : '' });
-  girMail_(to[0], (test ? '[TEST] ' : '') + m.subject, m.html, { cc: test ? to.slice(1) : GCM.COPY });
+  if (test || !noMail) girMail_(to[0], (test ? '[TEST] ' : '') + m.subject, m.html, { cc: test ? to.slice(1) : GCM.COPY });
   var task = '', wrote = test ? gcmYes_(b.writeSf) : true;
   if (wrote && tSfOn_()) { try { task = girRenewalTask_(r, st, who); } catch (e) { task = ''; } }
   if (task) girFeed_(task, 'Renewal desk · renewal letter ' + (test ? '(TEST) ' : '') + 'sent to ' + (test ? to[0] : email) + ', approved by ' + who.name + '. New premium ' + girMoney_(notice.total) + ' (last year ' + girMoney_(r.lastPremium) + '). The client approves on their renewal page; their answer comes here.');
