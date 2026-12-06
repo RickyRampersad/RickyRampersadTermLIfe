@@ -48,6 +48,7 @@ label{display:block;font-weight:700;color:var(--ink);font-size:.92rem;margin:12p
 @media (prefers-reduced-motion:no-preference){.card,.rc{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}}
 @keyframes rise{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
 .stars{display:flex;gap:6px;margin:10px 0 4px}.stars button{font-size:2.2rem;line-height:1;background:none;border:0;cursor:pointer;color:#C9D3E3;padding:4px;min-width:48px;min-height:48px}.stars button.on{color:#E0A100}
+.whys{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.why{border:1.5px solid #CBD6E6;background:#fff;border-radius:99px;padding:9px 14px;font:inherit;font-weight:600;color:#1d2b3a;cursor:pointer;min-height:44px}.why.on{background:#2C5FA8;border-color:#2C5FA8;color:#fff}
 .old{font-size:.9rem;color:var(--dim,#5E6E8A);margin:14px 0 0}.old a{color:inherit;font-weight:700}
 </style>
 </head>
@@ -143,16 +144,22 @@ async function load(said) {
 function rateCard() {
   let n = Math.max(1, Math.min(5, Number(QS.get('rate')) || 5));
   const words = ['', 'Poor', 'Not good', 'Okay', 'Good', 'Excellent'];
+  const WHY = [['slow', 'It took too long'], ['informed', 'Nobody kept me informed'], ['price', 'The premium'], ['cover', 'The value or cover was not right'], ['docs', 'My documents were late or wrong'], ['staff', 'How I was looked after'], ['hard', 'It was hard to answer or pay'], ['other', 'Something else']];
+  const picked = new Set();
   $('main').innerHTML = '<section class="card"><h1>How was your renewal?</h1><p class="lead">Tap the stars, add a word if you like, and press Send.</p>' +
     '<div class="stars" role="radiogroup" aria-label="Your rating">' + [1, 2, 3, 4, 5].map(i => '<button type="button" role="radio" data-n="' + i + '" aria-label="' + i + ' of 5, ' + words[i] + '">★</button>').join('') + '</div>' +
-    '<p id="rw" class="lead" aria-live="polite"></p><label for="rc">Anything you would like to tell us? (optional)</label><textarea id="rc" class="field" rows="3" maxlength="1000"></textarea>' +
+    '<p id="rw" class="lead" aria-live="polite"></p>' +
+    '<div id="rwhy" hidden><p class="lead" style="margin:6px 0"><b>We\'re sorry it fell short. What could we have done better?</b> Tap all that apply.</p><div class="whys">' +
+    WHY.map(w => '<button type="button" class="why" data-k="' + w[0] + '" aria-pressed="false">' + esc(w[1]) + '</button>').join('') + '</div></div>' +
+    '<label for="rc">Anything you would like to tell us? (optional)</label><textarea id="rc" class="field" rows="3" maxlength="1000"></textarea>' +
     '<button class="btn" id="rs" type="button">Send my rating</button><p class="err" id="re"></p></section>';
-  const paint = () => { document.querySelectorAll('.stars button').forEach(b => { const on = Number(b.dataset.n) <= n; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(Number(b.dataset.n) === n)); }); $('rw').textContent = n + ' of 5 · ' + words[n]; };
+  const paint = () => { document.querySelectorAll('.stars button').forEach(b => { const on = Number(b.dataset.n) <= n; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(Number(b.dataset.n) === n)); }); $('rw').textContent = n + ' of 5 · ' + words[n]; $('rwhy').hidden = n > 3; };
   document.querySelectorAll('.stars button').forEach(b => b.onclick = () => { n = Number(b.dataset.n); paint(); });
+  document.querySelectorAll('.why').forEach(b => b.onclick = () => { const k = b.dataset.k; if (picked.has(k)) picked.delete(k); else picked.add(k); b.setAttribute('aria-pressed', String(picked.has(k))); b.classList.toggle('on', picked.has(k)); });
   paint();
   $('rs').onclick = async () => {
     const b = $('rs'); b.disabled = true; b.textContent = 'Sending…'; $('re').textContent = '';
-    const r = await post({ action: 'gcm.renAnswer', rating: 1, key: WANT, sig: QS.get('s') || '', stars: n, comment: $('rc').value.trim() });
+    const r = await post({ action: 'gcm.renAnswer', rating: 1, key: WANT, sig: QS.get('s') || '', stars: n, comment: $('rc').value.trim(), why: n <= 3 ? Array.from(picked).join(',') : '' });
     if (!r.ok) { b.disabled = false; b.textContent = 'Send my rating'; $('re').textContent = r.error; return; }
     $('main').innerHTML = '<section class="card"><h1>Thank you</h1><p class="lead">' + esc(r.said) + '</p></section>';
   };

@@ -73,7 +73,7 @@ var GIR = {
   REMIND_AT: 5,                                // the one reminder, and the call task when there is no answer
   RATE_AFTER: 1,                               // the star rating goes this many days after the renewal
   RATE_UNTIL: 7,                               // and not later than this (a long weekend or a missed run)
-  RATE_LOW: 2,                                 // this many stars or fewer: the approvers are told at once
+  RATE_LOW: 3,                                 // this many stars or fewer: why is asked, the approvers are told and a task opens (6 Dec 2026)
   REMIND: [5],                                 // kept for anything still reading it
   CALL_AT: 5,                                  // a renewal still unanswered this close is late on the desk
   /* PAYING (2 December 2026: "a choice on payment whether online, we get the card details to put through if they are
@@ -528,7 +528,7 @@ function girMyWeek_(who, rows, ev, st, today) {
    - no renewal on file: more than LOST_AFTER days past the renewal date with neither, which is a loss nobody explained;
    - open: everything else. ── */
 var GIR_MG = { BACK: 5, AHEAD: 2, LOST_AFTER: 30, CACHE_PAST: 21600, CACHE_NOW: 600, HOLDER_BY: 30, NOTICE_BY: 14, APPROVE_DAYS: 1,
-  ANSWER_BY: 5, GG_DAYS: 2, RATE_LOW: 2, LIST: 40 };
+  ANSWER_BY: 5, GG_DAYS: 2, RATE_LOW: 3, LIST: 40 };
 var GIR_LOSS = { sold: 'Sold it or no longer owns it', price: 'Price', insurer: 'Went to another insurer', noanswer: 'Never answered us',
   notneeded: 'No longer needs the cover', other: 'Another reason' };
 var GIR_KEPT = ['instructed', 'confirmed', 'delivered', 'done', 'renewed'];
@@ -647,7 +647,7 @@ function girManager_(p, who) {
         leak.off += (ans.off || []).length;
       }
       var rt = s ? girJ_(s.Rating, null) : null;
-      if (rt && rt.stars) ratings.push({ k: x.k, c: x.c, stars: Number(rt.stars), comment: String(rt.comment || '').slice(0, 200), holder: rt.holder || holder, at: rt.at || '' });
+      if (rt && rt.stars) ratings.push({ k: x.k, c: x.c, stars: Number(rt.stars), comment: String(rt.comment || '').slice(0, 200), why: (rt.why || []).map(function (q) { return GIR_RATE_WHY[q] ? GIR_RATE_WHY[q][0] : q; }), holder: rt.holder || holder, at: rt.at || '' });
       all.push({ k: x.k, c: x.c, pol: x.pol, l: x.l, r: x.r, d: days, p: x.p, m: x.m, h: holder, stage: stage, out: out, ym: ym, o: o, s: s, ans: ans });
     });
     m.rate = m.kept + m.lost + m.gone ? Math.round(m.kept / (m.kept + m.lost + m.gone) * 1000) / 10 : null;
@@ -666,7 +666,7 @@ function girManager_(p, who) {
     ['noAnswer', 'Client has not answered', 'A call when the client has not answered ' + GIR_MG.ANSWER_BY + ' days out.', near.filter(function (x) { return x.stage === 'sent' && x.d !== null && x.d <= GIR_MG.ANSWER_BY; }).map(function (x) { return pick(x, x.d < 0 ? 'renewal date passed with no answer' : 'renews in ' + x.d + ' days, no answer'); })],
     ['ggWait', 'Guardian General has not confirmed', 'Guardian General confirms within ' + GIR_MG.GG_DAYS + ' working days.', all.filter(function (x) { return x.stage === 'instructed' && !x.o.gg; }).filter(function (x) { var a = ago(x.o.proceed); return a !== null && a > GIR_MG.GG_DAYS; }).map(function (x) { return pick(x, 'sent to Guardian General ' + ago(x.o.proceed) + ' days ago'); })],
     ['noReason', 'Lost with no reason', 'Every lost renewal says why, or the trend cannot be read.', all.filter(function (x) { return x.out === 'gone'; }).map(function (x) { return pick(x, 'no renewal on file, ' + (-x.d) + ' days past'); })],
-    ['lowRating', 'Low rating', 'A rating of ' + GIR_MG.RATE_LOW + ' stars or fewer gets a call within a day.', ratings.filter(function (r) { return r.stars <= GIR_MG.RATE_LOW; }).map(function (r) { return { k: r.k, c: r.c, why: r.stars + ' of 5' + (r.comment ? ': "' + r.comment + '"' : ''), h: r.holder }; })]
+    ['lowRating', 'Low rating', 'A rating of ' + GIR_MG.RATE_LOW + ' stars or fewer: the client says why, and a High task opens for the branch manager, due the next working day.', ratings.filter(function (r) { return r.stars <= GIR_MG.RATE_LOW; }).map(function (r) { return { k: r.k, c: r.c, why: r.stars + ' of 5' + (r.why && r.why.length ? ' · ' + r.why.join('; ') : '') + (r.comment ? ': "' + r.comment + '"' : ''), h: r.holder }; })]
   ].map(function (c) { return { k: c[0], label: c[1], rule: c[2], n: c[3].length, items: c[3].slice(0, GIR_MG.LIST) }; });
   /* the team: what each person has open now, what is behind, what they kept */
   all.forEach(function (x) {
@@ -3084,6 +3084,30 @@ function girRateAsk_(r, st) {
     '<p style="font-size:13px;color:#5b6670">1 is poor, 5 is excellent. Your rating goes to the branch manager as well as to ' + tEsc_(who) + '.</p>');
 }
 /** A rating from the client's page (gcm.renAnswer with rating:1), on a signed link: no sign-in. */
+/* A RATING OF 3 OR LOWER (6 Dec 2026: "if a 3 and lower give options to ask why so you can take action"). The client
+   chooses what fell short; each reason carries the action the branch takes, and a High task opens in Salesforce for the
+   branch manager, due the next working day, with the reasons, their words and who handled the renewal. */
+var GIR_RATE_WHY = {
+  slow:     ['It took too long', 'Check where it waited (the Every step tab) and tell them how we will be quicker.'],
+  informed: ['Nobody kept me informed', 'Check what went to them and when, and call to update them.'],
+  price:    ['The premium', 'Call to explain this year\'s premium and what changed.'],
+  cover:    ['The value or cover was not right', 'Check the value and cover with them; a valuation if more than 20% from last year.'],
+  docs:     ['My documents were late or wrong', 'Check the certificate and schedule with Pawan and put them right.'],
+  staff:    ['How I was looked after', 'The branch manager speaks to the client, then to the person who handled it.'],
+  hard:     ['It was hard to answer or pay', 'Ask what was hard and tell the renewal desk, so the steps are made easier.'],
+  other:    ['Something else', 'Call them to hear what happened.']
+};
+/** The reasons a page or WhatsApp sent: keys, or the words of a label, in any case; at most four. */
+function girRateWhy_(v) {
+  var raw = Array.isArray(v) ? v : String(v || '').split(/[,;\n|]+/), out = [];
+  raw.forEach(function (x) {
+    var t = String(x || '').trim().toLowerCase();
+    if (!t) return;
+    var k = GIR_RATE_WHY[t] ? t : Object.keys(GIR_RATE_WHY).filter(function (q) { var l = GIR_RATE_WHY[q][0].toLowerCase(); return l === t || t.length >= 6 && (l.indexOf(t) === 0 || t.indexOf(l) === 0 || t.length >= 8 && l.indexOf(t) >= 0); })[0];
+    if (k && out.indexOf(k) < 0 && out.length < 4) out.push(k);
+  });
+  return out;
+}
 function girRateTake_(b) {
   var key = String(b.key || ''), stars = Math.round(Number(b.stars));
   if (!key || String(b.sig || '') !== girRateSig_(key)) return { ok: false, error: 'That rating link is not complete. Please use the link in our e-mail.' };
@@ -3091,17 +3115,46 @@ function girRateTake_(b) {
   var st = girState_()[key];
   if (!st) return { ok: false, error: 'We could not find that renewal. Please call the branch on ' + GIR.BRANCH_TELS + '.' };
   var comment = String(b.comment || '').trim().slice(0, 1000), old = girJ_(st.Rating, null), test = gcmText_(st.Test) === 'Y';
-  var rt = { stars: stars, comment: comment, at: gcmWhen_(new Date()), holder: gcmText_(st.Holder), before: old ? old.stars : null };
-  girSave_(key, { Rating: rt });
+  var low = stars <= GIR.RATE_LOW, why = low ? girRateWhy_(b.why) : [];
+  /* the follow-up to the same rating (WhatsApp asks "what could we have done better?" after the stars): it adds to the
+     rating and its task, never opens a second task */
+  var follow = !!(old && old.stars === stars && old.on === gcmToday_() && (why.length || comment));
+  if (follow) {
+    why = old.why ? old.why.concat(why.filter(function (k) { return old.why.indexOf(k) < 0; })).slice(0, 4) : why;
+    comment = [old.comment, comment].filter(String).filter(function (c, i, a) { return a.indexOf(c) === i; }).join(' · ').slice(0, 1000);
+  }
+  var rt = { stars: stars, comment: comment, why: why, at: gcmWhen_(new Date()), on: gcmToday_(), holder: gcmText_(st.Holder), before: follow ? old.before : old ? old.stars : null, task: follow ? old.task || '' : '' };
   var r = { key: key, policy: gcmText_(st.Policy), client: gcmText_(st.Client) };
-  girLog_(key, r, 'client rated the renewal ' + stars + ' of 5', 'the client', comment);
-  if (gcmText_(st.Task) && !test) girFeed_(gcmText_(st.Task), 'Renewal desk · the client rated the renewal ' + stars + ' of 5' + (rt.holder ? ' (handled by ' + rt.holder + ')' : '') + (comment ? ': "' + comment + '"' : '.'));
-  var tell = [gcmText_(st['Holder e-mail'])].concat(stars <= GIR.RATE_LOW ? girApprovers_().map(function (a) { return a.email; }) : []).filter(function (e, i, arr) { return e && arr.indexOf(e) === i; });
-  tell.forEach(function (e) { girInternal_(e, (test ? '[TEST] ' : '') + (stars <= GIR.RATE_LOW ? 'LOW RATING ' : 'Rating ') + stars + '/5 · renewal · ' + r.client + ' · ' + r.policy,
-    '<p><b>' + tEsc_(r.client) + '</b> rated their renewal <b>' + stars + ' of 5</b>' + (rt.holder ? ' (handled by ' + tEsc_(rt.holder) + ')' : '') + '.</p>' + (comment ? '<blockquote>' + tEsc_(comment) + '</blockquote>' : '') +
-    (stars <= GIR.RATE_LOW ? '<p>Please call them today.</p>' : '') + '<p><a href="' + GIR.DESK + '#' + encodeURIComponent(key) + '">Open it on the renewal desk</a></p>'); });
-  return { ok: true, said: stars >= 4 ? 'Thank you! We are glad we looked after you well.' : stars === 3 ? 'Thank you. We will look at how to do better.' : 'Thank you for telling us. The branch manager will call you.' };
+  var whyText = why.map(function (k) { return GIR_RATE_WHY[k][0]; }).join('; ');
+  var actions = why.length ? why.map(function (k) { return GIR_RATE_WHY[k][0] + ': ' + GIR_RATE_WHY[k][1]; }) : low ? [GIR_RATE_WHY.other[1]] : [];
+  /* the action: a High task for the branch manager, the next working day (live, Salesforce linked, not a test row) */
+  if (low && !test && tSfOn_()) {
+    try {
+      var desc = r.client + ' rated their renewal of ' + r.policy + ' ' + stars + ' of 5' + (rt.holder ? ' (handled by ' + rt.holder + ')' : '') + '.\n' +
+        (whyText ? 'What fell short: ' + whyText + '.\n' : '') + (comment ? 'In their words: "' + comment + '"\n' : '') + '\nWhat to do:\n- ' + actions.join('\n- ') + '\n\nRecord what was done here, and close the task once the client has heard from us.';
+      if (rt.task) girFeed_(rt.task, 'Renewal desk · the client added: ' + (whyText ? whyText + '. ' : '') + (comment ? '"' + comment + '"' : ''));
+      else {
+        var bm = girApprovers_()[0], tk = { Subject: 'Low rating ' + stars + '/5: ' + r.client + ' · renewal ' + r.policy + (whyText ? ' · ' + whyText : ''), ActivityDate: girNextWorking_(gcmToday_()),
+          Priority: 'High', Status: 'Not Started', Task_Type__c: 'Renewa/PDl/Bill', Description: desc, WhatId: (gcmText_(st['New trans']) || String(gcmText_(st['Last trans'])).split(' ')[0]) || undefined };
+        var own = bm && girUserId_(bm.email); if (own) tk.OwnerId = own;
+        if (!tk.WhatId) delete tk.WhatId;
+        rt.task = String(gblSfwSave_('post', '/sobjects/Task', tk).res.id || '');
+      }
+    } catch (e) { girLog_(key, r, 'low rating task did not open', 'the desk', String(e && e.message ? e.message : e).slice(0, 200)); }
+  }
+  girSave_(key, { Rating: rt });
+  girLog_(key, r, (follow ? 'client said why: ' : 'client rated the renewal ') + stars + ' of 5', 'the client', [whyText, comment].filter(String).join(' · '));
+  if (gcmText_(st.Task) && !test) girFeed_(gcmText_(st.Task), 'Renewal desk · the client rated the renewal ' + stars + ' of 5' + (rt.holder ? ' (handled by ' + rt.holder + ')' : '') + (whyText ? '. What fell short: ' + whyText : '') + (comment ? ': "' + comment + '"' : '.'));
+  var tell = [gcmText_(st['Holder e-mail'])].concat(low ? girApprovers_().map(function (a) { return a.email; }) : []).filter(function (e, i, arr) { return e && arr.indexOf(e) === i; });
+  if (!follow || why.length) tell.forEach(function (e) { girInternal_(e, (test ? '[TEST] ' : '') + (low ? 'LOW RATING ' : 'Rating ') + stars + '/5 · renewal · ' + r.client + ' · ' + r.policy + (whyText ? ' · ' + whyText : ''),
+    '<p><b>' + tEsc_(r.client) + '</b> rated their renewal <b>' + stars + ' of 5</b>' + (rt.holder ? ' (handled by ' + tEsc_(rt.holder) + ')' : '') + '.</p>' +
+    (whyText ? '<p><b>What fell short:</b> ' + tEsc_(whyText) + '</p>' : '') + (comment ? '<blockquote>' + tEsc_(comment) + '</blockquote>' : '') +
+    (low ? '<p><b>What to do</b></p><ul>' + actions.map(function (a) { return '<li>' + tEsc_(a) + '</li>'; }).join('') + '</ul>' + (rt.task ? '<p>A High task is open in Salesforce for the branch manager, due ' + tEsc_(tDmy_(girNextWorking_(gcmToday_()))) + '.</p>' : '') : '') +
+    '<p><a href="' + GIR.DESK + '#' + encodeURIComponent(key) + '">Open it on the renewal desk</a></p>'); });
+  return { ok: true, askWhy: low && !why.length && !comment, why: GIR_RATE_WHY_LIST_(),
+    said: stars >= 4 ? 'Thank you! We are glad we looked after you well.' : !why.length && !comment ? 'Thank you for telling us. What could we have done better?' : 'Thank you for telling us. The branch manager will look into it and be in touch with you.' };
 }
+function GIR_RATE_WHY_LIST_() { return Object.keys(GIR_RATE_WHY).map(function (k) { return { k: k, label: GIR_RATE_WHY[k][0] }; }); }
 /** The driver's permit, as part of the service, in a motor letter: expired or due within PERMIT_SOON days is reminded,
  *  none on file is asked for, a current one is shown back so the client can tell us if it has changed. */
 function girPermitLetter_(r) {
@@ -3353,7 +3406,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-06g';
+var GIR_BUILD = '2026-12-06h';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_(),
@@ -3623,10 +3676,12 @@ function girWa_(b) {
       return { ok: !!res.ok, said: res.ok ? res.said.replace(/ When Guardian General confirms it, we will send you the link to pay online\./, ' When Guardian General confirms the premium, we will tell you here and send the link to pay online.') : 'Thank you. ' + (res.error || '') + ' A member of our team will message you here shortly.' };
     }
     if (act === 'rate') {
-      var pick = String(b.pick || '').trim().toLowerCase();
+      /* the Motor Desk sends a lower rating's follow-up as "Okay | It took too long; Nobody kept me informed | their words" */
+      var parts = String(b.pick || '').split('|'), pick = String(parts[0] || '').trim().toLowerCase();
+      var whyP = String(parts[1] || b.why || '').trim(), commentP = String(parts.slice(2).join('|') || b.comment || '').trim();
       var stars = /^excellent/.test(pick) ? 5 : /^good/.test(pick) ? 4 : /^okay/.test(pick) ? 3 : /^very/.test(pick) ? 1 : /^poor/.test(pick) ? 2 : Math.round(Number(b.stars));
       if (!(stars >= 1 && stars <= 5)) return { ok: false, said: 'Thank you. A member of our team will message you here shortly.' };
-      var rr = girRateTake_({ key: key, sig: sig, stars: stars, comment: String(b.comment || '').trim() });
+      var rr = girRateTake_({ key: key, sig: sig, stars: stars, comment: commentP, why: whyP });
       return { ok: !!rr.ok, said: rr.ok ? rr.said : 'Thank you. A member of our team will message you here shortly.' };
     }
     if (act === 'done') {
