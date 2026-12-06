@@ -378,8 +378,21 @@ main{width:min(1040px,100% - 28px)}
   .sticky .btn{background:#fff;color:var(--deep);flex:none}
   main{margin-bottom:110px}
 }
+.mchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.mchip{border:1.5px solid #D5DEEC;background:#fff;border-radius:99px;padding:6px 12px;font-weight:700;color:var(--deep);cursor:pointer;min-height:36px}
+.mchip span{color:var(--dim);font-weight:600;margin-left:2px}.mchip.on{background:var(--deep);border-color:var(--deep);color:#fff}.mchip.on span{color:#cfe0f7}
+.mrow{border:1px solid #E3EAF5;border-radius:10px;margin:0 0 8px;background:#fff}
+.mrow>summary{list-style:none;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;cursor:pointer}
+.mrow>summary::-webkit-details-marker{display:none}
+.mwho{flex:none;border-radius:99px;padding:3px 9px;font-size:.74rem;font-weight:700;white-space:nowrap}
+.mw-us{background:#EAF3FD;color:#1E4E8C}.mw-gg{background:#FFF1D6;color:#7A4B00}.mw-cl{background:#E3F6EE;color:#14643F}.mw-ot{background:#EEF0F3;color:#4A5563}
+.mmeta{display:flex;flex-direction:column;gap:2px;min-width:0}.mmeta b{overflow-wrap:anywhere}
+.mprev{font-size:.85rem;color:var(--dim);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mbody{padding:0 12px 12px;border-top:1px solid #EEF2F8}
+@media (max-width:600px){.mrow>summary{flex-direction:column;gap:4px}}
+.mtext{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.55;font-family:inherit;margin:10px 0;max-height:420px;overflow:auto;background:#F7F9FC;border-radius:8px;padding:10px}
 </style>
-<link rel="stylesheet" href="branch-view.css?v=2026-12-06g">
+<link rel="stylesheet" href="branch-view.css?v=2026-12-06h">
 </head>
 <body>
 <header>
@@ -426,8 +439,8 @@ main{width:min(1040px,100% - 28px)}
   </div>
 </dialog>
 <script src="girread.js?v=2026-11-11b"></script>
-<script src="desk.js?v=2026-12-06g"></script>
-<script src="branch-view.js?v=2026-12-06g"></script>
+<script src="desk.js?v=2026-12-06h"></script>
+<script src="branch-view.js?v=2026-12-06h"></script>
 <!-- rrb-views -->
 <script>
 (function(){var u='https://script.google.com/macros/s/AKfycbzL03on4sbwsbXd26RvV3cR_OxzGxf2058IJhMiQsMTA74bslyS_HXsmhCEeiSoho4F/exec';if(u.indexOf('http')!==0)return;try{

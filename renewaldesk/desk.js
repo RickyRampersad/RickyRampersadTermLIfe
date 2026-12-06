@@ -389,13 +389,59 @@ function phasesHtml(d) {
 }
 function tabsHtml() {
   const d = ONE, ins = d.insights || [], hot = ins.filter(i => i.level === 'act' || i.level === 'check').length;
-  const T = [['check', 'Things to check', hot], ['history', 'History', 0], ['client', 'Client & tasks', d.tasks.length], ['log', 'Every step', d.log.length]];
-  const body = TAB === 'history' ? historyHtml(d, Math.max(1, ...d.history.years.map(y => y.premium || 0)))
+  const T = [['check', 'Things to check', hot], ['mail', 'E-mails', MAILS && MAILS.key === d.r.key ? MAILS.mails.length : 0], ['history', 'History', 0], ['client', 'Client & tasks', d.tasks.length], ['log', 'Every step', d.log.length]];
+  if (TAB === 'mail' && (!MAILS || MAILS.key !== d.r.key)) setTimeout(loadMails, 0);
+  const body = TAB === 'mail' ? mailsHtml(d)
+    : TAB === 'history' ? historyHtml(d, Math.max(1, ...d.history.years.map(y => y.premium || 0)))
     : TAB === 'client' ? clientHtml(d)
     : TAB === 'log' ? (d.log.length ? '<ul class="log">' + d.log.map(l => '<li><b>' + esc(l.at) + '</b> · ' + esc(l.step) + ' · ' + esc(l.by) + (l.detail ? ' · <span class="muted">' + esc(l.detail) + '</span>' : '') + '</li>').join('') + '</ul>' : '<p class="muted">Nothing yet.</p>')
     : (ins.length ? '<div class="ins">' + ins.map(i => '<div class="in ' + i.level + '"><span class="lv">' + ({ act: 'Act', check: 'Check', good: 'In their favour', note: 'Note' }[i.level] || '') + '</span><b>' + esc(i.title) + '</b>' + esc(i.text) + '</div>').join('') + '</div>' : '<p class="muted">Nothing stands out.</p>');
   return '<div class="tabs" role="tablist">' + T.map(t => '<button type="button" role="tab" aria-selected="' + (TAB === t[0]) + '" class="' + (TAB === t[0] ? 'on' : '') + '" onclick="TAB=\'' + t[0] + '\';$(\'tabs\').innerHTML=tabsHtml()">' + t[1] + (t[2] ? '<span class="n">' + t[2] + '</span>' : '') + '</button>').join('') + '</div><div class="tabpane">' + body + '</div>';
 }
+/* THE E-MAIL TRAIL (6 Dec 2026): every message in support@ about this renewal (the policy number, a registration, the
+   client's own address), received and sent: Guardian General's replies, the client's, ours. Read when the tab opens. */
+let MAILS = null, MF = 'all';
+const MWHO = { us: ['Sent by us', 'mw-us'], guardian: ['Guardian General', 'mw-gg'], client: ['The client', 'mw-cl'], other: ['Other', 'mw-ot'] };
+async function loadMails(fresh) {
+  const key = ONE.r.key;
+  MAILS = { key, loading: true, mails: [] };
+  if ($('tabs') && TAB === 'mail') $('tabs').innerHTML = tabsHtml();
+  const r = await api({ action: 'gcm.renNoticeFind', mode: 'mails', key, policy: ONE.r.policy });
+  if (!ONE || ONE.r.key !== key) return;
+  MAILS = r.ok ? Object.assign({ key }, r) : { key, mails: [], error: r.error || 'support@ could not be read.' };
+  if ($('tabs') && TAB === 'mail') $('tabs').innerHTML = tabsHtml();
+}
+function mailsHtml(d) {
+  if (!MAILS || MAILS.key !== d.r.key || MAILS.loading) return '<p class="muted">Reading support@ for ' + esc(d.r.policy) + ': Guardian General, the client and our own e-mails…</p>';
+  if (MAILS.error) return '<p class="err">' + esc(MAILS.error) + '</p><button class="btn ghost sm" type="button" onclick="loadMails()">Try again</button>';
+  const m = MAILS.mails, f = x => MF === 'all' || (MF === 'guardian' ? x.who === 'guardian' || x.toGuardian : MF === 'client' ? x.who === 'client' || x.toClient : x.who === MF);
+  const chips = [['all', 'All', m.length], ['guardian', 'Guardian General', MAILS.counts.guardian], ['client', 'The client', MAILS.counts.client], ['us', 'Sent by us', m.filter(x => x.who === 'us').length]]
+    .map(c => '<button type="button" class="mchip' + (MF === c[0] ? ' on' : '') + '" onclick="MF=\'' + c[0] + '\';$(\'tabs\').innerHTML=tabsHtml()">' + c[1] + ' <span>' + c[2] + '</span></button>').join('');
+  const rows = m.filter(f).map((x, i) => {
+    const w = MWHO[x.who] || MWHO.other, dir = x.who === 'us' ? (x.toGuardian ? 'to Guardian General' : x.toClient ? 'to the client' : x.to.length ? 'to ' + x.to[0] : '') : '';
+    return '<details class="mrow" data-id="' + esc(x.id) + '"><summary><span class="mwho ' + w[1] + '">' + w[0] + '</span><span class="mmeta"><b>' + esc(x.subject) + '</b><span class="muted small">' + esc(x.at) + ' · ' + esc(x.from) + (dir ? ' ' + esc(dir) : '') + (x.att ? ' · attachment' : '') + '</span><span class="mprev">' + esc(x.preview) + '</span></span></summary><div class="mbody">Opening…</div></details>';
+  }).join('');
+  return '<div class="mchips">' + chips + '<button class="btn ghost sm" type="button" onclick="loadMails(true)">Read again</button></div>' +
+    (rows || '<p class="muted">No e-mails in support@ about ' + esc(d.r.policy) + (MF !== 'all' ? ' in this group' : '') + '.</p>') +
+    ((MAILS.gaps || []).length ? '<p class="small muted">Part of the search did not answer: ' + esc(MAILS.gaps[0]) + '</p>' : '') +
+    '<p class="small muted">Searched in support@ (received and sent) by the policy number, the registration' + (MAILS.client ? ' and the client\'s e-mail' : '') + ', the last 13 months.</p>';
+}
+document.addEventListener('toggle', async e => {
+  const el = e.target;
+  if (!el.classList || !el.classList.contains('mrow') || !el.open || el.dataset.read) return;
+  el.dataset.read = '1';
+  const box = el.querySelector('.mbody'), r = await api({ action: 'gcm.renNoticeFind', mode: 'mail', key: ONE.r.key, msg: el.dataset.id });
+  if (!r.ok) { box.innerHTML = '<p class="err">' + esc(r.error) + '</p>'; el.dataset.read = ''; return; }
+  box.innerHTML = '<pre class="mtext">' + esc(r.text || '(no text)') + '</pre>' +
+    (r.atts && r.atts.length ? '<p class="small"><b>Attachments:</b> ' + r.atts.map(a => a.pdf ? '<button class="linkbtn" type="button" data-msg="' + esc(el.dataset.id) + '" data-att="' + esc(a.id) + '" data-name="' + esc(a.name) + '">' + esc(a.name) + '</button>' : esc(a.name)).join(' · ') + '</p>' : '') +
+    (r.link ? '<p class="small"><a target="_blank" rel="noopener" href="' + esc(r.link) + '">Open it in Outlook (support@)</a></p>' : '');
+  box.querySelectorAll('button[data-att]').forEach(b => b.onclick = async () => {
+    b.disabled = true; const p = await api({ action: 'gcm.renNoticePdf', msg: b.dataset.msg, att: b.dataset.att }); b.disabled = false;
+    if (!p.ok) { toast(p.error, true); return; }
+    const bin = atob(p.b64), u = new Uint8Array(bin.length); for (let j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j);
+    window.open(URL.createObjectURL(new Blob([u], { type: 'application/pdf' })), '_blank');
+  });
+}, true);
 function clientHtml(d) {
   return '<div class="cgrid"><div><h3>' + esc(d.r.contact.name || d.r.client) + '</h3><p class="muted" style="margin:4px 0">' + esc(d.email || 'No e-mail on file') + (d.r.contact.mobile ? ' · ' + esc(d.r.contact.mobile) : '') + '</p>' +
     '<p class="muted small">Account owner: ' + esc(d.r.owner.name || 'not set') + (d.r.owner.active === false ? ' (no longer active)' : '') + '</p>' +
