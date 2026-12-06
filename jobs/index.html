@@ -33,95 +33,354 @@
 :root{
   --bg:#faf9f2; --bg2:#f1efe6; --card:#fff;
   --ink:#0d3f5e; --body:#2b3b47; --muted:#5b6670; --line:#e4e0d4; --line-strong:#7d8890;
-  --a:#00728d; --aD:#005a70; --a-tint:#e8f3f6;
+  --a:#00728d; --aD:#005a70; --aL:#0e93b0; --tint:#e8f3f6; --tint2:#cde8ee;
+  --navy:#0a3350; --amber:#9a5b12; --amber-t:#fbf0e3;
   --display:'Inter Tight','Inter Tight Fallback','Inter Tight Fallback R',system-ui,sans-serif;
   --text:'Inter','Inter Fallback','Inter Fallback R',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --sh:32 20% 42%; --r:1.1rem;
+  --sh:32deg 20% 42%; --r:1.2rem; --rs:.75rem;
+  --e1:0 1px 2px hsl(var(--sh)/.06),0 2px 6px hsl(var(--sh)/.05);
+  --e2:0 6px 18px hsl(var(--sh)/.09),0 1px 3px hsl(var(--sh)/.06);
+  --e3:0 22px 48px hsl(var(--sh)/.16),0 5px 12px hsl(var(--sh)/.07);
+  --ease:cubic-bezier(.2,.7,.2,1);
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--body);font:400 max(16px,1rem)/1.55 var(--text);-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--body);font:400 max(16px,1rem)/1.6 var(--text);-webkit-text-size-adjust:100%;overflow-x:clip}
 a{color:var(--a)}
-.wrap{max-width:72rem;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
-.top{border-bottom:1px solid var(--line);background:var(--bg)}
-.top .wrap{display:flex;align-items:center;gap:.6rem;min-height:4rem}
-.brand{display:flex;align-items:center;gap:.55rem;text-decoration:none;color:var(--ink);font:700 1rem/1 var(--display)}
-.brand img{width:30px;height:30px;display:block}
-main{padding-block:clamp(2rem,6vw,4rem)}
-h1{font:700 clamp(2rem,1.5rem + 2.4vw,3.2rem)/1.08 var(--display);color:var(--ink);margin:0 0 .6rem;letter-spacing:-.02em;text-wrap:balance}
-.lede{font-size:clamp(1.05rem,1rem + .3vw,1.2rem);max-width:40rem;margin:0 0 2rem}
-.jobs{display:grid;gap:1.1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}
-.job{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1.4rem;display:flex;flex-direction:column;gap:.9rem;
-  box-shadow:0 4px 14px hsl(var(--sh)/.08),0 1px 3px hsl(var(--sh)/.06)}
-.tag{align-self:flex-start;font:600 .78rem/1 var(--text);letter-spacing:.06em;text-transform:uppercase;padding:.45rem .65rem;border-radius:99px;background:var(--a-tint);color:var(--aD)}
-.tag.comm{background:#fbf0e3;color:#7a4a12}
-.job h2{font:700 1.35rem/1.2 var(--display);color:var(--ink);margin:0}
-.job p{margin:0}
-.job dl{margin:0;display:grid;gap:.55rem}
-.job dt{font:600 .82rem/1.2 var(--text);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-.job dd{margin:.15rem 0 0}
-.go{margin-top:auto;display:inline-flex;justify-content:center;align-items:center;min-height:48px;padding:.75rem 1.1rem;border-radius:.7rem;
-  background:var(--a);color:#fff;text-decoration:none;font:600 1rem/1.2 var(--text)}
-.go:hover{background:var(--aD)}
-.help{margin-top:2.2rem;padding:1.2rem 1.4rem;border:1px solid var(--line);border-radius:var(--r);background:var(--bg2);max-width:44rem}
-.help h2{font:700 1.1rem/1.3 var(--display);color:var(--ink);margin:0 0 .35rem}
-.help p{margin:0}
-footer{border-top:1px solid var(--line);padding-block:1.5rem;color:var(--muted);font-size:.92rem}
+.wrap{max-width:74rem;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1,h2,h3{color:var(--ink);font-family:var(--display);text-wrap:balance;letter-spacing:-.02em}
+.eyebrow{display:inline-flex;align-items:center;gap:.55rem;font:600 .8rem/1.2 var(--text);letter-spacing:.09em;text-transform:uppercase;color:var(--a)}
+.eyebrow::before{content:"";width:1.6rem;height:2px;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.8rem 1.25rem;border-radius:.8rem;font:600 1rem/1.2 var(--text);text-decoration:none;border:1.5px solid transparent;cursor:pointer}
+.btn-1{background:linear-gradient(135deg,#007a95,var(--aD));color:#fff;box-shadow:var(--e2)}
+.btn-1:hover{background:var(--aD)}
+.btn-2{background:var(--card);color:var(--ink);border-color:var(--line-strong)}
+.btn-2:hover{border-color:var(--a);color:var(--a)}
+.btn .ic{width:20px;height:20px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:.8rem;min-height:4rem}
+.brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;color:var(--ink);font:700 1rem/1 var(--display)}
+.brand img{width:32px;height:32px;display:block}
+.top nav{margin-left:auto;display:flex;gap:1.2rem}
+.top nav a{color:var(--body);text-decoration:none;font:500 .95rem/1 var(--text)}
+.top nav a:hover{color:var(--a)}
+@media (max-width:40rem){.top nav{display:none}}
+
+/* hero */
+.hero{position:relative;overflow:clip;padding-block:clamp(2.5rem,6vw,5rem) clamp(2rem,5vw,4rem)}
+.field{position:absolute;inset:-20% -10% auto;height:120%;pointer-events:none;z-index:0;
+  background:radial-gradient(40% 45% at 75% 35%,rgba(14,147,176,.16),transparent 70%),radial-gradient(35% 40% at 15% 70%,rgba(10,51,80,.08),transparent 70%)}
+.hgrid{position:relative;z-index:1;display:grid;gap:clamp(2rem,5vw,4rem);grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center}
+@media (max-width:56rem){.hgrid{grid-template-columns:1fr}}
+.hero h1{font-weight:700;font-size:clamp(2.3rem,1.6rem + 3.4vw,4.1rem);line-height:1.02;margin:.8rem 0 1rem}
+.hero h1 em{font-style:normal;color:var(--a)}
+.hero .lede{font-size:clamp(1.08rem,1rem + .4vw,1.28rem);max-width:36rem;margin:0 0 1.6rem}
+.ctas{display:flex;flex-wrap:wrap;gap:.7rem}
+.facts{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;margin:1.6rem 0 0;padding:0;list-style:none;color:var(--muted);font:500 .95rem/1.3 var(--text)}
+.facts li{display:flex;align-items:center;gap:.4rem}
+.facts .ic{width:18px;height:18px;color:var(--a)}
+
+/* the stage: the shield with the three jobs around it */
+.stage{position:relative;width:min(30rem,100%);aspect-ratio:1;margin-inline:auto;container-type:inline-size}
+.stage .ringa,.stage .ringb{position:absolute;inset:8%;border-radius:50%;border:1.5px dashed rgba(0,114,141,.35)}
+.stage .ringb{inset:22%;border-style:solid;border-color:rgba(0,114,141,.18)}
+.stage .dots{position:absolute;inset:0;border-radius:50%;background-image:radial-gradient(rgba(13,63,94,.13) 1.2px,transparent 1.4px);background-size:18px 18px;
+  -webkit-mask:radial-gradient(circle,#000 45%,transparent 70%);mask:radial-gradient(circle,#000 45%,transparent 70%)}
+.mark{position:absolute;left:50%;top:50%;width:30%;translate:-50% -50%;filter:drop-shadow(0 14px 22px rgba(10,51,80,.28))}
+.mark svg{display:block;width:100%;height:auto}
+.ping{position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2px solid var(--aL);opacity:0}
+.orb{position:absolute;left:50%;top:50%;width:0;height:0;transform:rotate(var(--a)) translateY(calc(-1 * var(--r))) rotate(calc(-1 * var(--a)))}
+.chip{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.65rem .75rem;border-radius:1rem;background:var(--card);border:1px solid var(--line);box-shadow:var(--e2);
+  font:600 clamp(.74rem,3.4cqw,.95rem)/1.2 var(--text);color:var(--ink);text-align:center;width:max-content;max-width:30cqw;text-decoration:none}
+.chip .ic{width:20px;height:20px;color:var(--a)}
+.chip.comm .ic{color:var(--amber)}
+.chip:hover{border-color:var(--a)}
+
+/* sections */
+section.band{padding-block:clamp(3rem,7vw,5.5rem)}
+section.alt{background:var(--bg2);border-block:1px solid var(--line)}
+.shead{max-width:44rem;margin-bottom:clamp(1.6rem,4vw,2.6rem)}
+.shead h2{font-size:clamp(1.8rem,1.4rem + 1.8vw,2.7rem);line-height:1.08;margin:.6rem 0 .7rem}
+.shead p{margin:0;font-size:1.08rem}
+
+/* the picker */
+.pick{display:grid;gap:1.2rem;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media (max-width:52rem){.pick{grid-template-columns:1fr}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:clamp(1.2rem,3vw,1.8rem);box-shadow:var(--e1)}
+.step h3{display:flex;align-items:center;gap:.7rem;font-size:1.2rem;margin:0 0 1rem}
+.step h3 b{display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--a);color:#fff;font-size:.95rem;flex:none}
+.step.off{opacity:.45}
+.opts{display:grid;gap:.6rem}
+.opt{display:flex;align-items:flex-start;gap:.8rem;width:100%;text-align:left;padding:.95rem 1rem;border-radius:var(--rs);border:1.5px solid var(--line-strong);background:var(--card);
+  font:500 1rem/1.4 var(--text);color:var(--body);cursor:pointer;min-height:56px}
+.opt .ic{color:var(--a);margin-top:.05rem}
+.opt strong{display:block;color:var(--ink);font-weight:600}
+.opt:hover{border-color:var(--a)}
+.opt:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.opt[aria-pressed="true"]{border-color:var(--a);background:var(--tint)}
+.opt:disabled{cursor:not-allowed}
+.result{margin-top:1.2rem;padding:1.1rem 1.2rem;border-radius:var(--rs);background:var(--navy);color:#e9f3f8;display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:center;justify-content:space-between}
+.result p{margin:0;font:500 1.05rem/1.45 var(--text)}
+.result strong{color:#fff}
+.result .btn-1{background:#fff;color:var(--navy);box-shadow:none}
+.result .btn-1:hover{background:var(--tint)}
+.reset{background:none;border:0;color:var(--a);font:600 .95rem/1 var(--text);cursor:pointer;padding:.6rem 0;margin-top:.6rem}
+
+/* the three jobs */
+.jobs{display:grid;gap:1.2rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))}
+.job{position:relative;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--e2);transition:translate .3s var(--ease),border-color .3s}
+.job::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--e3);opacity:0;transition:opacity .3s var(--ease);pointer-events:none}
+.job:hover{translate:0 -4px}
+.job:hover::after{opacity:1}
+.job.hit{border-color:var(--a);outline:3px solid var(--a);outline-offset:3px}
+.jhead{padding:1.4rem 1.4rem 1.1rem;background:linear-gradient(135deg,var(--tint),#fff 70%);border-bottom:1px solid var(--line)}
+.job.comm .jhead{background:linear-gradient(135deg,var(--amber-t),#fff 70%)}
+.jicon{display:grid;place-items:center;width:3rem;height:3rem;border-radius:.9rem;background:var(--a);color:#fff;margin-bottom:1rem}
+.job.comm .jicon{background:var(--amber)}
+.tag{display:inline-block;font:600 .74rem/1 var(--text);letter-spacing:.07em;text-transform:uppercase;padding:.42rem .62rem;border-radius:99px;background:var(--card);border:1px solid var(--tint2);color:var(--aD);margin-bottom:.7rem}
+.job.comm .tag{border-color:#ecd2b1;color:var(--amber)}
+.job h3{font-size:1.45rem;line-height:1.15;margin:0 0 .4rem}
+.job .sum{margin:0;color:var(--body)}
+.jbody{padding:1.2rem 1.4rem 1.4rem;display:flex;flex-direction:column;gap:1rem;flex:1}
+.jbody dl{margin:0;display:grid;gap:.8rem}
+.jbody dt{display:flex;align-items:center;gap:.45rem;font:600 .8rem/1.2 var(--text);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.jbody dt .ic{width:16px;height:16px;color:var(--a)}
+.job.comm .jbody dt .ic{color:var(--amber)}
+.jbody dd{margin:.25rem 0 0}
+.jbody .btn{margin-top:auto}
+.job.comm .btn-1{background:linear-gradient(135deg,#a8661a,#7f4a0e)}
+
+/* how applying works */
+.flow{list-style:none;margin:0;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));counter-reset:f;position:relative}
+.flow li{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1.3rem;box-shadow:var(--e1)}
+.flow li::before{counter-increment:f;content:counter(f);display:grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:50%;background:var(--tint);color:var(--aD);font:700 1.05rem/1 var(--display);margin-bottom:.9rem}
+.flow h3{font-size:1.1rem;margin:0 0 .35rem}
+.flow p{margin:0;color:var(--body)}
+
+/* help */
+.help{display:flex;flex-wrap:wrap;gap:1.2rem 2rem;align-items:center;justify-content:space-between;background:var(--navy);color:#dfecf3;border-radius:var(--r);padding:clamp(1.4rem,4vw,2.2rem)}
+.help h2{color:#fff;font-size:clamp(1.4rem,1.2rem + 1vw,1.9rem);margin:0 0 .4rem}
+.help p{margin:0;max-width:38rem}
+.help .num{font:700 1.15rem/1.2 var(--display);color:#fff;user-select:all}
+footer{border-top:1px solid var(--line);padding-block:1.6rem;color:var(--muted);font-size:.92rem}
+
+/* motion: only when it is welcome, and the finished state is the default */
 @media (prefers-reduced-motion:no-preference){
-  .job{animation:up .5s cubic-bezier(.2,.7,.2,1) both}
-  .job:nth-child(2){animation-delay:.08s}.job:nth-child(3){animation-delay:.16s}
-  @keyframes up{from{opacity:0;translate:0 12px}}
+  .field{animation:drift 18s ease-in-out infinite alternate}
+  @keyframes drift{to{translate:-3% 4%}}
+  .stage .ringa{animation:spin 60s linear infinite}
+  .stage .ringb{animation:spin 90s linear infinite reverse}
+  @keyframes spin{to{rotate:360deg}}
+  .mark{animation:float 6s ease-in-out infinite}
+  @keyframes float{50%{translate:-50% calc(-50% - 10px)}}
+  .ping{animation:ping 3.6s ease-out infinite}
+  .ping:nth-of-type(2){animation-delay:1.2s}.ping:nth-of-type(3){animation-delay:2.4s}
+  @keyframes ping{0%{opacity:.55;scale:1}100%{opacity:0;scale:2.6}}
+  .chip{animation:pop .7s var(--ease) both,bob 5s ease-in-out infinite;animation-delay:calc(.3s + var(--i) * .18s),calc(var(--i) * -1.4s)}
+  @keyframes pop{from{opacity:0;scale:.6}}
+  @keyframes bob{50%{translate:-50% calc(-50% - 6px)}}
+  .hero h1 .w{display:inline-block;animation:rise .7s var(--ease) both;animation-delay:calc(var(--i) * 60ms)}
+  @keyframes rise{from{opacity:0;translate:0 .5em}}
+  .rv{animation:rise .8s var(--ease) both;animation-timeline:view();animation-range:entry 0% entry 40%}
+  .result{animation:rise .45s var(--ease) both}
+  .hero.rest *{animation-play-state:paused!important}
 }
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="brand" href="/"><img src="/site-mark.svg" alt=""><span>Ricky Rampersad Branch</span></a></div></header>
+
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17 9 11l4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+<symbol id="i-cash" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 9v.01M17 15v.01"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.4-4.6A8 8 0 1 1 21 12Z"/></symbol>
+<symbol id="i-build" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
+<symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17h14M5 17v-5l2-5h10l2 5v5M5 17v2M19 17v2"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+</defs></svg>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><img src="/site-mark.svg" alt=""><span>Ricky Rampersad Branch</span></a>
+  <nav aria-label="This page"><a href="#which">Which job?</a><a href="#jobs">The jobs</a><a href="#how">How to apply</a></nav>
+</div></header>
+
 <main>
-  <div class="wrap">
-    <h1>We are hiring. Three jobs, one branch.</h1>
-    <p class="lede">The Ricky Rampersad Branch of Guardian Life of the Caribbean, in Chaguanas. Two of these jobs are salaried office jobs. The third is a sales career paid on commission. Pick the one that is you; each has its own page and its own way to apply.</p>
-    <div class="jobs">
-      <article class="job">
-        <span class="tag">Salaried &middot; office</span>
-        <h2>Personal assistant</h2>
-        <p>Run the Branch Manager&rsquo;s office, and keep the branch&rsquo;s systems working.</p>
-        <dl>
-          <div><dt>You do</dt><dd>Diary, inbox, documents and follow-ups. Salesforce, spreadsheets, forms and the WhatsApp line. Over time you build better tools; we train you.</dd></div>
-          <div><dt>You need</dt><dd>Real office or admin experience, and something you have built yourself, such as a spreadsheet or a form.</dd></div>
-          <div><dt>Paid</dt><dd>Monthly salary, set by what you can show.</dd></div>
-        </dl>
-        <a class="go" href="/buildwithus/">See the personal assistant job</a>
-      </article>
-      <article class="job">
-        <span class="tag">Salaried &middot; office</span>
-        <h2>Client Manager, General Insurance</h2>
-        <p>Look after the branch&rsquo;s motor, home and business insurance clients.</p>
-        <dl>
-          <div><dt>You do</dt><dd>Renewals, changes to cover, submissions to the underwriters, and advice so clients are properly covered.</dd></div>
-          <div><dt>You need</dt><dd>Motor and property insurance experience, or a quick mind and a plan to sit the insurance exams (we pay).</dd></div>
-          <div><dt>Paid</dt><dd>Monthly salary, plus a quarterly bonus for renewals kept.</dd></div>
-        </dl>
-        <a class="go" href="/clientmanager/">See the Client Manager job</a>
-      </article>
-      <article class="job">
-        <span class="tag comm">Commission &middot; sales career</span>
-        <h2>Insurance advisor</h2>
-        <p>Build your own book of clients, selling Guardian Life cover.</p>
-        <dl>
-          <div><dt>You do</dt><dd>Meet people, work out what cover they need, and look after them for years. Leads, training and coaching come from the branch.</dd></div>
-          <div><dt>You need</dt><dd>A life licence, or the will to sit the exam. New to insurance is fine; we train you.</dd></div>
-          <div><dt>Paid</dt><dd>Commission on what you write. There is no salary.</dd></div>
-        </dl>
-        <a class="go" href="/careers/">See the advisor career</a>
-      </article>
+<section class="hero" id="hero">
+  <div class="field" aria-hidden="true"></div>
+  <div class="wrap hgrid">
+    <div>
+      <span class="eyebrow">We are hiring &middot; Chaguanas</span>
+      <h1 id="hh">Three jobs. <em>One branch.</em> Find yours.</h1>
+      <p class="lede">The Ricky Rampersad Branch of Guardian Life of the Caribbean. Two salaried office jobs and one sales career on commission. Answer two quick questions and we will point you to the right one.</p>
+      <div class="ctas">
+        <a class="btn btn-1" href="#which">Find my job <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-2" href="#jobs">See all three</a>
+      </div>
+      <ul class="facts">
+        <li><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Chaguanas, Central Trinidad</li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Confidential</li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Read within two working days</li>
+      </ul>
     </div>
-    <div class="help">
-      <h2>Not sure which one is yours?</h2>
-      <p>Send us a message on WhatsApp at <b>HELP 868</b>, 1&nbsp;(868)&nbsp;435-7868, and say which job you are thinking of. Every application is read by Mr Rampersad himself and kept confidential.</p>
+    <div class="stage" aria-hidden="true">
+      <div class="dots"></div><div class="ringa"></div><div class="ringb"></div>
+      <span class="ping"></span><span class="ping"></span><span class="ping"></span>
+      <div class="mark"><svg viewBox="0 0 88 88"><defs><linearGradient id="jg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0e93b0"/><stop offset="52%" stop-color="#00728d"/><stop offset="100%" stop-color="#0a3350"/></linearGradient></defs>
+        <path d="M44 9L73 21.5V41C73 60.5 60.5 72 44 78.5C27.5 72 15 60.5 15 41V21.5Z" fill="url(#jg)"/>
+        <path d="M30 44L39.5 53.5L58 32.5" stroke="#0a3350" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M30 44L39.5 53.5L58 32.5" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="orb" style="--a:0deg;--r:39cqw"><a class="chip" style="--i:0" href="#job-pa" tabindex="-1"><svg class="ic"><use href="#i-clip"/></svg>Personal assistant</a></div>
+      <div class="orb" style="--a:120deg;--r:38cqw"><a class="chip" style="--i:1" href="#job-cm" tabindex="-1"><svg class="ic"><use href="#i-shield"/></svg>Client Manager</a></div>
+      <div class="orb" style="--a:240deg;--r:38cqw"><a class="chip comm" style="--i:2" href="#job-ad" tabindex="-1"><svg class="ic"><use href="#i-trend"/></svg>Insurance advisor</a></div>
     </div>
   </div>
+</section>
+
+<section class="band alt" id="which">
+  <div class="wrap">
+    <div class="shead rv"><span class="eyebrow">Which job is yours?</span><h2>Two taps, and you know where to go.</h2><p>Nothing is sent and nothing is saved. This only points you to the right page.</p></div>
+    <div class="pick">
+      <div class="step" id="s1">
+        <h3><b>1</b>How do you want to be paid?</h3>
+        <div class="opts">
+          <button type="button" class="opt" data-q="pay" data-v="salary" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg><span><strong>A monthly salary</strong>A steady office job in the branch.</span></button>
+          <button type="button" class="opt" data-q="pay" data-v="comm" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg><span><strong>Commission on what I sell</strong>My income grows with my own clients.</span></button>
+        </div>
+      </div>
+      <div class="step off" id="s2">
+        <h3><b>2</b>Which sounds more like you?</h3>
+        <div class="opts">
+          <button type="button" class="opt" data-q="kind" data-v="pa" aria-pressed="false" disabled><svg class="ic" aria-hidden="true"><use href="#i-build"/></svg><span><strong>I organise, and I build better ways of working</strong>Diaries, inboxes, spreadsheets, forms.</span></button>
+          <button type="button" class="opt" data-q="kind" data-v="cm" aria-pressed="false" disabled><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg><span><strong>I know motor and property insurance</strong>Or I want to learn it and sit the exams.</span></button>
+        </div>
+      </div>
+    </div>
+    <div id="res" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="band" id="jobs">
+  <div class="wrap">
+    <div class="shead rv"><span class="eyebrow">The three jobs</span><h2>What each one is, in plain words.</h2></div>
+    <div class="jobs">
+      <article class="job rv" id="job-pa">
+        <div class="jhead"><div class="jicon"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg></div><span class="tag">Salaried &middot; office</span>
+          <h3>Personal assistant</h3><p class="sum">Run the Branch Manager&rsquo;s office, and keep the branch&rsquo;s systems working.</p></div>
+        <div class="jbody"><dl>
+          <div><dt><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>You do</dt><dd>Diary, inbox, documents and follow-ups. Salesforce, spreadsheets, forms and the WhatsApp line. Over time you build better tools, and we train you.</dd></div>
+          <div><dt><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>You need</dt><dd>Real office or admin experience, and something you have built yourself, such as a spreadsheet or a form.</dd></div>
+          <div><dt><svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>Paid</dt><dd>A monthly salary, set by what you can show.</dd></div>
+        </dl><a class="btn btn-1" href="/buildwithus/">See this job and apply <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      </article>
+      <article class="job rv" id="job-cm">
+        <div class="jhead"><div class="jicon"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></div><span class="tag">Salaried &middot; office</span>
+          <h3>Client Manager, General Insurance</h3><p class="sum">Look after the branch&rsquo;s motor, home and business insurance clients.</p></div>
+        <div class="jbody"><dl>
+          <div><dt><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>You do</dt><dd>Renewals, changes to cover, submissions to the underwriters, and advice so every client is properly covered.</dd></div>
+          <div><dt><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>You need</dt><dd>Motor and property insurance experience, or a quick mind and a plan to sit the insurance exams. We pay for them.</dd></div>
+          <div><dt><svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>Paid</dt><dd>A monthly salary, plus a quarterly bonus for renewals kept.</dd></div>
+        </dl><a class="btn btn-1" href="/clientmanager/">See this job and apply <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      </article>
+      <article class="job comm rv" id="job-ad">
+        <div class="jhead"><div class="jicon"><svg class="ic" aria-hidden="true"><use href="#i-trend"/></svg></div><span class="tag">Commission &middot; sales career</span>
+          <h3>Insurance advisor</h3><p class="sum">Build your own book of clients, selling Guardian Life cover.</p></div>
+        <div class="jbody"><dl>
+          <div><dt><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>You do</dt><dd>Meet people, work out the cover they need, and look after them for years. Leads, training and coaching come from the branch.</dd></div>
+          <div><dt><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>You need</dt><dd>A life licence, or the will to sit the exam. New to insurance is fine; we train you.</dd></div>
+          <div><dt><svg class="ic" aria-hidden="true"><use href="#i-cash"/></svg>Paid</dt><dd>Commission on what you write. There is no salary.</dd></div>
+        </dl><a class="btn btn-1" href="/careers/">See the advisor career <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="how">
+  <div class="wrap">
+    <div class="shead rv"><span class="eyebrow">How applying works</span><h2>Short, confidential, and you always hear back.</h2></div>
+    <ol class="flow">
+      <li class="rv"><h3>Pick your job</h3><p>Each job has its own page and its own short form.</p></li>
+      <li class="rv"><h3>Apply online</h3><p>About fifteen minutes, on your phone. It goes to Mr Rampersad alone, not to a shared inbox.</p></li>
+      <li class="rv"><h3>We read it within two working days</h3><p>If it is a fit, you hear from us in that time. Your current employer never hears of it.</p></li>
+      <li class="rv"><h3>A conversation</h3><p>Twenty minutes with the Branch Manager, then a straight answer either way.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="help rv">
+      <div><h2>Still not sure?</h2><p>Send us a WhatsApp at HELP 868 and say which job you are thinking of. Our assistant answers at any hour, and a person reads every application.</p></div>
+      <div><span class="num">1 (868) 435-7868</span><br><a class="btn btn-1" style="margin-top:.7rem;background:#fff;color:var(--navy)" href="https://wa.me/18684357868?text=Hi%20HELP%20868%2C%20I%20would%20like%20to%20ask%20about%20a%20job%20at%20the%20branch.">Message HELP 868 <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></a></div>
+    </div>
+  </div>
+</section>
 </main>
 <footer><div class="wrap">Ricky Rampersad Branch &middot; Guardian Life of the Caribbean &middot; Chaguanas, Trinidad and Tobago</div></footer>
+
+<script>
+(function(){
+  var d=document, reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* the headline lands word by word, only when motion is welcome; the sentence stays one label */
+  var h=d.getElementById('hh');
+  if(h&&!reduce){h.setAttribute('aria-label',h.textContent);var i=0;
+    [].slice.call(h.childNodes).forEach(function(n){
+      var frag=d.createDocumentFragment();
+      var words=(n.nodeType===3?n.textContent:n.textContent).split(/(\s+)/);
+      var wrapEl=n.nodeType===3?frag:d.createElement('em');
+      words.forEach(function(w){if(!w)return;if(/^\s+$/.test(w)){wrapEl.appendChild(d.createTextNode(w));return}
+        var s=d.createElement('span');s.className='w';s.style.setProperty('--i',i++);s.setAttribute('aria-hidden','true');s.textContent=w;wrapEl.appendChild(s)});
+      if(n.nodeType!==3)frag.appendChild(wrapEl);
+      h.replaceChild(frag,n);
+    });
+  }
+  /* park the hero's loops when it is off screen */
+  var hero=d.getElementById('hero');
+  if('IntersectionObserver' in window&&hero){new IntersectionObserver(function(e){hero.classList.toggle('rest',!e[0].isIntersecting)}).observe(hero)}
+
+  /* the picker */
+  var JOBS={pa:{n:'the personal assistant job',u:'/buildwithus/',id:'job-pa'},cm:{n:'the Client Manager job',u:'/clientmanager/',id:'job-cm'},ad:{n:'the insurance advisor career',u:'/careers/',id:'job-ad'}};
+  var s2=d.getElementById('s2'), res=d.getElementById('res');
+  function press(q,v){[].slice.call(d.querySelectorAll('.opt[data-q="'+q+'"]')).forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false')})}
+  function show(k){
+    [].slice.call(d.querySelectorAll('.job')).forEach(function(j){j.classList.toggle('hit',j.id===JOBS[k].id)});
+    res.innerHTML='';
+    var box=d.createElement('div');box.className='result';
+    var p=d.createElement('p');p.innerHTML='Your match: <strong>'+JOBS[k].n+'</strong>.';
+    var a=d.createElement('a');a.className='btn btn-1';a.href=JOBS[k].u;a.innerHTML='Go to this job <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg>';
+    box.appendChild(p);box.appendChild(a);res.appendChild(box);
+    var r=d.createElement('button');r.type='button';r.className='reset';r.textContent='Start again';
+    r.addEventListener('click',reset);res.appendChild(r);
+    var bb=box.getBoundingClientRect();if(bb.bottom>innerHeight||bb.top<0)box.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
+  }
+  function reset(){press('pay','');press('kind','');s2.classList.add('off');
+    [].slice.call(s2.querySelectorAll('.opt')).forEach(function(b){b.disabled=true});
+    [].slice.call(d.querySelectorAll('.job')).forEach(function(j){j.classList.remove('hit')});res.innerHTML=''}
+  [].slice.call(d.querySelectorAll('.opt')).forEach(function(b){
+    b.addEventListener('click',function(){
+      var q=b.dataset.q,v=b.dataset.v;press(q,v);
+      if(q==='pay'){
+        if(v==='comm'){press('kind','');s2.classList.add('off');[].slice.call(s2.querySelectorAll('.opt')).forEach(function(x){x.disabled=true});show('ad')}
+        else{s2.classList.remove('off');[].slice.call(s2.querySelectorAll('.opt')).forEach(function(x){x.disabled=false});res.innerHTML='';
+          [].slice.call(d.querySelectorAll('.job')).forEach(function(j){j.classList.remove('hit')});s2.querySelector('.opt').focus()}
+      } else show(v);
+    });
+  });
+})();
+</script>
+
 <!-- rrb-views -->
 <script>
 (function(){var u='https://script.google.com/macros/s/AKfycbzL03on4sbwsbXd26RvV3cR_OxzGxf2058IJhMiQsMTA74bslyS_HXsmhCEeiSoho4F/exec';if(u.indexOf('http')!==0)return;try{
