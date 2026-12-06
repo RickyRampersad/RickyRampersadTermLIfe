@@ -1410,6 +1410,8 @@ function girSearchPol_(policy) {
 function girNoticeFind_(p) {
   var who = girWho_(p);
   if (!who.ok) return who;
+  if (String(p.mode || '') === 'mails') return girMails_(p, who);
+  if (String(p.mode || '') === 'mail') return girMailOne_(p, who);
   if (!tMsCreds_()) return { ok: false, error: 'Microsoft 365 is not set up in this project, so the support@ inbox cannot be read. Type the figures from the notice instead.' };
   var m = /^(.+)\|(\d{4}-\d{2})$/.exec(String(p.key || ''));
   var digits = m ? (/(\d{5,})$/.exec(m[1]) || [])[1] : '';
@@ -1429,6 +1431,65 @@ function girNoticeFind_(p) {
   } catch (e) { return { ok: false, error: String(e && e.message ? e.message : e).slice(0, 300) }; }
   out.sort(function (a, b) { return (b.notice - a.notice) || (b.ts - a.ts); });
   return { ok: true, found: out.slice(0, 10) };
+}
+/* THE E-MAIL TRAIL (6 Dec 2026: "pull in the email history where I was emailed and responses ... I am seeing the emails
+   where Guardian responded"). Every message in support@ (received and sent) about this renewal: those carrying the policy
+   number, every way it is written, and those to or from the client's own address. Read through gcm.renNoticeFind with
+   mode 'mails' (the list) and 'mail' (one message), so GroupClients.gs needs no paste. Staff only: girWho_. */
+var GIR_MAILS = { MAX: 60, BODY: 12000, BACK_DAYS: 400 };
+function girMailWho_(addr, client) {
+  var a = String(addr || '').toLowerCase();
+  if (!a) return 'other';
+  if (GIR_OURS.test(a) || a === String(TRANSITION.MS_FROM || '').toLowerCase()) return 'us';
+  if (client && a === client) return 'client';
+  if (/@(myguardiangroup|guardiangroup|guardianlife|ggil)\./i.test(a) || /@myguardiangroup\.com$/i.test(a)) return 'guardian';
+  return 'other';
+}
+function girMails_(p, who) {
+  if (!tMsCreds_()) return { ok: false, error: 'Microsoft 365 is not set up in this project, so the support@ inbox cannot be read.' };
+  var r = girFind_(p.key);
+  if (!r) return { ok: false, error: 'That renewal is not in Salesforce for that month any more.' };
+  var st = girState_()[r.key] || null, client = String((st && gcmText_(st['E-mail'])) || r.contact.email || '').toLowerCase();
+  var since = Date.now() - GIR_MAILS.BACK_DAYS * 864e5, seen = {}, out = [], gaps = [];
+  var add = function (j) {
+    (j.value || []).forEach(function (m) {
+      if (!m || seen[m.id]) return; seen[m.id] = 1;
+      var ts = new Date(m.receivedDateTime || m.sentDateTime).getTime();
+      if (!ts || ts < since) return;
+      var fa = String(((m.from || {}).emailAddress || {}).address || '').toLowerCase();
+      var to = (m.toRecipients || []).concat(m.ccRecipients || []).map(function (x) { return String((x.emailAddress || {}).address || '').toLowerCase(); }).filter(String);
+      var fw = girMailWho_(fa, client);
+      out.push({ id: m.id, ts: ts, at: gcmWhen_(new Date(ts)), subject: String(m.subject || '(no subject)'), from: String(((m.from || {}).emailAddress || {}).name || fa), fromAddr: fa,
+        who: fw, to: to.slice(0, 8), toGuardian: to.some(function (a) { return girMailWho_(a, client) === 'guardian'; }), toClient: !!client && to.indexOf(client) >= 0,
+        att: !!m.hasAttachments, preview: String(m.bodyPreview || '').slice(0, 300), link: String(m.webLink || ''), conv: String(m.conversationId || '') });
+    });
+  };
+  var sel = '&$select=id,subject,from,toRecipients,ccRecipients,receivedDateTime,sentDateTime,hasAttachments,bodyPreview,webLink,conversationId&$top=40';
+  var m = /([A-Z]{2})\s*([A-Z]{3})\s*(\d+)/i.exec(String(r.policy || ''));
+  var qs = m ? [(m[1] + m[2] + m[3]).toUpperCase(), m[3], m[3].replace(/^0+/, '')] : [];
+  (r.items || []).forEach(function (x) { if (x.vehicle && qs.length < 8) qs.push(String(x.vehicle).replace(/\s+/g, '')); });
+  qs.filter(function (q, i, a) { return q && q.length >= 4 && a.indexOf(q) === i; }).forEach(function (q) {
+    try { add(girGraph_('/messages?$search=' + encodeURIComponent('"' + q + '"') + sel)); } catch (e) { gaps.push(String(e && e.message ? e.message : e).slice(0, 160)); }
+  });
+  if (client && gcmEmailOk_(client) && !girOurAddress_(client)) {
+    try { add(girGraph_('/messages?$search=' + encodeURIComponent('"participants:' + client + '"') + sel)); } catch (e) { gaps.push(String(e && e.message ? e.message : e).slice(0, 160)); }
+  }
+  out.sort(function (a, b) { return b.ts - a.ts; });
+  var list = out.slice(0, GIR_MAILS.MAX);
+  return { ok: true, mails: list, client: client, gaps: gaps.filter(function (g, i, a) { return a.indexOf(g) === i; }),
+    counts: { all: list.length, guardian: list.filter(function (x) { return x.who === 'guardian' || x.toGuardian; }).length, client: list.filter(function (x) { return x.who === 'client' || x.toClient; }).length } };
+}
+function girMailOne_(p, who) {
+  if (!tMsCreds_()) return { ok: false, error: 'Microsoft 365 is not set up in this project.' };
+  try {
+    var j = girGraph_('/messages/' + encodeURIComponent(String(p.msg || '')) + '?$select=subject,body,from,toRecipients,ccRecipients,receivedDateTime,webLink,hasAttachments');
+    var html = String((j.body || {}).content || ''), text = String((j.body || {}).contentType || '').toLowerCase() === 'text' ? html
+      : html.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d)[^>]*>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+    text = text.replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, GIR_MAILS.BODY);
+    var atts = [];
+    if (j.hasAttachments) { try { atts = (girGraph_('/messages/' + encodeURIComponent(String(p.msg || '')) + '/attachments?$select=id,name,contentType,size').value || []).map(function (a) { return { id: a.id, name: String(a.name || ''), size: a.size || 0, pdf: /pdf/i.test(String(a.contentType || '') + a.name) }; }); } catch (e) {} }
+    return { ok: true, text: text, link: String(j.webLink || ''), atts: atts };
+  } catch (e) { return { ok: false, error: String(e && e.message ? e.message : e).slice(0, 300) }; }
 }
 /** gcm.renNoticePdf: one attachment's bytes, for the desk to read in the browser. */
 function girNoticePdf_(p) {
@@ -3292,7 +3353,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-06f';
+var GIR_BUILD = '2026-12-06g';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_(),
