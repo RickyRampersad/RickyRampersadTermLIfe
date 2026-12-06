@@ -6871,6 +6871,16 @@ is separate and untouched.
 - **Who signs in**: the group client management sign-in (`gcmWho_`; the branch app's `sso.js` fills it). Pawan must be on
   the Agent Skill Bank as staff with a Password; a Driver role is refused here. The record is the **GI Renewals** and **GI
   Renewal Log** tabs of the group sheet.
+- **The desk tells each person what to do next** (6 Dec 2026: "not scaled and not laid out nice ... simplicity is needed", then
+  "further simplify and create an incredible user experience", then "search the web on best practices"). `nextFor(stage)` in
+  `renewaldesk/desk.js` is the one place that says, per stage, whose turn it is (`us`, `wait`, `done`), the verb and the step.
+  The month opens on **Your turn** (lanes Your turn, Waiting, Done, All; the old ten tiles are gone), ranked by `urgency()`
+  with the reason on each row (`whyOf`), a month progress bar, and one action button per row. A renewal opens on its next
+  step: one header (date, who has it, a More menu with the Practice buttons and "not renewing"), a Next line, five stages
+  (Prepare, Approve, Client, Guardian General, Done) with the nine working steps inside, the job at full width, and the
+  history, things to check, client and log in tabs beneath. "Next: <client>" walks the Your turn queue; on a phone a dark
+  bar at the foot carries the next action. Research behind it: risk-ranked queues with a reason per item, act from the
+  queue, waiting kept apart from active work, a stepper of six steps or fewer.
 - **The look** is the motor quote's: light, soft ocean blue, the blue shield (`orphan-transition/board-mark.png`), on both
   the desk and the client's page; the e-mails carry the gold `logo-mark.png`.
 - **One item, one term: Salesforce's double entries** (29 October 2026, found testing on the real November renewals before

@@ -19,7 +19,7 @@ const STAGE_TONE = { due: 'dim', notice: '', drafted: '', approval: 'vio', sent:
 let AUTH = { code: '', who: '' }, LIST = null, ONE = null, STEP = 0, NOTICE_DRAFT = null;
 let F = { month: '', line: '', tile: '', q: '' };
 try { AUTH.code = localStorage.getItem('rrb-gcm-code') || ''; AUTH.who = localStorage.getItem('rrb-gcm-who') || ''; } catch (e) {}
-try { const f = JSON.parse(localStorage.getItem('rrb-gir-view') || 'null'); if (f) { F.line = f.line || ''; F.tile = f.tile || ''; } } catch (e) {}
+try { const f = JSON.parse(localStorage.getItem('rrb-gir-view') || 'null'); if (f) { F.line = f.line || ''; /* always open on Your turn */ } } catch (e) {}
 const keepView = () => { try { localStorage.setItem('rrb-gir-view', JSON.stringify({ line: F.line, tile: F.tile })); } catch (e) {} };
 
 function toast(msg, bad) { const t = $('toast'); t.textContent = msg; t.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(t._t); t._t = setTimeout(() => t.className = 'toast', bad ? 9000 : 4500); }
@@ -63,10 +63,8 @@ function head() {
     '<br><button type="button" onclick="document.getElementById(\'help\').showModal()">How it works</button> · <button type="button" onclick="signOut()">Sign out</button>';
 }
 function testBanner(d) {
-  return d.live ? '' : '<div class="testbar"><span class="tag">TEST MODE</span><span>Practise freely: nothing reaches a client or Guardian General.</span>' +
-    '<details><summary>What test mode does</summary>These are this month\'s real renewals, read from Salesforce. The WhatsApp goes to your test phone, never the client. Instructions go to you, not Guardian General. Salesforce is written only when you tick it on a step. The branch manager switches it live.</details></div>';
+  return d.live ? '' : '<div class="testbar"><span class="tag">TEST MODE</span><span>Nothing reaches a client or Guardian General.</span><details><summary>How</summary>These are this month\'s real renewals, read from Salesforce. The WhatsApp goes to your test phone, never the client. Instructions go to you, not Guardian General. Salesforce is written only when you tick it on a step. The branch manager switches it live.</details></div>';
 }
-
 /* ── the month ── */
 async function loadMonth(ym) {
   F.month = ym;
@@ -76,53 +74,78 @@ async function loadMonth(ym) {
   if (!d.ok) { $('main').innerHTML = '<div class="card empty">' + esc(d.error || 'Not read.') + ' <button class="btn ghost sm" onclick="loadMonth(F.month)">Try again</button></div>'; return; }
   LIST = d; drawList();
 }
-const TILES = [['all', 'Renewing'], ['mine', 'Yours'], ['noLetter', 'No letter yet'], ['waiting', 'Waiting on the client'], ['approved', 'Client said yes'], ['instructed', 'With Guardian General'], ['done', 'Done'], ['late', 'Behind'], ['noEmail', 'No e-mail'], ['noMobile', 'No mobile']];
-function tileMatch(r, t) {
-  if (!t || t === 'all') return true;
-  if (t === 'mine') return r.mine;
-  if (t === 'noLetter') return ['due', 'notice', 'drafted', 'approval'].includes(r.stage);
-  if (t === 'waiting') return ['sent', 'changes'].includes(r.stage);
-  if (t === 'approved') return r.stage === 'approved';
-  if (t === 'instructed') return ['instructed', 'confirmed'].includes(r.stage);
-  if (t === 'done') return ['delivered', 'done', 'renewed'].includes(r.stage);
-  if (t === 'late') return r.late;
-  if (t === 'noEmail') return !r.email;
-  if (t === 'noMobile') return r.mobile === 0;
-  return true;
+/* ── What to do next (6 Dec 2026: "further simplify and create an incredible user experience"). Every renewal is in one of
+   three places: it is our turn, we are waiting (on the client, the approver or Guardian General), or it is finished.
+   The desk says the one thing to do and takes you straight to it. ── */
+function firstOf(n) { return String(n || '').replace(/,.*$/, '').trim().split(/\s+/)[0] || 'the client'; }
+function nextFor(stage, o) {
+  o = o || {}; const who = firstOf(o.client), appr = !!o.approver, dd = o.days;
+  const soon = dd !== null && dd !== undefined && dd <= 5;
+  switch (stage) {
+    case 'due': return { turn: 'us', verb: 'Read the notice', say: 'Read Guardian General\'s renewal notice', step: 1 };
+    case 'notice': return { turn: 'us', verb: 'Check the figures', say: 'Check the notice against last year', step: 2 };
+    case 'drafted': return { turn: 'us', verb: 'Finish the letter', say: 'Finish the message and send it for approval', step: 3 };
+    case 'approval': return appr ? { turn: 'us', verb: 'Approve', say: 'Approve it and send it to ' + who + ' on WhatsApp', step: 4 } : { turn: 'wait', verb: 'With the approver', say: 'Waiting for the branch manager to approve it', step: 4 };
+    case 'sent': return soon ? { turn: 'us', verb: 'Chase ' + who, say: who + ' has not answered and it renews ' + (dd <= 0 ? 'now' : 'in ' + dd + ' day' + (dd === 1 ? '' : 's')) + ': call or message them', step: 5 } : { turn: 'wait', verb: 'With ' + who, say: 'Waiting for ' + who + ' to answer on WhatsApp', step: 5 };
+    case 'changes': return { turn: 'us', verb: 'Review changes', say: who + ' asked for changes: read them and reply', step: 5 };
+    case 'approved': return { turn: 'us', verb: 'Send to Guardian General', say: who + ' said yes: send the renewal to Guardian General', step: 6 };
+    case 'instructed': return { turn: 'wait', verb: 'With Guardian General', say: 'Waiting for Guardian General to confirm the premium', step: 7 };
+    case 'confirmed': return { turn: 'us', verb: 'Deliver', say: 'Collect the documents and get them to ' + who, step: 8 };
+    case 'lost': return { turn: 'done', verb: 'Not renewing', say: who + ' is not renewing', step: 0 };
+    default: return { turn: 'done', verb: 'Done', say: 'Renewed. Nothing more to do', step: 8 };
+  }
 }
+const LANES = [['turn', 'Your turn'], ['wait', 'Waiting'], ['done', 'Done'], ['all', 'All']];
+function laneOf(r) { return nextFor(r.stage, { client: r.client, approver: LIST && LIST.me && LIST.me.approver, days: r.days }).turn === 'us' ? 'turn' : nextFor(r.stage, { client: r.client, approver: LIST && LIST.me && LIST.me.approver, days: r.days }).turn === 'wait' ? 'wait' : 'done'; }
+/* Why it is on your list, in a few words (research, 6 Dec 2026: a work queue ranked by urgency, with the reason beside
+   each item, is what lets a person start at the top without opening every one). */
+function whyOf(r) {
+  const dd = r.days, bits = [];
+  if (r.mobile === 0) bits.push('no mobile in Salesforce: add it first');
+  if (r.answer === 'changes') bits.push('the client asked for changes');
+  if (dd !== null && dd <= 0) bits.push(dd === 0 ? 'renews today' : 'renewal date passed ' + Math.abs(dd) + ' day' + (dd === -1 ? '' : 's') + ' ago');
+  else if (r.late) bits.push('behind: the client should have had it by now');
+  else if (dd !== null && dd <= 10) bits.push('renews in ' + dd + ' day' + (dd === 1 ? '' : 's'));
+  const t = bits.join(' · ');
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+}
+function urgency(r) { const dd = r.days === null ? 60 : r.days; return Math.max(-30, Math.min(60, dd)) - (r.late ? 3 : 0) - (r.mobile === 0 ? 2 : 0) - (r.answer === 'changes' ? 2 : 0); }
+function turnQueue() { return (LIST ? LIST.rows : []).filter(r => laneOf(r) === 'turn').sort((a, b) => urgency(a) - urgency(b)); }
+function hello() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
 function drawList() {
   ONE = null;
   if (location.hash) history.replaceState(null, '', location.pathname + '?m=' + F.month);
   const d = LIST, opts = [];
   for (let i = -2; i <= 4; i++) { const ym = ymAdd(ymNow(0), i); opts.push('<option value="' + ym + '"' + (ym === d.month ? ' selected' : '') + '>' + ymLabel(ym) + '</option>'); }
   if (!opts.some(o => o.indexOf('"' + d.month + '"') >= 0)) opts.push('<option value="' + d.month + '" selected>' + ymLabel(d.month) + '</option>');
+  const cnt = { turn: 0, wait: 0, done: 0, all: d.rows.length }, late = { turn: 0 };
+  d.rows.forEach(r => { const l = laneOf(r); cnt[l]++; if (l === 'turn' && r.late) late.turn++; });
+  if (!F.tile || !LANES.some(x => x[0] === F.tile)) F.tile = cnt.turn ? 'turn' : 'all';
   const q = F.q.trim().toLowerCase();
-  const rows = d.rows.filter(r => (!F.line || r.line === F.line) && tileMatch(r, F.tile) && (!q || (r.client + ' ' + r.policy + ' ' + r.what + ' ' + (r.holder || '')).toLowerCase().indexOf(q) >= 0));
+  const rows = d.rows.filter(r => (!F.line || r.line === F.line) && (F.tile === 'all' || laneOf(r) === F.tile) && (!q || (r.client + ' ' + r.policy + ' ' + r.what + ' ' + (r.holder || '')).toLowerCase().indexOf(q) >= 0))
+    .sort((x, y) => (laneOf(x) === 'turn' ? 0 : 1) - (laneOf(y) === 'turn' ? 0 : 1) || urgency(x) - urgency(y));
   const lines = d.lines.filter(l => l.n);
-  const tl = TILES.filter(([k]) => d.waOnly && d.tiles.noMobile !== undefined ? k !== 'noEmail' : k !== 'noMobile');
+  const first = firstOf(d.me && d.me.name);
+  const lead = cnt.turn ? '<b>' + cnt.turn + ' renewal' + (cnt.turn === 1 ? '' : 's') + ' need' + (cnt.turn === 1 ? 's' : '') + ' you</b>' + (late.turn ? ', <span class="hot">' + late.turn + ' behind</span>' : '') + '. Start at the top.' : 'Nothing needs you right now. ' + (cnt.wait ? cnt.wait + ' waiting on someone else.' : '');
   $('main').innerHTML = testBanner(d) +
-    '<div class="mbar"><h1>Renewals in ' + esc(d.monthLabel) + '</h1><div class="mnav">' +
-      '<button class="btn ghost sm" type="button" aria-label="Month before" onclick="loadMonth(ymAdd(F.month,-1))">‹</button>' +
-      '<label class="sr" for="mSel" style="position:absolute;left:-9999px">Month</label><select class="field" id="mSel" onchange="loadMonth(this.value)">' + opts.join('') + '</select>' +
+    '<div class="hi"><div><p class="hi-g">' + esc(hello()) + (first !== 'the client' ? ', ' + esc(first) : '') + '</p><h1>' + lead + '</h1></div>' +
+      '<div class="mnav"><button class="btn ghost sm" type="button" aria-label="Month before" onclick="loadMonth(ymAdd(F.month,-1))">‹</button>' +
+      '<label for="mSel" style="position:absolute;left:-9999px">Month</label><select class="field" id="mSel" onchange="loadMonth(this.value)">' + opts.join('') + '</select>' +
       '<button class="btn ghost sm" type="button" aria-label="Month after" onclick="loadMonth(ymAdd(F.month,1))">›</button></div></div>' +
-    '<div class="tiles">' + tl.map(([k, l]) => '<button type="button" class="tile' + (F.tile === k || (!F.tile && k === 'all') ? ' on' : '') + (k === 'late' && d.tiles.late ? ' alert' : '') + (k === 'done' ? ' good' : '') + (k === 'instructed' ? ' vio' : '') +
-      '" onclick="F.tile=\'' + k + '\';keepView();drawList()"><b>' + (d.tiles[k] || 0) + '</b><span>' + l + '</span></button>').join('') + '</div>' +
-    '<div class="chips"><button type="button" class="chip' + (!F.line ? ' on' : '') + '" onclick="F.line=\'\';keepView();drawList()">Every line<span class="n">' + d.rows.length + '</span></button>' +
-      lines.map(l => '<button type="button" class="chip' + (F.line === l.k ? ' on' : '') + '" onclick="F.line=\'' + l.k + '\';keepView();drawList()">' + esc(l.label) + '<span class="n">' + l.n + '</span></button>').join('') + '</div>' +
-    '<input class="field search" id="q" type="search" placeholder="Search a client, policy or vehicle" value="' + esc(F.q) + '" aria-label="Search">' +
-    '<div class="rows">' + (rows.length ? rows.map(rowHtml).join('') : '<div class="card empty">' + (d.rows.length ? 'Nothing matches. <button class="btn ghost sm" type="button" onclick="F.tile=\'\';F.line=\'\';F.q=\'\';keepView();drawList()">Show every renewal</button>' : 'No Guardian General renewals in Salesforce for ' + esc(d.monthLabel) + '.') + '</div>') + '</div>' +
-    '<p class="muted small" style="margin-top:16px">Read from Salesforce: every Guardian General cover term ending in ' + esc(d.monthLabel) + ', and any with no end date that began a year before. ' + (d.mail ? '' : 'Microsoft 365 is not set up, so nothing can go from support@. ') + (d.ai ? '' : 'AI drafts are not set up. ') + '</p>';
+    (cnt.all ? '<div class="mprog" title="' + cnt.done + ' of ' + cnt.all + ' finished"><span class="mp-bar"><i class="d" style="width:' + Math.round(cnt.done / cnt.all * 100) + '%"></i><i class="w" style="width:' + Math.round(cnt.wait / cnt.all * 100) + '%"></i></span><span class="mp-t"><b>' + cnt.done + ' of ' + cnt.all + '</b> finished · ' + cnt.wait + ' waiting · ' + cnt.turn + ' with you</span></div>' : '') + '<div class="lanes" role="tablist">' + LANES.map(([k, l]) => '<button type="button" role="tab" aria-selected="' + (F.tile === k) + '" class="lane l-' + k + (F.tile === k ? ' on' : '') + '" onclick="F.tile=\'' + k + '\';keepView();drawList()"><span class="lt">' + l + '</span><b>' + cnt[k] + '</b>' + (k === 'turn' && late.turn ? '<i>' + late.turn + ' behind</i>' : '') + '</button>').join('') + '</div>' +
+    '<div class="tools"><input class="field search" id="q" type="search" placeholder="Find a client, policy or vehicle" value="' + esc(F.q) + '" aria-label="Search">' +
+      (lines.length > 1 ? '<select class="field" aria-label="Line" onchange="F.line=this.value;keepView();drawList()"><option value="">Every line (' + d.rows.length + ')</option>' + lines.map(l => '<option value="' + esc(l.k) + '"' + (F.line === l.k ? ' selected' : '') + '>' + esc(l.label) + ' (' + l.n + ')</option>').join('') + '</select>' : '') + '</div>' +
+    '<div class="rows">' + (rows.length ? rows.map(rowHtml).join('') : '<div class="card empty">' + (F.tile === 'turn' && !q ? '<b style="font-size:1.2rem;color:var(--ink)">All caught up.</b><br>Nothing needs you in ' + esc(d.monthLabel) + '. <button class="btn ghost sm" type="button" onclick="F.tile=\'all\';keepView();drawList()">See every renewal</button>' : d.rows.length ? 'Nothing matches. <button class="btn ghost sm" type="button" onclick="F.tile=\'all\';F.line=\'\';F.q=\'\';keepView();drawList()">Show every renewal</button>' : 'No Guardian General renewals in Salesforce for ' + esc(d.monthLabel) + '.') + '</div>') + '</div>' +
+    '<p class="muted small" style="margin-top:16px">' + esc(d.monthLabel) + ': every Guardian General renewal in Salesforce. ' + (d.mail ? '' : 'Microsoft 365 is not set up, so nothing can go from support@. ') + '</p>';
   const qi = $('q'); qi.oninput = () => { F.q = qi.value; const p = qi.selectionStart; drawList(); const n = $('q'); n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} };
 }
 function rowHtml(r) {
-  const n = STAGE_N[r.stage] || 1, pctDone = r.stage === 'lost' ? 100 : Math.round(Math.min(11, n) / 11 * 100), dd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r.ren);
-  const flags = [r.late ? '<span class="pill bad">Behind</span>' : '', (r.mobile === 0 ? '<span class="pill bad">No mobile</span>' : r.mobile === undefined && !r.email ? '<span class="pill bad">No e-mail</span>' : ''), r.noEnd ? '<span class="pill warn">No end date in Salesforce</span>' : '',
-    r.answer === 'changes' ? '<span class="pill bad">Asked for changes</span>' : '', r.ownerActive === false ? '<span class="pill warn">Owner has left</span>' : '', r.mine ? '<span class="pill">Yours</span>' : ''].join('');
-  return '<button type="button" class="row t-' + (STAGE_TONE[r.stage] || 'none') + (r.late ? ' late' : '') + '" onclick="openOne(\'' + esc(r.key) + '\')"><div class="day' + (r.late ? ' late' : '') + '"><b>' + (dd ? +dd[3] : '') + '</b><span>' + (dd ? MON[+dd[2] - 1] : '') + '</span></div>' +
-    '<div class="rt"><h3>' + esc(r.client) + '</h3><div class="sub">' + esc(r.lineLabel) + ' · ' + esc(r.policy) + ' · ' + esc(r.what) + '</div>' +
-    '<div class="flags"><span class="pill ' + (STAGE_TONE[r.stage] || '') + '">' + esc(r.stageLabel) + '</span>' + flags + '</div><div class="bar"><i style="width:' + pctDone + '%"></i></div></div>' +
-    '<div class="rr"><div class="p">' + (r.newTotal ? money(r.newTotal) : money(r.lastPremium)) + '</div><div class="muted">' + (r.newTotal ? 'was ' + money(r.lastPremium) : 'last year') + '</div>' +
-    '<div class="muted">' + (r.days === null ? '' : r.days < 0 ? Math.abs(r.days) + ' days ago' : r.days === 0 ? 'today' : 'in ' + r.days + ' days') + '</div><div class="who-row"><span class="av' + (r.holder ? '' : ' none') + '" aria-hidden="true">' + (r.holder ? esc(initials(r.holder)) : '?') + '</span><span class="muted">' + esc(r.holder || 'Nobody yet') + '</span></div></div></button>';
+  const nx = nextFor(r.stage, { client: r.client, approver: LIST && LIST.me && LIST.me.approver, days: r.days }), dd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r.ren);
+  const flags = [r.late && nx.turn !== 'us' ? '<span class="pill bad">Behind</span>' : '', r.mobile === 0 && nx.turn !== 'us' ? '<span class="pill bad">No mobile</span>' : '', r.noEnd ? '<span class="pill warn">No end date</span>' : '', r.ownerActive === false ? '<span class="pill warn">Owner has left</span>' : ''].join('');
+  const when = r.days === null ? '' : r.days < 0 ? Math.abs(r.days) + ' days ago' : r.days === 0 ? 'today' : 'in ' + r.days + ' day' + (r.days === 1 ? '' : 's');
+  return '<button type="button" class="row t-' + nx.turn + (r.late ? ' late' : '') + '" onclick="openOne(\'' + esc(r.key) + '\')"><div class="day' + (r.late ? ' late' : '') + '"><b>' + (dd ? +dd[3] : '') + '</b><span>' + (dd ? MON[+dd[2] - 1] : '') + '</span></div>' +
+    '<div class="rt"><h3>' + esc(r.client) + '</h3><div class="sub">' + esc(r.what || r.lineLabel) + ' · ' + esc(when) + (r.holder ? ' · ' + esc(firstOf(r.holder)) : '') + '</div>' + (nx.turn === 'us' && whyOf(r) ? '<div class="why">' + esc(whyOf(r)) + '</div>' : '') + (flags ? '<div class="flags">' + flags + '</div>' : '') + '</div>' +
+    '<div class="go ' + nx.turn + '">' + (nx.turn === 'us' ? '<span class="cta">' + esc(nx.verb) + ' <span aria-hidden="true">→</span></span>' : '<span class="wt">' + esc(nx.verb) + '</span>') + '<span class="pr">' + (r.newTotal ? money(r.newTotal) : money(r.lastPremium)) + '</span></div></button>';
 }
 
 const initials = n => String(n || '').replace(/[^A-Za-z ]/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '·';
@@ -252,7 +275,7 @@ async function openOne(key, keepStep) {
   const d = await api({ action: 'gcm.renOne', key });
   if (!d.ok) { $('main').innerHTML = '<div class="card empty">' + esc(d.error || 'Not opened.') + ' <button class="btn ghost sm" type="button" onclick="backToList()">Back to the month</button></div>'; return; }
   ONE = d; if (!LIST) head();
-  if (!keepStep) STEP = stepNow(d);
+  if (!keepStep) { const nx = nextFor(d.stage, { client: d.r.client, approver: d.me && d.me.approver, days: d.days }); STEP = nx.turn === 'done' ? stepNow(d) : nx.step; TAB = 'check'; }
   drawOne();
 }
 async function backToList() { if (!LIST || LIST.month !== F.month) await loadMonth(F.month); else drawList(); }
@@ -325,7 +348,10 @@ function phasesHtml(d) {
   }).join('') + '</ol>';
   const subs = PHASES[cur][1];
   const sub = subs.length > 1 ? '<div class="subnav" role="tablist">' + subs.map(i => '<button type="button" role="tab" aria-selected="' + (i === STEP) + '" class="' + (i === STEP ? 'on' : stepDone(d, i) ? 'done' : '') + '" onclick="goStep(' + i + ')">' + (stepDone(d, i) && i !== STEP ? '✓ ' : '') + SUBNAME[i] + '</button>').join('') + '</div>' : '';
-  return '<nav class="stagebar" aria-label="Where this renewal is">' + bar + sub + '</nav>';
+  const nx = nextFor(d.stage, { client: d.r.client, approver: d.me && d.me.approver, days: d.days });
+  const nextLine = '<div class="nextline ' + nx.turn + '"><span class="nl-k">' + (nx.turn === 'us' ? 'Next' : nx.turn === 'wait' ? 'Waiting' : 'Finished') + '</span><span class="nl-t">' + esc(nx.say) + '</span>' +
+    (nx.turn !== 'done' && STEP !== nx.step ? '<button class="btn sm" type="button" onclick="goStep(' + nx.step + ')">Take me there</button>' : '') + '</div>';
+  return '<nav class="stagebar" aria-label="Where this renewal is">' + nextLine + bar + sub + '</nav>';
 }
 function tabsHtml() {
   const d = ONE, ins = d.insights || [], hot = ins.filter(i => i.level === 'act' || i.level === 'check').length;
@@ -342,17 +368,28 @@ function clientHtml(d) {
     '<label class="l" for="em">E-mail on file</label><div style="display:flex;gap:6px"><input class="field" id="em" type="email" value="' + esc(d.email) + '"><button class="btn ghost sm" type="button" onclick="setEmail()">Save</button></div></div>' +
     '<div><h3>Open tasks</h3>' + (d.tasks.length ? '<ul class="small" style="padding-left:18px;margin:6px 0 0">' + d.tasks.map(t => '<li>' + (d.sfUrl ? '<a target="_blank" rel="noopener" href="' + esc(d.sfUrl + t.id) + '">' + esc(t.subject) + '</a>' : esc(t.subject)) + ' <span class="muted">· ' + esc(t.owner) + (t.due ? ', due ' + esc(dmy(t.due)) : '') + '</span></li>').join('') + '</ul>' : '<p class="muted">None open.</p>') + '</div></div>';
 }
+function navLine(key) {
+  const q = turnQueue(), i = q.findIndex(x => x.key === key), nxt = i >= 0 ? q[i + 1] : q[0];
+  return '<div class="backline"><button class="btn ghost sm" type="button" onclick="backToList()">‹ ' + esc(ymLabel(F.month)) + '</button>' +
+    (q.length ? '<span class="qpos">' + (i >= 0 ? (i + 1) + ' of ' + q.length + ' on your turn' : q.length + ' on your turn') + '</span>' : '') +
+    (nxt && nxt.key !== key ? '<button class="btn ghost sm" type="button" onclick="openOne(\'' + esc(nxt.key) + '\')">Next: ' + esc(firstOf(nxt.client)) + ' ›</button>' : '') + '</div>';
+}
+function stickyAct(d) {
+  const nx = nextFor(d.stage, { client: d.r.client, approver: d.me && d.me.approver, days: d.days });
+  if (nx.turn === 'done') return '';
+  return '<div class="sticky"><span>' + esc(nx.say) + '</span>' + (STEP !== nx.step ? '<button class="btn sm" type="button" onclick="goStep(' + nx.step + ')">Go</button>' : '<button class="btn sm" type="button" onclick="(document.querySelector(\'#panel .btn.teal, #panel .btn:not(.ghost)\')||$(\'panel\')).scrollIntoView({behavior:\'smooth\',block:\'center\'})">Do it</button>') + '</div>';
+}
 function drawOne() {
   const d = ONE, r = d.r;
   const take = d.holder ? '<span class="pill">' + esc(d.holder) + ' has it</span>' + (d.holder !== d.me.name ? ' <button class="btn ghost sm" type="button" onclick="doAct(\'take\')">Take it over</button>' : '') : '<button class="btn sm" type="button" onclick="doAct(\'take\')">Take it</button>';
   $('main').innerHTML = testBanner(d) +
-    '<p class="backline"><button class="btn ghost sm" type="button" onclick="backToList()">‹ ' + esc(ymLabel(F.month)) + '</button></p>' +
+    navLine(r.key) +
     headHtml(d, '', take) +
     (d.stage === 'renewed' ? '<div class="banner info"><b>Already renewed in Salesforce.</b> A newer term for this policy begins ' + esc(dmy(r.newer && r.newer.from)) + '. Nothing to do here unless the desk should still write to the client.</div>' : '') +
     (d.stage === 'lost' ? '<div class="banner info"><b>Not renewing.</b> ' + esc(d.outcome) + '</div>' : '') +
     phasesHtml(d) +
     '<div class="card panel" id="panel">' + panel(STEP) + '</div>' +
-    '<section class="card" id="tabs">' + tabsHtml() + '</section>';
+    '<section class="card" id="tabs">' + tabsHtml() + '</section>' + stickyAct(d);
   wire(STEP);
 }
 /* ── the panels ── */
