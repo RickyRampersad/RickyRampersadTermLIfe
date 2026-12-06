@@ -302,10 +302,10 @@ function stepDone(o, i) {
   const n = STAGE_N[o.stage] || 1;
   return [true, !!o.notice, Object.keys(o.values || {}).length > 0 || n >= 5, n >= 4 && !!o.letter, n >= 5 && n !== 12, n >= 7 && n !== 12, n >= 8 && n !== 12 && !!o.proceed, n >= 9 && n !== 12, n >= 10 && n !== 12][i];
 }
-async function openOne(key, keepStep) {
+async function openOne(key, keepStep, fresh) {
   history.replaceState(null, '', location.pathname + '?m=' + F.month + '#' + encodeURIComponent(key));
   if (!keepStep) $('main').innerHTML = '<div class="card empty">Opening the renewal: last year, the history and the claims from Salesforce…</div>';
-  const d = await api({ action: 'gcm.renOne', key });
+  const d = await api(fresh ? { action: 'gcm.renOne', key, fresh: 'Y' } : { action: 'gcm.renOne', key });
   if (!d.ok) { $('main').innerHTML = '<div class="card empty">' + esc(d.error || 'Not opened.') + ' <button class="btn ghost sm" type="button" onclick="backToList()">Back to the month</button></div>'; return; }
   ONE = d; if (!LIST) head();
   if (!keepStep) { const nx = nxOne(d); STEP = nx.turn === 'done' ? stepNow(d) : nx.step; TAB = 'check'; }
@@ -362,6 +362,7 @@ function headHtml(d, days, take) {
   const tone = dd === null ? '' : dd <= 0 ? 'late' : dd <= 10 ? 'soon' : '';
   const more = [
     d.sfUrl && r.trans[0] ? '<a class="mi" target="_blank" rel="noopener" href="' + esc(d.sfUrl + r.trans[0]) + '">Open last year in Salesforce</a>' : '',
+    '<button class="mi" type="button" onclick="openOne(ONE.r.key, true, true)">Read Salesforce again</button>',
     d.practice && d.practice.can && (!d.live || d.test) ? '<button class="mi" type="button" onclick="practice(\'letter\')">Practice: back to the letter</button><button class="mi" type="button" onclick="practice(\'start\')">Practice: start from the beginning</button>' : '',
     d.stage !== 'lost' && d.stage !== 'done' ? '<button class="mi bad" type="button" onclick="lost()">The client is not renewing</button>' : ''
   ].join('');
