@@ -2187,7 +2187,9 @@ function girApproveSend_(who, r, st, b, save) {
   var wa = {}; try { var stW = girState_()[r.key]; if (stW) wa = girWaLetter_(stW, r); } catch (e) { wa = { ok: false }; }
   if (!mailOn) return { ok: true, wa: wa.ok ? wa.phone : '', said: wa.ok ? 'Approved. The renewal went on WhatsApp to ' + wa.phone + (test ? ' (TEST: your test phone, not the client)' : '') + '.' + (task ? ' The renewal task is open.' : '')
     : 'Approved, but the WhatsApp did not go: ' + (wa.skipped || wa.error || 'see the log') + '. Nothing reached the client.' };
-  return { ok: true, wa: wa.ok ? wa.phone : '', said: test ? 'Approved. TEST: the letter went to ' + to.join(', ') + ' (not the client). Any of you can sign in at ' + GIR.SITE + ' with your own e-mail and answer it as the client.' + (task ? ' The renewal task is open.' : '') : 'Approved and sent to ' + email + '. The renewal task is open on last year\'s record.' };
+  var waLine = wa.ok ? ' The WhatsApp went to ' + wa.phone + (test ? ' (TEST: your test phone, not the client): answer it there as the client.' : '.')
+    : (wa.skipped || wa.error) ? ' The WhatsApp did not go: ' + (wa.skipped || wa.error) + '.' : '';
+  return { ok: true, wa: wa.ok ? wa.phone : '', said: test ? 'Approved. TEST: the letter went to ' + to.join(', ') + ' (not the client).' + waLine + ' Any of you can also sign in at ' + GIR.SITE + ' with your own e-mail and answer it as the client.' + (task ? ' The renewal task is open.' : '') : 'Approved and sent to ' + email + '.' + waLine + ' The renewal task is open on last year\'s record.' };
 }
 
 /* ── proceed to renew ──────────────────────────────────────────────────────────────────── */
@@ -3232,7 +3234,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-06c';
+var GIR_BUILD = '2026-12-06d';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_(),
