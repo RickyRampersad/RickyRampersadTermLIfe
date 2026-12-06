@@ -477,7 +477,7 @@ function girList_(p) {
   if (!tSfOn_()) return { ok: false, error: 'Salesforce is not linked to this project yet, so the renewals cannot be read.' };
   var today = gcmToday_(), ym = girMonthOk_(p.month) ? String(p.month) : girAddYears_(today, 0).slice(0, 7);
   var list;
-  try { list = girMarkRenewed_(girBundle_(girMonthRisks_(ym), ym)); } catch (e) { return { ok: false, error: String(e && e.message ? e.message : e).slice(0, 300) }; }
+  try { list = girMonthList_(ym, gcmYes_(p.fresh)); } catch (e) { return { ok: false, error: String(e && e.message ? e.message : e).slice(0, 300) }; }
   var st = girState_(), lines = {}, tiles = { all: 0, mine: 0, noLetter: 0, waiting: 0, approved: 0, instructed: 0, done: 0, late: 0, noEmail: 0, noMobile: 0 };
   var ev = girEvents_();
   var rows = list.map(function (r) {
@@ -1030,10 +1030,26 @@ function girStageOf_(r, s) {
 
 /* ── one renewal, opened ───────────────────────────────────────────────────────────────── */
 /** The renewal as the month reads it, found again by its key. */
+/* SPEED (6 Dec 2026: "it needs to be super fast"). Every save read the whole month from Salesforce twice (the act and the
+   reopen) and then the client's whole history again. The month's renewals and one renewal's Salesforce read (history,
+   claims, billing, tasks) are now kept in the cache for a few minutes; a save that changes nothing in Salesforce reuses
+   them, and one that does (a task, a note, Guardian General, the premium) clears that renewal's copy. */
+var GIR_FAST = { MONTH_S: 600, ONE_S: 600, SHEET_ONLY: ['values', 'recon', 'reconAsk', 'letter', 'draft', 'submit', 'reject', 'email', 'assign', 'take', 'reset'] };
+function girMonthList_(ym, fresh) {
+  var k = 'gir-m-' + ym;
+  if (!fresh) { var c = gblCacheGet_(k); if (c && c.length !== undefined) return c; }
+  var list = girMarkRenewed_(girBundle_(girMonthRisks_(ym), ym));
+  try { gblCachePut_(k, list, GIR_FAST.MONTH_S); } catch (e) {}
+  return list;
+}
+function girOneKey_(key) { return 'gir-o-' + girHash_(key); }
+function girForget_(key, month) {
+  try { var c = CacheService.getScriptCache(); c.remove(girOneKey_(key)); if (month) c.remove('gir-m-' + month); } catch (e) {}
+}
 function girFind_(key) {
   var m = /^(.+)\|(\d{4}-\d{2})$/.exec(String(key || ''));
   if (!m) return null;
-  var list = girMarkRenewed_(girBundle_(girMonthRisks_(m[2]), m[2]));
+  var list = girMonthList_(m[2]);
   return list.filter(function (r) { return r.key === key; })[0] || null;
 }
 /** gcm.renOne: everything the desk shows for one renewal. */
@@ -1044,10 +1060,17 @@ function girOne_(p) {
   var r = girFind_(p.key);
   if (!r) return { ok: false, error: 'That renewal is not in Salesforce for that month any more. Refresh the list.' };
   var s = girState_()[r.key] || null, today = gcmToday_();
-  var claims = girClaims_(r), hist = girHistory_(r, { staff: true, claims: claims }), bills = girBills_(r), tasks = girTasks_(r);
+  var sf = gcmYes_(p.fresh) ? null : gblCacheGet_(girOneKey_(r.key));
+  if (!sf || !sf.hist) {
+    var c0 = girClaims_(r);
+    sf = { claims: c0, hist: girHistory_(r, { staff: true, claims: c0 }), bills: girBills_(r), tasks: girTasks_(r) };
+    try { gblCachePut_(girOneKey_(r.key), sf, GIR_FAST.ONE_S); } catch (e) {}
+  }
+  var claims = sf.claims, hist = sf.hist, bills = sf.bills, tasks = sf.tasks;
   var notice = s ? girJ_(s.Notice, null) : null, letter = s ? girJ_(s.Letter, null) : null, answer = s ? girJ_(s['Client answer'], null) : null;
+  var logRows = girRows_(GIR.LOG);
   var stage = girStageOf_(r, s), insights = girInsights_(r, hist, claims, bills, notice, today);
-  var log = girRows_(GIR.LOG).filter(function (x) { return gcmText_(x.Key) === r.key; }).map(function (x) { return { at: gcmWhen_(x.When), step: gcmText_(x.Step), by: gcmText_(x.By), detail: gcmText_(x.Detail) }; }).reverse();
+  var log = logRows.filter(function (x) { return gcmText_(x.Key) === r.key; }).map(function (x) { return { at: gcmWhen_(x.When), step: gcmText_(x.Step), by: gcmText_(x.By), detail: gcmText_(x.Detail) }; }).reverse();
   return { ok: true, today: today, me: { name: who.name, role: who.role, title: who.title, approver: who.approver }, live: girLive_(), mail: !!tMsCreds_(), ai: !!gcmAiKey_(),
     r: girPublic_(r), stage: stage, stageLabel: girStage_(stage).label, days: gcmDays_(today, r.ren),
     holder: s ? gcmText_(s.Holder) : '', email: (s && gcmText_(s['E-mail'])) || r.contact.email || '', waOnly: !girClientEmail_(), waOn: girWaOn_(),
@@ -1059,7 +1082,7 @@ function girOne_(p) {
       trans: gcmText_(s['New trans']), risks: girJ_(s['New risks'], []), follow: gcmText_(s['Follow task']), event: gcmText_(s.Event) } : null,
     chases: s ? girJ_(s.Chases, []) : [], ggReply: s ? girJ_(s['GG reply'], null) : null, delivered: s ? gcmText_(s.Delivered) : '', paid: s ? gcmText_(s.Paid) : '',
     outcome: s ? gcmText_(s.Outcome) : '', log: log, sfUrl: girSfBase_(), practice: girPracticeFor_(who, s), req: girReqInfo_(r, s, notice),
-    recon: girRecon_(r, s, notice), duty: girDutyOf_(s, stage, r.ren, girEvents_()[r.key] || {}, today), late: s ? girJ_(s.Late, []) : [],
+    recon: girRecon_(r, s, notice), duty: girDutyOf_(s, stage, r.ren, girEvents_(logRows)[r.key] || {}, today), late: s ? girJ_(s.Late, []) : [],
     premium: s ? girJ_(s.Premium, null) : null, closed: s ? girJ_(s.Closed, null) : null };
 }
 function girSfBase_() { try { return svcSfToken_().instance_url + '/'; } catch (e) { return ''; } }
@@ -1950,6 +1973,7 @@ function girAct_(b) {
   var who = girWho_(b);
   if (!who.ok) return who;
   var act = String(b.act || ''), key = String(b.key || '');
+  if (GIR_FAST.SHEET_ONLY.indexOf(act) < 0 && !(act === 'notice' && !girLive_())) girForget_(key, act === 'proceed' ? (/\|(\d{4}-\d{2})$/.exec(key) || [])[1] : '');
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, error: 'Someone else is saving on the desk. Try again in a moment.' };
   try {
@@ -3268,7 +3292,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-06e';
+var GIR_BUILD = '2026-12-06f';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_(),
