@@ -251,6 +251,56 @@ header{position:sticky}
 .qr{display:block;background:#fff;border-radius:10px;margin-top:5px;text-align:center;color:#027EB5;font-weight:700;font-size:.8rem;padding:8px;box-shadow:0 1px 1px rgba(0,0,0,.08)}
 .phcap{text-align:center;font-size:.76rem;color:var(--dim);margin-top:8px}
 @media (prefers-reduced-motion:no-preference){.bub,.qr{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}.qr:nth-of-type(2){animation-delay:.08s}.ring{transition:--p .6s}}
+
+/* ── The simple layout (6 Dec 2026): one header, five stages, the job at full width, the rest in tabs ── */
+main{width:min(1040px,100% - 28px)}
+.backline{margin:0 0 10px}
+.rhead{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;justify-content:space-between;background:#fff;border:1px solid #DCE7F6;border-radius:18px;padding:16px 20px;box-shadow:var(--sh);margin:0 0 14px}
+.rh-main{flex:1 1 22rem;min-width:0}
+.rhead h1{font-size:clamp(1.3rem,1.05rem + .9vw,1.75rem);letter-spacing:-.015em;overflow-wrap:anywhere}
+.rh-sub{margin:3px 0 0;color:var(--dim);overflow-wrap:anywhere}
+.rh-side{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.when{display:flex;flex-direction:column;align-items:flex-start;background:var(--sky);border-radius:14px;padding:8px 14px;min-width:9rem}
+.when span{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.when b{font-size:1.05rem;color:var(--ink);white-space:nowrap}
+.when i{font-style:normal;font-size:.85rem;color:var(--deep);font-weight:700}
+.when.soon{background:var(--warnbg)}.when.soon i{color:var(--warn)}
+.when.late{background:var(--badbg)}.when.late i{color:var(--bad)}
+.rh-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.more{position:relative}
+.more>summary{list-style:none}.more>summary::-webkit-details-marker{display:none}
+.more .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:6;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(27,42,68,.18);padding:6px;min-width:15rem;display:grid}
+.more .mi{display:block;text-align:left;background:none;border:0;border-radius:8px;padding:10px 12px;color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none;min-height:40px}
+.more .mi:hover{background:var(--sky)}.more .mi.bad{color:var(--bad)}
+.stagebar{background:#fff;border:1px solid #E3EAF5;border-radius:18px;padding:12px 14px;box-shadow:var(--sh);margin:0 0 14px}
+.phases{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;position:relative}
+.phases li{position:relative}
+.phases li:not(:last-child)::after{content:"";position:absolute;top:19px;left:calc(50% + 20px);right:calc(-50% + 20px);height:2px;background:#DDE6F2}
+.phases li.done:not(:last-child)::after{background:var(--ok)}
+.phases button{width:100%;background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;padding:2px 2px 4px;color:var(--dim);border-radius:10px}
+.phases .dot{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#EEF1F6;color:var(--dim);font-weight:800;position:relative;z-index:1;border:2px solid #fff}
+.phases .nm{font-size:.82rem;font-weight:700;text-align:center;line-height:1.2}
+.phases li.done .dot{background:var(--ok);color:#fff}
+.phases li.on .dot{background:var(--blue);color:#fff;box-shadow:0 0 0 4px #CFE0F7}
+.phases li.on .nm{color:var(--ink)}
+.subnav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding-top:12px;border-top:1px solid #EDF1F7}
+.subnav button{border:1.5px solid #D5E1F2;background:#fff;color:var(--deep);border-radius:99px;padding:6px 14px;font-weight:700;font-size:.88rem;cursor:pointer;min-height:38px}
+.subnav button.done{border-color:#BFE3CB;color:var(--ok);background:#F3FAF5}
+.subnav button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+@media (max-width:560px){.phases .nm{font-size:.72rem}.phases .dot{width:32px;height:32px}.phases li:not(:last-child)::after{top:16px}}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1.5px solid #E3EAF5;margin:-4px -4px 14px;padding:0 4px;scrollbar-width:none}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font-weight:700;color:var(--dim);cursor:pointer;white-space:nowrap;min-height:44px;margin-bottom:-1.5px}
+.tabs button.on{color:var(--deep);border-bottom-color:var(--blue)}
+.tabs .n{display:inline-block;margin-left:6px;background:var(--sky);color:var(--deep);border-radius:99px;padding:1px 8px;font-size:.75rem}
+.tabs button.on .n{background:var(--blue);color:#fff}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:18px}
+.cgrid h3{font-size:1.02rem}
+.linkbtn{background:none;border:0;padding:0;color:var(--deep);font-weight:700;text-decoration:underline;cursor:pointer}
+.htiles{grid-template-columns:repeat(3,minmax(0,1fr))}@media (max-width:560px){.htiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.htiles .tile b{font-size:clamp(1.05rem,.9rem + .6vw,1.35rem);white-space:nowrap;overflow-wrap:normal}
+.htiles .tile span{font-size:.8rem}
+.panel{scroll-margin-top:90px}
+.panel .tw,.panel .rwrap{max-width:100%}
 </style>
 </head>
 <body>
@@ -295,7 +345,7 @@ header{position:sticky}
   </div>
 </dialog>
 <script src="girread.js?v=2026-11-11b"></script>
-<script src="desk.js?v=2026-12-05b"></script>
+<script src="desk.js?v=2026-12-06a"></script>
 <!-- rrb-views -->
 <script>
 (function(){var u='https://script.google.com/macros/s/AKfycbzL03on4sbwsbXd26RvV3cR_OxzGxf2058IJhMiQsMTA74bslyS_HXsmhCEeiSoho4F/exec';if(u.indexOf('http')!==0)return;try{

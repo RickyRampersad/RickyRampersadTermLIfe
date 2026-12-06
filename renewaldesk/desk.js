@@ -290,44 +290,81 @@ function waPreview(d) {
     ['Yes, renew it', 'Something changed', 'Please call me'].map(b => '<span class="qr">' + b + '</span>').join('') + '</div></div></div>' +
     '<p class="phcap">What ' + esc(first) + ' receives on WhatsApp' + (d.live ? '' : ' (test mode: your test phone)') + '</p></div>';
 }
+/* ── one renewal, laid out simply (6 Dec 2026: "not scaled and not laid out nice, still very difficult to manoeuvre,
+   simplicity is needed and a different layout"). One header, five plain stages, the job in hand at full width, and
+   everything else in tabs beneath it, one at a time. The nine working steps are still there inside the stages. */
+const PHASES = [['Prepare', [0, 1, 2, 3]], ['Approve', [4]], ['Client', [5]], ['Guardian General', [6, 7]], ['Done', [8]]];
+const SUBNAME = ['Last year', 'Notice', 'Check the figures', 'Letter', 'Approve', 'Client', 'Send to Guardian General', 'Guardian General', 'Delivered'];
+let TAB = 'check';
+function phaseOf(i) { return PHASES.findIndex(p => p[1].indexOf(i) >= 0); }
+function phaseDone(d, pi) { return PHASES[pi][1].every(i => stepDone(d, i)); }
+function goStep(i) { STEP = i; drawOne(); const p = $('panel'); if (p && p.scrollIntoView) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function headHtml(d, days, take) {
+  const r = d.r, dd = d.days, mob = r.contact && r.contact.mobile;
+  const what = (r.items || []).length === 1 ? itemLabel(r.items[0]) : (r.items || []).length + ' items';
+  const when = dd === null ? '' : dd < 0 ? Math.abs(dd) + ' days ago' : dd === 0 ? 'today' : 'in ' + dd + ' days';
+  const tone = dd === null ? '' : dd <= 0 ? 'late' : dd <= 10 ? 'soon' : '';
+  const more = [
+    d.sfUrl && r.trans[0] ? '<a class="mi" target="_blank" rel="noopener" href="' + esc(d.sfUrl + r.trans[0]) + '">Open last year in Salesforce</a>' : '',
+    d.practice && d.practice.can && (!d.live || d.test) ? '<button class="mi" type="button" onclick="practice(\'letter\')">Practice: back to the letter</button><button class="mi" type="button" onclick="practice(\'start\')">Practice: start from the beginning</button>' : '',
+    d.stage !== 'lost' && d.stage !== 'done' ? '<button class="mi bad" type="button" onclick="lost()">The client is not renewing</button>' : ''
+  ].join('');
+  return '<section class="rhead"><div class="rh-main"><h1>' + esc(r.client) + '</h1>' +
+      '<p class="rh-sub">' + esc(r.lineLabel) + ' · ' + esc(r.policy) + (what ? ' · ' + esc(what) : '') + '</p>' +
+      '<div class="flags"><span class="pill ' + (STAGE_TONE[d.stage] || '') + '">' + esc(d.stageLabel) + '</span>' +
+        (mob ? '<span class="chan">' + WA_ICON + esc(mob) + '</span>' : '<span class="pill bad">No mobile in Salesforce</span>') +
+        (d.test && d.sentAt ? '<span class="pill warn">Test</span>' : '') + '</div></div>' +
+    '<div class="rh-side"><div class="when ' + tone + '"><span>Renews</span><b>' + esc(dmy(r.ren)) + '</b><i>' + esc(when) + '</i></div>' +
+      '<div class="rh-acts">' + take + (more ? '<details class="more"><summary class="btn ghost sm">More</summary><div class="menu">' + more + '</div></details>' : '') + '</div></div></section>';
+}
+function phasesHtml(d) {
+  const cur = phaseOf(STEP);
+  const bar = '<ol class="phases">' + PHASES.map((p, pi) => {
+    const done = phaseDone(d, pi), on = pi === cur;
+    return '<li class="' + (on ? 'on' : done ? 'done' : '') + '"><button type="button" onclick="goStep(' + (on ? STEP : p[1][0]) + ')"' + (on ? ' aria-current="step"' : '') + '><span class="dot">' + (done && !on ? '✓' : pi + 1) + '</span><span class="nm">' + p[0] + '</span></button></li>';
+  }).join('') + '</ol>';
+  const subs = PHASES[cur][1];
+  const sub = subs.length > 1 ? '<div class="subnav" role="tablist">' + subs.map(i => '<button type="button" role="tab" aria-selected="' + (i === STEP) + '" class="' + (i === STEP ? 'on' : stepDone(d, i) ? 'done' : '') + '" onclick="goStep(' + i + ')">' + (stepDone(d, i) && i !== STEP ? '✓ ' : '') + SUBNAME[i] + '</button>').join('') + '</div>' : '';
+  return '<nav class="stagebar" aria-label="Where this renewal is">' + bar + sub + '</nav>';
+}
+function tabsHtml() {
+  const d = ONE, ins = d.insights || [], hot = ins.filter(i => i.level === 'act' || i.level === 'check').length;
+  const T = [['check', 'Things to check', hot], ['history', 'History', 0], ['client', 'Client & tasks', d.tasks.length], ['log', 'Every step', d.log.length]];
+  const body = TAB === 'history' ? historyHtml(d, Math.max(1, ...d.history.years.map(y => y.premium || 0)))
+    : TAB === 'client' ? clientHtml(d)
+    : TAB === 'log' ? (d.log.length ? '<ul class="log">' + d.log.map(l => '<li><b>' + esc(l.at) + '</b> · ' + esc(l.step) + ' · ' + esc(l.by) + (l.detail ? ' · <span class="muted">' + esc(l.detail) + '</span>' : '') + '</li>').join('') + '</ul>' : '<p class="muted">Nothing yet.</p>')
+    : (ins.length ? '<div class="ins">' + ins.map(i => '<div class="in ' + i.level + '"><span class="lv">' + ({ act: 'Act', check: 'Check', good: 'In their favour', note: 'Note' }[i.level] || '') + '</span><b>' + esc(i.title) + '</b>' + esc(i.text) + '</div>').join('') + '</div>' : '<p class="muted">Nothing stands out.</p>');
+  return '<div class="tabs" role="tablist">' + T.map(t => '<button type="button" role="tab" aria-selected="' + (TAB === t[0]) + '" class="' + (TAB === t[0] ? 'on' : '') + '" onclick="TAB=\'' + t[0] + '\';$(\'tabs\').innerHTML=tabsHtml()">' + t[1] + (t[2] ? '<span class="n">' + t[2] + '</span>' : '') + '</button>').join('') + '</div><div class="tabpane">' + body + '</div>';
+}
+function clientHtml(d) {
+  return '<div class="cgrid"><div><h3>' + esc(d.r.contact.name || d.r.client) + '</h3><p class="muted" style="margin:4px 0">' + esc(d.email || 'No e-mail on file') + (d.r.contact.mobile ? ' · ' + esc(d.r.contact.mobile) : '') + '</p>' +
+    '<p class="muted small">Account owner: ' + esc(d.r.owner.name || 'not set') + (d.r.owner.active === false ? ' (no longer active)' : '') + '</p>' +
+    '<label class="l" for="em">E-mail on file</label><div style="display:flex;gap:6px"><input class="field" id="em" type="email" value="' + esc(d.email) + '"><button class="btn ghost sm" type="button" onclick="setEmail()">Save</button></div></div>' +
+    '<div><h3>Open tasks</h3>' + (d.tasks.length ? '<ul class="small" style="padding-left:18px;margin:6px 0 0">' + d.tasks.map(t => '<li>' + (d.sfUrl ? '<a target="_blank" rel="noopener" href="' + esc(d.sfUrl + t.id) + '">' + esc(t.subject) + '</a>' : esc(t.subject)) + ' <span class="muted">· ' + esc(t.owner) + (t.due ? ', due ' + esc(dmy(t.due)) : '') + '</span></li>').join('') + '</ul>' : '<p class="muted">None open.</p>') + '</div></div>';
+}
 function drawOne() {
   const d = ONE, r = d.r;
-  const days = d.days === null ? '' : d.days < 0 ? 'renewed ' + Math.abs(d.days) + ' days ago' : d.days === 0 ? 'renews today' : 'renews in ' + d.days + ' days';
   const take = d.holder ? '<span class="pill">' + esc(d.holder) + ' has it</span>' + (d.holder !== d.me.name ? ' <button class="btn ghost sm" type="button" onclick="doAct(\'take\')">Take it over</button>' : '') : '<button class="btn sm" type="button" onclick="doAct(\'take\')">Take it</button>';
   $('main').innerHTML = testBanner(d) +
-    '<p><button class="btn ghost sm" type="button" onclick="backToList()">‹ ' + esc(ymLabel(F.month)) + '</button></p>' +
-    heroHtml(d, days, take) +
+    '<p class="backline"><button class="btn ghost sm" type="button" onclick="backToList()">‹ ' + esc(ymLabel(F.month)) + '</button></p>' +
+    headHtml(d, '', take) +
     (d.stage === 'renewed' ? '<div class="banner info"><b>Already renewed in Salesforce.</b> A newer term for this policy begins ' + esc(dmy(r.newer && r.newer.from)) + '. Nothing to do here unless the desk should still write to the client.</div>' : '') +
     (d.stage === 'lost' ? '<div class="banner info"><b>Not renewing.</b> ' + esc(d.outcome) + '</div>' : '') +
-    '<ol class="track">' + STEPS.map((s, i) => '<li class="' + (STEP === i ? 'cur' : stepDone(d, i) ? 'done' : '') + '"><button type="button"' + (STEP === i ? ' aria-current="step"' : '') + ' onclick="STEP=' + i + ';drawOne()" aria-label="Step ' + (i + 1) + ': ' + s + '"><span class="d">' + (stepDone(d, i) && STEP !== i ? '✓' : i + 1) + '</span><span class="t">' + s + '</span></button></li>').join('') + '</ol>' +
-    '<div class="stepnow">Step <b>' + (STEP + 1) + ' of ' + STEPS.length + '</b> · <b>' + STEPS[STEP] + '</b><span class="bar"><i style="width:' + Math.round(STEPS.filter((x, i) => stepDone(d, i)).length / STEPS.length * 100) + '%"></i></span></div>' +
-    '<div class="two"><div class="card panel" id="panel">' + panel(STEP) + '</div><div>' + sideHtml() + '</div></div>' +
-    '<div class="card"><h2 style="font-size:1.1rem;margin-bottom:6px">Every step so far</h2>' + (d.log.length ? '<ul class="log">' + d.log.map(l => '<li><b>' + esc(l.at) + '</b> · ' + esc(l.step) + ' · ' + esc(l.by) + (l.detail ? ' · <span class="muted">' + esc(l.detail) + '</span>' : '') + '</li>').join('') + '</ul>' : '<p class="muted">Nothing yet.</p>') +
-    '<div class="acts">' + (d.stage !== 'lost' && d.stage !== 'done' ? '<button class="btn warn sm" type="button" onclick="lost()">The client is not renewing</button>' : '') +
-      (d.practice && d.practice.can && (!d.live || d.test) ? ' <button class="btn ghost sm" type="button" onclick="practice(\'letter\')">Practice: back to the letter</button> <button class="btn ghost sm" type="button" onclick="practice(\'start\')">Practice: start from the beginning</button>' : '') + '</div></div>';
+    phasesHtml(d) +
+    '<div class="card panel" id="panel">' + panel(STEP) + '</div>' +
+    '<section class="card" id="tabs">' + tabsHtml() + '</section>';
   wire(STEP);
 }
-function sideHtml() {
-  const d = ONE;
-  return '<div class="card"><h2 style="font-size:1.1rem;margin-bottom:8px">What the record says</h2><div class="ins">' +
-    (d.insights.length ? d.insights.map(i => '<div class="in ' + i.level + '"><span class="lv">' + ({ act: 'Act', check: 'Check', good: 'In their favour', note: 'Note' }[i.level] || '') + '</span><b>' + esc(i.title) + '</b>' + esc(i.text) + '</div>').join('') : '<p class="muted">Nothing stands out.</p>') + '</div></div>' +
-    '<div class="card"><h2 style="font-size:1.1rem;margin-bottom:6px">The client</h2><p style="margin:0">' + esc(d.r.contact.name || d.r.client) + '<br><span class="muted">' + esc(d.email || 'No e-mail on file') + (d.r.contact.mobile ? ' · ' + esc(d.r.contact.mobile) : '') + '</span></p>' +
-    '<p class="muted small">Account owner: ' + esc(d.r.owner.name || 'not set') + (d.r.owner.active === false ? ' (no longer active)' : '') + '</p>' +
-    '<label class="l" for="em">E-mail for the letter</label><div style="display:flex;gap:6px"><input class="field" id="em" type="email" value="' + esc(d.email) + '"><button class="btn ghost sm" type="button" onclick="setEmail()">Save</button></div>' +
-    (d.tasks.length ? '<h3 style="font-size:.95rem;margin:14px 0 4px">Open tasks</h3><ul class="small" style="padding-left:18px;margin:0">' + d.tasks.map(t => '<li>' + (d.sfUrl ? '<a target="_blank" rel="noopener" href="' + esc(d.sfUrl + t.id) + '">' + esc(t.subject) + '</a>' : esc(t.subject)) + ' <span class="muted">· ' + esc(t.owner) + (t.due ? ', due ' + esc(dmy(t.due)) : '') + '</span></li>').join('') + '</ul>' : '') + '</div>';
-}
-
 /* ── the panels ── */
 function panel(i) {
   const d = ONE, r = d.r;
   if (i === 0) {
-    const max = Math.max(1, ...d.history.years.map(y => y.premium || 0));
-    return '<h2>Last year, and since the policy began</h2><p class="lead">What renews, as it stands in Salesforce.</p>' +
+    return '<h2>What renews</h2><p class="lead">Last year\'s cover, as it stands in Salesforce.</p>' +
       '<div class="tw"><table class="t"><thead><tr><th>What renews</th><th>Cover</th><th class="n">Value or sum</th><th class="n">Premium</th></tr></thead><tbody>' +
       r.items.map(x => '<tr><td><b>' + esc(itemLabel(x)) + '</b>' + (x.assignee ? '<br><span class="muted small">Bank: ' + esc(x.assignee) + '</span>' : '') + (x.noEnd ? '<br><span class="pill warn">No end date</span>' : '') + '</td><td>' + esc(x.coverage || '') + (x.ncd ? '<br><span class="muted small">NCD ' + esc(x.ncd) + '</span>' : '') + '</td><td class="n">' + (x.value || x.cover ? whole(x.value || x.cover) : '') + '</td><td class="n">' + money(x.total) + '<br><span class="muted small">' + esc(dmy(x.from)) + ' to ' + esc(dmy(x.to)) + '</span></td></tr>').join('') +
       '</tbody></table></div>' +
-      historyHtml(d, max) +
-      '<div class="acts"><button class="btn" type="button" onclick="STEP=1;drawOne()">Next: Guardian General\'s notice</button></div>';
+      '<p class="muted small" style="margin-top:10px">Every year since the policy began, the claims and the payments are in the <button class="linkbtn" type="button" onclick="TAB=\'history\';$(\'tabs\').innerHTML=tabsHtml();$(\'tabs\').scrollIntoView({behavior:\'smooth\'})">History</button> tab below.</p>' +
+      '<div class="acts"><button class="btn" type="button" onclick="goStep(1)">Next: Guardian General\'s notice</button></div>';
   }
   if (i === 1) {
     const n = d.notice;
@@ -411,14 +448,14 @@ function sfDone(p) {
 function historyHtml(d, max) {
   const H = d.history, ys = H.years || [], S = H.summary;
   if (!ys.length) return '<h3 style="margin:16px 0 4px;font-size:1rem">Since the policy began</h3><p class="muted">No earlier terms in Salesforce.</p>' + claimsAll(d);
-  const tiles = S ? '<div class="tiles" style="margin-top:14px">' +
+  const tiles = S ? '<div class="tiles htiles" style="margin-top:14px">' +
     tileH(dmy(S.since).replace(/^\d+ /, ''), 'with us since') + tileH(S.terms, S.terms === 1 ? 'term' : 'terms') +
     tileH(whole(S.paid), 'paid since ' + (S.since || '').slice(0, 4)) +
     tileH(S.claims, (S.claims === 1 ? 'claim' : 'claims') + ' · ' + S.clean + ' of ' + S.terms + ' years with none') +
     (S.payDays !== null ? tileH(S.payDays + ' days', 'usual time to pay after the renewal' + (S.paidLate ? ' · late ' + S.paidLate + ' time' + (S.paidLate === 1 ? '' : 's') : '')) : '') +
     (S.owed > 1 ? tileH(whole(S.owed), 'still owed on the record', 'bad') : '') + '</div>' : '';
   const gaps = (H.gaps || []).length ? '<p class="muted small">Salesforce did not give the ' + esc(H.gaps.join(', ')) + ' this time; the rest is complete.</p>' : '';
-  return '<h3 style="margin:16px 0 4px;font-size:1rem">Since the policy began</h3>' + tiles +
+  return '<h3 style="margin:0 0 4px;font-size:1.05rem">Since the policy began</h3>' + tiles +
     '<h4 class="sub">The premium, year by year</h4><div class="hist">' + ys.map(y => '<div class="hb"><b>' + y.year + '</b><div class="tr"><i style="width:' + Math.max(3, Math.round((y.premium || 0) / max * 100)) + '%"></i></div><div class="v">' + money(y.premium) + '<span class="ch">' + (y.change === null ? 'first year' : (y.change > 0 ? '+' : '') + y.change + '%') + '</span></div></div>').join('') + '</div>' +
     (H.vehicles.length ? '<h4 class="sub">Each vehicle\'s value over the years</h4><div class="tw"><table class="t"><thead><tr><th>Vehicle</th>' + yearsHead() + '</tr></thead><tbody>' + H.vehicles.map(v => '<tr><td><b>' + esc(v.reg) + '</b> <span class="muted">' + esc(v.desc) + '</span></td>' + yearsCells(v) + '</tr>').join('') + '</tbody></table></div>' : '') +
     '<h4 class="sub">Every year, newest first</h4>' + ys.slice().reverse().map((y, i) => yearFold(d, y, i === 0)).join('') + gaps + claimsAll(d);
