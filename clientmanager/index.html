@@ -886,7 +886,7 @@ legend{font:600 var(--f--1)/1.4 var(--text);color:var(--ink);margin-bottom:.5rem
    page opens on one plain box before the long story. Classes are qs- to stay clear
    of every other rule on the page. ── */
 .qs{padding-block:var(--sp-l) var(--sp-m);background:var(--bg)}
-.qs-box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--e2);
+.qs-box{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--e2);
   padding:clamp(1.1rem,3vw,2rem);display:grid;gap:var(--sp-m)}
 .qs-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.5rem 1rem}
 .qs-k{font:600 .78rem/1.2 var(--text);letter-spacing:.08em;text-transform:uppercase;color:var(--a)}
@@ -895,7 +895,10 @@ legend{font:600 var(--f--1)/1.4 var(--text);color:var(--ink);margin-bottom:.5rem
 .qs-other:hover{color:var(--aD)}
 .qs-grid{display:grid;gap:var(--sp-m);grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
 .qs-col{min-width:0}
-.qs-col h3{font:700 1rem/1.3 var(--display);color:var(--ink);margin:0 0 .4rem}
+.qs-box::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#0e93b0,#00728d,#0a3350)}
+.qs-col{padding:1rem 1.1rem;border-radius:var(--r-s);background:var(--bg)}
+.qs-col h3{display:flex;align-items:center;gap:.5rem;font:700 1.02rem/1.3 var(--display);color:var(--ink);margin:0 0 .5rem}
+.qs-col h3::before{content:"";flex:none;width:.6rem;height:.6rem;border-radius:50%;background:var(--a)}
 .qs-col ul,.qs-col ol{margin:0;padding-left:1.15rem;display:grid;gap:.3rem;color:var(--body);font-size:1rem;line-height:1.5}
 .qs-col p{margin:0;color:var(--body);font-size:1rem;line-height:1.5}
 .qs-cta{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
