@@ -464,22 +464,22 @@ input[type=file]:focus{border-color:var(--a);outline:2px solid var(--a-tint2);ou
   font:600 var(--f--2)/1 var(--display);margin-top:.15rem}
 
 /* ── faq ── */
-details{background:var(--card);border:1px solid var(--line);border-radius:var(--r-s);
+details:not(.story){background:var(--card);border:1px solid var(--line);border-radius:var(--r-s);
   padding:var(--sp-s) var(--sp-m);margin-bottom:.7rem}
-details[open]{box-shadow:var(--e1)}
+details:not(.story)[open]{box-shadow:var(--e1)}
 /* min-height, because the computed line box lands at 23px — one pixel under
    WCAG 2.2 2.5.8's floor, which is exactly the kind of miss only a measured
    check finds. */
-summary{cursor:pointer;font:600 var(--f-0)/1.4 var(--display);color:var(--ink);list-style:none;
+details:not(.story)>summary{cursor:pointer;font:600 var(--f-0)/1.4 var(--display);color:var(--ink);list-style:none;
   display:flex;justify-content:space-between;gap:var(--sp-s);align-items:flex-start;
   min-height:28px;padding-block:.15rem}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"";flex:none;width:12px;height:12px;margin-top:.45rem;
+details:not(.story)>summary::after{content:"";flex:none;width:12px;height:12px;margin-top:.45rem;
   border-right:2px solid var(--a);border-bottom:2px solid var(--a);rotate:45deg;
   transition:rotate .2s var(--ease)}
-details[open] summary::after{rotate:225deg}
-details p{margin:var(--sp-s) 0 0;font-size:var(--f--1)}
-details p:last-child{margin-bottom:.3rem}
+details:not(.story)[open]>summary::after{rotate:225deg}
+details:not(.story) p{margin:var(--sp-s) 0 0;font-size:var(--f--1)}
+details:not(.story) p:last-child{margin-bottom:.3rem}
 
 /* ── footer ── */
 footer{background:var(--d0);color:var(--dT3);padding-block:var(--sp-l);border-top:1px solid var(--d2)}
@@ -667,6 +667,42 @@ footer .ic{width:16px;height:16px}
 .tqw input{font:inherit;font-size:max(16px,1rem);color:var(--body);padding:.65rem .8rem;border:1px solid var(--line-strong);border-radius:var(--r-s);background:var(--bg);min-height:44px;width:100%}
 .tqend{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:center}
 .tqcount{margin:0;font:600 1rem/1.3 var(--text);color:var(--ink)}
+.tqprog{flex:1 1 14rem;display:grid;gap:.4rem}
+.tqbar{display:block;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.tqbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#0e93b0,var(--a));transform-origin:left;scale:0 1;transition:scale .45s var(--ease)}
+
+/* ── Restructured 6 Dec 2026: the summary, a step guide, the test and the form
+   come first; the long story is folded into one "full story" panel. ── */
+.steps{position:sticky;top:var(--tbh,64px);z-index:40;background:rgba(250,249,242,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.steps .wrap{display:flex;align-items:center;gap:.4rem;min-height:3.4rem;overflow-x:auto;scrollbar-width:none}
+.steps .wrap::-webkit-scrollbar{display:none}
+.stp{flex:none;display:inline-flex;align-items:center;gap:.5rem;padding:.45rem .8rem .45rem .45rem;border-radius:999px;text-decoration:none;color:var(--muted);font:600 .92rem/1 var(--text);border:1.5px solid transparent;transition:background .25s,color .25s,border-color .25s}
+.stp b{display:grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--bg2);color:var(--muted);font:700 .85rem/1 var(--display);transition:background .25s,color .25s}
+.stp.on{color:var(--ink);border-color:var(--a);background:var(--card)}
+.stp.on b,.stp.done b{background:var(--a);color:#fff}
+.stp.done{color:var(--ink)}
+.stp-line{flex:1 1 1.2rem;min-width:1rem;max-width:4rem;height:2px;border-radius:2px;background:var(--line);position:relative;overflow:hidden}
+.stp-line i{position:absolute;inset:0;background:var(--a);transform-origin:left;scale:0 1;transition:scale .4s var(--ease)}
+.stp-line.done i{scale:1 1}
+@media (max-width:40rem){.stx,.stp-more{display:none}.stp{padding-right:.6rem;font-size:.88rem}.steps .wrap{justify-content:space-between}}
+.stp-more{margin-left:auto;flex:none;color:var(--a);font:600 .9rem/1 var(--text);text-decoration:none;padding:.5rem .2rem}
+.story{border-top:1px solid var(--line)}
+.story>summary{list-style:none;cursor:pointer;background:var(--ink);color:#fff;padding-block:clamp(1.6rem,4vw,2.6rem)}
+.story>summary::-webkit-details-marker{display:none}
+.story>summary .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
+.story-k{display:block;font:600 .8rem/1.2 var(--text);letter-spacing:.09em;text-transform:uppercase;color:#9fd8e6}
+.story-t{display:block;font:700 clamp(1.4rem,1.1rem + 1.4vw,2.1rem)/1.15 var(--display);margin:.35rem 0 .3rem;color:#fff}
+.story-s{display:block;color:#cfe2ec;max-width:40rem}
+.story-go{display:inline-flex;align-items:center;gap:.5rem;padding:.8rem 1.2rem;border-radius:.8rem;background:#fff;color:var(--ink);font:600 1rem/1 var(--text);flex:none}
+.story-go i{display:inline-block;width:.6rem;height:.6rem;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;rotate:45deg;translate:0 -2px;transition:rotate .3s var(--ease)}
+.story[open] .story-go i{rotate:225deg;translate:0 2px}
+.story[open] .story-go span::after{content:" (close)"}
+@media (prefers-reduced-motion:no-preference){
+  .story>summary:hover .story-go{translate:0 -2px}
+  .story-go{transition:translate .25s var(--ease)}
+  .story[open]>summary~*{animation:storyIn .5s var(--ease) both}
+  @keyframes storyIn{from{opacity:0;translate:0 14px}}
+}
 </style>
 </head>
 <body>
@@ -696,13 +732,6 @@ footer .ic{width:16px;height:16px}
 <header class="topbar" id="top">
   <div class="wrap">
     <a class="brand" href="/"><span class="mark"><img src="/site-mark.svg" alt=""></span><span class="bn">Ricky Rampersad Branch</span></a>
-    <nav class="topnav" aria-label="This page">
-      <a href="#real">The seat</a>
-      <a href="#stack">The stack</a>
-      <a href="#code">Our code</a>
-      <a href="#slim">Your first job</a>
-      <a href="#fix">The test</a>
-    </nav>
     <a class="btn btn-1" href="#apply" style="margin-left:auto">Apply <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
   </div>
 </header>
@@ -738,6 +767,308 @@ footer .ic{width:16px;height:16px}
     </div>
   </div>
 </section>
+<nav class="steps" aria-label="Your steps">
+  <div class="wrap">
+    <a class="stp" href="#inshort"><b>1</b>The job</a><span class="stp-line" aria-hidden="true"><i></i></span>
+    <a class="stp" href="#fix"><b>2</b>The test<span class="stx"> &middot; 3 min</span></a><span class="stp-line" aria-hidden="true"><i></i></span>
+    <a class="stp" href="#apply"><b>3</b>Apply<span class="stx"> &middot; 15 min</span></a>
+    <a class="stp-more" href="#story">Full story</a>
+  </div>
+</nav>
+<section id="fix" class="fixsec" aria-labelledby="fixh">
+  <div class="wrap">
+    <div class="rv">
+      <span class="eyebrow">The test &middot; five questions &middot; about three minutes</span>
+      <h2 id="fixh" data-words>Your first morning at the branch. <em>What do you do?</em></h2>
+      <p class="lede">Five things that really happen here. For each one, <strong>pick what you would do first</strong>. There are no trick questions, and you can add a line on why. Your answers go with your application, and Mr Rampersad reads them first.</p>
+    </div>
+    <form class="tqs" id="tqs" novalidate onsubmit="return false">
+      <fieldset class="tq" data-q="client">
+        <legend><span class="tqn">1</span>8:15 a.m. A client e-mails, upset. They paid their premium, but got a letter saying it is overdue. Mr Rampersad is in a meeting until 11.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_client" value="A"><b>A</b><span>Look up the payment, then reply with what you found and when it will be put right.</span></label>
+          <label class="tqc"><input type="radio" name="tq_client" value="B"><b>B</b><span>Reply kindly that Mr Rampersad is in a meeting until 11 and will call them himself as soon as he is out.</span></label>
+          <label class="tqc"><input type="radio" name="tq_client" value="C"><b>C</b><span>Forward the e-mail to the client’s agent to handle.</span></label>
+          <label class="tqc"><input type="radio" name="tq_client" value="D"><b>D</b><span>Tell them the letter goes out automatically and they can ignore it.</span></label>
+        </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="client" autocomplete="off"></label>
+      </fieldset>
+      <fieldset class="tq" data-q="gmail">
+        <legend><span class="tqn">2</span>An agent asks you to send a client’s policy details to his personal Gmail, because he is out of the office.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_gmail" value="A"><b>A</b><span>Send it: he is the client’s agent and he needs it today to help them.</span></label>
+          <label class="tqc"><input type="radio" name="tq_gmail" value="B"><b>B</b><span>Send only the policy number and nothing else.</span></label>
+          <label class="tqc"><input type="radio" name="tq_gmail" value="C"><b>C</b><span>Send it to his work e-mail instead, never a personal one.</span></label>
+          <label class="tqc"><input type="radio" name="tq_gmail" value="D"><b>D</b><span>Leave it until Mr Rampersad is free and can decide.</span></label>
+        </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="gmail" autocomplete="off"></label>
+      </fieldset>
+      <fieldset class="tq" data-q="two">
+        <legend><span class="tqn">3</span>Two urgent things at once. Mr Rampersad needs a report by 10:00, and Sales Support needs a document for the 12 noon mail bag.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_two" value="A"><b>A</b><span>Do whichever one came in first.</span></label>
+          <label class="tqc"><input type="radio" name="tq_two" value="B"><b>B</b><span>Ask the two of them to agree between themselves which comes first.</span></label>
+          <label class="tqc"><input type="radio" name="tq_two" value="C"><b>C</b><span>Work on both at the same time and get each one as far along as you possibly can before the deadlines.</span></label>
+          <label class="tqc"><input type="radio" name="tq_two" value="D"><b>D</b><span>Report first. Tell Sales Support the document will be ready by 11:30.</span></label>
+        </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="two" autocomplete="off"></label>
+      </fieldset>
+      <fieldset class="tq" data-q="late">
+        <legend><span class="tqn">4</span>It is 3:00 p.m. Something you promised for today is not going to be finished.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_late" value="A"><b>A</b><span>Finish it first thing tomorrow morning, before anything else; one day will not make much difference.</span></label>
+          <label class="tqc"><input type="radio" name="tq_late" value="B"><b>B</b><span>Pass it to a colleague who has less on today.</span></label>
+          <label class="tqc"><input type="radio" name="tq_late" value="C"><b>C</b><span>Tell the person now, give a new time, and keep to it.</span></label>
+          <label class="tqc"><input type="radio" name="tq_late" value="D"><b>D</b><span>Send what you have so far and say it is done.</span></label>
+        </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="late" autocomplete="off"></label>
+      </fieldset>
+      <fieldset class="tq" data-q="repeat">
+        <legend><span class="tqn">5</span>The same mistake turns up in the weekly report, every week.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_repeat" value="A"><b>A</b><span>Tell Mr Rampersad about it.</span></label>
+          <label class="tqc"><input type="radio" name="tq_repeat" value="B"><b>B</b><span>Correct it by hand each week before it goes out; it only takes about ten minutes and nobody sees it.</span></label>
+          <label class="tqc"><input type="radio" name="tq_repeat" value="C"><b>C</b><span>Leave it: it was there before you came.</span></label>
+          <label class="tqc"><input type="radio" name="tq_repeat" value="D"><b>D</b><span>Find out why it happens and fix the sheet so it cannot.</span></label>
+        </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="repeat" autocomplete="off"></label>
+      </fieldset>
+      <div class="tqend">
+        <div class="tqprog"><span class="tqbar" aria-hidden="true"><i id="tqBar"></i></span><p class="tqcount" id="tqN" aria-live="polite">0 of 5 answered</p></div>
+        <a class="btn btn-1" href="#apply" id="tqGo">Next: the application form</a>
+      </div>
+    </form>
+  </div>
+</section>
+<section id="apply">
+  <div class="wrap">
+    <div class="fgrid">
+      <div class="rv">
+        <span class="eyebrow">Apply</span>
+        <h2 data-words>Fifteen minutes. <em>Read by one person.</em></h2>
+        <p>Your name, your figures and your answers reach Mr Rampersad and nobody else &mdash; not an inbox the branch shares. If you are employed today, that matters, and we treat it that way.</p>
+        <p class="small">It is a long form and that is deliberate. We are filling one seat, not sorting a hundred CVs, so we would rather read fifteen minutes of your actual thinking than scan a page of job titles. <strong>Have your CV on this device</strong> as a PDF or Word file; it is asked for near the end. Before anything is sent, the form reads your answers back to you and points out anything worth a second look.</p>
+        <ol class="steps">
+          <li>He reads it himself, within 48 hours.</li>
+          <li>If it reads like you, he asks you for one thing you would fix here.</li>
+          <li>Then twenty minutes on the phone, and a straight answer either way.</li>
+        </ol>
+        <p class="small" style="margin-top:var(--sp-l)">Ricky Rampersad is making this hire himself, for his own branch in Chaguanas. Terms and pay are discussed on the call. Prefer to write instead? <a href="mailto:Ricky.Rampersad@myguardiangroup.com?subject=Build%20with%20us%20%E2%80%94%20the%20personal%20assistant%27s%20seat">E-mail him directly</a> or call <a href="tel:+18686785821">678-5821</a>.</p>
+      </div>
+      <div class="rv">
+        <form class="form" id="jf" novalidate autocomplete="on">
+          <div class="rail" id="rail" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="How much of the application is filled in">
+            <p class="rail-top" aria-hidden="true"><b id="railN">0 of 18 answered</b><span id="railS">about 15 minutes</span></p>
+            <div class="rail-bar"><i id="railI"></i></div>
+          </div>
+
+          <!-- 1 ─────────────────────────────────────────────── -->
+          <div class="fsec" data-sec>
+            <h3><b><i>1</i></b>You</h3>
+            <div class="grid">
+              <div class="two">
+                <div><label for="jName">Your name</label><input id="jName" name="name" type="text" autocomplete="name" required></div>
+                <div><label for="jPhone">Phone</label><input id="jPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
+              </div>
+              <div class="two">
+                <div><label for="jMail">E-mail</label><input id="jMail" name="email" type="email" inputmode="email" autocomplete="email" required></div>
+                <div><label for="jTown">Where do you live? <small>&middot; town or area</small></label><input id="jTown" name="town" type="text" autocomplete="address-level2" required placeholder="the branch is in Chaguanas"></div>
+              </div>
+              <fieldset><legend>Getting to Chaguanas</legend>
+                <div class="pills">
+                  <label><input type="radio" name="travel" value="I drive, own vehicle" required><span>I drive</span></label>
+                  <label><input type="radio" name="travel" value="Public transport"><span>Public transport</span></label>
+                  <label><input type="radio" name="travel" value="Dropped, or within walking distance"><span>Dropped or walking</span></label>
+                  <label><input type="radio" name="travel" value="Would need to work it out"><span>Would work it out</span></label>
+                </div>
+              </fieldset>
+            </div>
+          </div>
+
+          <!-- 2 ─────────────────────────────────────────────── -->
+          <div class="fsec" data-sec>
+            <h3><b><i>2</i></b>Where you have worked</h3>
+            <p class="hint">Two jobs is plenty. We are reading the third box, not the first two.</p>
+            <div class="grid">
+              <fieldset><legend>How long have you been working?</legend>
+                <div class="pills">
+                  <label><input type="radio" name="exp" value="Under 2 years" required><span>Under 2 years</span></label>
+                  <label><input type="radio" name="exp" value="2 to 5 years"><span>2&ndash;5 years</span></label>
+                  <label><input type="radio" name="exp" value="5 to 10 years"><span>5&ndash;10 years</span></label>
+                  <label><input type="radio" name="exp" value="Over 10 years"><span>Over 10 years</span></label>
+                </div>
+              </fieldset>
+              <div class="two">
+                <div><label for="e1c">Your current or most recent employer</label><input id="e1c" name="emp_co" type="text" autocomplete="organization" required></div>
+                <div><label for="e1r">Your role there</label><input id="e1r" name="emp_role" type="text" autocomplete="organization-title" required></div>
+              </div>
+              <div><label for="e1d">From and to <small>&middot; e.g. March 2023 &ndash; now</small></label><input id="e1d" name="emp_dates" type="text" required></div>
+              <div>
+                <label for="e1w">What is different there because you worked there?</label>
+                <textarea id="e1w" name="emp_changed" maxlength="500" rows="3" required placeholder="Not your duties — anybody can list duties. One thing that was not the same after you arrived."></textarea>
+                <p class="cc"><span>This is the box that matters most in this section.</span><span><b data-cc="e1w">0</b>/500</span></p>
+              </div>
+              <div class="two">
+                <div><label for="e2c">The employer before that <small>&middot; optional</small></label><input id="e2c" name="emp2_co" type="text"></div>
+                <div><label for="e2r">Your role there <small>&middot; optional</small></label><input id="e2r" name="emp2_role" type="text"></div>
+              </div>
+              <div><label for="jEdu">Highest qualification or training <small>&middot; in plain words, whatever it is</small></label><input id="jEdu" name="edu" type="text" required placeholder="CXC, a diploma, a short course, self-taught — all fine"></div>
+            </div>
+          </div>
+
+          <!-- 3 ─────────────────────────────────────────────── -->
+          <div class="fsec" data-sec>
+            <h3><b><i>3</i></b>Pay, honestly, both ways</h3>
+            <p class="hint">Give us an average month: basic pay plus regular allowances, before deductions. We ask so that the conversation is straight and nobody's time is wasted.</p>
+            <div class="grid">
+              <div class="two">
+                <div>
+                  <label for="payNow">What you earn now <small>&middot; an average month, TT$</small></label>
+                  <select id="payNow" name="pay_now" required>
+                    <option value="">Choose&hellip;</option>
+                    <option>Under $4,000</option><option>$4,000 &ndash; $6,000</option>
+                    <option>$6,000 &ndash; $8,000</option><option>$8,000 &ndash; $10,000</option>
+                    <option>$10,000 &ndash; $14,000</option><option>Over $14,000</option>
+                    <option>Not working at the moment</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="payWant">What you are looking for <small>&middot; monthly, TT$</small></label>
+                  <select id="payWant" name="pay_want" required>
+                    <option value="">Choose&hellip;</option>
+                    <option>Under $4,000</option><option>$4,000 &ndash; $6,000</option>
+                    <option>$6,000 &ndash; $8,000</option><option>$8,000 &ndash; $10,000</option>
+                    <option>$10,000 &ndash; $14,000</option><option>Over $14,000</option>
+                    <option>Open — tell me what the job is worth</option>
+                  </select>
+                </div>
+              </div>
+              <fieldset><legend>If we agreed, when could you start?</legend>
+                <div class="pills">
+                  <label><input type="radio" name="start" value="Immediately" required><span>Immediately</span></label>
+                  <label><input type="radio" name="start" value="Two weeks' notice"><span>Two weeks</span></label>
+                  <label><input type="radio" name="start" value="One month's notice"><span>One month</span></label>
+                  <label><input type="radio" name="start" value="Longer than a month"><span>Longer</span></label>
+                </div>
+              </fieldset>
+            </div>
+          </div>
+
+          <!-- 4 ─────────────────────────────────────────────── -->
+          <div class="fsec" data-sec>
+            <h3><b><i>4</i></b>What you can already do</h3>
+            <p class="hint">Tick anything you have genuinely used, even badly, even once. <strong>Ticking nothing is a real answer</strong> and it does not rule you out &mdash; it only tells us where to start you.</p>
+            <div class="grid">
+              <div class="tools" id="tools">
+                <label><input type="checkbox" name="tool" value="Excel or Sheets formulas"><span>Excel or Sheets formulas</span></label>
+                <label><input type="checkbox" name="tool" value="Pivot tables"><span>Pivot tables</span></label>
+                <label><input type="checkbox" name="tool" value="Google Forms"><span>Google Forms</span></label>
+                <label><input type="checkbox" name="tool" value="Mail merge"><span>Mail merge</span></label>
+                <label><input type="checkbox" name="tool" value="Canva or design"><span>Canva or design</span></label>
+                <label><input type="checkbox" name="tool" value="A CRM (Salesforce or another)"><span>A CRM, any CRM</span></label>
+                <label><input type="checkbox" name="tool" value="WhatsApp Business"><span>WhatsApp Business</span></label>
+                <label><input type="checkbox" name="tool" value="Zapier, Make or Power Automate"><span>Zapier or Make</span></label>
+                <label><input type="checkbox" name="tool" value="AI tools (ChatGPT, Claude, Copilot)"><span>AI tools</span></label>
+                <label><input type="checkbox" name="tool" value="Built a website or a page"><span>Built a page or site</span></label>
+                <label><input type="checkbox" name="tool" value="Google Apps Script"><span>Google Apps Script</span></label>
+                <label><input type="checkbox" name="tool" value="Written code of any kind"><span>Written code, any kind</span></label>
+                <label><input type="checkbox" name="tool" value="None of these yet"><span>None of these yet</span></label>
+              </div>
+              <div><label for="jSelf">Something you taught yourself <small>&middot; it does not have to be work</small></label><input id="jSelf" name="self_taught" type="text" placeholder="optional, but we do read it"></div>
+            </div>
+          </div>
+
+          <!-- 5 ─────────────────────────────────────────────── -->
+          <div class="fsec" data-sec>
+            <h3><b><i>5</i></b>In your own words</h3>
+            <p class="hint">These three decide it. Take your time on them and write them yourself.</p>
+            <div class="grid">
+              <div>
+                <label for="w1">One thing you built or set up that nobody asked you to <small>&middot; what was annoying, what you made, who used it</small></label>
+                <textarea id="w1" name="w_built" maxlength="700" rows="4" required></textarea>
+                <p class="cc"><span>Plain words. A spreadsheet counts.</span><span><b data-cc="w1">0</b>/700</span></p>
+              </div>
+              <div>
+                <label for="w2">The slim-down <small>&middot; pick either job from <a href="#slim">Two real jobs</a> above</small></label>
+                <textarea id="w2" name="w_slim" maxlength="700" rows="4" required placeholder="How would you make it take half the time? You are not expected to know our systems — we want to see how you think about it."></textarea>
+                <p class="cc"><span>How you'd approach it, not a finished plan.</span><span><b data-cc="w2">0</b>/700</span></p>
+              </div>
+              <div>
+                <label for="w3">What do you want on your CV in two years that is not there now?</label>
+                <textarea id="w3" name="w_cv" maxlength="400" rows="3" required></textarea>
+                <p class="cc"><span>Be specific. &ldquo;Growth&rdquo; tells us nothing.</span><span><b data-cc="w3">0</b>/400</span></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6 ─────────────────────────────────────────────── -->
+          <!-- The CV, added 19 Nov 2026: until then this form took none, and
+               two people sent theirs by e-mail instead. Asked for at the end,
+               never first, because the answers above matter more. A phone
+               often has no CV on it, so "I will e-mail it" is a real answer:
+               the gate accepts either, and the review asks once. -->
+          <div class="fsec" data-sec>
+            <h3><b><i>6</i></b>Your CV</h3>
+            <p class="hint">PDF or Word, up to 6 MB. It goes to Mr Rampersad with your answers and nowhere else.</p>
+            <div class="grid">
+              <div>
+                <label for="jCv">Attach your CV</label>
+                <input id="jCv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                <p class="cc"><span id="jCvNote">Nothing attached yet.</span><span></span></p>
+              </div>
+              <label class="later"><input type="checkbox" name="cv_later" id="jCvLater" value="yes"><span>It is not on this device. I will e-mail it to <b>support@rickyrampersadbranch.com</b> quoting the reference I am given.</span></label>
+            </div>
+          </div>
+
+          <!-- 7 ─────────────────────────────────────────────── -->
+          <div class="fsec" data-sec>
+            <h3><b><i>7</i></b>Last things</h3>
+            <div class="grid">
+              <div class="two">
+                <div><label for="jLink">A link to anything you made <small>&middot; optional</small></label><input id="jLink" name="link" type="url" inputmode="url" placeholder="https://"></div>
+                <div><label for="jGh">GitHub username <small>&middot; optional, and almost nobody has one</small></label><input id="jGh" name="gh" type="text" autocomplete="off"></div>
+              </div>
+              <fieldset><legend>Best time for a call</legend>
+                <div class="pills">
+                  <label><input type="radio" name="when" value="Morning" checked><span>Morning</span></label>
+                  <label><input type="radio" name="when" value="Afternoon"><span>Afternoon</span></label>
+                  <label><input type="radio" name="when" value="Evening"><span>Evening</span></label>
+                </div>
+              </fieldset>
+              <div><label for="jHeard">Where did you see this? <small>&middot; optional</small></label><input id="jHeard" name="heard" type="text" placeholder="LinkedIn, WhatsApp, someone told me…"></div>
+            </div>
+          </div>
+
+          <div class="hp" aria-hidden="true"><label for="jWeb" tabindex="-1">Website</label><input id="jWeb" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+          <p class="err" id="jErr" role="alert"></p>
+          <div class="review" id="jRev" hidden tabindex="-1" aria-labelledby="jRevH"></div>
+          <button class="btn btn-1" type="submit" id="jSend">Send it to Mr Rampersad <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <p class="fine">Read by the Branch Manager alone. Nothing is sent to anyone else, and nothing reaches your current employer. Your pay answers are used for the conversation and nothing else.</p>
+        </form>
+        <div class="done" id="jDone" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="alt" id="faq">
+  <div class="wrap">
+    <div class="rv"><span class="eyebrow">Fair questions</span><h2 data-words>What people ask us.</h2></div>
+    <div class="rv" style="margin-top:var(--sp-l);max-width:52rem">
+      <details><summary>I am not a developer. Am I wasting my time?</summary><p>No. Nobody in this branch was hired as a developer and none of us would pass a developer's interview. But you do need to arrive having written <em>something</em> &mdash; an Apps Script, a formula that got away from you, a Zap, a page, something you got an AI to help you finish. That is the bar: low enough for somebody entirely self-taught, high enough that you are building in your first month instead of watching. What cannot be taught is the instinct for a bad process, and that is what we are really reading for.</p></details>
+      <details><summary>I have never touched Apps Script, or Salesforce.</summary><p>Neither had anybody here. They are learnable in weeks if you have already written anything at all, and you would be learning them on real work with AI beside you rather than on a course. What we would ask at the interview is not whether you know them &mdash; it is what you have built with whatever you did have.</p></details>
+      <details><summary>Is this really a personal assistant's job, or a developer's job with a cheaper title?</summary><p>It is genuinely a personal assistant's job. There is real admin every day and it has to be right, because an agent cannot work and a client waits if it is not. The difference from every other admin job is that the second half of your time is spent making the first half smaller, and you are given the tools and the authority to do that. If you only want to build, this is the wrong seat.</p></details>
+      <details><summary>Why is your code public? Is that not a risk?</summary><p>The website is served straight from the repository, so the pages are public by necessity. Client data is the opposite &mdash; it never goes near the code, it lives in a private sheet behind per-client tokens, and the rule is written into the repository's own notes. Keeping those two things apart is one of the first disciplines you would learn.</p></details>
+      <details><summary>I am employed. Will my current employer find out?</summary><p>No. The form goes to the Branch Manager's own address, not to a shared branch inbox, and he is the only person who reads it. We take that seriously because we ask for the same discretion from practising advisors on our other recruiting page.</p></details>
+      <details><summary>What about pay?</summary><p>You tell us on the form what you earn now, on an average month, and pay is discussed openly on the call. It is set by what you can show you have built and run, not by haggling, and you hear the figure before you decide anything. Certification fees are paid, and pay is reviewed at the end of a three-month probation against the 30, 60 and 90-day checkpoints on this page.</p></details>
+      <details><summary>Where is it, and are the hours fixed?</summary><p>The branch is in Chaguanas, Central Trinidad, and this is a seat in the branch &mdash; the admin is physical as well as digital. Hours are the branch's working day; the specifics are part of the conversation.</p></details>
+      <details><summary>What if I do the GitHub issue and you say no?</summary><p>You will have read a real production codebase and written a clear technical issue about it, in public, with your name on it. That is a genuinely useful thing to have done either way, and we will tell you plainly why rather than leaving you guessing.</p></details>
+    </div>
+  </div>
+</section>
+
+<details class="story" id="story">
+  <summary><span class="wrap"><span><span class="story-k">Want to know more?</span><span class="story-t">The full story</span><span class="story-s">The tools you would use, what a week looks like, the team, pay and your first 90 days, and how we choose.</span></span><span class="story-go"><span>Read it</span><i aria-hidden="true"></i></span></span></summary>
+
 
 
 <!-- ══════════════════ HERO ══════════════════ -->
@@ -815,82 +1146,7 @@ footer .ic{width:16px;height:16px}
   </div>
 </section>
 
-<!-- ══════════════════ THE TEST IS THE AD ══════════════════
-     The interview for this seat has always been one question: find something
-     here that is clumsy, missing, or would save somebody an hour, and say how
-     you would fix it. So the page asks it on the way in, with a real branch
-     form, rather than describing it in a paragraph nobody reads.
 
-     Twelve things are wrong with the form below. The number is never shown
-     and the faults are never named on screen: the moment a candidate can see
-     the answers it stops being a judgement and becomes a puzzle hunt, and the
-     thing being measured is what they NOTICE, not what they can guess. The
-     explanations live in FIXES[] and travel to the Branch Manager only. -->
-<section id="fix" class="fixsec" aria-labelledby="fixh">
-  <div class="wrap">
-    <div class="rv">
-      <span class="eyebrow">The test &middot; five questions &middot; about three minutes</span>
-      <h2 id="fixh" data-words>Your first morning at the branch. <em>What do you do?</em></h2>
-      <p class="lede">Five things that really happen here. For each one, <strong>pick what you would do first</strong>. There are no trick questions, and you can add a line on why. Your answers go with your application, and Mr Rampersad reads them first.</p>
-    </div>
-    <form class="tqs" id="tqs" novalidate onsubmit="return false">
-      <fieldset class="tq" data-q="client">
-        <legend><span class="tqn">1</span>8:15 a.m. A client e-mails, upset. They paid their premium, but got a letter saying it is overdue. Mr Rampersad is in a meeting until 11.</legend>
-        <div class="tqo">
-          <label class="tqc"><input type="radio" name="tq_client" value="A"><b>A</b><span>Look up the payment, then reply with what you found and when it will be put right.</span></label>
-          <label class="tqc"><input type="radio" name="tq_client" value="B"><b>B</b><span>Reply kindly that Mr Rampersad is in a meeting until 11 and will call them himself as soon as he is out.</span></label>
-          <label class="tqc"><input type="radio" name="tq_client" value="C"><b>C</b><span>Forward the e-mail to the client’s agent to handle.</span></label>
-          <label class="tqc"><input type="radio" name="tq_client" value="D"><b>D</b><span>Tell them the letter goes out automatically and they can ignore it.</span></label>
-        </div>
-        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="client" autocomplete="off"></label>
-      </fieldset>
-      <fieldset class="tq" data-q="gmail">
-        <legend><span class="tqn">2</span>An agent asks you to send a client’s policy details to his personal Gmail, because he is out of the office.</legend>
-        <div class="tqo">
-          <label class="tqc"><input type="radio" name="tq_gmail" value="A"><b>A</b><span>Send it: he is the client’s agent and he needs it today to help them.</span></label>
-          <label class="tqc"><input type="radio" name="tq_gmail" value="B"><b>B</b><span>Send only the policy number and nothing else.</span></label>
-          <label class="tqc"><input type="radio" name="tq_gmail" value="C"><b>C</b><span>Send it to his work e-mail instead, never a personal one.</span></label>
-          <label class="tqc"><input type="radio" name="tq_gmail" value="D"><b>D</b><span>Leave it until Mr Rampersad is free and can decide.</span></label>
-        </div>
-        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="gmail" autocomplete="off"></label>
-      </fieldset>
-      <fieldset class="tq" data-q="two">
-        <legend><span class="tqn">3</span>Two urgent things at once. Mr Rampersad needs a report by 10:00, and Sales Support needs a document for the 12 noon mail bag.</legend>
-        <div class="tqo">
-          <label class="tqc"><input type="radio" name="tq_two" value="A"><b>A</b><span>Do whichever one came in first.</span></label>
-          <label class="tqc"><input type="radio" name="tq_two" value="B"><b>B</b><span>Ask the two of them to agree between themselves which comes first.</span></label>
-          <label class="tqc"><input type="radio" name="tq_two" value="C"><b>C</b><span>Work on both at the same time and get each one as far along as you possibly can before the deadlines.</span></label>
-          <label class="tqc"><input type="radio" name="tq_two" value="D"><b>D</b><span>Report first. Tell Sales Support the document will be ready by 11:30.</span></label>
-        </div>
-        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="two" autocomplete="off"></label>
-      </fieldset>
-      <fieldset class="tq" data-q="late">
-        <legend><span class="tqn">4</span>It is 3:00 p.m. Something you promised for today is not going to be finished.</legend>
-        <div class="tqo">
-          <label class="tqc"><input type="radio" name="tq_late" value="A"><b>A</b><span>Finish it first thing tomorrow morning, before anything else; one day will not make much difference.</span></label>
-          <label class="tqc"><input type="radio" name="tq_late" value="B"><b>B</b><span>Pass it to a colleague who has less on today.</span></label>
-          <label class="tqc"><input type="radio" name="tq_late" value="C"><b>C</b><span>Tell the person now, give a new time, and keep to it.</span></label>
-          <label class="tqc"><input type="radio" name="tq_late" value="D"><b>D</b><span>Send what you have so far and say it is done.</span></label>
-        </div>
-        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="late" autocomplete="off"></label>
-      </fieldset>
-      <fieldset class="tq" data-q="repeat">
-        <legend><span class="tqn">5</span>The same mistake turns up in the weekly report, every week.</legend>
-        <div class="tqo">
-          <label class="tqc"><input type="radio" name="tq_repeat" value="A"><b>A</b><span>Tell Mr Rampersad about it.</span></label>
-          <label class="tqc"><input type="radio" name="tq_repeat" value="B"><b>B</b><span>Correct it by hand each week before it goes out; it only takes about ten minutes and nobody sees it.</span></label>
-          <label class="tqc"><input type="radio" name="tq_repeat" value="C"><b>C</b><span>Leave it: it was there before you came.</span></label>
-          <label class="tqc"><input type="radio" name="tq_repeat" value="D"><b>D</b><span>Find out why it happens and fix the sheet so it cannot.</span></label>
-        </div>
-        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="repeat" autocomplete="off"></label>
-      </fieldset>
-      <div class="tqend">
-        <p class="tqcount" id="tqN" aria-live="polite">0 of 5 answered</p>
-        <a class="btn btn-1" href="#apply" id="tqGo">Next: the application form</a>
-      </div>
-    </form>
-  </div>
-</section>
 
 
 
@@ -1167,216 +1423,7 @@ footer .ic{width:16px;height:16px}
 </section>
 
 <!-- ══════════════════ APPLY ══════════════════ -->
-<section id="apply">
-  <div class="wrap">
-    <div class="fgrid">
-      <div class="rv">
-        <span class="eyebrow">Apply</span>
-        <h2 data-words>Fifteen minutes. <em>Read by one person.</em></h2>
-        <p>Your name, your figures and your answers reach Mr Rampersad and nobody else &mdash; not an inbox the branch shares. If you are employed today, that matters, and we treat it that way.</p>
-        <p class="small">It is a long form and that is deliberate. We are filling one seat, not sorting a hundred CVs, so we would rather read fifteen minutes of your actual thinking than scan a page of job titles. <strong>Have your CV on this device</strong> as a PDF or Word file; it is asked for near the end. Before anything is sent, the form reads your answers back to you and points out anything worth a second look.</p>
-        <ol class="steps">
-          <li>He reads it himself, within 48 hours.</li>
-          <li>If it reads like you, he asks you for one thing you would fix here.</li>
-          <li>Then twenty minutes on the phone, and a straight answer either way.</li>
-        </ol>
-        <p class="small" style="margin-top:var(--sp-l)">Ricky Rampersad is making this hire himself, for his own branch in Chaguanas. Terms and pay are discussed on the call. Prefer to write instead? <a href="mailto:Ricky.Rampersad@myguardiangroup.com?subject=Build%20with%20us%20%E2%80%94%20the%20personal%20assistant%27s%20seat">E-mail him directly</a> or call <a href="tel:+18686785821">678-5821</a>.</p>
-      </div>
-      <div class="rv">
-        <form class="form" id="jf" novalidate autocomplete="on">
-          <div class="rail" id="rail" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="How much of the application is filled in">
-            <p class="rail-top" aria-hidden="true"><b id="railN">0 of 18 answered</b><span id="railS">about 15 minutes</span></p>
-            <div class="rail-bar"><i id="railI"></i></div>
-          </div>
 
-          <!-- 1 ─────────────────────────────────────────────── -->
-          <div class="fsec" data-sec>
-            <h3><b><i>1</i></b>You</h3>
-            <div class="grid">
-              <div class="two">
-                <div><label for="jName">Your name</label><input id="jName" name="name" type="text" autocomplete="name" required></div>
-                <div><label for="jPhone">Phone</label><input id="jPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
-              </div>
-              <div class="two">
-                <div><label for="jMail">E-mail</label><input id="jMail" name="email" type="email" inputmode="email" autocomplete="email" required></div>
-                <div><label for="jTown">Where do you live? <small>&middot; town or area</small></label><input id="jTown" name="town" type="text" autocomplete="address-level2" required placeholder="the branch is in Chaguanas"></div>
-              </div>
-              <fieldset><legend>Getting to Chaguanas</legend>
-                <div class="pills">
-                  <label><input type="radio" name="travel" value="I drive, own vehicle" required><span>I drive</span></label>
-                  <label><input type="radio" name="travel" value="Public transport"><span>Public transport</span></label>
-                  <label><input type="radio" name="travel" value="Dropped, or within walking distance"><span>Dropped or walking</span></label>
-                  <label><input type="radio" name="travel" value="Would need to work it out"><span>Would work it out</span></label>
-                </div>
-              </fieldset>
-            </div>
-          </div>
-
-          <!-- 2 ─────────────────────────────────────────────── -->
-          <div class="fsec" data-sec>
-            <h3><b><i>2</i></b>Where you have worked</h3>
-            <p class="hint">Two jobs is plenty. We are reading the third box, not the first two.</p>
-            <div class="grid">
-              <fieldset><legend>How long have you been working?</legend>
-                <div class="pills">
-                  <label><input type="radio" name="exp" value="Under 2 years" required><span>Under 2 years</span></label>
-                  <label><input type="radio" name="exp" value="2 to 5 years"><span>2&ndash;5 years</span></label>
-                  <label><input type="radio" name="exp" value="5 to 10 years"><span>5&ndash;10 years</span></label>
-                  <label><input type="radio" name="exp" value="Over 10 years"><span>Over 10 years</span></label>
-                </div>
-              </fieldset>
-              <div class="two">
-                <div><label for="e1c">Your current or most recent employer</label><input id="e1c" name="emp_co" type="text" autocomplete="organization" required></div>
-                <div><label for="e1r">Your role there</label><input id="e1r" name="emp_role" type="text" autocomplete="organization-title" required></div>
-              </div>
-              <div><label for="e1d">From and to <small>&middot; e.g. March 2023 &ndash; now</small></label><input id="e1d" name="emp_dates" type="text" required></div>
-              <div>
-                <label for="e1w">What is different there because you worked there?</label>
-                <textarea id="e1w" name="emp_changed" maxlength="500" rows="3" required placeholder="Not your duties — anybody can list duties. One thing that was not the same after you arrived."></textarea>
-                <p class="cc"><span>This is the box that matters most in this section.</span><span><b data-cc="e1w">0</b>/500</span></p>
-              </div>
-              <div class="two">
-                <div><label for="e2c">The employer before that <small>&middot; optional</small></label><input id="e2c" name="emp2_co" type="text"></div>
-                <div><label for="e2r">Your role there <small>&middot; optional</small></label><input id="e2r" name="emp2_role" type="text"></div>
-              </div>
-              <div><label for="jEdu">Highest qualification or training <small>&middot; in plain words, whatever it is</small></label><input id="jEdu" name="edu" type="text" required placeholder="CXC, a diploma, a short course, self-taught — all fine"></div>
-            </div>
-          </div>
-
-          <!-- 3 ─────────────────────────────────────────────── -->
-          <div class="fsec" data-sec>
-            <h3><b><i>3</i></b>Pay, honestly, both ways</h3>
-            <p class="hint">Give us an average month: basic pay plus regular allowances, before deductions. We ask so that the conversation is straight and nobody's time is wasted.</p>
-            <div class="grid">
-              <div class="two">
-                <div>
-                  <label for="payNow">What you earn now <small>&middot; an average month, TT$</small></label>
-                  <select id="payNow" name="pay_now" required>
-                    <option value="">Choose&hellip;</option>
-                    <option>Under $4,000</option><option>$4,000 &ndash; $6,000</option>
-                    <option>$6,000 &ndash; $8,000</option><option>$8,000 &ndash; $10,000</option>
-                    <option>$10,000 &ndash; $14,000</option><option>Over $14,000</option>
-                    <option>Not working at the moment</option>
-                  </select>
-                </div>
-                <div>
-                  <label for="payWant">What you are looking for <small>&middot; monthly, TT$</small></label>
-                  <select id="payWant" name="pay_want" required>
-                    <option value="">Choose&hellip;</option>
-                    <option>Under $4,000</option><option>$4,000 &ndash; $6,000</option>
-                    <option>$6,000 &ndash; $8,000</option><option>$8,000 &ndash; $10,000</option>
-                    <option>$10,000 &ndash; $14,000</option><option>Over $14,000</option>
-                    <option>Open — tell me what the job is worth</option>
-                  </select>
-                </div>
-              </div>
-              <fieldset><legend>If we agreed, when could you start?</legend>
-                <div class="pills">
-                  <label><input type="radio" name="start" value="Immediately" required><span>Immediately</span></label>
-                  <label><input type="radio" name="start" value="Two weeks' notice"><span>Two weeks</span></label>
-                  <label><input type="radio" name="start" value="One month's notice"><span>One month</span></label>
-                  <label><input type="radio" name="start" value="Longer than a month"><span>Longer</span></label>
-                </div>
-              </fieldset>
-            </div>
-          </div>
-
-          <!-- 4 ─────────────────────────────────────────────── -->
-          <div class="fsec" data-sec>
-            <h3><b><i>4</i></b>What you can already do</h3>
-            <p class="hint">Tick anything you have genuinely used, even badly, even once. <strong>Ticking nothing is a real answer</strong> and it does not rule you out &mdash; it only tells us where to start you.</p>
-            <div class="grid">
-              <div class="tools" id="tools">
-                <label><input type="checkbox" name="tool" value="Excel or Sheets formulas"><span>Excel or Sheets formulas</span></label>
-                <label><input type="checkbox" name="tool" value="Pivot tables"><span>Pivot tables</span></label>
-                <label><input type="checkbox" name="tool" value="Google Forms"><span>Google Forms</span></label>
-                <label><input type="checkbox" name="tool" value="Mail merge"><span>Mail merge</span></label>
-                <label><input type="checkbox" name="tool" value="Canva or design"><span>Canva or design</span></label>
-                <label><input type="checkbox" name="tool" value="A CRM (Salesforce or another)"><span>A CRM, any CRM</span></label>
-                <label><input type="checkbox" name="tool" value="WhatsApp Business"><span>WhatsApp Business</span></label>
-                <label><input type="checkbox" name="tool" value="Zapier, Make or Power Automate"><span>Zapier or Make</span></label>
-                <label><input type="checkbox" name="tool" value="AI tools (ChatGPT, Claude, Copilot)"><span>AI tools</span></label>
-                <label><input type="checkbox" name="tool" value="Built a website or a page"><span>Built a page or site</span></label>
-                <label><input type="checkbox" name="tool" value="Google Apps Script"><span>Google Apps Script</span></label>
-                <label><input type="checkbox" name="tool" value="Written code of any kind"><span>Written code, any kind</span></label>
-                <label><input type="checkbox" name="tool" value="None of these yet"><span>None of these yet</span></label>
-              </div>
-              <div><label for="jSelf">Something you taught yourself <small>&middot; it does not have to be work</small></label><input id="jSelf" name="self_taught" type="text" placeholder="optional, but we do read it"></div>
-            </div>
-          </div>
-
-          <!-- 5 ─────────────────────────────────────────────── -->
-          <div class="fsec" data-sec>
-            <h3><b><i>5</i></b>In your own words</h3>
-            <p class="hint">These three decide it. Take your time on them and write them yourself.</p>
-            <div class="grid">
-              <div>
-                <label for="w1">One thing you built or set up that nobody asked you to <small>&middot; what was annoying, what you made, who used it</small></label>
-                <textarea id="w1" name="w_built" maxlength="700" rows="4" required></textarea>
-                <p class="cc"><span>Plain words. A spreadsheet counts.</span><span><b data-cc="w1">0</b>/700</span></p>
-              </div>
-              <div>
-                <label for="w2">The slim-down <small>&middot; pick either job from <a href="#slim">Two real jobs</a> above</small></label>
-                <textarea id="w2" name="w_slim" maxlength="700" rows="4" required placeholder="How would you make it take half the time? You are not expected to know our systems — we want to see how you think about it."></textarea>
-                <p class="cc"><span>How you'd approach it, not a finished plan.</span><span><b data-cc="w2">0</b>/700</span></p>
-              </div>
-              <div>
-                <label for="w3">What do you want on your CV in two years that is not there now?</label>
-                <textarea id="w3" name="w_cv" maxlength="400" rows="3" required></textarea>
-                <p class="cc"><span>Be specific. &ldquo;Growth&rdquo; tells us nothing.</span><span><b data-cc="w3">0</b>/400</span></p>
-              </div>
-            </div>
-          </div>
-
-          <!-- 6 ─────────────────────────────────────────────── -->
-          <!-- The CV, added 19 Nov 2026: until then this form took none, and
-               two people sent theirs by e-mail instead. Asked for at the end,
-               never first, because the answers above matter more. A phone
-               often has no CV on it, so "I will e-mail it" is a real answer:
-               the gate accepts either, and the review asks once. -->
-          <div class="fsec" data-sec>
-            <h3><b><i>6</i></b>Your CV</h3>
-            <p class="hint">PDF or Word, up to 6 MB. It goes to Mr Rampersad with your answers and nowhere else.</p>
-            <div class="grid">
-              <div>
-                <label for="jCv">Attach your CV</label>
-                <input id="jCv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-                <p class="cc"><span id="jCvNote">Nothing attached yet.</span><span></span></p>
-              </div>
-              <label class="later"><input type="checkbox" name="cv_later" id="jCvLater" value="yes"><span>It is not on this device. I will e-mail it to <b>support@rickyrampersadbranch.com</b> quoting the reference I am given.</span></label>
-            </div>
-          </div>
-
-          <!-- 7 ─────────────────────────────────────────────── -->
-          <div class="fsec" data-sec>
-            <h3><b><i>7</i></b>Last things</h3>
-            <div class="grid">
-              <div class="two">
-                <div><label for="jLink">A link to anything you made <small>&middot; optional</small></label><input id="jLink" name="link" type="url" inputmode="url" placeholder="https://"></div>
-                <div><label for="jGh">GitHub username <small>&middot; optional, and almost nobody has one</small></label><input id="jGh" name="gh" type="text" autocomplete="off"></div>
-              </div>
-              <fieldset><legend>Best time for a call</legend>
-                <div class="pills">
-                  <label><input type="radio" name="when" value="Morning" checked><span>Morning</span></label>
-                  <label><input type="radio" name="when" value="Afternoon"><span>Afternoon</span></label>
-                  <label><input type="radio" name="when" value="Evening"><span>Evening</span></label>
-                </div>
-              </fieldset>
-              <div><label for="jHeard">Where did you see this? <small>&middot; optional</small></label><input id="jHeard" name="heard" type="text" placeholder="LinkedIn, WhatsApp, someone told me…"></div>
-            </div>
-          </div>
-
-          <div class="hp" aria-hidden="true"><label for="jWeb" tabindex="-1">Website</label><input id="jWeb" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-          <p class="err" id="jErr" role="alert"></p>
-          <div class="review" id="jRev" hidden tabindex="-1" aria-labelledby="jRevH"></div>
-          <button class="btn btn-1" type="submit" id="jSend">Send it to Mr Rampersad <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-          <p class="fine">Read by the Branch Manager alone. Nothing is sent to anyone else, and nothing reaches your current employer. Your pay answers are used for the conversation and nothing else.</p>
-        </form>
-        <div class="done" id="jDone" role="status" aria-live="polite"></div>
-      </div>
-    </div>
-  </div>
-</section>
 
 <!-- ══════════════════ THE OTHER DOOR ══════════════════ -->
 <section class="dark" id="agents">
@@ -1396,21 +1443,10 @@ footer .ic{width:16px;height:16px}
 </section>
 
 <!-- ══════════════════ FAQ ══════════════════ -->
-<section class="alt" id="faq">
-  <div class="wrap">
-    <div class="rv"><span class="eyebrow">Fair questions</span><h2 data-words>What people ask us.</h2></div>
-    <div class="rv" style="margin-top:var(--sp-l);max-width:52rem">
-      <details><summary>I am not a developer. Am I wasting my time?</summary><p>No. Nobody in this branch was hired as a developer and none of us would pass a developer's interview. But you do need to arrive having written <em>something</em> &mdash; an Apps Script, a formula that got away from you, a Zap, a page, something you got an AI to help you finish. That is the bar: low enough for somebody entirely self-taught, high enough that you are building in your first month instead of watching. What cannot be taught is the instinct for a bad process, and that is what we are really reading for.</p></details>
-      <details><summary>I have never touched Apps Script, or Salesforce.</summary><p>Neither had anybody here. They are learnable in weeks if you have already written anything at all, and you would be learning them on real work with AI beside you rather than on a course. What we would ask at the interview is not whether you know them &mdash; it is what you have built with whatever you did have.</p></details>
-      <details><summary>Is this really a personal assistant's job, or a developer's job with a cheaper title?</summary><p>It is genuinely a personal assistant's job. There is real admin every day and it has to be right, because an agent cannot work and a client waits if it is not. The difference from every other admin job is that the second half of your time is spent making the first half smaller, and you are given the tools and the authority to do that. If you only want to build, this is the wrong seat.</p></details>
-      <details><summary>Why is your code public? Is that not a risk?</summary><p>The website is served straight from the repository, so the pages are public by necessity. Client data is the opposite &mdash; it never goes near the code, it lives in a private sheet behind per-client tokens, and the rule is written into the repository's own notes. Keeping those two things apart is one of the first disciplines you would learn.</p></details>
-      <details><summary>I am employed. Will my current employer find out?</summary><p>No. The form goes to the Branch Manager's own address, not to a shared branch inbox, and he is the only person who reads it. We take that seriously because we ask for the same discretion from practising advisors on our other recruiting page.</p></details>
-      <details><summary>What about pay?</summary><p>You tell us on the form what you earn now, on an average month, and pay is discussed openly on the call. It is set by what you can show you have built and run, not by haggling, and you hear the figure before you decide anything. Certification fees are paid, and pay is reviewed at the end of a three-month probation against the 30, 60 and 90-day checkpoints on this page.</p></details>
-      <details><summary>Where is it, and are the hours fixed?</summary><p>The branch is in Chaguanas, Central Trinidad, and this is a seat in the branch &mdash; the admin is physical as well as digital. Hours are the branch's working day; the specifics are part of the conversation.</p></details>
-      <details><summary>What if I do the GitHub issue and you say no?</summary><p>You will have read a real production codebase and written a clear technical issue about it, in public, with your name on it. That is a genuinely useful thing to have done either way, and we will tell you plainly why rather than leaving you guessing.</p></details>
-    </div>
-  </div>
-</section>
+
+
+
+</details>
 
 <footer>
   <div class="wrap">
@@ -1557,7 +1593,7 @@ footer .ic{width:16px;height:16px}
     function load(){try{var o=JSON.parse(sessionStorage.getItem(KEY)||'{}');KEYS.forEach(function(k){var v=o[k]||[];
       if(v[0]){var r=box.querySelector('input[name="tq_'+k+'"][value="'+v[0]+'"]');if(r)r.checked=true}
       if(v[1]){var w=box.querySelector('[data-why="'+k+'"]');if(w)w.value=v[1]}})}catch(x){}}
-    function draw(){var n=count();nEl.textContent=n+' of '+TOTAL+' answered'+(n===TOTAL?'. Thank you.':'')}
+    function draw(){var n=count();nEl.textContent=n+' of '+TOTAL+' answered'+(n===TOTAL?'. Thank you.':'');var bar=document.getElementById('tqBar');if(bar)bar.style.scale=(n/TOTAL)+' 1'}
     box.addEventListener('change',function(){save();draw()});
     box.addEventListener('input',save);
     window.__rrbFix=function(){
@@ -1914,6 +1950,35 @@ footer .ic{width:16px;height:16px}
 (function(){var u='https://script.google.com/macros/s/AKfycbzL03on4sbwsbXd26RvV3cR_OxzGxf2058IJhMiQsMTA74bslyS_HXsmhCEeiSoho4F/exec';if(u.indexOf('http')!==0)return;try{
 (new Image()).src=u+'?p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent((document.referrer||'').slice(0,200))+'&z='+Date.now();
 }catch(e){}})();
+</script>
+
+<script>
+/* the step guide and the folded story (6 Dec 2026) */
+(function(){
+  var d=document, tb=d.querySelector('.topbar');
+  function tbh(){if(tb)d.documentElement.style.setProperty('--tbh',tb.offsetHeight+'px')}
+  tbh(); addEventListener('resize',tbh);
+  var story=d.getElementById('story');
+  function openFor(hash){
+    if(!story||!hash||hash.length<2)return;
+    var el; try{el=d.querySelector(hash)}catch(e){return}
+    if(el&&story.contains(el)&&el!==story&&!story.open){story.open=true;setTimeout(function(){el.scrollIntoView({block:'start'})},30)}
+  }
+  d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)openFor(a.getAttribute('href'))});
+  addEventListener('hashchange',function(){openFor(location.hash)});
+  openFor(location.hash);
+  var steps=[].slice.call(d.querySelectorAll('.stp')), lines=[].slice.call(d.querySelectorAll('.stp-line'));
+  var targets=steps.map(function(s){return d.querySelector(s.getAttribute('href'))});
+  function mark(){
+    var y=(tb?tb.offsetHeight:64)+80, idx=0;
+    targets.forEach(function(t,i){if(t&&t.getBoundingClientRect().top<=y+120)idx=i});
+    if(story&&story.getBoundingClientRect().top<y)idx=targets.length-1;
+    steps.forEach(function(s,i){s.classList.toggle('on',i===idx);s.classList.toggle('done',i<idx);if(i===idx)s.setAttribute('aria-current','step');else s.removeAttribute('aria-current')});
+    lines.forEach(function(l,i){l.classList.toggle('done',i<idx)});
+  }
+  var tick=false; addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(function(){tick=false;mark()})}},{passive:true});
+  mark();
+})();
 </script>
 </body>
 </html>
