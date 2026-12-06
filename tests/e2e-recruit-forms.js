@@ -159,7 +159,7 @@ async function sends(br, key, label) {
 
 /* The CV and the read-back (19 Nov 2026). No CV and no "I will e-mail it"
    is refused at the CV box; with the box ticked, the read-back names what a
-   careful reader would notice (the form not marked, an e-mail in the GitHub
+   careful reader would notice (the questions not answered, an e-mail in the GitHub
    box, thin answers), fixes the GitHub box in one tap, and "Send it as it is"
    files with what they sent past. A strong application with a CV goes
    straight through, and the CV travels. */
@@ -180,7 +180,7 @@ async function reviewFlow(br) {
     await submit(p);
     const shown = await read(p, '#jRev', e => e.hidden ? '' : e.textContent, '');
     ok('  the read-back opens instead of sending', !state.posted && !!shown);
-    ok('  it points to the form at the top', /not marked the form/.test(shown), shown.slice(0, 120));
+    ok('  it points to the test at the top', /not answered the five questions/.test(shown), shown.slice(0, 120));
     ok('  it notices the e-mail in the GitHub box', /GitHub box/.test(shown));
     ok('  it notices the general two-year line', /two-year CV line/.test(shown));
     const btns = await p.$$('#jRev li button');
@@ -193,17 +193,18 @@ async function reviewFlow(br) {
     const get = k => ((f.find(x => x.k === k) || {}).value || '');
     ok('  "Send it as it is" files it', state.posted);
     ok('  it says the CV will follow by e-mail', /will e-mail it/.test(get('cv_later')), get('cv_later'));
-    ok('  it records what they sent past', /form not marked/.test(get('review')), get('review'));
+    ok('  it records what they sent past', /questions not answered/.test(get('review')), get('review'));
     const done = await read(p, '#jDone', e => e.textContent, '');
     ok('  the thank-you tells them to quote the reference with the CV', /TEST-0001 in the subject/.test(done));
     await p.close(); }
   { const { p, state } = await open(br, form.url, 390);
     const STRONG = 'I built a Google Sheets tracker with an Apps Script that e-mails the manager each morning; it cut our follow-up time from two days to one hour for a team of six.';
     await fill(p, form, { w_built: STRONG, w_slim: STRONG, emp_changed: STRONG, w_cv: 'A Salesforce Administrator certification and two automations I built that the branch still uses.', tool: 'x' });
-    await p.evaluate(() => { const b = [...document.querySelectorAll('button.spot')].slice(0, 3); b.forEach(x => x.click()); });
+    await p.evaluate(() => { [...document.querySelectorAll('#tqs fieldset')].slice(0, 3).forEach(f => f.querySelector('input[type=radio]').click()); });
     await submit(p);
     await p.waitForTimeout(1200);
     ok('  a strong application with a CV goes straight through', state.posted);
+    ok('  the test answers travel with it', /answered/.test(((state.body.fields||[]).find(x=>x.k==='score')||{}).value||''));
     ok('  the CV travels with it', !!(state.body && state.body.cv && /^data:application\/pdf;base64,/.test(state.body.cv.data)));
     const done = await read(p, '#jDone', e => e.textContent, '');
     ok('  the thank-you says the CV went', /CV went with it/.test(done));

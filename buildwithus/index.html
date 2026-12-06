@@ -644,6 +644,26 @@ footer .ic{width:16px;height:16px}
 .qs-col p{margin:0;color:var(--body);font-size:1rem;line-height:1.5}
 .qs-cta{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
 .qs-cta small{color:var(--muted);font-size:.9rem}
+
+/* ── the test (6 Dec 2026): five first-morning situations, pick one each.
+   Replaced the spot-the-faults form, which applicants found hard to follow. ── */
+.tqs{display:grid;gap:var(--sp-m);margin-top:var(--sp-l);max-width:52rem}
+.tq{margin:0;border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:clamp(1rem,2.5vw,1.5rem);min-width:0;box-shadow:var(--e1)}
+.tq legend{float:left;width:100%;padding:0;margin:0 0 .9rem;display:flex;gap:.7rem;align-items:flex-start;font:600 1.08rem/1.45 var(--text);color:var(--ink)}
+.tq legend+*{clear:both}
+.tqn{flex:none;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--a);color:#fff;font:700 .95rem/1 var(--display)}
+.tqo{display:grid;gap:.5rem}
+.tqc{display:flex;gap:.7rem;align-items:flex-start;padding:.75rem .9rem;border:1px solid var(--line-strong);border-radius:var(--r-s);cursor:pointer;min-height:48px;line-height:1.45;color:var(--body)}
+.tqc input{position:absolute;opacity:0;pointer-events:none}
+.tqc b{flex:none;display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;border:2px solid var(--line-strong);font:700 .8rem/1 var(--text);color:var(--muted)}
+.tqc:hover{border-color:var(--a)}
+.tqc:has(input:focus-visible){outline:3px solid var(--a);outline-offset:2px}
+.tqc:has(input:checked){border-color:var(--a);background:var(--a-tint)}
+.tqc:has(input:checked) b{background:var(--a);border-color:var(--a);color:#fff}
+.tqw{display:grid;gap:.35rem;margin-top:.8rem;font-size:.95rem;color:var(--muted)}
+.tqw input{font:inherit;font-size:max(16px,1rem);color:var(--body);padding:.65rem .8rem;border:1px solid var(--line-strong);border-radius:var(--r-s);background:var(--bg);min-height:44px;width:100%}
+.tqend{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:center}
+.tqcount{margin:0;font:600 1rem/1.3 var(--text);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -748,7 +768,7 @@ footer .ic{width:16px;height:16px}
         <p class="hsub"><strong>&ldquo;Everyone calls me to fix it.&rdquo;</strong> Right now, when a script stalls, a trigger stops or something is stuck on a server, the whole branch rings the Branch Manager. This seat is the person who keeps every system we have built up and running, so that call comes to you, and gets answered.</p>
         <p class="hsub"><strong>The next big thing:</strong> HELP 868, the branch&rsquo;s new WhatsApp line, connected to Claude and to Salesforce. It needs one dedicated person to make it brilliant.</p>
         <div class="ctas">
-          <a class="btn btn-1" href="#fix">Fix our form <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-1" href="#fix">Take the 3-minute test <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
           <a class="btn btn-2" href="#real">What the job actually is</a>
           <a class="btn btn-2" href="#cv">What goes on your CV</a>
         </div>
@@ -806,116 +826,66 @@ footer .ic{width:16px;height:16px}
 <section id="fix" class="fixsec" aria-labelledby="fixh">
   <div class="wrap">
     <div class="rv">
-      <span class="eyebrow">No CV. No cover letter.</span>
-      <h2 id="fixh" data-words>This is the job you have now. <em>Fix it.</em></h2>
-      <p class="lede">Below is the kind of form a branch runs on &mdash; ours looked like this once. <strong>Tap anything that is wrong with it.</strong> You do not have to know how to fix it, and there is no list of right answers. We only want to see what you notice.</p>
+      <span class="eyebrow">The test &middot; five questions &middot; about three minutes</span>
+      <h2 id="fixh" data-words>Your first morning at the branch. <em>What do you do?</em></h2>
+      <p class="lede">Five things that really happen here. For each one, <strong>pick what you would do first</strong>. There are no trick questions, and you can add a line on why. Your answers go with your application, and Mr Rampersad reads them first.</p>
     </div>
-
-    <noscript><p class="fixns">This part needs a script to run, and your browser is blocking it. The application further down the page works without one &mdash; or write to us and say what you would have marked.</p></noscript>
-
-    <div class="fixgrid" id="fixgrid" hidden>
-      <!-- the sheet: a photocopied internal form, which is what makes the
-           person we want wince on sight -->
-      <div class="sheet" role="group" aria-label="A branch form with things wrong with it. Tap any part you think is wrong.">
-        <div class="shead">
-          <div><b>GL&nbsp;114</b> <span>Rev. 2014</span></div>
-          <div class="sttl">Petty Cash &amp; Document Transmittal Request</div>
+    <form class="tqs" id="tqs" novalidate onsubmit="return false">
+      <fieldset class="tq" data-q="client">
+        <legend><span class="tqn">1</span>8:15 a.m. A client e-mails, upset. They paid their premium, but got a letter saying it is overdue. Mr Rampersad is in a meeting until 11.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_client" value="A"><b>A</b><span>Look up the payment, then reply with what you found and when it will be put right.</span></label>
+          <label class="tqc"><input type="radio" name="tq_client" value="B"><b>B</b><span>Reply kindly that Mr Rampersad is in a meeting until 11 and will call them himself as soon as he is out.</span></label>
+          <label class="tqc"><input type="radio" name="tq_client" value="C"><b>C</b><span>Forward the e-mail to the client’s agent to handle.</span></label>
+          <label class="tqc"><input type="radio" name="tq_client" value="D"><b>D</b><span>Tell them the letter goes out automatically and they can ignore it.</span></label>
         </div>
-
-        <ol class="srows">
-          <li><span class="sn">1</span>
-            <span class="sl">Date</span>
-            <button type="button" class="spot" data-f="date" aria-pressed="false"><span class="rule"></span><em>e.g. 03/04/26</em></button>
-          </li>
-
-          <li><span class="sn">2</span>
-            <span class="sl">Client name</span>
-            <button type="button" class="spot" data-f="name3" aria-pressed="false"><span class="rule"></span></button>
-          </li>
-
-          <li><span class="sn">3</span>
-            <span class="sl">Policy No.</span>
-            <button type="button" class="spot" data-f="policy" aria-pressed="false"><span class="rule"></span><em>e.g. TTCPL0100001 or 100001</em></button>
-          </li>
-
-          <li><span class="sn">4</span>
-            <span class="sl">Department to receive</span>
-            <button type="button" class="spot" data-f="dept" aria-pressed="false"><span class="rule"></span></button>
-          </li>
-
-          <li><span class="sn">5</span>
-            <span class="sl">Document(s) enclosed</span>
-            <button type="button" class="spot" data-f="onefm" aria-pressed="false"><span class="rule"></span><em>one form per document</em></button>
-          </li>
-
-          <li><span class="sn">6</span>
-            <span class="sl">Amounts</span>
-            <button type="button" class="spot sums" data-f="total" aria-pressed="false">
-              <span class="sum"><i>Paid out</i> <b>$ 240.00</b></span>
-              <span class="sum"><i>Stamp duty</i> <b>$ 25.00</b></span>
-              <span class="sum"><i>Courier</i> <b>$ 60.00</b></span>
-              <span class="sum tot"><i>TOTAL &mdash; write in</i> <b>$ ________</b></span>
-            </button>
-          </li>
-
-          <li><span class="sn">7</span>
-            <span class="sl">Name of client <em>(as on policy)</em></span>
-            <button type="button" class="spot" data-f="name3b" aria-pressed="false"><span class="rule"></span></button>
-          </li>
-
-          <li><span class="sn">8</span>
-            <span class="sl">Reason</span>
-            <button type="button" class="spot tiny" data-f="reason" aria-pressed="false"><span class="rule"></span></button>
-          </li>
-
-          <li><span class="sn">9</span>
-            <span class="sl">Receipt attached?</span>
-            <button type="button" class="spot" data-f="receipt" aria-pressed="false"><b class="yn">YES</b> <span class="sl">/</span> <b class="yn">NO</b></button>
-          </li>
-
-          <li><span class="sn">10</span>
-            <span class="sl">Client</span>
-            <button type="button" class="spot" data-f="name3c" aria-pressed="false"><span class="rule"></span></button>
-          </li>
-
-          <li><span class="sn">11</span>
-            <span class="sl">Signature</span>
-            <button type="button" class="spot" data-f="print" aria-pressed="false"><span class="rule"></span><em>print, sign, scan and e-mail to the branch</em></button>
-          </li>
-        </ol>
-
-        <div class="sfoot">
-          <button type="button" class="spot line" data-f="mistake" aria-pressed="false">If you make a mistake, do not alter. Complete a new form.</button>
-          <button type="button" class="spot line" data-f="nocopy" aria-pressed="false">No copy of this form will be sent to you.</button>
-          <button type="button" class="spot office" data-f="office" aria-pressed="false">
-            <span class="ol">For office use only</span>
-            <span class="orow"><i>Received by</i><span class="rule"></span><i>Keyed by</i><span class="rule"></span><i>Batch</i><span class="rule"></span></span>
-          </button>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="client" autocomplete="off"></label>
+      </fieldset>
+      <fieldset class="tq" data-q="gmail">
+        <legend><span class="tqn">2</span>An agent asks you to send a client’s policy details to his personal Gmail, because he is out of the office.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_gmail" value="A"><b>A</b><span>Send it: he is the client’s agent and he needs it today to help them.</span></label>
+          <label class="tqc"><input type="radio" name="tq_gmail" value="B"><b>B</b><span>Send only the policy number and nothing else.</span></label>
+          <label class="tqc"><input type="radio" name="tq_gmail" value="C"><b>C</b><span>Send it to his work e-mail instead, never a personal one.</span></label>
+          <label class="tqc"><input type="radio" name="tq_gmail" value="D"><b>D</b><span>Leave it until Mr Rampersad is free and can decide.</span></label>
         </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="gmail" autocomplete="off"></label>
+      </fieldset>
+      <fieldset class="tq" data-q="two">
+        <legend><span class="tqn">3</span>Two urgent things at once. Mr Rampersad needs a report by 10:00, and Sales Support needs a document for the 12 noon mail bag.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_two" value="A"><b>A</b><span>Do whichever one came in first.</span></label>
+          <label class="tqc"><input type="radio" name="tq_two" value="B"><b>B</b><span>Ask the two of them to agree between themselves which comes first.</span></label>
+          <label class="tqc"><input type="radio" name="tq_two" value="C"><b>C</b><span>Work on both at the same time and get each one as far along as you possibly can before the deadlines.</span></label>
+          <label class="tqc"><input type="radio" name="tq_two" value="D"><b>D</b><span>Report first. Tell Sales Support the document will be ready by 11:30.</span></label>
+        </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="two" autocomplete="off"></label>
+      </fieldset>
+      <fieldset class="tq" data-q="late">
+        <legend><span class="tqn">4</span>It is 3:00 p.m. Something you promised for today is not going to be finished.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_late" value="A"><b>A</b><span>Finish it first thing tomorrow morning, before anything else; one day will not make much difference.</span></label>
+          <label class="tqc"><input type="radio" name="tq_late" value="B"><b>B</b><span>Pass it to a colleague who has less on today.</span></label>
+          <label class="tqc"><input type="radio" name="tq_late" value="C"><b>C</b><span>Tell the person now, give a new time, and keep to it.</span></label>
+          <label class="tqc"><input type="radio" name="tq_late" value="D"><b>D</b><span>Send what you have so far and say it is done.</span></label>
+        </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="late" autocomplete="off"></label>
+      </fieldset>
+      <fieldset class="tq" data-q="repeat">
+        <legend><span class="tqn">5</span>The same mistake turns up in the weekly report, every week.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_repeat" value="A"><b>A</b><span>Tell Mr Rampersad about it.</span></label>
+          <label class="tqc"><input type="radio" name="tq_repeat" value="B"><b>B</b><span>Correct it by hand each week before it goes out; it only takes about ten minutes and nobody sees it.</span></label>
+          <label class="tqc"><input type="radio" name="tq_repeat" value="C"><b>C</b><span>Leave it: it was there before you came.</span></label>
+          <label class="tqc"><input type="radio" name="tq_repeat" value="D"><b>D</b><span>Find out why it happens and fix the sheet so it cannot.</span></label>
+        </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="repeat" autocomplete="off"></label>
+      </fieldset>
+      <div class="tqend">
+        <p class="tqcount" id="tqN" aria-live="polite">0 of 5 answered</p>
+        <a class="btn btn-1" href="#apply" id="tqGo">Next: the application form</a>
       </div>
-
-      <!-- what they found -->
-      <aside class="marks" aria-live="polite">
-        <div class="mstick">
-          <p class="mcount"><b id="mN">Nothing marked yet</b><span id="mHint">Tap any part of the form.</span></p>
-          <ul class="mlist" id="mList"></ul>
-
-          <div class="melse">
-            <button type="button" class="btn btn-2 wfull" id="mElse">Something else about it is wrong</button>
-            <div id="mElseBox" hidden>
-              <label for="mElseT">What else?</label>
-              <textarea id="mElseT" rows="3" maxlength="400" placeholder="Anything the form does not even ask about."></textarea>
-            </div>
-          </div>
-
-          <button type="button" class="btn btn-1 wfull" id="mSend" hidden>
-            Send what I found <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg>
-          </button>
-          <p class="small mfoot" id="mFoot" hidden>It goes with your application, below. Mr Rampersad reads both.</p>
-        </div>
-      </aside>
-    </div>
-    <p id="mToast" role="status" aria-live="polite"></p>
+    </form>
   </div>
 </section>
 
@@ -1187,7 +1157,7 @@ footer .ic{width:16px;height:16px}
     </div>
     <ol class="gates">
       <li class="gate rv"><h3>The form below &mdash; about fifteen minutes</h3><p>Where you have worked, what you changed there, what you are earning now, and three questions in your own words. It is longer than most application forms on purpose. <strong>If fifteen minutes is too long to spend on this, then it is honestly not the job</strong> &mdash; and we would both rather know that now.</p><p>Write it yourself, plainly. Four honest lines about a spreadsheet you built beats a polished paragraph that says nothing.</p></li>
-      <li class="gate rv"><h3>Then: one thing you would fix here</h3><p>You have already done the short version of this at the top of the page. If the form reads like you, we ask for the long one, and it is the whole interview. Look through what we have built, find something clumsy, missing, or that would save somebody an hour, and tell us about it &mdash; what is wrong, why it matters, and roughly how you would fix it.</p><p>A page, a form, a process on this very site. You do not have to write the fix and you do not have to be right. We are reading for whether you can walk into an unfamiliar system, find a real problem and explain it to somebody else. <strong>That is the job, so that is the test.</strong></p><p class="small" style="margin-top:.6rem"><strong>Send it however you like</strong> &mdash; an e-mail, a voice note, a page of writing. If you happen to use GitHub, you can post it there as an issue instead and we will see it. Most people do not, and it counts for nothing either way.</p></li>
+      <li class="gate rv"><h3>Then: one thing you would fix here</h3><p>If your application reads like you, we ask for this, and it is the whole interview. Look through what we have built, find something clumsy, missing, or that would save somebody an hour, and tell us about it &mdash; what is wrong, why it matters, and roughly how you would fix it.</p><p>A page, a form, a process on this very site. You do not have to write the fix and you do not have to be right. We are reading for whether you can walk into an unfamiliar system, find a real problem and explain it to somebody else. <strong>That is the job, so that is the test.</strong></p><p class="small" style="margin-top:.6rem"><strong>Send it however you like</strong> &mdash; an e-mail, a voice note, a page of writing. If you happen to use GitHub, you can post it there as an issue instead and we will see it. Most people do not, and it counts for nothing either way.</p></li>
       <li class="gate rv"><h3>Then a conversation, and a decision</h3><p>Twenty minutes with the Branch Manager about what you found and what you wrote. Terms and pay are discussed there, openly, against the figures you gave us. If it is not right for either of us, we say so and that is the end of it, with no hard feelings.</p></li>
     </ol>
   </div>
@@ -1566,169 +1536,37 @@ footer .ic{width:16px;height:16px}
     ta.addEventListener('input',up); up();
   });
 
-/* ── the form that is the interview ─────────────────────────────────────
-     Twelve faults are planted in the sheet. `where` is what the candidate is
-     told they marked — the PLACE, never the fault, because naming the fault
-     turns a judgement into a quiz with the answers printed. `why` is the
-     branch's own note and goes only to the Branch Manager, in the e-mail. */
+/* ── the test: five first-morning situations ──────────────────────────
+     6 December 2026. Each answer is a pick, A to D, plus an optional line on
+     why. No answer is marked right on the page: the picks and the reasons go
+     to the Branch Manager with the application. window.__rrbFix keeps the old
+     name because the application reads it. */
   (function(){
-    var FIXES={
-      date:   {where:'The date field',
-               why:'No format. 03/04/26 is two different dates depending on who is reading it.'},
-      name3:  {where:'Client name (line 2)',
-               why:'The client is asked for three times on one form (2, 7, 10).'},
-      name3b: {where:'Name of client (line 7)',
-               why:'The second of three times the same client is asked for.'},
-      name3c: {where:'Client (line 10)',
-               why:'The third of three times the same client is asked for.'},
-      policy: {where:'The policy number',
-               why:'Two different formats in its own example, and nothing checks either.'},
-      dept:   {where:'Department to receive',
-               why:'Free text. The branch had 25 departments typed about 90 ways before this was a list.'},
-      onefm:  {where:'Documents enclosed',
-               why:'One form per document. Six documents is six forms, six signatures, six scans.'},
-      total:  {where:'The amounts',
-               why:'The total is added up by hand and nothing checks it against the three lines above.'},
-      reason: {where:'The reason box',
-               why:'A line and a half to explain a payment, so nobody explains it.'},
-      receipt:{where:'Receipt attached? YES / NO',
-               why:'Asks whether a receipt is attached instead of taking the receipt.'},
-      print:  {where:'The signature line',
-               why:'Print, sign, scan, e-mail. A form that is digital until the one step that matters.'},
-      mistake:{where:'"Complete a new form"',
-               why:'A correction means starting again, so people overwrite it in pen instead.'},
-      nocopy: {where:'"No copy will be sent to you"',
-               why:'The person who filled it in has no record that they did.'},
-      office: {where:'The office-use block',
-               why:'"Office use only" on a sheet anybody can type into. It is not a control, it is a hope.'}
-    };
-    var TOTAL=12;  /* distinct faults; the three name fields count once */
-  
-    var grid=document.getElementById('fixgrid'); if(!grid) return;
-    grid.hidden=false;
-  
-    var listEl=document.getElementById('mList'), nEl=document.getElementById('mN'),
-        hintEl=document.getElementById('mHint'), sendBtn=document.getElementById('mSend'),
-        footEl=document.getElementById('mFoot'), elseBtn=document.getElementById('mElse'),
-        elseBox=document.getElementById('mElseBox'), elseT=document.getElementById('mElseT');
-    var spots=[].slice.call(grid.querySelectorAll('.spot'));
-    var toast=document.getElementById('mToast'), toastT=0;
-    function say(msg){
-      if(!toast)return;
-      toast.textContent=msg; toast.classList.add('on');
-      clearTimeout(toastT); toastT=setTimeout(function(){toast.classList.remove('on')},1700);
-    }
-    var order=[], notes={};
-  
-    function save(){
-      try{
-        sessionStorage.setItem('rrbFixFound',order.join(','));
-        sessionStorage.setItem('rrbFixNotes',JSON.stringify(notes));
-        sessionStorage.setItem('rrbFixElse',elseT?elseT.value:'');
-      }catch(x){}
-    }
-    function load(){
-      try{
-        var f=sessionStorage.getItem('rrbFixFound');
-        if(f)order=f.split(',').filter(Boolean);
-        var n=sessionStorage.getItem('rrbFixNotes'); if(n)notes=JSON.parse(n)||{};
-        var e=sessionStorage.getItem('rrbFixElse'); if(e&&elseT){elseT.value=e;elseBox.hidden=false}
-      }catch(x){}
-    }
-  
-    /* The three client-name fields are one fault. Marking any of them is the
-       insight; marking all three is not three times the insight. */
-    function distinct(keys){
-      var seen={},n=0;
-      keys.forEach(function(k){
-        var g=(k==='name3'||k==='name3b'||k==='name3c')?'name':k;
-        if(!seen[g]){seen[g]=1;n++}
-      });
-      return n;
-    }
-  
-    function draw(){
-      spots.forEach(function(s){
-        var i=order.indexOf(s.dataset.f);
-        s.setAttribute('aria-pressed',i>=0?'true':'false');
-        if(i>=0)s.dataset.n=String(i+1); else s.removeAttribute('data-n');
-      });
-      listEl.innerHTML='';
-      order.forEach(function(k,i){
-        var f=FIXES[k]||{where:k};
-        var li=document.createElement('li');
-        var t=document.createElement('div'); t.className='mt';
-        var b=document.createElement('b'); b.textContent=(i+1)+'. '+f.where;
-        var x=document.createElement('button'); x.type='button'; x.className='mx';
-        x.textContent='remove'; x.setAttribute('aria-label','Remove the mark on '+f.where);
-        x.addEventListener('click',function(){
-          order=order.filter(function(j){return j!==k}); delete notes[k]; draw(); save();
-        });
-        t.appendChild(b); t.appendChild(x); li.appendChild(t);
-        var ta=document.createElement('textarea'); ta.rows=2; ta.maxLength=300;
-        ta.placeholder='What is wrong with it? (optional)';
-        ta.value=notes[k]||'';
-        ta.setAttribute('aria-label','What is wrong with '+f.where);
-        ta.addEventListener('input',function(){notes[k]=ta.value;save()});
-        li.appendChild(ta);
-        listEl.appendChild(li);
-      });
-  
-      var n=distinct(order);
-      if(!n){ nEl.textContent='Nothing marked yet'; hintEl.textContent='Tap any part of the form.'; }
-      else {
-        nEl.textContent='You have marked '+n+(n===1?' thing':' things');
-        /* never "n of 12": the count of what is there is the answer sheet */
-        hintEl.textContent=n<3?'Keep going. There is more than that.'
-              :n<6?'Good. Most people stop about here.'
-              :'That is more than most. Send it.';
-      }
-      var any=order.length>0||(elseT&&elseT.value.trim());
-      sendBtn.hidden=!any; footEl.hidden=!any;
-    }
-  
-    spots.forEach(function(s){
-      s.addEventListener('click',function(){
-        var k=s.dataset.f, i=order.indexOf(k), had=distinct(order);
-        if(i>=0)order.splice(i,1); else order.push(k);
-        draw(); save();
-        var n=distinct(order);
-        say(i>=0 ? 'Unmarked' : (n>had ? 'Marked \u2014 '+n+(n===1?' thing':' things')
-                                       : 'Already marked on another line'));
-      });
-    });
-  
-    if(elseBtn)elseBtn.addEventListener('click',function(){
-      elseBox.hidden=!elseBox.hidden;
-      if(!elseBox.hidden&&elseT)elseT.focus();
-    });
-    if(elseT)elseT.addEventListener('input',function(){save();draw()});
-  
-    sendBtn.addEventListener('click',function(){
-      save();
-      var ap=document.getElementById('apply');
-      if(ap)ap.scrollIntoView({behavior:(window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'),block:'start'});
-    });
-  
-    /* what the Branch Manager reads: what they found, in their order, with the
-       branch's own note on each so he does not have to hold twelve faults in
-       his head, and anything they found that was never planted. */
+    var SHORT={"client": "Upset client, payment showing overdue", "gmail": "Agent wants client details to his Gmail", "two": "Two urgent jobs at once", "late": "A promise for today will not be met", "repeat": "The same mistake every week"};
+    var OPTS={"client": ["Look up the payment, then reply with what you found and when it will be put right.", "Reply kindly that Mr Rampersad is in a meeting until 11 and will call them himself as soon as he is out.", "Forward the e-mail to the client’s agent to handle.", "Tell them the letter goes out automatically and they can ignore it."], "gmail": ["Send it: he is the client’s agent and he needs it today to help them.", "Send only the policy number and nothing else.", "Send it to his work e-mail instead, never a personal one.", "Leave it until Mr Rampersad is free and can decide."], "two": ["Do whichever one came in first.", "Ask the two of them to agree between themselves which comes first.", "Work on both at the same time and get each one as far along as you possibly can before the deadlines.", "Report first. Tell Sales Support the document will be ready by 11:30."], "late": ["Finish it first thing tomorrow morning, before anything else; one day will not make much difference.", "Pass it to a colleague who has less on today.", "Tell the person now, give a new time, and keep to it.", "Send what you have so far and say it is done."], "repeat": ["Tell Mr Rampersad about it.", "Correct it by hand each week before it goes out; it only takes about ten minutes and nobody sees it.", "Leave it: it was there before you came.", "Find out why it happens and fix the sheet so it cannot."]};
+    var KEYS=Object.keys(SHORT), TOTAL=KEYS.length, KEY='rrbTray';
+    var box=document.getElementById('tqs'); if(!box) return;
+    var nEl=document.getElementById('tqN');
+    function pick(k){var r=box.querySelector('input[name="tq_'+k+'"]:checked');return r?r.value:''}
+    function why(k){var w=box.querySelector('[data-why="'+k+'"]');return w?w.value.trim():''}
+    function count(){return KEYS.filter(function(k){return pick(k)}).length}
+    function save(){try{var o={};KEYS.forEach(function(k){o[k]=[pick(k),why(k)]});sessionStorage.setItem(KEY,JSON.stringify(o))}catch(x){}}
+    function load(){try{var o=JSON.parse(sessionStorage.getItem(KEY)||'{}');KEYS.forEach(function(k){var v=o[k]||[];
+      if(v[0]){var r=box.querySelector('input[name="tq_'+k+'"][value="'+v[0]+'"]');if(r)r.checked=true}
+      if(v[1]){var w=box.querySelector('[data-why="'+k+'"]');if(w)w.value=v[1]}})}catch(x){}}
+    function draw(){var n=count();nEl.textContent=n+' of '+TOTAL+' answered'+(n===TOTAL?'. Thank you.':'')}
+    box.addEventListener('change',function(){save();draw()});
+    box.addEventListener('input',save);
     window.__rrbFix=function(){
-      var found=order.map(function(k){
-        var f=FIXES[k]||{where:k,why:''};
-        return f.where+(notes[k]?' — "'+notes[k].trim()+'"':'')+'  ['+f.why+']';
+      var found=[],missed=[];
+      KEYS.forEach(function(k,i){
+        var p=pick(k);
+        if(!p){missed.push(SHORT[k]);return}
+        var w=why(k);
+        found.push((i+1)+'. '+SHORT[k]+': '+p+', "'+OPTS[k]['ABCD'.indexOf(p)]+'"'+(w?' Why: "'+w+'"':''));
       });
-      var missed=Object.keys(FIXES).filter(function(k){
-        return order.indexOf(k)<0 && k!=='name3b' && k!=='name3c';
-      }).map(function(k){return FIXES[k].where});
-      return {
-        n:distinct(order), total:TOTAL,
-        found:found.join('\n'),
-        missed:missed.join('; '),
-        other:(elseT&&elseT.value.trim())||''
-      };
+      return {n:found.length,total:TOTAL,found:found.join('\n'),missed:missed.join('; '),other:''};
     };
-  
     load(); draw();
   })();
 
@@ -1937,8 +1775,8 @@ footer .ic{width:16px;height:16px}
     function review(){
       var fx=(typeof window.__rrbFix==='function')?window.__rrbFix():{n:0,total:12};
       var items=[], good=[];
-      if(!fx.n)items.push({k:'fix',t:'<b>You have not marked the form at the top of the page.</b> It is the first thing Mr Rampersad reads: spot what is wrong with a real branch form. About two minutes.',b:'Take me there'});
-      else good.push('you found '+fx.n+' of '+fx.total+' on the form');
+      if(!fx.n)items.push({k:'fix',t:'<b>You have not answered the five questions at the top of the page.</b> They are the first thing Mr Rampersad reads: what you would do on your first morning. About three minutes.',b:'Take me there'});
+      else good.push('you answered '+fx.n+' of '+fx.total+' questions');
       if(thin('w_built',25))items.push({k:'w_built',t:'<b>"One thing you built"</b> reads short or general. Name the tool, who used it, and what changed because of it.',b:'Add to it'});
       if(thin('w_slim',25))items.push({k:'w_slim',t:'<b>The slim-down answer</b> is the one he reads most carefully. A first step you would actually take, in one or two lines, makes it yours.',b:'Add to it'});
       if(thin('emp_changed',15))items.push({k:'emp_changed',t:'<b>"What is different there because of you"</b> could use one concrete result: something faster, fewer errors, a process that now exists.',b:'Add to it'});
@@ -1999,17 +1837,16 @@ footer .ic{width:16px;height:16px}
       var from=String((new URLSearchParams(location.search)).get('from')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24);
       var src=SRCW[from]||(from?'Tagged “'+from+'”':'Direct, or not tagged');
       var fx=(typeof window.__rrbFix==='function')?window.__rrbFix():{n:0,total:12,found:'',missed:'',other:''};
-      var score=fx.n?(fx.n+' of '+fx.total+' found'):'did not mark the form';
+      var score=fx.n?(fx.n+' of '+fx.total+' answered'):'did not answer the questions';
       var body={action:'q.quote',form:'admin',code:'QB',line:'Build with us',
         title:'Personal assistant',
         core:{name:name,email:email,phone:phone,reach:'call',when:when,agent:'',
               notes:w1,website:val('website')},
         fields:[
           {section:'The form',k:'src',label:'Came from',value:src},
-          {section:'The form',k:'score',label:'What they found on the form',value:score},
-          {section:'The form',k:'fix_found',label:'In the order they found them',value:fx.found},
-          {section:'The form',k:'fix_other',label:'Something else they saw',value:fx.other},
-          {section:'The form',k:'fix_missed',label:'What they walked past',value:fx.missed},
+          {section:'The test',k:'score',label:'First-morning questions',value:score},
+          {section:'The test',k:'fix_found',label:'What they would do',value:fx.found},
+                    {section:'The test',k:'fix_missed',label:'Not answered',value:fx.missed},
           {section:'Them',k:'town',label:'Where they live',value:val('town')},
           {section:'Them',k:'travel',label:'Getting to Chaguanas',value:val('travel')},
           {section:'Them',k:'when_talk',label:'Best time for a call',value:when},
@@ -2033,7 +1870,7 @@ footer .ic{width:16px;height:16px}
           {section:'Last things',k:'gh',label:'GitHub username',value:gh},
           {section:'Last things',k:'heard',label:'Where they saw it',value:val('heard')},
           {section:'Last things',k:'cv_later',label:'CV',value:(!hasCv()&&cvLater&&cvLater.checked)?'Not attached: they will e-mail it quoting the reference':''},
-          {section:'The form',k:'review',label:'Sent after the read-back with',value:(shown.length?shown.map(function(k){return {fix:'the form not marked',w_built:'a short "one thing you built"',w_slim:'a short slim-down answer',emp_changed:'a short "what is different"',w_cv:'a general two-year line',gh:'an e-mail in the GitHub box',link:'a link with no https',tool:'no tools ticked',cv:'the CV to follow by e-mail'}[k]||k}).filter(function(k){return k}).join('; '):'')}
+          {section:'The form',k:'review',label:'Sent after the read-back with',value:(shown.length?shown.map(function(k){return {fix:'the questions not answered',w_built:'a short "one thing you built"',w_slim:'a short slim-down answer',emp_changed:'a short "what is different"',w_cv:'a general two-year line',gh:'an e-mail in the GitHub box',link:'a link with no https',tool:'no tools ticked',cv:'the CV to follow by e-mail'}[k]||k}).filter(function(k){return k}).join('; '):'')}
         ],
         page:location.pathname+(from?'?from='+from:''),
         ref_from:from,
