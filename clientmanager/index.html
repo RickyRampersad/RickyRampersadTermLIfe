@@ -903,6 +903,39 @@ legend{font:600 var(--f--1)/1.4 var(--text);color:var(--ink);margin-bottom:.5rem
 .qs-col p{margin:0;color:var(--body);font-size:1rem;line-height:1.5}
 .qs-cta{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
 .qs-cta small{color:var(--muted);font-size:.9rem}
+
+/* ── Restructured 6 Dec 2026: the summary, a step guide, the test and the form
+   come first; the long story is folded into one "full story" panel. ── */
+.steps{position:sticky;top:var(--tbh,64px);z-index:40;background:rgba(250,249,242,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.steps .wrap{display:flex;align-items:center;gap:.4rem;min-height:3.4rem;overflow-x:auto;scrollbar-width:none}
+.steps .wrap::-webkit-scrollbar{display:none}
+.stp{flex:none;display:inline-flex;align-items:center;gap:.5rem;padding:.45rem .8rem .45rem .45rem;border-radius:999px;text-decoration:none;color:var(--muted);font:600 .92rem/1 var(--text);border:1.5px solid transparent;transition:background .25s,color .25s,border-color .25s}
+.stp b{display:grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--bg2);color:var(--muted);font:700 .85rem/1 var(--display);transition:background .25s,color .25s}
+.stp.on{color:var(--ink);border-color:var(--a);background:var(--card)}
+.stp.on b,.stp.done b{background:var(--a);color:#fff}
+.stp.done{color:var(--ink)}
+.stp-line{flex:1 1 1.2rem;min-width:1rem;max-width:4rem;height:2px;border-radius:2px;background:var(--line);position:relative;overflow:hidden}
+.stp-line i{position:absolute;inset:0;background:var(--a);transform-origin:left;scale:0 1;transition:scale .4s var(--ease)}
+.stp-line.done i{scale:1 1}
+@media (max-width:40rem){.stx,.stp-more{display:none}.stp{padding-right:.6rem;font-size:.88rem}.steps .wrap{justify-content:space-between}}
+.stp-more{margin-left:auto;flex:none;color:var(--a);font:600 .9rem/1 var(--text);text-decoration:none;padding:.5rem .2rem}
+.story{border-top:1px solid var(--line)}
+.story>summary{list-style:none;cursor:pointer;background:var(--ink);color:#fff;padding-block:clamp(1.6rem,4vw,2.6rem)}
+.story>summary::-webkit-details-marker{display:none}
+.story>summary .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
+.story-k{display:block;font:600 .8rem/1.2 var(--text);letter-spacing:.09em;text-transform:uppercase;color:#9fd8e6}
+.story-t{display:block;font:700 clamp(1.4rem,1.1rem + 1.4vw,2.1rem)/1.15 var(--display);margin:.35rem 0 .3rem;color:#fff}
+.story-s{display:block;color:#cfe2ec;max-width:40rem}
+.story-go{display:inline-flex;align-items:center;gap:.5rem;padding:.8rem 1.2rem;border-radius:.8rem;background:#fff;color:var(--ink);font:600 1rem/1 var(--text);flex:none}
+.story-go i{display:inline-block;width:.6rem;height:.6rem;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;rotate:45deg;translate:0 -2px;transition:rotate .3s var(--ease)}
+.story[open] .story-go i{rotate:225deg;translate:0 2px}
+.story[open] .story-go span::after{content:" (close)"}
+@media (prefers-reduced-motion:no-preference){
+  .story>summary:hover .story-go{translate:0 -2px}
+  .story-go{transition:translate .25s var(--ease)}
+  .story[open]>summary~*{animation:storyIn .5s var(--ease) both}
+  @keyframes storyIn{from{opacity:0;translate:0 14px}}
+}
 </style>
 </head>
 <body>
@@ -974,6 +1007,260 @@ legend{font:600 var(--f--1)/1.4 var(--text);color:var(--ink);margin-bottom:.5rem
     </div>
   </div>
 </section>
+<nav class="steps" aria-label="Your steps">
+  <div class="wrap">
+    <a class="stp" href="#inshort"><b>1</b>The job</a><span class="stp-line" aria-hidden="true"><i></i></span>
+    <a class="stp" href="#apply"><b>2</b>Apply<span class="stx"> &middot; CV and 15 min</span></a>
+    <a class="stp-more" href="#story">Full story</a>
+  </div>
+</nav>
+
+<section id="apply">
+  <div class="wrap">
+    <div class="fgrid" style="display:grid;gap:var(--sp-xl)">
+      <div class="rv" style="max-width:50rem;margin-inline:auto;width:100%">
+        <span class="eyebrow">Apply</span>
+        <h2 data-words>Your CV, and about fifteen minutes.</h2>
+        <p>It goes to Mr Rampersad alone &mdash; not a shared branch inbox and not an agency. If you are employed today, nobody there will hear of it.</p>
+        <p class="small">The questions below are the ones that separate people, whichever door you are coming through. They matter more than the CV, so give them the time.</p>
+        <!-- The one precise mention of the town. 8 November 2026: "don't say
+             Chaguanas" — so it does not lead the badge, the hero or the
+             posters. It stays here, where somebody actually deciding will
+             look for it, because a recruiting ad that never says where the
+             office is loses people who cannot judge the drive. -->
+        <p class="small"><svg class="ic" aria-hidden="true" style="display:inline-block;vertical-align:-5px;width:18px;height:18px;color:var(--a)"><use href="#i-pin"/></svg> The office is in <strong>Chaguanas, Central Trinidad</strong>, and the hours are yours to set.</p>
+        <p class="straight"><b>One thing said plainly, before you start.</b> Mr Rampersad reads every application himself and replies within two working days to everyone he wants to speak to. <strong>If you have not heard from him in that time, it has been read and it has not gone forward, and there will be no further letter.</strong> We would rather tell you that now than leave you watching an inbox.</p>
+        <!-- Two things an applicant has to know BEFORE the first box, both
+             found by walking the journey on a phone on 8 November 2026. The
+             CV is required and it is the 29th field of 31, so somebody can
+             write for twenty minutes and only then discover they need a file
+             they have not got on that device. And the written answers are
+             long: a tab evicted in the background on iOS used to take all of
+             it with it, because nothing was saved. -->
+        <p class="small"><svg class="ic" aria-hidden="true" style="display:inline-block;vertical-align:-5px;width:18px;height:18px;color:var(--a)"><use href="#i-file"/></svg> <strong>Have your CV on this device</strong> as a PDF or Word file &mdash; it is asked for at the end. Your answers are kept on this device as you go, so you can close the page and come back to them.</p>
+
+        <form class="form" id="uf" novalidate autocomplete="on" style="background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--sp-m);box-shadow:var(--e2);display:grid;gap:var(--sp-m);margin-top:var(--sp-l)">
+          <p class="draftbox" id="ufdraft" hidden></p>
+          <div class="rail" id="rail" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="How much of the application is filled in">
+            <p class="rail-top" aria-hidden="true"><b id="railN">0 of 14 answered</b><span id="railS">about 15 minutes</span></p>
+            <div class="rail-bar"><i id="railI"></i></div>
+          </div>
+
+          <div class="fsec" data-sec>
+            <h3><b><i>1</i></b>You</h3>
+            <div class="grid">
+              <div class="two">
+                <div><label for="uName">Your name</label><input id="uName" name="name" type="text" autocomplete="name" required></div>
+                <div><label for="uPhone">Phone</label><input id="uPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
+              </div>
+              <div class="two">
+                <div><label for="uMail">E-mail</label><input id="uMail" name="email" type="email" inputmode="email" autocomplete="email" required></div>
+                <div><label for="uTown">Where do you live? <small>&middot; town or area</small></label><input id="uTown" name="town" type="text" required></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="fsec" data-sec>
+            <h3><b><i>2</i></b>Your experience</h3>
+            <div class="grid">
+              <fieldset><legend>Which door are you coming through? <small>&middot; be straight; it decides which questions matter</small></legend>
+                <div class="pills">
+                  <label><input type="radio" name="uw_door" value="1 - I have done this" required><span>1 &mdash; I have done this</span></label>
+                  <label><input type="radio" name="uw_door" value="2 - I have the head for it" ><span>2 &mdash; I have the head for it</span></label>
+                </div>
+                <p class="hint" id="doorNote" hidden>Door 2 is real and it is steeper. We will weigh what you have taught yourself and how fast, your instinct with systems, and how you handle people &mdash; and we will put you through the exams. Answer every question below as honestly as the first door would; &ldquo;none yet&rdquo; is a perfectly good answer and far better than a guess.</p>
+              </fieldset>
+              <fieldset><legend>How long have you worked in general insurance?</legend>
+                <div class="pills">
+                  <label><input type="radio" name="uw_years" value="Under 3 years" required><span>Under 3 years</span></label>
+                  <label><input type="radio" name="uw_years" value="3 to 6 years"><span>3&ndash;6</span></label>
+                  <label><input type="radio" name="uw_years" value="6 to 10 years"><span>6&ndash;10</span></label>
+                  <label><input type="radio" name="uw_years" value="Over 10 years"><span>Over 10</span></label>
+                </div>
+              </fieldset>
+              <fieldset><legend>Classes you have actually handled <small>&middot; tick the ones you have worked yourself</small></legend>
+                <div class="tools" id="classes">
+                  <label><input type="checkbox" name="cls" value="Private motor"><span>Private motor</span></label>
+                  <label><input type="checkbox" name="cls" value="Commercial motor and fleet"><span>Commercial motor, fleet</span></label>
+                  <label><input type="checkbox" name="cls" value="Household and private dwelling"><span>Household, dwelling</span></label>
+                  <label><input type="checkbox" name="cls" value="Commercial property and fire"><span>Commercial property, fire</span></label>
+                  <label><input type="checkbox" name="cls" value="Public and products liability"><span>Public, products liability</span></label>
+                  <label><input type="checkbox" name="cls" value="Employers liability and workmen"><span>Employers liability</span></label>
+                  <label><input type="checkbox" name="cls" value="Professional indemnity and D and O"><span>PI, D&amp;O</span></label>
+                  <label><input type="checkbox" name="cls" value="Engineering and machinery"><span>Engineering, machinery</span></label>
+                  <label><input type="checkbox" name="cls" value="Contract works CAR and EAR"><span>Contract works, CAR/EAR</span></label>
+                  <label><input type="checkbox" name="cls" value="Marine and cargo"><span>Marine, cargo</span></label>
+                  <label><input type="checkbox" name="cls" value="Aviation"><span>Aviation</span></label>
+                  <label><input type="checkbox" name="cls" value="Money and burglary"><span>Money, burglary</span></label>
+                  <label><input type="checkbox" name="cls" value="Bonds"><span>Bonds</span></label>
+                  <label><input type="checkbox" name="cls" value="Credit and trade pecuniary loss"><span>Credit, trade</span></label>
+                  <label><input type="checkbox" name="cls" value="Cyber"><span>Cyber</span></label>
+                  <label><input type="checkbox" name="cls" value="Personal accident and travel"><span>Personal accident, travel</span></label>
+                  <label><input type="checkbox" name="cls" value="Group health"><span>Group health</span></label>
+                  <label><input type="checkbox" name="cls" value="Miscellaneous accident"><span>Misc. accident</span></label>
+                  <label><input type="checkbox" name="cls" value="Treaty or facultative reinsurance"><span>Reinsurance</span></label>
+                </div>
+              </fieldset>
+              <fieldset><legend>The authority you have held</legend>
+                <div class="pills">
+                  <label><input type="radio" name="uw_auth" value="Referred everything" required><span>Referred everything</span></label>
+                  <label><input type="radio" name="uw_auth" value="A limit I could bind within"><span>A binding limit</span></label>
+                  <label><input type="radio" name="uw_auth" value="Set rates and limits for others"><span>Set rates for others</span></label>
+                  <label><input type="radio" name="uw_auth" value="Ran the account end to end"><span>Ran the account</span></label>
+                </div>
+              </fieldset>
+              <div><label for="uSys">Systems you have worked on <small>&middot; whichever they were</small></label><input id="uSys" name="uw_systems" type="text" required placeholder="the policy system, the rating tool, spreadsheets — be plain"></div>
+              <fieldset><legend>Have you worked on the underwriting side? <small>&middot; required for this seat</small></legend>
+                <div class="pills">
+                  <label><input type="radio" name="uw_uwexp" value="Yes, with an insurer" required><span>Yes, with an insurer</span></label>
+                  <label><input type="radio" name="uw_uwexp" value="Yes, under delegated authority at an agency or broker"><span>Yes, under delegated authority</span></label>
+                  <label><input type="radio" name="uw_uwexp" value="Some, informally"><span>Some, informally</span></label>
+                  <label><input type="radio" name="uw_uwexp" value="No"><span>No</span></label>
+                </div>
+                <p class="hint" id="uwNote" hidden>Underwriting experience is one of the two things this seat asks for, so a &ldquo;no&rdquo; is a real obstacle &mdash; but it is not a door closing. If you believe you would still be right for it, say why in the first written question and we will read it.</p>
+              </fieldset>
+              <div><label for="uUwWhere">Where, and for how long <small>&middot; the insurer or agency, the classes, the years</small></label><input id="uUwWhere" name="uw_uwwhere" type="text" required placeholder="e.g. four years motor and property at an insurer, then agency side"></div>
+              <fieldset><legend>Where you are with a qualification</legend>
+                <div class="pills">
+                  <label><input type="radio" name="uw_qstatus" value="Fully qualified (ACII, CPCU or equivalent)" required><span>Fully qualified</span></label>
+                  <label><input type="radio" name="uw_qstatus" value="Diploma"><span>Diploma</span></label>
+                  <label><input type="radio" name="uw_qstatus" value="Certificate"><span>Certificate</span></label>
+                  <label><input type="radio" name="uw_qstatus" value="Part-qualified, still sitting papers"><span>Part-qualified, still sitting</span></label>
+                  <label><input type="radio" name="uw_qstatus" value="Studying, no papers yet"><span>Studying</span></label>
+                  <label><input type="radio" name="uw_qstatus" value="None — experience only"><span>None, experience only</span></label>
+                </div>
+              </fieldset>
+              <div><label for="uQual">Which one, and what is left <small>&middot; the body, the papers you hold, the papers outstanding</small></label><input id="uQual" name="uw_quals" type="text" required placeholder="e.g. CII Diploma, M92 and M93 outstanding"></div>
+            </div>
+          </div>
+
+          <div class="fsec" data-sec>
+            <h3><b><i>3</i></b>Where you are</h3>
+            <p class="hint">Pay here is <strong>set on experience and exams</strong>. Give us an average month: basic pay plus regular allowances, before deductions. We ask what you earn and what you want so the conversation starts honestly.</p>
+            <div class="grid">
+              <div class="two">
+                <div><label for="uCo">Current or most recent employer</label><input id="uCo" name="emp_co" type="text" autocomplete="organization" required></div>
+                <div><label for="uRole">Your role there</label><input id="uRole" name="emp_role" type="text" autocomplete="organization-title" required></div>
+              </div>
+              <div class="two">
+                <div>
+                  <label for="uPayNow">What you earn now <small>&middot; an average month, TT$</small></label>
+                  <select id="uPayNow" name="pay_now" required>
+                    <option value="">Choose&hellip;</option>
+                    <option>Under $8,000</option><option>$8,000 &ndash; $12,000</option>
+                    <option>$12,000 &ndash; $16,000</option><option>$16,000 &ndash; $22,000</option>
+                    <option>$22,000 &ndash; $30,000</option><option>Over $30,000</option>
+                    <option>Not working at the moment</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="uPayWant">What you are looking for <small>&middot; monthly, TT$</small></label>
+                  <select id="uPayWant" name="pay_want" required>
+                    <option value="">Choose&hellip;</option>
+                    <option>Under $8,000</option><option>$8,000 &ndash; $12,000</option>
+                    <option>$12,000 &ndash; $16,000</option><option>$16,000 &ndash; $22,000</option>
+                    <option>$22,000 &ndash; $30,000</option><option>Over $30,000</option>
+                    <option>Open &mdash; tell me what the seat is worth</option>
+                  </select>
+                </div>
+              </div>
+              <fieldset><legend>Notice period</legend>
+                <div class="pills">
+                  <label><input type="radio" name="start" value="Immediately" required><span>Immediately</span></label>
+                  <label><input type="radio" name="start" value="One month"><span>One month</span></label>
+                  <label><input type="radio" name="start" value="Two months"><span>Two months</span></label>
+                  <label><input type="radio" name="start" value="Three months or more"><span>Three or more</span></label>
+                </div>
+              </fieldset>
+            </div>
+          </div>
+
+          <div class="fsec" data-sec>
+            <h3><b><i>4</i></b>The questions that decide it</h3>
+            <p class="hint">These decide it. Write them yourself, in plain words, and be specific about the case rather than about yourself. No client names.</p>
+            <div class="grid">
+              <div>
+                <label for="u1">A risk you turned away, or advised a client against, that you could have placed. What made you walk away?</label>
+                <textarea id="u1" name="uw_declined" maxlength="800" rows="4" required></textarea>
+                <p class="cc"><span>No client names, please &mdash; describe the risk.</span><span><b data-cc="u1">0</b>/800</span></p>
+              </div>
+              <div>
+                <label for="u2">An endorsement or extension that went wrong where you worked &mdash; late, missed, or written loosely. What happened, and what should have been done?</label>
+                <textarea id="u2" name="uw_endorse" maxlength="800" rows="4" required></textarea>
+                <p class="cc"><span>Anybody who has carried a book has one of these.</span><span><b data-cc="u2">0</b>/800</span></p>
+              </div>
+              <div>
+                <label for="u4">A time the right thing and the easy thing were different. A replacement, a sum insured nobody wanted to revisit, a client who wanted something the cover would not do. What did you do?</label>
+                <textarea id="u4" name="uw_right" maxlength="800" rows="4" required></textarea>
+                <p class="cc"><span>This is the compliance question. We are not asking you to quote the Act.</span><span><b data-cc="u4">0</b>/800</span></p>
+              </div>
+              <div>
+                <label for="u5">Something you tried to change where you worked and could not. What stopped it?</label>
+                <textarea id="u5" name="uw_stopped" maxlength="700" rows="3" required></textarea>
+                <p class="cc"><span>We change things here. We would like to know what you would start with.</span><span><b data-cc="u5">0</b>/700</span></p>
+              </div>
+              <div>
+                <label for="u6">What have you taught yourself in the last two years &mdash; in this work or outside it &mdash; and what did it change about how you work? <small>&middot; a system, a qualification, a language, a trade, anything</small></label>
+                <textarea id="u6" name="uw_learned" maxlength="600" rows="3" required placeholder="What it was, roughly how long it took, and what you do differently because of it."></textarea>
+                <!-- this one had a 30-character minimum and no counter, so the
+                     minimum was invisible: every field in MIN needs its row -->
+                <p class="cc"><span>Outside this work counts, and often reads better.</span><span><b data-cc="u6">0</b>/600</span></p>
+              </div>
+              <div>
+                <label for="u3">Further up this page there are seven stops a renewal goes through here. <strong>What would you change about it, and what would you leave exactly as it is?</strong> <small>&middot; there is no right answer; we want to see you think about a process</small></label>
+                <textarea id="u3" name="uw_renewals" maxlength="800" rows="4" required placeholder="Name the stop. Say what you would do to it and why. If you would leave something alone, say which and why that too."></textarea>
+                <p class="cc"><span>We are building ours now, so this is a real question.</span><span><b data-cc="u3">0</b>/600</span></p>
+              </div>
+              <fieldset><legend>Which of these have you actually had to handle? <small>&middot; tick any</small></legend>
+                <div class="tools" id="compl">
+                  <label><input type="checkbox" name="cmp" value="Advising on a replacement or cancellation"><span>A replacement or cancellation</span></label>
+                  <label><input type="checkbox" name="cmp" value="A material non-disclosure at claim"><span>Non-disclosure at claim</span></label>
+                  <label><input type="checkbox" name="cmp" value="A formal client complaint"><span>A formal complaint</span></label>
+                  <label><input type="checkbox" name="cmp" value="An underinsurance or average dispute"><span>Underinsurance or average</span></label>
+                  <label><input type="checkbox" name="cmp" value="A regulator or compliance query"><span>A regulator or compliance query</span></label>
+                  <label><input type="checkbox" name="cmp" value="A client data or privacy question"><span>Client data or privacy</span></label>
+                  <label><input type="checkbox" name="cmp" value="None of these yet"><span>None of these yet</span></label>
+                </div>
+              </fieldset>
+            </div>
+          </div>
+
+          <div class="fsec" data-sec>
+            <h3><b><i>5</i></b>Your CV</h3>
+            <p class="hint">PDF or Word, up to 6&nbsp;MB. It goes straight to the Branch Manager and nowhere else.</p>
+            <div class="grid">
+              <div>
+                <label for="uCv">Attach your CV</label>
+                <input id="uCv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
+                <p class="cc"><span id="cvNote">Nothing attached yet.</span><span></span></p>
+              </div>
+              <fieldset><legend>Best time for a call</legend>
+                <div class="pills">
+                  <label><input type="radio" name="when" value="Morning" checked><span>Morning</span></label>
+                  <label><input type="radio" name="when" value="Afternoon"><span>Afternoon</span></label>
+                  <label><input type="radio" name="when" value="Evening"><span>Evening</span></label>
+                </div>
+              </fieldset>
+            </div>
+          </div>
+
+          <div class="hp" aria-hidden="true"><label for="uWeb" tabindex="-1">Website</label><input id="uWeb" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+          <p class="err" id="uErr" role="alert"></p>
+          <button class="btn btn-1" type="submit" id="uSend">Send it to Mr Rampersad <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <p class="fine">Read by the Branch Manager alone. Your CV, your figures and your answers reach nobody else.</p>
+        </form>
+        <div class="done" id="uDone" role="status" aria-live="polite"></div>
+
+        <p class="small" style="margin-top:var(--sp-l)">Not this seat? The branch is also hiring an <a href="/buildwithus/">administrator who builds our tools</a> and <a href="/joinourbranch/">life advisors</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<details class="story" id="story">
+  <summary><span class="wrap"><span><span class="story-k">Want to know more?</span><span class="story-t">The full story</span><span class="story-s">The book, the ten lines, what is already automated, the two ways in, a real renewal file, pay and your first 90 days.</span></span><span class="story-go"><span>Read it</span><i aria-hidden="true"></i></span></span></summary>
+
 
 
 <section class="hero" id="hero">
@@ -1571,247 +1858,10 @@ legend{font:600 var(--f--1)/1.4 var(--text);color:var(--ink);margin-bottom:.5rem
   </div>
 </section>
 
-<section id="apply">
-  <div class="wrap">
-    <div class="fgrid" style="display:grid;gap:var(--sp-xl)">
-      <div class="rv" style="max-width:50rem;margin-inline:auto;width:100%">
-        <span class="eyebrow">Apply</span>
-        <h2 data-words>Your CV, and about fifteen minutes.</h2>
-        <p>It goes to Mr Rampersad alone &mdash; not a shared branch inbox and not an agency. If you are employed today, nobody there will hear of it.</p>
-        <p class="small">The questions below are the ones that separate people, whichever door you are coming through. They matter more than the CV, so give them the time.</p>
-        <!-- The one precise mention of the town. 8 November 2026: "don't say
-             Chaguanas" — so it does not lead the badge, the hero or the
-             posters. It stays here, where somebody actually deciding will
-             look for it, because a recruiting ad that never says where the
-             office is loses people who cannot judge the drive. -->
-        <p class="small"><svg class="ic" aria-hidden="true" style="display:inline-block;vertical-align:-5px;width:18px;height:18px;color:var(--a)"><use href="#i-pin"/></svg> The office is in <strong>Chaguanas, Central Trinidad</strong>, and the hours are yours to set.</p>
-        <p class="straight"><b>One thing said plainly, before you start.</b> Mr Rampersad reads every application himself and replies within two working days to everyone he wants to speak to. <strong>If you have not heard from him in that time, it has been read and it has not gone forward, and there will be no further letter.</strong> We would rather tell you that now than leave you watching an inbox.</p>
-        <!-- Two things an applicant has to know BEFORE the first box, both
-             found by walking the journey on a phone on 8 November 2026. The
-             CV is required and it is the 29th field of 31, so somebody can
-             write for twenty minutes and only then discover they need a file
-             they have not got on that device. And the written answers are
-             long: a tab evicted in the background on iOS used to take all of
-             it with it, because nothing was saved. -->
-        <p class="small"><svg class="ic" aria-hidden="true" style="display:inline-block;vertical-align:-5px;width:18px;height:18px;color:var(--a)"><use href="#i-file"/></svg> <strong>Have your CV on this device</strong> as a PDF or Word file &mdash; it is asked for at the end. Your answers are kept on this device as you go, so you can close the page and come back to them.</p>
 
-        <form class="form" id="uf" novalidate autocomplete="on" style="background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--sp-m);box-shadow:var(--e2);display:grid;gap:var(--sp-m);margin-top:var(--sp-l)">
-          <p class="draftbox" id="ufdraft" hidden></p>
-          <div class="rail" id="rail" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="How much of the application is filled in">
-            <p class="rail-top" aria-hidden="true"><b id="railN">0 of 14 answered</b><span id="railS">about 15 minutes</span></p>
-            <div class="rail-bar"><i id="railI"></i></div>
-          </div>
 
-          <div class="fsec" data-sec>
-            <h3><b><i>1</i></b>You</h3>
-            <div class="grid">
-              <div class="two">
-                <div><label for="uName">Your name</label><input id="uName" name="name" type="text" autocomplete="name" required></div>
-                <div><label for="uPhone">Phone</label><input id="uPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
-              </div>
-              <div class="two">
-                <div><label for="uMail">E-mail</label><input id="uMail" name="email" type="email" inputmode="email" autocomplete="email" required></div>
-                <div><label for="uTown">Where do you live? <small>&middot; town or area</small></label><input id="uTown" name="town" type="text" required></div>
-              </div>
-            </div>
-          </div>
 
-          <div class="fsec" data-sec>
-            <h3><b><i>2</i></b>Your experience</h3>
-            <div class="grid">
-              <fieldset><legend>Which door are you coming through? <small>&middot; be straight; it decides which questions matter</small></legend>
-                <div class="pills">
-                  <label><input type="radio" name="uw_door" value="1 - I have done this" required><span>1 &mdash; I have done this</span></label>
-                  <label><input type="radio" name="uw_door" value="2 - I have the head for it" ><span>2 &mdash; I have the head for it</span></label>
-                </div>
-                <p class="hint" id="doorNote" hidden>Door 2 is real and it is steeper. We will weigh what you have taught yourself and how fast, your instinct with systems, and how you handle people &mdash; and we will put you through the exams. Answer every question below as honestly as the first door would; &ldquo;none yet&rdquo; is a perfectly good answer and far better than a guess.</p>
-              </fieldset>
-              <fieldset><legend>How long have you worked in general insurance?</legend>
-                <div class="pills">
-                  <label><input type="radio" name="uw_years" value="Under 3 years" required><span>Under 3 years</span></label>
-                  <label><input type="radio" name="uw_years" value="3 to 6 years"><span>3&ndash;6</span></label>
-                  <label><input type="radio" name="uw_years" value="6 to 10 years"><span>6&ndash;10</span></label>
-                  <label><input type="radio" name="uw_years" value="Over 10 years"><span>Over 10</span></label>
-                </div>
-              </fieldset>
-              <fieldset><legend>Classes you have actually handled <small>&middot; tick the ones you have worked yourself</small></legend>
-                <div class="tools" id="classes">
-                  <label><input type="checkbox" name="cls" value="Private motor"><span>Private motor</span></label>
-                  <label><input type="checkbox" name="cls" value="Commercial motor and fleet"><span>Commercial motor, fleet</span></label>
-                  <label><input type="checkbox" name="cls" value="Household and private dwelling"><span>Household, dwelling</span></label>
-                  <label><input type="checkbox" name="cls" value="Commercial property and fire"><span>Commercial property, fire</span></label>
-                  <label><input type="checkbox" name="cls" value="Public and products liability"><span>Public, products liability</span></label>
-                  <label><input type="checkbox" name="cls" value="Employers liability and workmen"><span>Employers liability</span></label>
-                  <label><input type="checkbox" name="cls" value="Professional indemnity and D and O"><span>PI, D&amp;O</span></label>
-                  <label><input type="checkbox" name="cls" value="Engineering and machinery"><span>Engineering, machinery</span></label>
-                  <label><input type="checkbox" name="cls" value="Contract works CAR and EAR"><span>Contract works, CAR/EAR</span></label>
-                  <label><input type="checkbox" name="cls" value="Marine and cargo"><span>Marine, cargo</span></label>
-                  <label><input type="checkbox" name="cls" value="Aviation"><span>Aviation</span></label>
-                  <label><input type="checkbox" name="cls" value="Money and burglary"><span>Money, burglary</span></label>
-                  <label><input type="checkbox" name="cls" value="Bonds"><span>Bonds</span></label>
-                  <label><input type="checkbox" name="cls" value="Credit and trade pecuniary loss"><span>Credit, trade</span></label>
-                  <label><input type="checkbox" name="cls" value="Cyber"><span>Cyber</span></label>
-                  <label><input type="checkbox" name="cls" value="Personal accident and travel"><span>Personal accident, travel</span></label>
-                  <label><input type="checkbox" name="cls" value="Group health"><span>Group health</span></label>
-                  <label><input type="checkbox" name="cls" value="Miscellaneous accident"><span>Misc. accident</span></label>
-                  <label><input type="checkbox" name="cls" value="Treaty or facultative reinsurance"><span>Reinsurance</span></label>
-                </div>
-              </fieldset>
-              <fieldset><legend>The authority you have held</legend>
-                <div class="pills">
-                  <label><input type="radio" name="uw_auth" value="Referred everything" required><span>Referred everything</span></label>
-                  <label><input type="radio" name="uw_auth" value="A limit I could bind within"><span>A binding limit</span></label>
-                  <label><input type="radio" name="uw_auth" value="Set rates and limits for others"><span>Set rates for others</span></label>
-                  <label><input type="radio" name="uw_auth" value="Ran the account end to end"><span>Ran the account</span></label>
-                </div>
-              </fieldset>
-              <div><label for="uSys">Systems you have worked on <small>&middot; whichever they were</small></label><input id="uSys" name="uw_systems" type="text" required placeholder="the policy system, the rating tool, spreadsheets — be plain"></div>
-              <fieldset><legend>Have you worked on the underwriting side? <small>&middot; required for this seat</small></legend>
-                <div class="pills">
-                  <label><input type="radio" name="uw_uwexp" value="Yes, with an insurer" required><span>Yes, with an insurer</span></label>
-                  <label><input type="radio" name="uw_uwexp" value="Yes, under delegated authority at an agency or broker"><span>Yes, under delegated authority</span></label>
-                  <label><input type="radio" name="uw_uwexp" value="Some, informally"><span>Some, informally</span></label>
-                  <label><input type="radio" name="uw_uwexp" value="No"><span>No</span></label>
-                </div>
-                <p class="hint" id="uwNote" hidden>Underwriting experience is one of the two things this seat asks for, so a &ldquo;no&rdquo; is a real obstacle &mdash; but it is not a door closing. If you believe you would still be right for it, say why in the first written question and we will read it.</p>
-              </fieldset>
-              <div><label for="uUwWhere">Where, and for how long <small>&middot; the insurer or agency, the classes, the years</small></label><input id="uUwWhere" name="uw_uwwhere" type="text" required placeholder="e.g. four years motor and property at an insurer, then agency side"></div>
-              <fieldset><legend>Where you are with a qualification</legend>
-                <div class="pills">
-                  <label><input type="radio" name="uw_qstatus" value="Fully qualified (ACII, CPCU or equivalent)" required><span>Fully qualified</span></label>
-                  <label><input type="radio" name="uw_qstatus" value="Diploma"><span>Diploma</span></label>
-                  <label><input type="radio" name="uw_qstatus" value="Certificate"><span>Certificate</span></label>
-                  <label><input type="radio" name="uw_qstatus" value="Part-qualified, still sitting papers"><span>Part-qualified, still sitting</span></label>
-                  <label><input type="radio" name="uw_qstatus" value="Studying, no papers yet"><span>Studying</span></label>
-                  <label><input type="radio" name="uw_qstatus" value="None — experience only"><span>None, experience only</span></label>
-                </div>
-              </fieldset>
-              <div><label for="uQual">Which one, and what is left <small>&middot; the body, the papers you hold, the papers outstanding</small></label><input id="uQual" name="uw_quals" type="text" required placeholder="e.g. CII Diploma, M92 and M93 outstanding"></div>
-            </div>
-          </div>
-
-          <div class="fsec" data-sec>
-            <h3><b><i>3</i></b>Where you are</h3>
-            <p class="hint">Pay here is <strong>set on experience and exams</strong>. Give us an average month: basic pay plus regular allowances, before deductions. We ask what you earn and what you want so the conversation starts honestly.</p>
-            <div class="grid">
-              <div class="two">
-                <div><label for="uCo">Current or most recent employer</label><input id="uCo" name="emp_co" type="text" autocomplete="organization" required></div>
-                <div><label for="uRole">Your role there</label><input id="uRole" name="emp_role" type="text" autocomplete="organization-title" required></div>
-              </div>
-              <div class="two">
-                <div>
-                  <label for="uPayNow">What you earn now <small>&middot; an average month, TT$</small></label>
-                  <select id="uPayNow" name="pay_now" required>
-                    <option value="">Choose&hellip;</option>
-                    <option>Under $8,000</option><option>$8,000 &ndash; $12,000</option>
-                    <option>$12,000 &ndash; $16,000</option><option>$16,000 &ndash; $22,000</option>
-                    <option>$22,000 &ndash; $30,000</option><option>Over $30,000</option>
-                    <option>Not working at the moment</option>
-                  </select>
-                </div>
-                <div>
-                  <label for="uPayWant">What you are looking for <small>&middot; monthly, TT$</small></label>
-                  <select id="uPayWant" name="pay_want" required>
-                    <option value="">Choose&hellip;</option>
-                    <option>Under $8,000</option><option>$8,000 &ndash; $12,000</option>
-                    <option>$12,000 &ndash; $16,000</option><option>$16,000 &ndash; $22,000</option>
-                    <option>$22,000 &ndash; $30,000</option><option>Over $30,000</option>
-                    <option>Open &mdash; tell me what the seat is worth</option>
-                  </select>
-                </div>
-              </div>
-              <fieldset><legend>Notice period</legend>
-                <div class="pills">
-                  <label><input type="radio" name="start" value="Immediately" required><span>Immediately</span></label>
-                  <label><input type="radio" name="start" value="One month"><span>One month</span></label>
-                  <label><input type="radio" name="start" value="Two months"><span>Two months</span></label>
-                  <label><input type="radio" name="start" value="Three months or more"><span>Three or more</span></label>
-                </div>
-              </fieldset>
-            </div>
-          </div>
-
-          <div class="fsec" data-sec>
-            <h3><b><i>4</i></b>The questions that decide it</h3>
-            <p class="hint">These decide it. Write them yourself, in plain words, and be specific about the case rather than about yourself. No client names.</p>
-            <div class="grid">
-              <div>
-                <label for="u1">A risk you turned away, or advised a client against, that you could have placed. What made you walk away?</label>
-                <textarea id="u1" name="uw_declined" maxlength="800" rows="4" required></textarea>
-                <p class="cc"><span>No client names, please &mdash; describe the risk.</span><span><b data-cc="u1">0</b>/800</span></p>
-              </div>
-              <div>
-                <label for="u2">An endorsement or extension that went wrong where you worked &mdash; late, missed, or written loosely. What happened, and what should have been done?</label>
-                <textarea id="u2" name="uw_endorse" maxlength="800" rows="4" required></textarea>
-                <p class="cc"><span>Anybody who has carried a book has one of these.</span><span><b data-cc="u2">0</b>/800</span></p>
-              </div>
-              <div>
-                <label for="u4">A time the right thing and the easy thing were different. A replacement, a sum insured nobody wanted to revisit, a client who wanted something the cover would not do. What did you do?</label>
-                <textarea id="u4" name="uw_right" maxlength="800" rows="4" required></textarea>
-                <p class="cc"><span>This is the compliance question. We are not asking you to quote the Act.</span><span><b data-cc="u4">0</b>/800</span></p>
-              </div>
-              <div>
-                <label for="u5">Something you tried to change where you worked and could not. What stopped it?</label>
-                <textarea id="u5" name="uw_stopped" maxlength="700" rows="3" required></textarea>
-                <p class="cc"><span>We change things here. We would like to know what you would start with.</span><span><b data-cc="u5">0</b>/700</span></p>
-              </div>
-              <div>
-                <label for="u6">What have you taught yourself in the last two years &mdash; in this work or outside it &mdash; and what did it change about how you work? <small>&middot; a system, a qualification, a language, a trade, anything</small></label>
-                <textarea id="u6" name="uw_learned" maxlength="600" rows="3" required placeholder="What it was, roughly how long it took, and what you do differently because of it."></textarea>
-                <!-- this one had a 30-character minimum and no counter, so the
-                     minimum was invisible: every field in MIN needs its row -->
-                <p class="cc"><span>Outside this work counts, and often reads better.</span><span><b data-cc="u6">0</b>/600</span></p>
-              </div>
-              <div>
-                <label for="u3">Further up this page there are seven stops a renewal goes through here. <strong>What would you change about it, and what would you leave exactly as it is?</strong> <small>&middot; there is no right answer; we want to see you think about a process</small></label>
-                <textarea id="u3" name="uw_renewals" maxlength="800" rows="4" required placeholder="Name the stop. Say what you would do to it and why. If you would leave something alone, say which and why that too."></textarea>
-                <p class="cc"><span>We are building ours now, so this is a real question.</span><span><b data-cc="u3">0</b>/600</span></p>
-              </div>
-              <fieldset><legend>Which of these have you actually had to handle? <small>&middot; tick any</small></legend>
-                <div class="tools" id="compl">
-                  <label><input type="checkbox" name="cmp" value="Advising on a replacement or cancellation"><span>A replacement or cancellation</span></label>
-                  <label><input type="checkbox" name="cmp" value="A material non-disclosure at claim"><span>Non-disclosure at claim</span></label>
-                  <label><input type="checkbox" name="cmp" value="A formal client complaint"><span>A formal complaint</span></label>
-                  <label><input type="checkbox" name="cmp" value="An underinsurance or average dispute"><span>Underinsurance or average</span></label>
-                  <label><input type="checkbox" name="cmp" value="A regulator or compliance query"><span>A regulator or compliance query</span></label>
-                  <label><input type="checkbox" name="cmp" value="A client data or privacy question"><span>Client data or privacy</span></label>
-                  <label><input type="checkbox" name="cmp" value="None of these yet"><span>None of these yet</span></label>
-                </div>
-              </fieldset>
-            </div>
-          </div>
-
-          <div class="fsec" data-sec>
-            <h3><b><i>5</i></b>Your CV</h3>
-            <p class="hint">PDF or Word, up to 6&nbsp;MB. It goes straight to the Branch Manager and nowhere else.</p>
-            <div class="grid">
-              <div>
-                <label for="uCv">Attach your CV</label>
-                <input id="uCv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
-                <p class="cc"><span id="cvNote">Nothing attached yet.</span><span></span></p>
-              </div>
-              <fieldset><legend>Best time for a call</legend>
-                <div class="pills">
-                  <label><input type="radio" name="when" value="Morning" checked><span>Morning</span></label>
-                  <label><input type="radio" name="when" value="Afternoon"><span>Afternoon</span></label>
-                  <label><input type="radio" name="when" value="Evening"><span>Evening</span></label>
-                </div>
-              </fieldset>
-            </div>
-          </div>
-
-          <div class="hp" aria-hidden="true"><label for="uWeb" tabindex="-1">Website</label><input id="uWeb" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-          <p class="err" id="uErr" role="alert"></p>
-          <button class="btn btn-1" type="submit" id="uSend">Send it to Mr Rampersad <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-          <p class="fine">Read by the Branch Manager alone. Your CV, your figures and your answers reach nobody else.</p>
-        </form>
-        <div class="done" id="uDone" role="status" aria-live="polite"></div>
-
-        <p class="small" style="margin-top:var(--sp-l)">Not this seat? The branch is also hiring an <a href="/buildwithus/">administrator who builds our tools</a> and <a href="/joinourbranch/">life advisors</a>.</p>
-      </div>
-    </div>
-  </div>
-</section>
+</details>
 
 <footer>
   <div class="wrap">
@@ -2496,6 +2546,35 @@ legend{font:600 var(--f--1)/1.4 var(--text);color:var(--ink);margin-bottom:.5rem
     };
   };
   load(); draw();
+})();
+</script>
+
+<script>
+/* the step guide and the folded story (6 Dec 2026) */
+(function(){
+  var d=document, tb=d.querySelector('.topbar');
+  function tbh(){if(tb)d.documentElement.style.setProperty('--tbh',tb.offsetHeight+'px')}
+  tbh(); addEventListener('resize',tbh);
+  var story=d.getElementById('story');
+  function openFor(hash){
+    if(!story||!hash||hash.length<2)return;
+    var el; try{el=d.querySelector(hash)}catch(e){return}
+    if(el&&story.contains(el)&&el!==story&&!story.open){story.open=true;setTimeout(function(){el.scrollIntoView({block:'start'})},30)}
+  }
+  d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)openFor(a.getAttribute('href'))});
+  addEventListener('hashchange',function(){openFor(location.hash)});
+  openFor(location.hash);
+  var steps=[].slice.call(d.querySelectorAll('.stp')), lines=[].slice.call(d.querySelectorAll('.stp-line'));
+  var targets=steps.map(function(s){return d.querySelector(s.getAttribute('href'))});
+  function mark(){
+    var y=(tb?tb.offsetHeight:64)+80, idx=0;
+    targets.forEach(function(t,i){if(t&&t.getBoundingClientRect().top<=y+120)idx=i});
+    if(story&&story.getBoundingClientRect().top<y)idx=targets.length-1;
+    steps.forEach(function(s,i){s.classList.toggle('on',i===idx);s.classList.toggle('done',i<idx);if(i===idx)s.setAttribute('aria-current','step');else s.removeAttribute('aria-current')});
+    lines.forEach(function(l,i){l.classList.toggle('done',i<idx)});
+  }
+  var tick=false; addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(function(){tick=false;mark()})}},{passive:true});
+  mark();
 })();
 </script>
 </body>
