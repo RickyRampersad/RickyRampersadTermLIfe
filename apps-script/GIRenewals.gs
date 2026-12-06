@@ -1789,12 +1789,13 @@ function girProceed_(who, r, st, b, save, po) {
     var due = girAddWorking_(today, GIR.CHASE_WD), dvT = girDeliverer_();
     /* the follow-up is Pawan's (GIR.DELIVER): he chases Guardian General inside the two working days and enters this
        year's premium on the new cover term(s), which is what the client is then told */
+    var dlv = answer && answer.delivery || null;
     var task = { Subject: 'Renewal follow up: ' + String(r.client).toUpperCase() + ' ' + r.lineLabel + ' Policy # ' + (notice.policy || r.policy) + ' renewal ' + girMdy_(r.ren) + ' (instructed ' + girMdy_(today) + ')' + (quote ? ' - enter this year\'s premium on the risk' : ''),
       WhatId: out.trans, ActivityDate: due, Priority: 'High', Status: 'In Progress', Task_Type__c: 'Renewa/PDl/Bill',
       Description: (po.auto ? 'Sent to Guardian General Renewals automatically on ' + tDmy_(today) + ', on the client\'s own answer on their renewal page.' : 'Instructed to Guardian General by the renewal desk on ' + tDmy_(today) + ' (' + who.name + ').') +
         '\nTurnaround: ' + GIR.CHASE_WD + ' working days, by ' + tDmy_(due) + '. Follow up with Guardian General if their quote is not in; the desk also follows up with the trail and posts it here.\n' +
         'When their quote comes: enter this year\'s premium on the new cover term' + (out.risks.length === 1 ? '' : 's') + ' (Premium_01 before tax, Total Premiums with the tax), and check the value and the cover against what the client chose. The client is told the premium and how to pay the way they chose once it is on the risk.\n' +
-        'Then: collect the schedule and certificates at Endeavour, deliver them (the delivery is in the calendar), and follow the payment until Guardian General confirms the receipt.' + (r.assignees.length ? '\nThe certificate also goes to ' + r.assignees.join(', ') + '.' : '') };
+        'Then: collect the schedule and certificates at Endeavour' + (dlv ? ' (the client\'s choice: ' + girDelWords_(dlv) + ')' : ', deliver them (the delivery is in the calendar)') + ', and follow the payment until Guardian General confirms the receipt.' + (r.assignees.length ? '\nThe certificate also goes to ' + r.assignees.join(', ') + '.' : '') };
     if (r.contact.id) task.WhoId = r.contact.id;
     if (dvT && dvT.id) task.OwnerId = dvT.id; else if (ownerId) task.OwnerId = ownerId;
     try { out.follow = String(gblSfwSave_('post', '/sobjects/Task', task).res.id || ''); } catch (e) { out.dropped.push('the follow-up task (' + String(e.message || e).slice(0, 80) + ')'); }
@@ -1808,9 +1809,9 @@ function girProceed_(who, r, st, b, save, po) {
       var day = girPrevWorking_(r.ren), soonest = girAddWorking_(today, 2);
       if (day < soonest) day = soonest;
       var start = Utilities.parseDate(day + ' 10:00', tTz_(), 'yyyy-MM-dd HH:mm'), end = new Date(start.getTime() + 3600000);
-      var ev = { Subject: 'Deliver renewal documents: ' + r.client + ' · ' + (notice.policy || r.policy), OwnerId: dv.id, WhatId: out.trans, StartDateTime: start.toISOString(), EndDateTime: end.toISOString(),
-        Location: (r.items[0].location || r.client).slice(0, 255),
-        Description: 'Collect the renewal schedule and certificates for ' + (notice.policy || r.policy) + ' at Endeavour once Guardian General says they are ready (the desk moves this appointment when they reply), and deliver them to ' + r.client +
+      var ev = { Subject: (dlv && dlv.how === 'collect' ? 'Renewal documents for collection at ' + (dlv.where || 'the branch') + ': ' : dlv && dlv.how === 'copy' ? 'Renewal documents (copy sent, originals kept): ' : 'Deliver renewal documents: ') + r.client + ' · ' + (notice.policy || r.policy), OwnerId: dv.id, WhatId: out.trans, StartDateTime: start.toISOString(), EndDateTime: end.toISOString(),
+        Location: ((dlv && dlv.where) || r.items[0].location || r.client).slice(0, 255),
+        Description: 'Collect the renewal schedule and certificates for ' + (notice.policy || r.policy) + ' at Endeavour once Guardian General says they are ready (the desk moves this appointment when they reply)' + (dlv ? '. The client chose: ' + girDelWords_(dlv) + '. Client: ' : ', and deliver them to ') + r.client +
           (r.contact.name ? ' (' + r.contact.name + (r.contact.mobile ? ', ' + r.contact.mobile : '') + ')' : '') + '.\nPremium ' + (notice.total ? girMoney_(notice.total) + ', tax included' : 'to come from Guardian General\'s quote') + '. Ways to pay: branch (card, Linx, cash, cheque), card by phone, bank transfer, Solis Credit.' +
           (r.assignees.length ? '\nA copy of the certificate goes to ' + r.assignees.join(', ') + '.' : '') };
       if (r.contact.id) ev.WhoId = r.contact.id;
@@ -1830,7 +1831,7 @@ function girProceed_(who, r, st, b, save, po) {
     taken.length ? '<p><b>Please take these off cover at renewal — the client says they are no longer theirs:</b></p><ul>' +
       taken.map(function (t) { return '<li>' + tEsc_(girItemLabel_(t)) + '</li>'; }).join('') + '</ul><p>' + tEsc_(String(keep.length)) + ' risk' + (keep.length === 1 ? '' : 's') + ' to renew.</p>' : '',
     moved.length ? '<p><b>Please move these to third party at renewal — the client has given up their own cover on them:</b></p><ul>' +
-      moved.map(function (t) { return '<li>' + tEsc_(girItemLabel_(t)) + ' (was ' + tEsc_(String(t.coverage || 'comprehensive')) + ')</li>'; }).join('') + '</ul>' : '',
+      moved.map(function (t) { var lb = girItemLabel_({ year: t.year, make: t.make, model: t.model, vehicle: t.vehicle, location: t.location, sums: t.sums, cats: t.cats, name: t.name }); return '<li>' + tEsc_(lb) + ': now <b>' + tEsc_(girThirdParty_(t.coverage)) + '</b> (was ' + tEsc_(String(t.coverage || 'Comprehensive')) + ')</li>'; }).join('') + '</ul>' : '',
     changes.length ? '<p><b>With these changes, confirmed by the client:</b></p><ul>' + changes.map(function (c) { return '<li>' + tEsc_(girItemLabel_(c.x)) + ': value ' + tEsc_(girWhole_(c.to)) + ' (was ' + tEsc_(girWhole_(c.from)) + ')</li>'; }).join('') + '</ul>' : (taken.length || moved.length ? '' : '<p>No changes.</p>'),
     answer.comment && answer.via !== 'staff' ? '<p>The client noted: “' + tEsc_(answer.comment) + '”</p>' : '',
     notice.reqs && notice.reqs.length ? '<p>Documents you asked for:</p><ul>' + notice.reqs.map(function (q) { return '<li>' + tEsc_(q) + '</li>'; }).join('') + '</ul><p>We will send any not already with you as the client provides them.</p>' : '',
@@ -2701,7 +2702,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-05d';
+var GIR_BUILD = '2026-12-06a';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_(),
