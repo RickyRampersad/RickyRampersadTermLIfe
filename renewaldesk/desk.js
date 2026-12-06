@@ -90,14 +90,46 @@ function nextFor(stage, o) {
     case 'sent': return soon ? { turn: 'us', verb: 'Chase ' + who, say: who + ' has not answered and it renews ' + (dd <= 0 ? 'now' : 'in ' + dd + ' day' + (dd === 1 ? '' : 's')) + ': call or message them', step: 5 } : { turn: 'wait', verb: 'With ' + who, say: 'Waiting for ' + who + ' to answer on WhatsApp', step: 5 };
     case 'changes': return { turn: 'us', verb: 'Review changes', say: who + ' asked for changes: read them and reply', step: 5 };
     case 'approved': return { turn: 'us', verb: 'Send to Guardian General', say: who + ' said yes: send the renewal to Guardian General', step: 6 };
-    case 'instructed': return { turn: 'wait', verb: 'With Guardian General', say: 'Waiting for Guardian General to confirm the premium', step: 7 };
-    case 'confirmed': return { turn: 'us', verb: 'Deliver', say: 'Collect the documents and get them to ' + who, step: 8 };
+    case 'instructed': {
+      const du = o.due || {};
+      if (du.step === 'premium' && du.left !== undefined && du.left <= 0) return { turn: 'us', verb: 'Enter the premium', say: 'Guardian General\'s quote is due: chase it and put this year\'s premium in', step: 7 };
+      if (du.step === 'collect' && du.left !== undefined && du.left <= 1) return { turn: 'us', verb: 'Chase the documents', say: 'It renews soon: get the documents ready from Guardian General', step: 7 };
+      return { turn: 'wait', verb: 'With Guardian General', say: du.step === 'collect' ? 'Premium in: waiting for Guardian General to say the documents are ready' : 'Waiting for Guardian General to confirm the premium', step: 7 };
+    }
+    case 'confirmed': return o.due && o.due.step === 'paid' ? { turn: 'us', verb: 'Record the payment', say: 'Delivered: record ' + who + '\'s payment to close it', step: 8 } : { turn: 'us', verb: 'Deliver', say: 'Collect the documents and get them to ' + who, step: 8 };
+    case 'delivered': return { turn: 'us', verb: 'Record the payment', say: 'Delivered: record ' + who + '\'s payment to close it', step: 8 };
     case 'lost': return { turn: 'done', verb: 'Not renewing', say: who + ' is not renewing', step: 0 };
     default: return { turn: 'done', verb: 'Done', say: 'Renewed. Nothing more to do', step: 8 };
   }
 }
 const LANES = [['turn', 'Your turn'], ['wait', 'Waiting'], ['done', 'Done'], ['all', 'All']];
-function laneOf(r) { return nextFor(r.stage, { client: r.client, approver: LIST && LIST.me && LIST.me.approver, days: r.days }).turn === 'us' ? 'turn' : nextFor(r.stage, { client: r.client, approver: LIST && LIST.me && LIST.me.approver, days: r.days }).turn === 'wait' ? 'wait' : 'done'; }
+function nxOf(r) { return nextFor(r.stage, { client: r.client, approver: LIST && LIST.me && LIST.me.approver, days: r.days, due: r.due }); }
+function nxOne(d) { return nextFor(d.stage, { client: d.r.client, approver: d.me && d.me.approver, days: d.days, due: d.duty }); }
+function laneOf(r) { const t = nxOf(r).turn; return t === 'us' ? 'turn' : t === 'wait' ? 'wait' : 'done'; }
+/* ACCOUNTABILITY (6 Dec 2026): every renewal owes one step by a date. Late is counted in working days; a late one asks
+   the person for the reason, and the branch manager sees it after two working days with no reason. */
+const dueWord = du => !du ? '' : du.lateWd ? du.lateWd + ' working day' + (du.lateWd === 1 ? '' : 's') + ' late' : du.left === 0 ? 'due today' : du.left === 1 ? 'due tomorrow' : 'due ' + dmy(du.by);
+function dueChip(du) {
+  if (!du) return '';
+  if (du.lateWd && du.needsReason) return '<span class="pill bad">' + esc(du.label) + ' · ' + esc(dueWord(du)) + ' · say why</span>';
+  if (du.lateWd) return '<span class="pill warn" title="' + esc(du.reason ? du.reason.by + ': ' + du.reason.text : '') + '">' + esc(du.label) + ' · ' + esc(dueWord(du)) + ' · reason given</span>';
+  if (du.left !== undefined && du.left <= 1) return '<span class="pill warn">' + esc(du.label) + ' · ' + esc(dueWord(du)) + '</span>';
+  return '<span class="pill">' + esc(du.label) + ' · ' + esc(dueWord(du)) + '</span>';
+}
+function myWeekHtml(w) {
+  if (!w || !(w.done || w.owe)) return '';
+  const max = Math.max(1, ...w.weeks.map(x => x.done));
+  const bars = w.weeks.map((x, i) => { const h = Math.round(x.done / max * 100), ot = x.done ? Math.round(x.onTime / x.done * 100) : 0;
+    return '<span class="mw-b' + (i === w.weeks.length - 1 ? ' now' : '') + '" title="Week of ' + esc(dmy(x.from)) + ': ' + x.done + ' step' + (x.done === 1 ? '' : 's') + ', ' + x.onTime + ' on time"><i style="height:' + h + '%"><u style="height:' + ot + '%"></u></i></span>'; }).join('');
+  const pct = w.pct === null ? '–' : w.pct + '%';
+  return '<section class="myweek" aria-label="Your record"><div class="mw-h"><b>Your record</b><span>last ' + w.weeks.length + ' weeks, against the branch\'s dates</span></div>' +
+    '<div class="mw-k"><div class="mw-t' + (w.pct !== null && w.pct < 80 ? ' lo' : '') + '"><b>' + pct + '</b><span>on time (' + w.onTime + ' of ' + w.done + ')</span></div>' +
+    '<div class="mw-t' + (w.late ? ' lo' : '') + '"><b>' + w.late + '</b><span>late now' + (w.needReason ? ', ' + w.needReason + ' need a reason' : '') + '</span></div>' +
+    '<div class="mw-t"><b>' + w.today + '</b><span>due today</span></div>' +
+    '<div class="mw-t"><b>' + w.owe + '</b><span>steps you owe</span></div>' +
+    '<div class="mw-sp" role="img" aria-label="Steps done each week, darker part on time">' + bars + '</div></div>' +
+    (w.needReason ? '<p class="mw-n">Late ' + w.rules.escalateWd + ' working days with no reason, the branch manager sees it. Open the red ones and say why: a reason holds for ' + w.rules.reasonWd + ' working days.</p>' : '') + '</section>';
+}
 /* Why it is on your list, in a few words (research, 6 Dec 2026: a work queue ranked by urgency, with the reason beside
    each item, is what lets a person start at the top without opening every one). */
 function whyOf(r) {
@@ -110,7 +142,7 @@ function whyOf(r) {
   const t = bits.join(' · ');
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
 }
-function urgency(r) { const dd = r.days === null ? 60 : r.days; return Math.max(-30, Math.min(60, dd)) - (r.late ? 3 : 0) - (r.mobile === 0 ? 2 : 0) - (r.answer === 'changes' ? 2 : 0); }
+function urgency(r) { const dd = r.days === null ? 60 : r.days; return Math.max(-30, Math.min(60, dd)) - (r.due && r.due.lateWd ? 4 + r.due.lateWd : 0) - (r.due && r.due.left === 0 ? 2 : 0) - (r.late ? 3 : 0) - (r.mobile === 0 ? 2 : 0) - (r.answer === 'changes' ? 2 : 0); }
 function turnQueue() { return (LIST ? LIST.rows : []).filter(r => laneOf(r) === 'turn').sort((a, b) => urgency(a) - urgency(b)); }
 function hello() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
 function drawList() {
@@ -133,7 +165,7 @@ function drawList() {
       '<div class="mnav"><button class="btn ghost sm" type="button" aria-label="Month before" onclick="loadMonth(ymAdd(F.month,-1))">‹</button>' +
       '<label for="mSel" style="position:absolute;left:-9999px">Month</label><select class="field" id="mSel" onchange="loadMonth(this.value)">' + opts.join('') + '</select>' +
       '<button class="btn ghost sm" type="button" aria-label="Month after" onclick="loadMonth(ymAdd(F.month,1))">›</button></div></div>' +
-    (cnt.all ? '<div class="mprog" title="' + cnt.done + ' of ' + cnt.all + ' finished"><span class="mp-bar"><i class="d" style="width:' + Math.round(cnt.done / cnt.all * 100) + '%"></i><i class="w" style="width:' + Math.round(cnt.wait / cnt.all * 100) + '%"></i></span><span class="mp-t"><b>' + cnt.done + ' of ' + cnt.all + '</b> finished · ' + cnt.wait + ' waiting · ' + cnt.turn + ' with you</span></div>' : '') + '<div class="lanes" role="tablist">' + LANES.map(([k, l]) => '<button type="button" role="tab" aria-selected="' + (F.tile === k) + '" class="lane l-' + k + (F.tile === k ? ' on' : '') + '" onclick="F.tile=\'' + k + '\';keepView();drawList()"><span class="lt">' + l + '</span><b>' + cnt[k] + '</b>' + (k === 'turn' && late.turn ? '<i>' + late.turn + ' behind</i>' : '') + '</button>').join('') + '</div>' +
+    (cnt.all ? '<div class="mprog" title="' + cnt.done + ' of ' + cnt.all + ' finished"><span class="mp-bar"><i class="d" style="width:' + Math.round(cnt.done / cnt.all * 100) + '%"></i><i class="w" style="width:' + Math.round(cnt.wait / cnt.all * 100) + '%"></i></span><span class="mp-t"><b>' + cnt.done + ' of ' + cnt.all + '</b> finished · ' + cnt.wait + ' waiting · ' + cnt.turn + ' with you</span></div>' : '') + myWeekHtml(d.myWeek) + '<div class="lanes" role="tablist">' + LANES.map(([k, l]) => '<button type="button" role="tab" aria-selected="' + (F.tile === k) + '" class="lane l-' + k + (F.tile === k ? ' on' : '') + '" onclick="F.tile=\'' + k + '\';keepView();drawList()"><span class="lt">' + l + '</span><b>' + cnt[k] + '</b>' + (k === 'turn' && late.turn ? '<i>' + late.turn + ' behind</i>' : '') + '</button>').join('') + '</div>' +
     '<div class="tools"><input class="field search" id="q" type="search" placeholder="Find a client, policy or vehicle" value="' + esc(F.q) + '" aria-label="Search">' +
       (lines.length > 1 ? '<select class="field" aria-label="Line" onchange="F.line=this.value;keepView();drawList()"><option value="">Every line (' + d.rows.length + ')</option>' + lines.map(l => '<option value="' + esc(l.k) + '"' + (F.line === l.k ? ' selected' : '') + '>' + esc(l.label) + ' (' + l.n + ')</option>').join('') + '</select>' : '') + '</div>' +
     '<div class="rows">' + (rows.length ? rows.map(rowHtml).join('') : '<div class="card empty">' + (F.tile === 'turn' && !q ? '<b style="font-size:1.2rem;color:var(--ink)">All caught up.</b><br>Nothing needs you in ' + esc(d.monthLabel) + '. <button class="btn ghost sm" type="button" onclick="F.tile=\'all\';keepView();drawList()">See every renewal</button>' : d.rows.length ? 'Nothing matches. <button class="btn ghost sm" type="button" onclick="F.tile=\'all\';F.line=\'\';F.q=\'\';keepView();drawList()">Show every renewal</button>' : 'No Guardian General renewals in Salesforce for ' + esc(d.monthLabel) + '.') + '</div>') + '</div>' +
@@ -141,8 +173,8 @@ function drawList() {
   const qi = $('q'); qi.oninput = () => { F.q = qi.value; const p = qi.selectionStart; drawList(); const n = $('q'); n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} };
 }
 function rowHtml(r) {
-  const nx = nextFor(r.stage, { client: r.client, approver: LIST && LIST.me && LIST.me.approver, days: r.days }), dd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r.ren);
-  const flags = [r.late && nx.turn !== 'us' ? '<span class="pill bad">Behind</span>' : '', r.mobile === 0 && nx.turn !== 'us' ? '<span class="pill bad">No mobile</span>' : '', r.noEnd ? '<span class="pill warn">No end date</span>' : '', r.ownerActive === false ? '<span class="pill warn">Owner has left</span>' : ''].join('');
+  const nx = nxOf(r), dd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r.ren);
+  const flags = [dueChip(r.due), r.late && nx.turn !== 'us' ? '<span class="pill bad">Behind</span>' : '', r.mobile === 0 && nx.turn !== 'us' ? '<span class="pill bad">No mobile</span>' : '', r.noEnd ? '<span class="pill warn">No end date</span>' : '', r.ownerActive === false ? '<span class="pill warn">Owner has left</span>' : ''].join('');
   const when = r.days === null ? '' : r.days < 0 ? Math.abs(r.days) + ' days ago' : r.days === 0 ? 'today' : 'in ' + r.days + ' day' + (r.days === 1 ? '' : 's');
   return '<button type="button" class="row t-' + nx.turn + (r.late ? ' late' : '') + '" onclick="openOne(\'' + esc(r.key) + '\')"><div class="day' + (r.late ? ' late' : '') + '"><b>' + (dd ? +dd[3] : '') + '</b><span>' + (dd ? MON[+dd[2] - 1] : '') + '</span></div>' +
     '<div class="rt"><h3>' + esc(r.client) + '</h3><div class="sub">' + esc(r.what || r.lineLabel) + ' · ' + esc(when) + (r.holder ? ' · ' + esc(firstOf(r.holder)) : '') + '</div>' + (nx.turn === 'us' && whyOf(r) ? '<div class="why">' + esc(whyOf(r)) + '</div>' : '') + (flags ? '<div class="flags">' + flags + '</div>' : '') + '</div>' +
@@ -276,7 +308,7 @@ async function openOne(key, keepStep) {
   const d = await api({ action: 'gcm.renOne', key });
   if (!d.ok) { $('main').innerHTML = '<div class="card empty">' + esc(d.error || 'Not opened.') + ' <button class="btn ghost sm" type="button" onclick="backToList()">Back to the month</button></div>'; return; }
   ONE = d; if (!LIST) head();
-  if (!keepStep) { const nx = nextFor(d.stage, { client: d.r.client, approver: d.me && d.me.approver, days: d.days }); STEP = nx.turn === 'done' ? stepNow(d) : nx.step; TAB = 'check'; }
+  if (!keepStep) { const nx = nxOne(d); STEP = nx.turn === 'done' ? stepNow(d) : nx.step; TAB = 'check'; }
   drawOne();
 }
 async function backToList() { if (!LIST || LIST.month !== F.month) await loadMonth(F.month); else drawList(); }
@@ -349,8 +381,8 @@ function phasesHtml(d) {
   }).join('') + '</ol>';
   const subs = PHASES[cur][1];
   const sub = subs.length > 1 ? '<div class="subnav" role="tablist">' + subs.map(i => '<button type="button" role="tab" aria-selected="' + (i === STEP) + '" class="' + (i === STEP ? 'on' : stepDone(d, i) ? 'done' : '') + '" onclick="goStep(' + i + ')">' + (stepDone(d, i) && i !== STEP ? '✓ ' : '') + SUBNAME[i] + '</button>').join('') + '</div>' : '';
-  const nx = nextFor(d.stage, { client: d.r.client, approver: d.me && d.me.approver, days: d.days });
-  const nextLine = '<div class="nextline ' + nx.turn + '"><span class="nl-k">' + (nx.turn === 'us' ? 'Next' : nx.turn === 'wait' ? 'Waiting' : 'Finished') + '</span><span class="nl-t">' + esc(nx.say) + '</span>' +
+  const nx = nxOne(d), du = d.duty;
+  const nextLine = '<div class="nextline ' + nx.turn + '"><span class="nl-k">' + (nx.turn === 'us' ? 'Next' : nx.turn === 'wait' ? 'Waiting' : 'Finished') + '</span><span class="nl-t">' + esc(nx.say) + (du ? ' <span class="nl-due' + (du.lateWd ? ' late' : '') + '">' + esc(dueWord(du)) + (du.lateWd ? '' : du.left > 1 ? '' : '') + '</span>' : '') + '</span>' +
     (nx.turn !== 'done' && STEP !== nx.step ? '<button class="btn sm" type="button" onclick="goStep(' + nx.step + ')">Take me there</button>' : '') + '</div>';
   return '<nav class="stagebar" aria-label="Where this renewal is">' + nextLine + bar + sub + '</nav>';
 }
@@ -376,7 +408,7 @@ function navLine(key) {
     (nxt && nxt.key !== key ? '<button class="btn ghost sm" type="button" onclick="openOne(\'' + esc(nxt.key) + '\')">Next: ' + esc(firstOf(nxt.client)) + ' ›</button>' : '') + '</div>';
 }
 function stickyAct(d) {
-  const nx = nextFor(d.stage, { client: d.r.client, approver: d.me && d.me.approver, days: d.days });
+  const nx = nxOne(d);
   if (nx.turn === 'done') return '';
   return '<div class="sticky"><span>' + esc(nx.say) + '</span>' + (STEP !== nx.step ? '<button class="btn sm" type="button" onclick="goStep(' + nx.step + ')">Go</button>' : '<button class="btn sm" type="button" onclick="(document.querySelector(\'#panel .btn.teal, #panel .btn:not(.ghost)\')||$(\'panel\')).scrollIntoView({behavior:\'smooth\',block:\'center\'})">Do it</button>') + '</div>';
 }
@@ -388,10 +420,20 @@ function drawOne() {
     headHtml(d, '', take) +
     (d.stage === 'renewed' ? '<div class="banner info"><b>Already renewed in Salesforce.</b> A newer term for this policy begins ' + esc(dmy(r.newer && r.newer.from)) + '. Nothing to do here unless the desk should still write to the client.</div>' : '') +
     (d.stage === 'lost' ? '<div class="banner info"><b>Not renewing.</b> ' + esc(d.outcome) + '</div>' : '') +
-    phasesHtml(d) +
+    (d.closed ? '<div class="banner done"><b>Renewal complete.</b> Closed ' + esc(d.closed.at) + ' by ' + esc(d.closed.by) + (d.closed.tasks && d.closed.tasks.length ? ', and its ' + d.closed.tasks.length + ' task(s) completed in Salesforce' : '') + '.</div>' : '') +
+    lateHtml(d) + phasesHtml(d) +
     '<div class="card panel" id="panel">' + panel(STEP) + '</div>' +
     '<section class="card" id="tabs">' + tabsHtml() + '</section>' + stickyAct(d);
   wire(STEP);
+}
+/* A step past its date: say why, under your own name (6 Dec 2026). */
+function lateHtml(d) {
+  const du = d.duty;
+  if (!du || !du.lateWd) return '';
+  if (du.covered) return '<div class="banner warn lateb"><b>' + esc(du.label) + ': ' + esc(dueWord(du)) + '</b> (due ' + esc(dmy(du.by)) + '). ' + esc(du.reason.by) + ' said why on ' + esc(du.reason.at) + ': “' + esc(du.reason.text) + '” The desk asks again if it is still not done in two working days.</div>';
+  return '<div class="banner bad lateb" role="alert"><b>This is ' + esc(dueWord(du)) + ':</b> ' + esc(du.what.toLowerCase()) + ' was due ' + esc(dmy(du.by)) + (du.from === 'approver' ? ' (the approvers)' : du.who ? ' (' + esc(du.who) + ')' : '') + '. Do it now, or say why it is held up and when it will be done.' +
+    (du.escalate && d.me.role !== 'branch' ? ' <b>The branch manager sees this one.</b>' : '') +
+    '<div class="lateform"><label for="lateTxt" class="l">Why is it late?</label><textarea class="field" id="lateTxt" placeholder="What is holding it up, and when it will be done"></textarea><button class="btn" type="button" onclick="doAct(\'late\',{text:$(\'lateTxt\').value.trim()})">Record the reason</button></div></div>';
 }
 /* ── the panels ── */
 function panel(i) {
@@ -463,15 +505,21 @@ function panel(i) {
   if (i === 7) {
     const p = d.proceed;
     if (!p) return '<h2>Guardian General</h2><p class="muted">Nothing has gone to Guardian General yet.</p>';
+    const pr = d.premium, risks = (p.risks || []).filter(String);
+    const premHtml = '<h3 style="margin:18px 0 6px">This year\'s premium</h3>' + (pr ? '<div class="ans"><b>' + money(pr.total) + '</b> tax included · entered by ' + esc(pr.by) + ', ' + esc(pr.at) + (pr.wrote ? ' · on ' + pr.wrote + ' cover term(s) in Salesforce' : '') + (pr.quote ? '<br><span class="muted small">' + esc(pr.quote) + '</span>' : '') + '</div><p class="muted small">Enter it again to correct it.</p>' :
+      '<p class="muted small">From Guardian General\'s quote. It goes on the new cover term' + (risks.length === 1 ? '' : 's') + ' in Salesforce (before tax and with the tax), and the client is told it at once with last year beside it.</p>') +
+      '<div class="premrow"><div><label class="l" for="prEx">Before tax</label><input class="field" id="prEx" inputmode="decimal" placeholder="e.g. 4250.00"></div><div><label class="l" for="prIn">Or with the tax</label><input class="field" id="prIn" inputmode="decimal" placeholder="e.g. 4505.00"></div>' +
+      '<div><label class="l" for="prRef">Quote reference (optional)</label><input class="field" id="prRef" placeholder="Their e-mail or Tran Id"></div></div><div class="acts"><button class="btn teal" type="button" id="prGo">Save the premium</button></div>';
     return '<h2>Guardian General</h2><p class="lead">No reply in two working days: the desk follows up with the trail, every two working days, and posts it on the follow-up task. Their "ready" moves the delivery to the next working day.</p>' +
-      '<div class="banner info">Instruction ' + esc(p.at) + ' to ' + esc(p.to) + '</div>' +
+      '<div class="banner info">Instruction ' + esc(p.at) + ' to ' + esc(p.to) + '</div>' + premHtml +
       (d.chases.length ? '<ul class="small">' + d.chases.map(c => '<li>Follow-up ' + c.n + ' · ' + esc(c.at) + ' · ' + esc(c.by) + '</li>').join('') + '</ul>' : '<p class="muted small">No follow-ups yet.</p>') +
       (d.ggReply ? '<div class="ans"><b>' + (d.ggReply.ready ? 'Ready' : 'Replied') + '</b> · ' + esc(d.ggReply.at) + (d.ggReply.from ? ' · ' + esc(d.ggReply.from) : '') + '<br>' + esc(d.ggReply.subject) + '</div>' : '') +
       '<div class="acts"><button class="btn ghost" type="button" id="gChase">Send a follow-up now</button></div>' +
       '<label class="l" for="gTxt">Guardian General answered (if the desk did not see it)</label><input class="field" id="gTxt" placeholder="What they said"><label class="tickrow"><input type="checkbox" id="gReady"> The documents are ready</label><div class="acts"><button class="btn ghost" type="button" id="gMark">Save</button></div>';
   }
   if (i === 8) {
-    return '<h2>Delivered and paid</h2><p class="lead">The schedule and certificates collected at Endeavour and delivered, and the premium paid.</p>' +
+    return '<h2>Delivered and paid</h2><p class="lead">The schedule and certificates collected at Endeavour and delivered, and the premium paid. With both recorded the renewal closes itself: its tasks are completed in Salesforce with the receipt in the note.</p>' +
+      (d.closed ? '<div class="banner done"><b>Closed</b> ' + esc(d.closed.at) + ' by ' + esc(d.closed.by) + '.</div>' : '') +
       (d.delivered ? '<div class="ans"><b>Delivered</b> · ' + esc(d.delivered) + '</div>' : '<label class="l" for="dTxt">Delivered: to whom, where</label><input class="field" id="dTxt"><div class="acts"><button class="btn" type="button" id="dGo">Mark delivered</button></div>') +
       (d.paid ? '<div class="ans"><b>Paid</b> · ' + esc(d.paid) + '</div>' : '<label class="l" for="pdTxt">Paid: receipt number and how</label><input class="field" id="pdTxt"><div class="acts"><button class="btn" type="button" id="pdGo">Mark paid</button></div>');
   }
@@ -665,7 +713,7 @@ function wire(i) {
   }
   if (i === 5) { on('pYesGo', () => doAct('phoneYes', { text: $('pYes').value.trim() })); on('cmGo', () => doAct('comment', { text: $('cm').value.trim() })); }
   if (i === 6) on('pGo', async () => { if (!confirm('Proceed to renew ' + ONE.r.policy + '?')) return; const b = $('pGo'); b.disabled = true; b.textContent = 'Instructing… about 30 seconds'; await doAct('proceed', { writeSf: $('pSf') && $('pSf').checked ? 'Y' : '' }); });
-  if (i === 7) { on('gChase', () => doAct('chase')); on('gMark', () => doAct('ggReply', { text: $('gTxt').value.trim(), ready: $('gReady').checked ? 'Y' : '' })); }
+  if (i === 7) { on('prGo', () => doAct('premium', { premium: $('prEx').value.trim(), total: $('prIn').value.trim(), ref: $('prRef').value.trim() })); on('gChase', () => doAct('chase')); on('gMark', () => doAct('ggReply', { text: $('gTxt').value.trim(), ready: $('gReady').checked ? 'Y' : '' })); }
   if (i === 8) { on('dGo', () => doAct('delivered', { text: $('dTxt').value.trim() })); on('pdGo', () => doAct('paid', { text: $('pdTxt').value.trim() })); }
 }
 

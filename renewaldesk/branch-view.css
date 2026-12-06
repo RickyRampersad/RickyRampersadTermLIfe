@@ -147,3 +147,23 @@ dialog.bvwhy h2{font-size:1.2rem;margin:0 0 4px}
 .reasons label{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;cursor:pointer;font-weight:600;color:var(--ink)}
 .reasons input{width:20px;height:20px}
 .reasons label:has(input:checked){border-color:var(--blue);background:var(--sky)}
+/* accountability (6 Dec 2026): who needs a word, each person against the branch's dates, the approvals */
+.st:not(.ok):not(.bad):not(.warn){background:#EEF1F6;color:var(--dim)}
+.bv-word{border-left:5px solid var(--k-lost)}
+.wd{padding:10px 0;border-top:1px solid #EDF1F7}.wd:first-of-type{border-top:0}
+.wd-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:6px}.wd-h b{color:var(--ink)}
+.wd.un .bvav{background:#FFF4DB;color:#6B4300}
+.bvav{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--sky);color:var(--deep);font-weight:800;font-size:.82rem;flex:none}
+.mini select{font:inherit;font-size:.82rem;border:1px solid var(--line2);border-radius:8px;padding:3px 6px;background:#fff;max-width:100%}
+.bv-card .lg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 8px;font-size:.84rem;color:var(--ink)}
+.bv-card .lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.ap{display:grid;grid-template-columns:minmax(0,1.3fr) 6.5rem minmax(0,1.4fr);grid-template-areas:"n p w" "f f f";gap:6px 14px;align-items:center;padding:12px 0;border-top:1px solid #EDF1F7}
+.ap-n{grid-area:n;display:flex;gap:10px;align-items:center;min-width:0}.ap-n b{display:block;color:var(--ink)}.ap-n small{color:var(--dim)}
+.ap-p{grid-area:p}.ap-p b{font-size:1.7rem;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}.ap-p>span{font-size:.8rem;color:var(--dim);margin-left:2px}.ap-p.lo b{color:#9B2A1E}
+.aw{grid-area:w;display:flex;align-items:flex-end;gap:5px;height:48px}
+.aw span{flex:1;height:100%;display:flex;flex-direction:column-reverse;justify-content:flex-start;border-radius:4px;background:#F1F5FB;outline-offset:2px}
+.aw i{display:block;width:100%;transform-origin:bottom}.aw i.ok{background:var(--k-kept);border-radius:0 0 4px 4px}.aw i.lt{background:var(--k-lost);border-radius:4px 4px 0 0}
+.ap-f{grid-area:f;display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:640px){.ap{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n p" "w w" "f f"}}
+.appr{margin-top:16px;padding-top:14px;border-top:2px solid #E3EAF5}.appr h3{font-size:1rem;margin:0}
+.rules{margin:10px 0 0}.rules summary{cursor:pointer;font-size:.86rem;font-weight:700;color:var(--deep)}.rules ul{margin:6px 0 0;padding-left:18px;color:var(--dim)}

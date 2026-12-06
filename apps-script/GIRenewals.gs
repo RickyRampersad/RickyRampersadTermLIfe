@@ -103,7 +103,7 @@ var GIR_HEAD = {
   'GI Renewals': ['Key', 'Policy', 'Line', 'Client', 'Account', 'Contact', 'E-mail', 'Renewal', 'Stage', 'Holder', 'Holder e-mail',
     'Last trans', 'Notice', 'Values', 'Letter', 'Submitted by', 'Approved by', 'Approved at', 'Sent at', 'Sent to', 'Test', 'Task',
     'Client view', 'Client answer', 'Reminders', 'Proceed by', 'Proceed at', 'GG to', 'GG subject', 'GG sent at', 'GG mail',
-    'New trans', 'New risks', 'Follow task', 'Event', 'Chases', 'GG reply', 'Delivered', 'Paid', 'Outcome', 'Updated', 'Req task', 'Recon', 'Rating'],
+    'New trans', 'New risks', 'Follow task', 'Event', 'Chases', 'GG reply', 'Delivered', 'Paid', 'Outcome', 'Updated', 'Req task', 'Recon', 'Rating', 'Late', 'Premium', 'Closed'],
   'GI Renewal Log': ['When', 'Key', 'Policy', 'Client', 'Step', 'By', 'Detail']
 };
 /* The lines, in the order the desk shows them. pre: the policy number's middle letters; rt: Salesforce's cover-term
@@ -479,6 +479,7 @@ function girList_(p) {
   var list;
   try { list = girMarkRenewed_(girBundle_(girMonthRisks_(ym), ym)); } catch (e) { return { ok: false, error: String(e && e.message ? e.message : e).slice(0, 300) }; }
   var st = girState_(), lines = {}, tiles = { all: 0, mine: 0, noLetter: 0, waiting: 0, approved: 0, instructed: 0, done: 0, late: 0, noEmail: 0, noMobile: 0 };
+  var ev = girEvents_();
   var rows = list.map(function (r) {
     var s = st[r.key] || null, stage = girStageOf_(r, s), days = gcmDays_(today, r.ren);
     var holder = s ? gcmText_(s.Holder) : '', notice = s ? girJ_(s.Notice, null) : null, answer = s ? girJ_(s['Client answer'], null) : null;
@@ -490,6 +491,8 @@ function girList_(p) {
       holder: holder, owner: r.owner.name || '', ownerActive: r.owner.active, email: email ? 1 : 0, mobile: girWaPhone_(r.contact.mobile || '') ? 1 : 0, noEnd: r.noEnd, late: !!late,
       mine: !!(holder && gcmSameName_(holder, who.name)) || (!holder && !!who.email && r.owner.email === String(who.email).toLowerCase()),
       answer: answer ? answer.decision : '', renewedInSf: !!r.newer };
+    var du = girDutyOf_(s, stage, r.ren, ev[r.key] || {}, today);
+    if (du) { row.due = { step: du.step, label: du.label, what: du.what, by: du.by, left: du.left, lateWd: du.lateWd, from: du.from, covered: du.covered, needsReason: du.needsReason, escalate: du.escalate, reason: du.reason || null }; if (du.late) row.late = true; }
     lines[r.line] = (lines[r.line] || 0) + 1;
     tiles.all++;
     if (row.mine) tiles.mine++;
@@ -504,7 +507,17 @@ function girList_(p) {
     return row;
   }).sort(function (a, b) { return String(a.ren).localeCompare(String(b.ren)) || String(a.client).localeCompare(String(b.client)); });
   return { ok: true, month: ym, monthLabel: girMonthLabel_(ym), today: today, rows: rows, lines: GIR_LINE_ORDER.map(function (k) { return { k: k, label: GIR_LINES[k].label, n: lines[k] || 0 }; }),
-    tiles: tiles, me: { name: who.name, role: who.role, title: who.title, approver: who.approver }, live: girLive_(), mail: !!tMsCreds_(), ai: !!gcmAiKey_(), waOnly: !girClientEmail_() };
+    tiles: tiles, me: { name: who.name, role: who.role, title: who.title, approver: who.approver }, live: girLive_(), mail: !!tMsCreds_(), ai: !!gcmAiKey_(), waOnly: !girClientEmail_(),
+    myWeek: girMyWeek_(who, rows, ev, st, today) };
+}
+/** The signed-in person's own strip: their record over the weeks and what they owe now (6 Dec 2026). */
+function girMyWeek_(who, rows, ev, st, today) {
+  var sc = girScore_(ev, st, today), me = null;
+  Object.keys(sc).forEach(function (k) { if (gcmSameName_(sc[k].name, who.name)) me = sc[k]; });
+  var mine = rows.filter(function (x) { return x.due && (x.due.from === 'approver' ? who.approver : x.mine); });
+  return { name: gblTitle_(who.name), done: me ? me.done : 0, onTime: me ? me.onTime : 0, pct: me ? me.pct : null, lateMedian: me ? me.lateMedian : null, reasons: me ? me.reasons : 0,
+    weeks: me ? me.weeks : [], owe: mine.length, late: mine.filter(function (x) { return x.due.lateWd > 0; }).length, needReason: mine.filter(function (x) { return x.due.needsReason; }).length,
+    today: mine.filter(function (x) { return x.due.left === 0; }).length, rules: { reasonWd: GIR_DUTY.REASON_WD, escalateWd: GIR_DUTY.ESCALATE_WD } };
 }
 /* ── The branch view (6 December 2026: "as the branch manager what should I tighten up on as I do need to see the data
    etc and trends", then "tighten up and create even a better interface"). One answer for the branch manager and the
@@ -578,7 +591,8 @@ function girManager_(p, who) {
   /* the first time each step happened, per renewal, from the log */
   var STEP = [['notice', /^notice read/], ['submit', /^sent for approval/], ['sent', /^letter sent/], ['answer', /^client (approved|asked for changes|said yes)/],
     ['proceed', /^proceed to renew/], ['gg', /^Guardian General replied/], ['delivered', /^delivered/]];
-  girRows_(GIR.LOG).forEach(function (x) {
+  var logRows = girRows_(GIR.LOG);
+  logRows.forEach(function (x) {
     var k = gcmText_(x.Key), sp = gcmText_(x.Step), at = girMs_(x.When);
     if (!k || !at) return;
     STEP.forEach(function (d) { if (d[1].test(sp)) { var o = steps[k] = steps[k] || {}; if (!o[d[0]] || at < o[d[0]]) o[d[0]] = at; } });
@@ -673,8 +687,327 @@ function girManager_(p, who) {
     speed: seg, leadMedian: girMedian_(lead), leadN: lead.length, leadUnder: lead.filter(function (d) { return d !== null && d < GIR_MG.NOTICE_BY; }).length,
     wa: { sent: waSent, answered: waAns, rate: waSent ? Math.round(waAns / waSent * 1000) / 10 : null, median: girMedian_(waDays), hist: hist },
     leak: leak, ratings: { n: ratings.length, avg: rAvg, low: ratings.filter(function (r) { return r.stars <= GIR_MG.RATE_LOW; }).length, recent: ratings.slice(-6).reverse() },
-    checks: CHECKS, team: team, people: girDeskPeople_(), rules: GIR_MG, lossKinds: GIR_LOSS,
+    checks: CHECKS, team: team, people: girDeskPeople_(), rules: GIR_MG, lossKinds: GIR_LOSS, acc: (function () { try { var ev = girEvents_(logRows); return girAccount_(today, st, ev, girDutiesAll_(today, st, ev)); } catch (e) { gaps.push('Accountability: ' + String(e && e.message ? e.message : e).slice(0, 120)); return null; } })(),
     me: { name: who.name, role: who.role, title: who.title, approver: who.approver }, live: girLive_() };
+}
+/* ── ACCOUNTABILITY (6 December 2026, the branch manager: "is there anything else you can tighten and hold the users
+   accountable? ... too much of time you're chasing behind them"). The desk chases, not him:
+   - every open renewal owes ONE step, from ONE person, BY a date (girDuty_), from the branch's own rules: the notice read
+     14 days out, the letter ready the working day before the 10-day letter, approval the next working day, a call when the
+     client has not answered 5 days out, Guardian General's quote and the premium on the risk in two working days,
+     delivery three working days after "ready", the payment by the renewal date;
+   - past its date it is LATE, counted in working days, and the desk asks the person for the reason (act 'late'), kept
+     on the row's Late column and the log under their name; a reason holds for REASON_WD working days, then it asks again;
+   - late ESCALATE_WD working days or more with no reason, it goes to the branch manager by name;
+   - each person's own record over WEEKS weeks (girScore_): steps done, on time, how late when late, reasons given. Each
+     is measured against the rule and their own weeks, never ranked against anyone else;
+   - at 10:30 every working day one e-mail each (girNudge_), built OFF: the GIR_NUDGE Script property must read 'on'.
+     girNudgeTest() sends the branch manager every e-mail as it would go, marked TEST, and changes nothing. ── */
+var GIR_DUTY = { PREP_BY: 14, APPROVE_WD: 1, ANSWER_WD: 1, INSTRUCT_WD: 1, DELIVER_WD: 3, CALL_AFTER_WD: 2, ESCALATE_WD: 2,
+  REASON_WD: 2, REASON_MIN: 10, WEEKS: 8, NUDGE_PROP: 'GIR_NUDGE', NUDGE_LAST: 'GIR_NUDGE_LAST', NUDGE_H: 10, NUDGE_M: 30, KEEP: 20 };
+var GIR_DUTY_WORDS = { notice: 'Read the notice', letter: 'Letter for approval', approve: 'Approve the letter', call: 'Call the client',
+  changes: 'Answer the changes', instruct: 'Send to Guardian General', premium: 'Premium on the risk', collect: 'Collect the documents',
+  deliver: 'Deliver the documents', paid: 'Record the payment' };
+var GIR_EVT = [['notice', /^notice read/], ['submit', /^sent for approval/], ['sent', /^letter sent/], ['answer', /^client (approved|asked for changes|said yes)/],
+  ['proceed', /^proceed to renew/], ['premium', /^(premium entered|client told this year)/], ['gg', /^Guardian General replied/],
+  ['delivered', /^delivered/], ['paid', /^paid$/], ['late', /^late: /], ['closed', /^closed/]];
+function girYmdMs_(ms) { return ms ? Utilities.formatDate(new Date(ms), tTz_(), 'yyyy-MM-dd') : ''; }
+/** Every renewal's events from the log, per key and kind, oldest first: [{ at: ms, by, sp }]. */
+function girEvents_(logRows) {
+  var out = {};
+  (logRows || girRows_(GIR.LOG)).forEach(function (x) {
+    var k = gcmText_(x.Key), sp = gcmText_(x.Step), at = girMs_(x.When), by = gcmText_(x.By);
+    if (!k || !at) return;
+    GIR_EVT.forEach(function (d) { if (d[1].test(sp)) { var o = out[k] = out[k] || {}; (o[d[0]] = o[d[0]] || []).push({ at: at, by: by, sp: sp, detail: gcmText_(x.Detail) }); } });
+  });
+  Object.keys(out).forEach(function (k) { Object.keys(out[k]).forEach(function (e) { out[k][e].sort(function (a, b) { return a.at - b.at; }); }); });
+  return out;
+}
+function girLastEv_(ev, kind, before) {
+  var a = (ev && ev[kind]) || [], hit = null;
+  a.forEach(function (e) { if (!before || e.at <= before) hit = e; });
+  return hit;
+}
+/** The one step a renewal owes now: { step, what, by (yyyy-MM-dd), from ('holder'|'approver'), who, lateWd, late,
+ *  reason, covered, escalate }. null when nothing is owed (finished, lost, or no renewal date). */
+function girDuty_(o) {
+  var stage = o.stage, ren = o.ren, today = o.today || gcmToday_(), ev = o.ev || {}, d;
+  if (!ren) return null;
+  var ymd = function (kind) { var e = girLastEv_(ev, kind); return e ? girYmdMs_(e.at) : ''; };
+  var ansAt = o.answerAt || ymd('answer') || today;
+  switch (stage) {
+    case 'due': d = { step: 'notice', by: gcmAddDays_(ren, -GIR_DUTY.PREP_BY), from: 'holder', what: 'Read Guardian General\'s renewal notice' }; break;
+    case 'notice': case 'drafted': d = { step: 'letter', by: girPrevWorking_(gcmAddDays_(ren, -GIR.LETTER_BY)), from: 'holder', what: 'Finish the letter and send it for approval' }; break;
+    case 'approval': d = { step: 'approve', by: girAddWorking_(ymd('submit') || today, GIR_DUTY.APPROVE_WD), from: 'approver', what: 'Approve the letter (or send it back)' }; break;
+    case 'sent': {
+      var by = gcmAddDays_(ren, -GIR.REMIND_AT), sent = o.sentAt || ymd('sent');
+      if (sent) { var floor = girAddWorking_(sent, GIR_DUTY.CALL_AFTER_WD); if (floor > by) by = floor; }
+      d = { step: 'call', by: by, from: 'holder', what: gcmDays_(today, ren) < 0 ? 'The renewal date has passed with no answer: call the client and record what they want' : 'The client has not answered: call them' };
+      break;
+    }
+    case 'changes': d = { step: 'changes', by: girAddWorking_(ansAt, GIR_DUTY.ANSWER_WD), from: 'holder', what: 'Answer the changes the client asked for' }; break;
+    case 'approved': d = { step: 'instruct', by: girAddWorking_(ansAt, GIR_DUTY.INSTRUCT_WD), from: 'holder', what: 'Send the renewal to Guardian General' }; break;
+    case 'instructed':
+      d = o.premium ? { step: 'collect', by: girPrevWorking_(ren), from: 'holder', what: 'Get the documents ready from Guardian General' }
+        : { step: 'premium', by: girAddWorking_(ymd('proceed') || today, GIR.CHASE_WD), from: 'holder', what: 'Get Guardian General\'s quote and put this year\'s premium on the risk' };
+      break;
+    case 'confirmed': d = o.delivered ? { step: 'paid', by: ren, from: 'holder', what: 'Record the payment' } : { step: 'deliver', by: girAddWorking_(o.ggAt || ymd('gg') || today, GIR_DUTY.DELIVER_WD), from: 'holder', what: 'Deliver the documents' }; break;
+    case 'delivered': d = { step: 'paid', by: ren, from: 'holder', what: 'Record the payment' }; break;
+    default: return null;
+  }
+  d.label = GIR_DUTY_WORDS[d.step];
+  d.lateWd = today > d.by ? Math.max(girWorking_(today) ? 1 : 0, girWdBetween_(d.by, today)) : 0;
+  d.late = d.lateWd > 0;
+  d.left = gcmDays_(today, d.by);
+  d.who = d.from === 'approver' ? 'the approvers' : (o.holder || '');
+  var rs = (o.reasons || []).filter(function (x) { return x && x.step === d.step; }), last = rs[rs.length - 1] || null;
+  if (last) { d.reason = { text: last.text, by: last.by, at: last.at, on: last.on }; d.covered = girWdBetween_(last.on, today) < GIR_DUTY.REASON_WD; }
+  d.covered = !!d.covered;
+  d.needsReason = d.late && !d.covered;
+  d.escalate = d.needsReason && d.lateWd >= GIR_DUTY.ESCALATE_WD;
+  return d;
+}
+/** The duty for a row of the GI Renewals tab (or none), with the log's events. */
+function girDutyOf_(s, stage, ren, ev, today) {
+  var notice = s ? girJ_(s.Notice, null) : null, rem = s ? girJ_(s.Reminders, {}) : {}, prem = s ? girJ_(s.Premium, null) : null, gg = s ? girJ_(s['GG reply'], null) : null;
+  var ans = s ? girJ_(s['Client answer'], null) : null;
+  return girDuty_({ stage: stage, ren: ren, today: today, ev: ev, holder: s ? gcmText_(s.Holder) : '', reasons: s ? girJ_(s.Late, []) : [],
+    premium: !!(prem && prem.total) || !!rem.prem, delivered: !!(s && gcmText_(s.Delivered)), ggAt: gg && gg.at ? girYmdMs_(girMs_(gg.at)) : '',
+    sentAt: s && s['Sent at'] ? gcmYmd_(s['Sent at']) : '', answerAt: ans && ans.at ? girYmdMs_(girMs_(ans.at)) : '', notice: notice });
+}
+/** A person's record over the last WEEKS weeks, from the log: each step they did, graded against its rule.
+ *  Returns { name: { name, done, onTime, late, lateDays:[], reasons, weeks:[{wk, from, done, onTime}] } }. */
+function girScore_(ev, st, today) {
+  var out = {}, W = GIR_DUTY.WEEKS, monday = gcmAddDays_(today, 1 - gcmDow_(today));
+  var start = gcmAddDays_(monday, -7 * (W - 1));
+  var person = function (by) {
+    var n = String(by || '').trim();
+    if (!n || /^(the (desk|client)|client|desk)$/i.test(n) || /^the client/i.test(n)) return null;
+    var k = n.toLowerCase().replace(/\s+/g, ' ');
+    if (!out[k]) { out[k] = { name: gblTitle_(n), done: 0, onTime: 0, late: 0, lateDays: [], reasons: 0, weeks: [] }; for (var i = 0; i < W; i++) out[k].weeks.push({ from: gcmAddDays_(start, 7 * i), done: 0, onTime: 0 }); }
+    return out[k];
+  };
+  var grade = function (p, at, by) {
+    var day = girYmdMs_(at); if (!p || !day || day < start || day > today) return;
+    var w = Math.floor(gcmDays_(start, day) / 7); if (w < 0 || w >= W) return;
+    var lateWd = by && day > by ? girWdBetween_(by, day) : 0;
+    p.done++; p.weeks[w].done++;
+    if (!lateWd) { p.onTime++; p.weeks[w].onTime++; } else { p.late++; p.lateDays.push(lateWd); }
+  };
+  Object.keys(ev).forEach(function (k) {
+    var e = ev[k], s = st[k] || null, ren = s ? gcmYmd_(s.Renewal) : '';
+    if (!ren) return;
+    (e.notice || []).slice(0, 1).forEach(function (x) { grade(person(x.by), x.at, gcmAddDays_(ren, -GIR_DUTY.PREP_BY)); });
+    (e.submit || []).slice(0, 1).forEach(function (x) { grade(person(x.by), x.at, girPrevWorking_(gcmAddDays_(ren, -GIR.LETTER_BY))); });
+    (e.sent || []).forEach(function (x) { var sb = girLastEv_(e, 'submit', x.at); grade(person(x.by), x.at, sb ? girAddWorking_(girYmdMs_(sb.at), GIR_DUTY.APPROVE_WD) : ''); });
+    (e.proceed || []).forEach(function (x) { var a = girLastEv_(e, 'answer', x.at); grade(person(x.by), x.at, a ? girAddWorking_(girYmdMs_(a.at), GIR_DUTY.INSTRUCT_WD) : ''); });
+    (e.delivered || []).forEach(function (x) { var g = girLastEv_(e, 'gg', x.at); grade(person(x.by), x.at, g ? girAddWorking_(girYmdMs_(g.at), GIR_DUTY.DELIVER_WD) : ''); });
+    (e.paid || []).forEach(function (x) { grade(person(x.by), x.at, ren); });
+    (e.late || []).forEach(function (x) { var p = person(x.by), day = girYmdMs_(x.at); if (p && day >= start) p.reasons++; });
+  });
+  Object.keys(out).forEach(function (k) { var p = out[k]; p.pct = p.done ? Math.round(p.onTime / p.done * 100) : null; p.lateMedian = girMedian_(p.lateDays); delete p.lateDays; });
+  return out;
+}
+/** Every open renewal's duty, this month and next (and the last two months for anything still open), from the cached
+ *  month reads. [{ k, c, pol, r, h, he, stage, d (duty) }] */
+function girDutiesAll_(today, st, ev) {
+  var ym = today.slice(0, 7), add = function (n) { var m = /^(\d{4})-(\d{2})$/.exec(ym), d = new Date(Date.UTC(+m[1], +m[2] - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+  var out = [];
+  [-2, -1, 0, 1].forEach(function (n) {
+    var rows = []; try { rows = girMgMonth_(add(n), today); } catch (e) {}
+    rows.forEach(function (x) {
+      var s = st[x.k] || null, stage = s ? gcmText_(s.Stage) : '';
+      if (!GIR_STAGES[stage]) stage = x.nw ? 'renewed' : 'due';
+      if (stage === 'due' && x.nw) return;
+      if (n < 0 && stage === 'due' && gcmDays_(today, x.r) < -GIR_MG.LOST_AFTER) return;
+      var d = girDutyOf_(s, stage, x.r, ev[x.k] || {}, today);
+      if (d) out.push({ k: x.k, c: x.c, pol: x.pol, r: x.r, p: x.p, h: s ? gcmText_(s.Holder) : '', he: s ? gcmText_(s['Holder e-mail']) : '', stage: stage, d: d });
+    });
+  });
+  return out;
+}
+/** The accountability answer for the branch view and the desk: per person, now and over the weeks. */
+function girAccount_(today, st, ev, duties) {
+  var score = girScore_(ev, st, today), people = {};
+  var key = function (n) { return String(n || '').toLowerCase().replace(/\s+/g, ' '); };
+  Object.keys(score).forEach(function (k) { people[k] = Object.assign({ open: 0, lateNow: 0, needReason: 0, escalated: 0, dueToday: 0, items: [] }, score[k]); });
+  var approvals = [], unassigned = [];
+  duties.forEach(function (x) {
+    var d = x.d, item = { k: x.k, c: x.c, pol: x.pol, r: x.r, step: d.step, label: d.label, what: d.what, by: d.by, lateWd: d.lateWd, covered: d.covered, reason: d.reason || null, escalate: d.escalate };
+    if (d.from === 'approver') { approvals.push(item); return; }
+    if (!x.h) { unassigned.push(item); return; }
+    var k = key(x.h), p = people[k] = people[k] || { name: gblTitle_(x.h), done: 0, onTime: 0, late: 0, reasons: 0, pct: null, lateMedian: null, weeks: [], open: 0, lateNow: 0, needReason: 0, escalated: 0, dueToday: 0, items: [] };
+    p.open++;
+    if (d.late) p.lateNow++;
+    if (d.needsReason) p.needReason++;
+    if (d.escalate) p.escalated++;
+    if (d.left === 0) p.dueToday++;
+    if (d.late || d.left === 0) p.items.push(item);
+  });
+  var list = Object.keys(people).map(function (k) { var p = people[k]; p.items.sort(function (a, b) { return b.lateWd - a.lateWd; }); p.items = p.items.slice(0, GIR_MG.LIST); return p; })
+    .filter(function (p) { return p.open || p.done; }).sort(function (a, b) { return b.escalated - a.escalated || b.needReason - a.needReason || b.lateNow - a.lateNow || a.name.localeCompare(b.name); });
+  /* approvals: how long letters wait on the approvers, now and over the weeks (each graded the same way) */
+  var apprDone = [], apprWait = [];
+  Object.keys(ev).forEach(function (k) {
+    (ev[k].sent || []).forEach(function (x) { var sb = girLastEv_(ev[k], 'submit', x.at); if (sb) apprWait.push(girDaysMs_(sb.at, x.at)); if (sb) apprDone.push({ by: gblTitle_(x.by), late: girWdBetween_(girAddWorking_(girYmdMs_(sb.at), GIR_DUTY.APPROVE_WD), girYmdMs_(x.at)) > 0 }); });
+  });
+  var byAppr = {};
+  apprDone.forEach(function (a) { var q = byAppr[a.by] = byAppr[a.by] || { name: a.by, done: 0, onTime: 0 }; q.done++; if (!a.late) q.onTime++; });
+  approvals.sort(function (a, b) { return b.lateWd - a.lateWd; });
+  var words = list.filter(function (p) { return p.escalated || p.needReason; }).map(function (p) {
+    return { name: p.name, escalated: p.escalated, needReason: p.needReason, lateNow: p.lateNow, items: p.items.filter(function (i) { return i.lateWd > 0 && !i.covered; }).slice(0, 6) };
+  });
+  if (unassigned.length) words.unshift({ name: 'Nobody has it', escalated: unassigned.filter(function (i) { return i.lateWd >= GIR_DUTY.ESCALATE_WD; }).length, needReason: unassigned.filter(function (i) { return i.lateWd > 0; }).length, lateNow: unassigned.filter(function (i) { return i.lateWd > 0; }).length, items: unassigned.slice(0, 6), unassigned: true });
+  return { people: list, approvals: { waiting: approvals.slice(0, GIR_MG.LIST), n: approvals.length, late: approvals.filter(function (a) { return a.lateWd > 0; }).length,
+    median: girMedian_(apprWait), byApprover: Object.keys(byAppr).map(function (k) { var q = byAppr[k]; q.pct = q.done ? Math.round(q.onTime / q.done * 100) : null; return q; }) },
+    unassigned: { n: unassigned.length, items: unassigned.slice(0, GIR_MG.LIST) }, words: words, rules: GIR_DUTY, weeks: GIR_DUTY.WEEKS,
+    nudge: girWaProp_(GIR_DUTY.NUDGE_PROP) === 'on' };
+}
+/** A late renewal's reason, under the name of whoever gives it (act 'late'). */
+function girLateSave_(who, r, st, b, save, key, stage) {
+  var text = String(b.text || '').trim();
+  var d = girDutyOf_(st, stage, r.ren, girEvents_()[key] || {}, gcmToday_());
+  if (!d) return { ok: false, error: 'Nothing is owed on this renewal now.' };
+  if (text.length < GIR_DUTY.REASON_MIN) return { ok: false, error: 'Say why, in a sentence: what is holding it up and when it will be done.' };
+  if (/\[[^\]]*\]/.test(text)) return { ok: false, error: 'Fill in the [blank] first.' };
+  var list = girJ_(st && st.Late, []);
+  list.push({ step: d.step, text: text.slice(0, 600), by: who.name, at: gcmWhen_(new Date()), on: gcmToday_(), lateWd: d.lateWd, due: d.by });
+  save({ Late: list.slice(-GIR_DUTY.KEEP) });
+  girLog_(key, r, 'late: ' + d.label, who.name, text + (d.lateWd ? ' (' + d.lateWd + ' working day' + (d.lateWd === 1 ? '' : 's') + ' late, due ' + tDmy_(d.by) + ')' : ' (due ' + tDmy_(d.by) + ')'));
+  if (st && gcmText_(st.Task)) girFeed_(gcmText_(st.Task), 'Renewal desk · ' + d.label + (d.lateWd ? ', ' + d.lateWd + ' working day(s) late' : '') + ' (' + who.name + '): ' + text);
+  return { ok: true, said: 'Reason recorded. The desk asks again if it is not done in ' + GIR_DUTY.REASON_WD + ' working days.' };
+}
+/* ── The 10:30 e-mails. One each: the person's own late and due-today renewals, with the reason box a press away; the
+   approvers' letters waiting; and for the branch manager, who needs a word (late two working days or more, no reason). ── */
+function girNudgeHtml_(first, items, lead) {
+  var row = function (i) {
+    var tone = i.lateWd >= GIR_DUTY.ESCALATE_WD ? '#B4232A' : i.lateWd ? '#B9600B' : '#2D5BB9';
+    return '<tr><td style="padding:9px 10px;border-bottom:1px solid #e6ebf3"><b>' + tEsc_(i.c) + '</b><br><span style="color:#5b6670;font-size:12px">' + tEsc_(i.pol) + ' · renews ' + tEsc_(tDmy_(i.r)) + '</span></td>' +
+      '<td style="padding:9px 10px;border-bottom:1px solid #e6ebf3">' + tEsc_(i.what) + (i.reason && i.covered ? '<br><span style="color:#5b6670;font-size:12px">Your reason: “' + tEsc_(i.reason.text) + '”</span>' : '') + '</td>' +
+      '<td style="padding:9px 10px;border-bottom:1px solid #e6ebf3;color:' + tone + ';font-weight:700;white-space:nowrap">' + (i.lateWd ? i.lateWd + ' working day' + (i.lateWd === 1 ? '' : 's') + ' late' : 'due today') + '</td>' +
+      '<td style="padding:9px 10px;border-bottom:1px solid #e6ebf3"><a href="' + GIR.DESK + '#' + encodeURIComponent(i.k) + '" style="color:#2D5BB9;font-weight:700">Open</a></td></tr>';
+  };
+  return '<div style="font-family:Arial,sans-serif;color:#14284B;max-width:720px"><div style="background:#F2F6FD;border-radius:12px;padding:16px 18px;margin-bottom:14px"><img src="' + GIR.LOGO + '" alt="" width="34" style="vertical-align:middle"> <b style="font-size:17px;vertical-align:middle">Renewal desk · ' + tEsc_(tDmy_(gcmToday_())) + '</b></div>' +
+    '<p>' + tEsc_(first) + ',</p><p>' + lead + '</p><table style="border-collapse:collapse;width:100%;font-size:14px">' + items.map(row).join('') + '</table>' +
+    '<p style="font-size:13px;color:#5b6670">A renewal past its date asks for the reason when you open it. Give it in a sentence and the desk will not ask again for ' + GIR_DUTY.REASON_WD + ' working days. Late ' + GIR_DUTY.ESCALATE_WD + ' working days with no reason, the branch manager sees it.</p>' +
+    '<p><a href="' + GIR.DESK + '" style="display:inline-block;background:#2D5BB9;color:#fff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:9px">Open the renewal desk</a></p></div>';
+}
+function girNudge_(o) {
+  o = o || {};
+  var today = gcmToday_(), st = girState_(), ev = girEvents_(), duties = girDutiesAll_(today, st, ev), acc = girAccount_(today, st, ev, duties);
+  var team = []; try { team = tTeam_().people.filter(function (p) { return p.active && p.email; }); } catch (e) {}
+  var emailOf = function (name, fallback) { if (fallback) return fallback; var p = team.filter(function (x) { return gcmSameName_(x.name, name); })[0]; return p ? p.email : ''; };
+  var approvers = girApprovers_(), bm = (function () { var b = team.filter(function (p) { return p.role === 'bm'; })[0]; return b ? { name: b.name, email: b.email } : approvers[0]; })();
+  var mails = [];
+  /* each person: their own, late or due today */
+  var byPerson = {};
+  duties.forEach(function (x) {
+    if (x.d.from !== 'holder' || !x.h || !(x.d.late || x.d.left === 0)) return;
+    var k = x.h.toLowerCase(), q = byPerson[k] = byPerson[k] || { name: x.h, email: emailOf(x.h, x.he), items: [] };
+    q.items.push({ k: x.k, c: x.c, pol: x.pol, r: x.r, what: x.d.what, lateWd: x.d.lateWd, covered: x.d.covered, reason: x.d.reason });
+  });
+  Object.keys(byPerson).forEach(function (k) {
+    var q = byPerson[k], late = q.items.filter(function (i) { return i.lateWd && !i.covered; }).length;
+    q.items.sort(function (a, b) { return b.lateWd - a.lateWd; });
+    if (q.email) mails.push({ to: q.email, who: q.name, subject: 'Your renewals today: ' + (late ? late + ' late' : q.items.length + ' due today'),
+      html: girNudgeHtml_(girFirst_(gblTitle_(q.name)), q.items, late ? 'These renewals are past the date the branch set for them. Do the step today, or open each one and say why it is held up.' : 'These are due today.') });
+  });
+  /* the approvers: letters waiting */
+  var appr = acc.approvals.waiting;
+  if (appr.length) approvers.forEach(function (a) {
+    mails.push({ to: a.email, who: a.name, subject: 'Letters waiting for your approval: ' + appr.length + (acc.approvals.late ? ' (' + acc.approvals.late + ' late)' : ''),
+      html: girNudgeHtml_(girFirst_(gblTitle_(a.name)), appr.map(function (i) { return Object.assign({ c: i.c, pol: i.pol, r: i.r, k: i.k, what: i.what, lateWd: i.lateWd, covered: i.covered, reason: i.reason }); }), 'These renewal letters are waiting for approval. The rule is the next working day: approve them, or send them back saying what to change.') });
+  });
+  /* the branch manager: who needs a word */
+  var esc = [];
+  acc.words.forEach(function (w) { w.items.forEach(function (i) { if (i.lateWd >= GIR_DUTY.ESCALATE_WD && !i.covered) esc.push(Object.assign({ person: w.name }, i)); }); });
+  if (esc.length && bm && bm.email) {
+    var groups = {}; esc.forEach(function (i) { (groups[i.person] = groups[i.person] || []).push(i); });
+    var html = '<div style="font-family:Arial,sans-serif;color:#14284B;max-width:720px"><div style="background:#F2F6FD;border-radius:12px;padding:16px 18px;margin-bottom:14px"><img src="' + GIR.LOGO + '" alt="" width="34" style="vertical-align:middle"> <b style="font-size:17px;vertical-align:middle">Who needs a word · ' + tEsc_(tDmy_(today)) + '</b></div>' +
+      '<p>These renewals are ' + GIR_DUTY.ESCALATE_WD + ' or more working days past their date, and nobody has said why. Everything else on the desk is on time or has a reason.</p>' +
+      Object.keys(groups).map(function (n) { return '<h3 style="margin:16px 0 6px">' + tEsc_(n) + ' (' + groups[n].length + ')</h3><ul>' + groups[n].map(function (i) { return '<li><a href="' + GIR.DESK + '#' + encodeURIComponent(i.k) + '">' + tEsc_(i.c) + '</a> · ' + tEsc_(i.what) + ' · <b style="color:#B4232A">' + i.lateWd + ' working days late</b></li>'; }).join('') + '</ul>'; }).join('') +
+      '<p><a href="' + GIR.DESK + '?v=branch">Open the branch view</a></p></div>';
+    mails.push({ to: bm.email, who: bm.name, subject: 'Renewals: ' + esc.length + ' late with no reason', html: html });
+  }
+  var sent = 0;
+  mails.forEach(function (m) {
+    var to = o.test ? (o.testTo || (bm && bm.email) || GIR.TEST_TO[0]) : m.to;
+    var html = o.test ? '<div style="background:#fff4d6;border:1px solid #e3c25b;padding:10px 14px;font:13px Arial,sans-serif;margin-bottom:12px"><b>TEST</b> · this goes to ' + tEsc_(m.who) + ' (' + tEsc_(m.to) + ') at 10:30 once GIR_NUDGE is on.</div>' + m.html : m.html;
+    if (gblInternalMail_(to, (o.test ? '[TEST] ' : '') + m.subject, html + '<p style="color:#777;font-size:12px">' + tEsc_(tInternal_(null)) + '</p>')) sent++;
+  });
+  if (!o.test) girLog_('', null, 'nudges sent', 'the desk', sent + ' e-mail(s): ' + mails.map(function (m) { return m.who; }).join(', '));
+  return { ok: true, mails: mails.length, sent: sent, to: mails.map(function (m) { return m.who + ': ' + m.subject; }) };
+}
+/** From the hourly run: the first run at or after 10:30 on a working day, once, only with GIR_NUDGE 'on'. */
+function girNudgeDue_() {
+  if (girWaProp_(GIR_DUTY.NUDGE_PROP) !== 'on') return false;
+  var now = new Date(), tz = tTz_(), h = Number(Utilities.formatDate(now, tz, 'H')), m = Number(Utilities.formatDate(now, tz, 'm')), today = gcmToday_();
+  if (!girWorking_(today) || h * 60 + m < GIR_DUTY.NUDGE_H * 60 + GIR_DUTY.NUDGE_M || h > 17) return false;
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty(GIR_DUTY.NUDGE_LAST) === today) return false;
+  props.setProperty(GIR_DUTY.NUDGE_LAST, today);
+  return true;
+}
+function girNudgeTest() { return tSay_(JSON.stringify(girNudge_({ test: true }))); }
+function girNudgeNow() { return tSay_(JSON.stringify(girNudge_({}))); }
+function girNudgeOn() { PropertiesService.getScriptProperties().setProperty(GIR_DUTY.NUDGE_PROP, 'on'); return tSay_('The 10:30 renewal e-mails are on: each person gets their own late and due-today renewals, the approvers the letters waiting, and the branch manager who needs a word.'); }
+function girNudgeOff() { PropertiesService.getScriptProperties().deleteProperty(GIR_DUTY.NUDGE_PROP); return tSay_('The 10:30 renewal e-mails are off.'); }
+
+/* ── FINISHING A MOTOR RENEWAL ON THE DESK (6 Dec 2026: "complete the renewal process on motor"). Until this the last
+   three steps lived only in Salesforce and in people's heads: this year's premium had to be typed onto the new cover
+   terms in Salesforce before the client could be told it, "delivered" and "paid" were notes, and nothing closed the
+   renewal's tasks. Now:
+   - the premium is entered on the desk (act 'premium'): written onto each new cover term (before tax and with the tax),
+     and the client is told it at once with last year beside it;
+   - delivered AND paid closes the renewal (girCloseOut_): the follow-up task and the renewal task are completed in
+     Salesforce with the receipt and the delivery in the note, and the client gets one short "all done" message. ── */
+function girPremSave_(who, r, st, b, save, key) {
+  var stage = girStageOf_(r, st);
+  if (['instructed', 'confirmed', 'delivered'].indexOf(stage) < 0) return { ok: false, error: 'The premium is entered once the renewal has gone to Guardian General.' };
+  var risks = girJ_(st && st['New risks'], []).filter(String), per = girJ_(b.items, null) || b.items || {}, total = girR_(girNum_(b.total));
+  var ex = girR_(girNum_(b.premium));
+  var items = [];
+  if (risks.length > 1 && per && Object.keys(per).length) {
+    risks.forEach(function (id) { var v = per[id] || {}; var p = girR_(girNum_(v.premium)), t = girR_(girNum_(v.total)) || (p ? girIncl_(p, null) : 0); if (p || t) items.push({ id: id, premium: p || girR_(t / (1 + GIR.TAX)), total: t }); });
+    total = girR_(items.reduce(function (a, x) { return a + x.total; }, 0));
+  } else {
+    if (!total && ex) total = girIncl_(ex, null);
+    if (!ex && total) ex = girR_(total / (1 + GIR.TAX));
+    if (risks.length) items.push({ id: risks[0], premium: ex, total: total });
+  }
+  if (!total || total < 1) return { ok: false, error: 'Give this year\'s premium from Guardian General\'s quote, tax included or before tax.' };
+  var wrote = 0, dropped = [];
+  if (risks.length && tSfOn_()) {
+    items.forEach(function (x) {
+      try { var res = gblSfwSave_('patch', '/sobjects/Risk_Details__c/' + x.id, { Premium_01_Cover_01__c: x.premium, Total_Premiums_Gov_t_Inclusive__c: x.total }); wrote++; dropped = dropped.concat(res.dropped || []); }
+      catch (e) { dropped.push(x.id + ' (' + String(e.message || e).slice(0, 80) + ')'); }
+    });
+  }
+  var prem = { total: total, premium: girR_(items.reduce(function (a, x) { return a + x.premium; }, 0)) || ex, by: who.name, at: gcmWhen_(new Date()), quote: String(b.ref || '').slice(0, 120), wrote: wrote };
+  save({ Premium: prem });
+  girLog_(key, r, 'premium entered', who.name, girMoney_(total) + ' tax included' + (wrote ? '; on ' + wrote + ' cover term(s) in Salesforce' : risks.length ? '; Salesforce not written' : '; no cover terms in Salesforce (test mode)') + (prem.quote ? '; ' + prem.quote : ''));
+  var st2 = girState_()[key] || st, told = false;
+  try { told = girPremTold_(r, st2, total); } catch (e) { girLog_(key, r, 'premium notice failed', 'the desk', String(e && e.message ? e.message : e).slice(0, 160)); }
+  return { ok: true, said: 'This year\'s premium is in: ' + girMoney_(total) + ', tax included.' + (wrote ? ' Written on ' + wrote + ' cover term(s) in Salesforce.' : '') + (told ? ' The client has been told it.' : '') + (dropped.length ? ' Left out: ' + dropped.join(', ') + '.' : '') };
+}
+function girCloseOut_(who, r, key) {
+  var st = girState_()[key] || null;
+  if (!st || !gcmText_(st.Delivered) || !gcmText_(st.Paid) || gcmText_(st.Closed)) return null;
+  var test = gcmText_(st.Test) === 'Y', closed = [], live = girLive_() || !!gcmText_(st['New trans']);
+  var note = 'Renewal complete (' + who.name + ', ' + tDmy_(gcmToday_()) + '). Delivered: ' + gcmText_(st.Delivered).replace(/^[^·]*·\s*/, '') + '. Paid: ' + gcmText_(st.Paid).replace(/^[^·]*·\s*/, '') + '.';
+  if (tSfOn_() && live) {
+    [gcmText_(st['Follow task']), gcmText_(st.Task)].filter(String).forEach(function (id) {
+      try { girFeed_(id, 'Renewal desk · ' + note); tSfSend_('patch', '/sobjects/Task/' + id, { Status: 'Completed' }); closed.push(id); } catch (e) {}
+    });
+  }
+  girSave_(key, { Stage: 'done', Closed: { at: gcmWhen_(new Date()), by: who.name, tasks: closed } });
+  girLog_(key, r, 'closed', who.name, closed.length ? closed.length + ' task(s) completed in Salesforce' : 'Salesforce tasks left as they are' + (test ? ' (test)' : ''));
+  try {
+    girClientNote_(st, r, 'Your renewal is complete · policy ' + r.policy,
+      '<p>Your ' + tEsc_(String(r.lineLabel).toLowerCase()) + ' policy <b>' + tEsc_(r.policy) + '</b> is renewed, your documents are with you and your payment is recorded. Thank you for renewing with us.</p>' + girCoverSummaryHtml_(st) +
+      '<p>Keep your certificate in the vehicle. If anything changes during the year (a new driver, a new vehicle, a change of address or of the bank), tell us and we will update your cover.</p>');
+  } catch (e) {}
+  return { closed: closed.length };
 }
 /** What renews, in a few words: "XBA2000 Kia Sportage", "3 vehicles", "LP 12 Sample Road".
  *  (Both examples are invented. The first cut of this comment carried a real registration — on four
@@ -725,7 +1058,8 @@ function girOne_(p) {
       trans: gcmText_(s['New trans']), risks: girJ_(s['New risks'], []), follow: gcmText_(s['Follow task']), event: gcmText_(s.Event) } : null,
     chases: s ? girJ_(s.Chases, []) : [], ggReply: s ? girJ_(s['GG reply'], null) : null, delivered: s ? gcmText_(s.Delivered) : '', paid: s ? gcmText_(s.Paid) : '',
     outcome: s ? gcmText_(s.Outcome) : '', log: log, sfUrl: girSfBase_(), practice: girPracticeFor_(who, s), req: girReqInfo_(r, s, notice),
-    recon: girRecon_(r, s, notice) };
+    recon: girRecon_(r, s, notice), duty: girDutyOf_(s, stage, r.ren, girEvents_()[r.key] || {}, today), late: s ? girJ_(s.Late, []) : [],
+    premium: s ? girJ_(s.Premium, null) : null, closed: s ? girJ_(s.Closed, null) : null };
 }
 function girSfBase_() { try { return svcSfToken_().instance_url + '/'; } catch (e) { return ''; } }
 /** The renewal without Salesforce's raw shape: what the pages and the letter need. */
@@ -1785,12 +2119,15 @@ function girAct_(b) {
         return { ok: true, said: 'Noted. The follow-ups stop.' };
       }
       case 'chase': return girChaseOne_(r, st, who, true);
+      case 'late': return girLateSave_(who, r, st, b, save, key, stage);
+      case 'premium': return girPremSave_(who, r, st, b, save, key);
       case 'delivered': {
         var dn = String(b.text || '').trim();
         save({ Delivered: gcmWhen_(new Date()) + ' · ' + who.name + (dn ? ' · ' + dn : ''), Stage: gcmText_(st && st.Paid) ? 'done' : 'delivered' });
         girLog_(key, r, 'delivered', who.name, dn);
         if (st && gcmText_(st['Follow task'])) girFeed_(gcmText_(st['Follow task']), 'Renewal desk · documents delivered to the client (' + who.name + ')' + (dn ? ': ' + dn : '') + '.');
-        return { ok: true, said: 'Delivered.' };
+        var co1 = girCloseOut_(who, r, key);
+        return { ok: true, said: 'Delivered.' + (co1 ? ' Paid as well, so the renewal is closed' + (co1.closed ? ' and its ' + co1.closed + ' task(s) completed in Salesforce' : '') + '.' : ' Record the payment to close it.') };
       }
       case 'paid': {
         var pn = String(b.text || '').trim();
@@ -1798,7 +2135,8 @@ function girAct_(b) {
         save({ Paid: gcmWhen_(new Date()) + ' · ' + who.name + ' · ' + pn, Stage: gcmText_(st && st.Delivered) ? 'done' : stage });
         girLog_(key, r, 'paid', who.name, pn);
         if (st && gcmText_(st['Follow task'])) girFeed_(gcmText_(st['Follow task']), 'Renewal desk · payment received: ' + pn + ' (' + who.name + ').');
-        return { ok: true, said: 'Payment noted.' };
+        var co2 = girCloseOut_(who, r, key);
+        return { ok: true, said: 'Payment noted.' + (co2 ? ' Delivered as well, so the renewal is closed' + (co2.closed ? ' and its ' + co2.closed + ' task(s) completed in Salesforce' : '') + '.' : '') };
       }
       case 'lost': {
         /* the reason is a choice from GIR_LOSS as well as words (6 Dec 2026), so the branch view can count why */
@@ -2223,6 +2561,7 @@ function girTick_(o) {
   if (!o.force && props.getProperty('GIR_TICK_LAST') === slot) return { ok: true, skipped: 'ran this hour' };
   props.setProperty('GIR_TICK_LAST', slot);
   var rows = girRows_(GIR.TAB), done = { replies: 0, chases: 0, reminders: 0, calls: 0 }, t0 = Date.now();
+  if (girNudgeDue_()) { try { done.nudge = girNudge_({}).sent; } catch (e) { girLog_('', null, 'nudges failed', 'the desk', String(e && e.message ? e.message : e).slice(0, 200)); } }
   rows.forEach(function (st) {
     if (Date.now() - t0 > 240000) return;
     var stage = gcmText_(st.Stage), key = gcmText_(st.Key);
@@ -2574,12 +2913,21 @@ function girCoverSummaryHtml_(st) {
 }
 /** Once Pawan has put this year's premium on the new cover term(s): the client is told it, beside last year's, and how to
  *  pay the way they chose. A renewal whose notice already gave the premium was told it in the letter, unless it changed. */
-function girPremTold_(r, st) {
-  var risks = girJ_(st['New risks'], []).filter(String), rem = girJ_(st.Reminders, {});
-  if (!risks.length || rem.prem || !tSfOn_()) return false;
-  var rows = gcmQuery_('SELECT Id, Premium_01_Cover_01__c, Total_Premiums_Gov_t_Inclusive__c FROM Risk_Details__c WHERE Id IN (' + gcmIn_(risks) + ')');
-  if (!rows.length || rows.some(function (x) { return !girNum_(x.Total_Premiums_Gov_t_Inclusive__c) && !girNum_(x.Premium_01_Cover_01__c); })) return false;
-  var total = girR_(rows.reduce(function (a, x) { return a + (girNum_(x.Total_Premiums_Gov_t_Inclusive__c) || girIncl_(x.Premium_01_Cover_01__c, null)); }, 0));
+function girPremTold_(r, st, given) {
+  var risks = girJ_(st['New risks'], []).filter(String), rem = girJ_(st.Reminders, {}), total = girR_(given || 0);
+  if (rem.prem) return false;
+  if (!total) {
+    /* the premium typed on the desk (6 Dec 2026) also counts, so a renewal whose terms were not written in Salesforce
+       (test mode) can still be followed to the end */
+    var pr = girJ_(st.Premium, null);
+    if (pr && pr.total) total = girR_(pr.total);
+  }
+  if (!total) {
+    if (!risks.length || !tSfOn_()) return false;
+    var rows = gcmQuery_('SELECT Id, Premium_01_Cover_01__c, Total_Premiums_Gov_t_Inclusive__c FROM Risk_Details__c WHERE Id IN (' + gcmIn_(risks) + ')');
+    if (!rows.length || rows.some(function (x) { return !girNum_(x.Total_Premiums_Gov_t_Inclusive__c) && !girNum_(x.Premium_01_Cover_01__c); })) return false;
+    total = girR_(rows.reduce(function (a, x) { return a + (girNum_(x.Total_Premiums_Gov_t_Inclusive__c) || girIncl_(x.Premium_01_Cover_01__c, null)); }, 0));
+  }
   var notice = girJ_(st.Notice, null), view = girJ_(st['Client view'], null) || {};
   rem.prem = { at: gcmWhen_(new Date()), total: total };
   if (notice && notice.total && Math.abs(notice.total - total) < 1) { girSave_(gcmText_(st.Key), { Reminders: rem }); return false; }
@@ -2884,7 +3232,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-06b';
+var GIR_BUILD = '2026-12-06c';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_(),

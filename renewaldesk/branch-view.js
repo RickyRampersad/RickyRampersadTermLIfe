@@ -73,9 +73,10 @@ function drawBranch() {
       kpi('Answered on WhatsApp', d.wa.rate === null ? '–' : cu(d.wa.rate, 'p'), d.wa.rate === null ? '' : '%', d.wa.sent ? d.wa.answered + ' of ' + d.wa.sent + ' letters · half answer within ' + dys(d.wa.median) : 'Fills in as letters go out on WhatsApp', '', '') +
       kpi('Client rating', d.ratings.avg === null ? '–' : cu(d.ratings.avg, 'p'), d.ratings.avg === null ? '' : 'of 5', d.ratings.n ? d.ratings.n + ' rating' + (d.ratings.n === 1 ? '' : 's') + (d.ratings.low ? ' · <b style="color:#9B2A1E">' + d.ratings.low + ' low</b>' : ' · none low') : 'Asked the day after a renewal goes ahead', '', '') +
     '</div></div>';
-  const nav = '<nav class="bv-secnav" aria-label="Sections">' + [['bvMonths', 'Month by month'], ['bvLoss', 'Why we lose them'], ['bvSpeed', 'Where they wait'], ['bvWa', 'WhatsApp'], ['bvLeak', 'Premium leaking'], ['bvTeam', 'The team'], ['bvChk', 'Tighten up']]
+  const acc = d.acc, words = acc ? acc.words.reduce((a, w) => a + w.items.filter(i => i.lateWd && !i.covered).length, 0) : 0;
+  const nav = '<nav class="bv-secnav" aria-label="Sections">' + (acc ? [['bvWord', 'Who needs a word' + (words ? ' (' + words + ')' : '')], ['bvAcc', 'Accountability']] : []).concat([['bvMonths', 'Month by month'], ['bvLoss', 'Why we lose them'], ['bvSpeed', 'Where they wait'], ['bvWa', 'WhatsApp'], ['bvLeak', 'Premium leaking'], ['bvTeam', 'The team'], ['bvChk', 'Tighten up']])
     .map(([id, l]) => '<a href="#' + id + '" onclick="event.preventDefault();document.getElementById(\'' + id + '\').scrollIntoView({behavior:\'smooth\',block:\'start\'})">' + l + (id === 'bvChk' && bad ? ' (' + bad + ')' : '') + '</a>').join('') + '</nav>';
-  const main = '<div>' + nav + monthsCard(d) + lossCard(d) + speedCard(d) + waCard(d) + leakCard(d) + teamCard(d) +
+  const main = '<div>' + nav + (acc ? wordCard(d) + accCard(d) : '') + monthsCard(d) + lossCard(d) + speedCard(d) + waCard(d) + leakCard(d) + teamCard(d) +
     (d.gaps.length ? '<div class="banner warn">Some months could not be read: ' + esc(d.gaps.join('; ')) + '</div>' : '') + '</div>';
   const side = '<aside class="bv-side" id="bvChk" aria-label="Tighten up"><div class="score fade"><div><span class="small muted">Tighten up</span><div class="bvbig">' + okChk + '<span class="small muted"> of ' + totalChk + ' clear</span></div></div>' +
     '<div class="bvbar"><i class="gx" style="width:' + Math.round(okChk / totalChk * 100) + '%"></i></div></div>' + d.checks.map(chkHtml).join('') + '</aside>';
@@ -151,6 +152,40 @@ function teamCard(d) {
   return '<section class="card bv-card fade" id="bvTeam"><h2>The team</h2><p class="lead">What each person has open for this month and next, how many of those are behind the branch\'s own dates, and what they kept or lost over the eight months.</p>' +
     (d.team.length ? '<div class="hbars">' + d.team.map(t => hbar(t.name, t.kept + ' kept · ' + t.lost + ' lost · ' + kshort(t.prem) + ' in hand', t.open, max, t.name === 'Nobody yet' ? 'var(--k-gone)' : 'var(--k-open)',
       t.open + ' open' + (t.behind ? '<small><span class="st bad">' + ICON.warn + t.behind + ' behind</span></small>' : '<small><span class="st ok">' + ICON.ok + 'on time</span></small>'))).join('') + '</div>' : '<p class="quiet">Nobody has a renewal open.</p>') + '</section>';
+}
+/* ACCOUNTABILITY (6 Dec 2026: "hold the users accountable ... too much of time you're chasing behind them"). Who has a
+   renewal past its date with no reason (the desk asks them; after two working days it lands here), and each person's own
+   record over eight weeks against the branch's dates. Nobody is ranked: each is read against the rule. */
+function wordCard(d) {
+  const a = d.acc, people = d.people || [];
+  const late = a.words.filter(w => w.items.some(i => i.lateWd && !i.covered));
+  const body = late.length ? late.map(w => '<div class="wd' + (w.unassigned ? ' un' : '') + '"><div class="wd-h"><span class="bvav" aria-hidden="true">' + esc(w.unassigned ? '?' : initials(w.name)) + '</span><b>' + esc(w.name) + '</b>' +
+      '<span class="st bad">' + ICON.warn + w.items.filter(i => i.lateWd && !i.covered).length + ' late, no reason</span>' + (w.escalated ? '<span class="st bad">' + w.escalated + ' two days or more</span>' : '') + '</div>' +
+      '<ul class="mini">' + w.items.filter(i => i.lateWd && !i.covered).map(i => '<li><span><button type="button" class="linkb" onclick="bvOpen(\'' + esc(i.k) + '\')">' + esc(i.c) + '</button> · ' + esc(i.label) + ' (due ' + esc(dmy(i.by)) + ')</span>' +
+        '<span class="st ' + (i.lateWd >= a.rules.ESCALATE_WD ? 'bad' : 'warn') + '">' + i.lateWd + ' working day' + (i.lateWd === 1 ? '' : 's') + ' late</span>' +
+        (w.unassigned && people.length ? '<select aria-label="Give ' + esc(i.c) + ' to" onchange="bvAssign(\'' + esc(i.k) + '\',this.value,this)"><option value="">Give it to…</option>' + people.map(p => '<option>' + esc(p.name) + '</option>').join('') + '</select>' : '') + '</li>').join('') + '</ul></div>').join('')
+    : '<p class="quiet"><span class="st ok">' + ICON.ok + 'All clear</span> Every step on the desk is on time or has a reason on file.</p>';
+  const ap = a.approvals;
+  return '<section class="card bv-card fade bv-word" id="bvWord"><h2>Who needs a word</h2><p class="lead">Steps past the branch\'s own date with no reason given. The desk asks the person first, on the renewal and in their 10:30 e-mail; a reason holds for ' + a.rules.REASON_WD + ' working days. You only need to chase what is here.</p>' + body +
+    (ap.n ? '<p class="small" style="margin:12px 0 0"><b>' + ap.n + ' letter' + (ap.n === 1 ? '' : 's') + ' waiting for approval</b>' + (ap.late ? ', <span style="color:#9B2A1E;font-weight:700">' + ap.late + ' past the next working day</span>' : '') + '. Approvals are the managers\' own step: see below.</p>' : '') +
+    (a.nudge ? '' : '<p class="small muted" style="margin:10px 0 0">The 10:30 e-mails are off. In the group project run <b>girNudgeTest</b> to see each one (they all come to you), then <b>girNudgeOn</b>.</p>') + '</section>';
+}
+function accCard(d) {
+  const a = d.acc, ppl = a.people.filter(p => p.done || p.open), W = a.weeks;
+  const weekBars = p => { const max = Math.max(1, ...ppl.flatMap(q => (q.weeks || []).map(w => w.done))); return '<div class="aw" role="img" aria-label="Steps each week, on time and late">' + (p.weeks || []).map((w, i) => '<span data-tip="Week of ' + esc(dmy(w.from)) + ': ' + w.onTime + ' on time, ' + (w.done - w.onTime) + ' late" tabindex="0"><i class="ok gy" style="height:' + (w.onTime / max * 100) + '%;animation-delay:' + (i * 40) + 'ms"></i><i class="lt gy" style="height:' + ((w.done - w.onTime) / max * 100) + '%;animation-delay:' + (i * 40) + 'ms"></i></span>').join('') + '</div>'; };
+  const row = p => '<div class="ap"><div class="ap-n"><span class="bvav" aria-hidden="true">' + esc(initials(p.name)) + '</span><div><b>' + esc(p.name) + '</b><small>' + p.open + ' open now · ' + p.done + ' step' + (p.done === 1 ? '' : 's') + ' in ' + W + ' weeks</small></div></div>' +
+    '<div class="ap-p' + (p.pct !== null && p.pct < 80 ? ' lo' : '') + '"><b>' + (p.pct === null ? '–' : cu(p.pct)) + '</b>' + (p.pct === null ? '' : '<span>% on time</span>') + '</div>' +
+    weekBars(p) +
+    '<div class="ap-f">' + (p.lateNow ? '<span class="st ' + (p.needReason ? 'bad' : 'warn') + '">' + p.lateNow + ' late now' + (p.needReason ? ', ' + p.needReason + ' no reason' : ', reasons given') + '</span>' : '<span class="st ok">' + ICON.ok + 'nothing late</span>') +
+      (p.lateMedian ? '<span class="st">late by ' + p.lateMedian + ' working day' + (p.lateMedian === 1 ? '' : 's') + ' when late</span>' : '') + (p.reasons ? '<span class="st">' + p.reasons + ' reason' + (p.reasons === 1 ? '' : 's') + ' given</span>' : '') + '</div></div>';
+  const ap = a.approvals;
+  const appr = '<div class="appr"><h3>Approvals: the managers\' own step</h3><p class="small muted" style="margin:2px 0 10px">The rule is the next working day. ' + (ap.median !== null ? 'Letters wait a median <b>' + dys(ap.median) + '</b> for approval.' : 'No approvals yet in these weeks.') + '</p>' +
+    (ap.byApprover.length ? '<div class="hbars">' + ap.byApprover.map(q => hbar(q.name, q.done + ' approved', q.pct || 0, 100, (q.pct || 0) >= 80 ? 'var(--k-kept)' : 'var(--k-lost)', (q.pct === null ? '–' : q.pct + '%') + '<small>on time</small>')).join('') + '</div>' : '') +
+    (ap.waiting.length ? '<ul class="mini">' + ap.waiting.map(i => '<li><span><button type="button" class="linkb" onclick="bvOpen(\'' + esc(i.k) + '\')">' + esc(i.c) + '</button> · waiting since ' + esc(dmy(i.by)) + '</span><span class="st ' + (i.lateWd ? 'bad' : 'ok') + '">' + (i.lateWd ? i.lateWd + ' working day' + (i.lateWd === 1 ? '' : 's') + ' late' : 'due today') + '</span></li>').join('') + '</ul>' : '<p class="quiet">No letter waiting for approval.</p>') + '</div>';
+  return '<section class="card bv-card fade" id="bvAcc"><h2>Accountability</h2><p class="lead">Each person against the branch\'s own dates over the last ' + W + ' weeks: every step they did, on time or late (in working days), and what is late now. Nobody is compared with anybody else: the bar is the rule.</p>' +
+    '<div class="lg"><span><i style="background:var(--k-kept)"></i>On time</span><span><i style="background:var(--k-lost)"></i>Late</span><span class="small muted">Each bar is a week, oldest first. Hover or tab for the figures.</span></div>' +
+    (ppl.length ? ppl.map(row).join('') : '<p class="quiet">Nothing recorded yet: the record fills in as steps are done on the desk.</p>') +
+    '<details class="rules"><summary>The dates the branch set</summary><ul class="small"><li>Guardian General\'s notice read ' + a.rules.PREP_BY + ' days before the renewal.</li><li>The letter ready for approval the working day before it goes, ' + 10 + ' days out.</li><li>Approved the next working day.</li><li>A call when the client has not answered 5 days out.</li><li>To Guardian General the next working day after the client says yes.</li><li>Their quote and this year\'s premium on the risk in two working days.</li><li>Delivered within ' + a.rules.DELIVER_WD + ' working days of "ready", and the payment by the renewal date.</li></ul></details>' + appr + '</section>';
 }
 function chkHtml(c) {
   const ok = !c.n, people = BV.d.people || [];

@@ -6887,6 +6887,42 @@ is separate and untouched.
   - **Outcome colours** were checked with the dataviz validator: kept `#1F8A5B`, open `#3A7BD5`, no renewal on file `#E9A23B`, lost `#C8402F` (amber is under 3:1, so every segment has a legend label and the table). Classes are `bv`-prefixed where index.html already uses the name (`.ring`, `.n`, `.t`, `.bar`, `.why`, `.nm`, `.tr`, `.big`): an unprefixed one silently took the old page's rules.
   - **"Not renewing" now needs a reason** from `GIR_LOSS` (sold, price, another insurer, never answered, no longer needed, other) as well as words, chosen in a dialog; Outcome is stored as `not renewing [price]: …`. Older entries are read from their words (`girLossOf_`).
   - `tests/test-gir-branch-view.js` covers it (20 checks).
+- **Accountability: the desk chases, not the branch manager** (6 Dec 2026: "hold the users accountable? For example,
+  Pawan and Kamla? ... too much of time you're chasing behind them"). `GIR_DUTY` and `girDuty_` in GIRenewals.gs (build
+  2026-12-06c):
+  - **Every open renewal owes one step, from one person, by a date**, from the branch's own rules:
+    - the notice read 14 days out;
+    - the letter ready the working day before the 10-day letter;
+    - approved the next working day;
+    - a call 5 days out with no answer (never sooner than two working days after the letter);
+    - to Guardian General the next working day after the yes;
+    - their quote and the premium on the risk in two working days;
+    - the documents ready the working day before the renewal;
+    - delivered three working days after "ready";
+    - paid by the renewal date.
+  - **Late** is counted in working days (a Saturday after a Friday deadline is not late). A late renewal asks whoever opens
+    it for the reason (act `late`, a sentence of 10 characters or more). The reason goes on the row's new **Late** column and
+    in the log as `late: <step>` under their name. It holds for `REASON_WD` (2) working days, then the desk asks again.
+  - **Two working days late with no reason**, it is on the branch manager's "Who needs a word".
+  - **Each person's record** (`girScore_`, 8 weeks) grades every step in the log against its rule, so nobody is ranked
+    against anybody else. The desk's list shows the signed-in person "Your record" (`myWeek`). The Branch view opens on
+    **Who needs a word** and **Accountability**, which includes the approvals, so Kamla's and his own approval times are
+    on it too.
+  - **The 10:30 e-mails** (`girNudge_`, from the hourly `girTick_`, once a working day) go to:
+    - each person: their late and due-today renewals;
+    - the approvers: the letters waiting;
+    - the branch manager: who needs a word.
+
+    They are **off until the `GIR_NUDGE` Script property reads `on`** (`girNudgeOn`/`girNudgeOff`). `girNudgeTest` sends
+    every one to the branch manager, marked TEST, and marks nothing.
+  - **Finishing a motor renewal on the desk:**
+    - This year's premium is entered on the Guardian General step (act `premium`, before tax or with it). It is written onto
+      the new cover terms (both fields) and the client is told it at once (`girPremTold_` takes the figure; the new
+      **Premium** column keeps it for test mode).
+    - Delivered and paid together close the renewal (`girCloseOut_`): the follow-up and renewal tasks are completed in
+      Salesforce with the receipt in the note, the new **Closed** column records it, and the client is e-mailed (when client
+      e-mail is on) that it is complete.
+  - `tests/test-gir-duty.js` covers it (43 checks).
 - **The look** is the motor quote's: light, soft ocean blue, the blue shield (`orphan-transition/board-mark.png`), on both
   the desk and the client's page; the e-mails carry the gold `logo-mark.png`.
 - **One item, one term: Salesforce's double entries** (29 October 2026, found testing on the real November renewals before
