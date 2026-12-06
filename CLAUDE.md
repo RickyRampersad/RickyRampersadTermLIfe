@@ -6822,6 +6822,7 @@ is separate and untouched.
     proposed one the client said yes to (`girProceed_` now takes the client view's proposed value); and the premium e-mail
     lost the client's name and the vehicle table (`girPremTold_` kept the view as an object where the note reads text).
 - **WhatsApp for motor renewals (4 December 2026, build 2026-12-04a; nothing sends until his final OK).** The client gets each renewal message on WhatsApp as an approved template (`GIR_WA_TPL`: `rrb_renewal_comp`, `_tp`, `_ready`, `_reminder`, `_premium`, `_today`, `_rating`), built from the risk object: the vehicle, cover, last year's and the proposed value, windscreen, the financier, the renewal date and what was paid last year. `girWaSend_` sends through the respond.io API (`RESPOND_TOKEN`), opens the chat and assigns it to the Motor Desk assistant (76288801), and sets the contact fields `rrb_renewal_key`, `rrb_renewal_sig` (`girRateSig_`) and `rrb_renewal_tap`=`-`. Test mode sends only to `GIR_WA_TEST`; nothing goes unless `GIR_WA`=`on`. A tap: the Motor Desk copies the button text into `rrb_renewal_tap`, which starts the respond.io draft **Motor renewal — WhatsApp answers** (1796350504400975): the value of each comprehensive vehicle (proposed, last year's, or typed; more than 20% away needs a valuation), then how to pay (online, card by phone with a time, in person), or what changed, or a call, or a rating, each posted to `gcm.renWa` (`girWa_`), which takes the answer through `girTakeAnswer_` like the page. At the end it gives the chat back to the Motor Desk and posts `act: done` with the contact's phone, and the desk clears `rrb_renewal_tap` to `-` (build 2026-12-05a): respond.io refuses to publish a flow that writes the field it is triggered by ("Workflow loop detected"), and refuses a Trigger Another Workflow step pointing at **Motor renewal — hand back** (1796350269033157, published, now unused), so neither can do it. Both published 5 December 2026; nothing sends to a client until his final OK. The agent pendings assistant is the **Pending Desk**, never "Penny". `wa/wa.js` in the scratchpad covers the desk side.
+- **The Motor Desk assistant holds the renewal conversation; no workflow does** (5 Dec 2026, GIR_BUILD 2026-12-05d). The first live test (Christian's renewal) showed **respond.io's workflow web-request step cannot read an Apps Script reply**: Apps Script always answers with a 302 to googleusercontent, the workflow step does not follow it, so every tap fell to the flow's "a member of our team will reply" branch while the desk itself answered correctly (checked with curl). The AI assistants' web requests do follow it (the Query Pal tickets work), so the Motor Desk (76288801) now runs it: on a renewal tap it calls **Renewal details** (`gcm.renWa` act `brief`, `girWaBrief_`: name, vehicles numbered with cover, last year's and the proposed value, financier, offices, who looks after it), asks one question at a time, and calls **Renewal answer** once (act `ai`: decision approve, changes, call or notrenewing; `values` as `n=amount;...`, `sold` and `tp` as vehicle numbers, `changes` in their words, pay, slot, cheque day and address, and **how they want their certificate and schedule**: `delivery` deliver, collect or copy, with `where`, saved as `Client answer.delivery` and named in the staff e-mail). Yes: thanks, the value per comprehensive car, how to pay, documents, a summary, then the "what happens next" timeline. Something changed: nine common changes (sold, new vehicle, value, loan, address, drivers or use, third party, accident or modification, not renewing), each with its own follow-up. Ratings go through act `rate`. The bodies carry `$contact.rrb_renewal_key` and `$contact.rrb_renewal_sig`, so the signature still guards every call. The workflow "Motor renewal — WhatsApp answers" is stopped and must stay so; do not rebuild a renewal answer as a workflow HTTP step. `wa/ai.js` in the scratchpad covers the two acts (12 checks).
 - **Motor renewals: 10%, the permit, and four ways to pay** (2 December 2026: "if it is comprehensive you are to suggest a
   depreciation starting 10% ... a current drivers permit expiry ... a choice on payment whether online, we get the card details
   ... come in at a location or we can collect a cheque ... timing is 5 working days").
@@ -6870,6 +6871,58 @@ is separate and untouched.
 - **Who signs in**: the group client management sign-in (`gcmWho_`; the branch app's `sso.js` fills it). Pawan must be on
   the Agent Skill Bank as staff with a Password; a Driver role is refused here. The record is the **GI Renewals** and **GI
   Renewal Log** tabs of the group sheet.
+- **The desk tells each person what to do next** (6 Dec 2026: "not scaled and not laid out nice ... simplicity is needed", then
+  "further simplify and create an incredible user experience", then "search the web on best practices"). `nextFor(stage)` in
+  `renewaldesk/desk.js` is the one place that says, per stage, whose turn it is (`us`, `wait`, `done`), the verb and the step.
+  The month opens on **Your turn** (lanes Your turn, Waiting, Done, All; the old ten tiles are gone), ranked by `urgency()`
+  with the reason on each row (`whyOf`), a month progress bar, and one action button per row. A renewal opens on its next
+  step: one header (date, who has it, a More menu with the Practice buttons and "not renewing"), a Next line, five stages
+  (Prepare, Approve, Client, Guardian General, Done) with the nine working steps inside, the job at full width, and the
+  history, things to check, client and log in tabs beneath. "Next: <client>" walks the Your turn queue; on a phone a dark
+  bar at the foot carries the next action. Research behind it: risk-ranked queues with a reason per item, act from the
+  queue, waiting kept apart from active work, a stepper of six steps or fewer.
+- **The branch view, for the branch manager and the BMA** (6 Dec 2026: "as the branch manager what should I tighten up on as I do need to see the data etc and trends", then "tighten up and create even a better interface with a different layout … excellent colors and charts and motions"). The **Branch view** switch in the desk's header (approvers only; `?v=branch&m=yyyy-MM`) opens `renewaldesk/branch-view.js` and `.css`, fed by `girManager_` in GIRenewals.gs through `gcm.renList` with `view=manager`, so GroupClients.gs needs no paste. It reads and never sends.
+  - **Eight months**: five back, the focus month, two ahead, each month's Salesforce read kept in the cache (`girMgMonth_`: six hours for a finished month, ten minutes otherwise). A renewal is **kept** (a newer term in Salesforce, or the desk sent it to Guardian General or further, `GIR_KEPT`), **lost** (the desk recorded not renewing), **no renewal on file** (over `LOST_AFTER` 30 days past with neither: a loss nobody explained) or **open**.
+  - **The page**: a blue band with four numbers (renewals kept, premium kept, answered on WhatsApp, client rating; deltas against the month before, and "month still running" for the current one; six-month sparklines); then month by month as stacked bars (renewals or premium, tap a month to focus it, the figures as a table), why we lose them, where renewals wait (median days per step against `GIR_MG` targets, from the first time each step is in the log), how clients answer on WhatsApp (a ring and days to the first answer), premium leaking quietly (third-party moves, value cuts, risks taken off), the team; beside them **Tighten up**, eight checks with their renewals listed: nobody has it by 30 days, no mobile, notice not read by 14 days, approval waiting a working day, no answer 5 days out, Guardian General past 2 working days, lost with no reason, rating of 2 or fewer. "Nobody has it" offers **Give it to…** (`assign` act, approvers only, to a support-team member or manager from the Agent Skill Bank).
+  - **Outcome colours** were checked with the dataviz validator: kept `#1F8A5B`, open `#3A7BD5`, no renewal on file `#E9A23B`, lost `#C8402F` (amber is under 3:1, so every segment has a legend label and the table). Classes are `bv`-prefixed where index.html already uses the name (`.ring`, `.n`, `.t`, `.bar`, `.why`, `.nm`, `.tr`, `.big`): an unprefixed one silently took the old page's rules.
+  - **"Not renewing" now needs a reason** from `GIR_LOSS` (sold, price, another insurer, never answered, no longer needed, other) as well as words, chosen in a dialog; Outcome is stored as `not renewing [price]: …`. Older entries are read from their words (`girLossOf_`).
+  - `tests/test-gir-branch-view.js` covers it (20 checks).
+- **Accountability: the desk chases, not the branch manager** (6 Dec 2026: "hold the users accountable? For example,
+  Pawan and Kamla? ... too much of time you're chasing behind them"). `GIR_DUTY` and `girDuty_` in GIRenewals.gs (build
+  2026-12-06c):
+  - **Every open renewal owes one step, from one person, by a date**, from the branch's own rules:
+    - the notice read 14 days out;
+    - the letter ready the working day before the 10-day letter;
+    - approved the next working day;
+    - a call 5 days out with no answer (never sooner than two working days after the letter);
+    - to Guardian General the next working day after the yes;
+    - their quote and the premium on the risk in two working days;
+    - the documents ready the working day before the renewal;
+    - delivered three working days after "ready";
+    - paid by the renewal date.
+  - **Late** is counted in working days (a Saturday after a Friday deadline is not late). A late renewal asks whoever opens
+    it for the reason (act `late`, a sentence of 10 characters or more). The reason goes on the row's new **Late** column and
+    in the log as `late: <step>` under their name. It holds for `REASON_WD` (2) working days, then the desk asks again.
+  - **Two working days late with no reason**, it is on the branch manager's "Who needs a word".
+  - **Each person's record** (`girScore_`, 8 weeks) grades every step in the log against its rule, so nobody is ranked
+    against anybody else. The desk's list shows the signed-in person "Your record" (`myWeek`). The Branch view opens on
+    **Who needs a word** and **Accountability**, which includes the approvals, so Kamla's and his own approval times are
+    on it too.
+  - **The 10:30 e-mails** (`girNudge_`, from the hourly `girTick_`, once a working day) go to:
+    - each person: their late and due-today renewals;
+    - the approvers: the letters waiting;
+    - the branch manager: who needs a word.
+
+    They are **off until the `GIR_NUDGE` Script property reads `on`** (`girNudgeOn`/`girNudgeOff`). `girNudgeTest` sends
+    every one to the branch manager, marked TEST, and marks nothing.
+  - **Finishing a motor renewal on the desk:**
+    - This year's premium is entered on the Guardian General step (act `premium`, before tax or with it). It is written onto
+      the new cover terms (both fields) and the client is told it at once (`girPremTold_` takes the figure; the new
+      **Premium** column keeps it for test mode).
+    - Delivered and paid together close the renewal (`girCloseOut_`): the follow-up and renewal tasks are completed in
+      Salesforce with the receipt in the note, the new **Closed** column records it, and the client is e-mailed (when client
+      e-mail is on) that it is complete.
+  - `tests/test-gir-duty.js` covers it (43 checks).
 - **The look** is the motor quote's: light, soft ocean blue, the blue shield (`orphan-transition/board-mark.png`), on both
   the desk and the client's page; the e-mails carry the gold `logo-mark.png`.
 - **One item, one term: Salesforce's double entries** (29 October 2026, found testing on the real November renewals before
