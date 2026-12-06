@@ -357,6 +357,7 @@ main{width:min(1040px,100% - 28px)}
   main{margin-bottom:110px}
 }
 </style>
+<link rel="stylesheet" href="branch-view.css?v=2026-12-06d">
 </head>
 <body>
 <header>
@@ -377,6 +378,9 @@ main{width:min(1040px,100% - 28px)}
   </form>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog class="why" id="whyDlg" aria-labelledby="whyT"><form id="whyForm" method="dialog" novalidate><h2 id="whyT">Why is the client not renewing?</h2><p class="small muted" style="margin:0">The reason goes on the branch view, so the branch can see why renewals are lost.</p>
+<div class="reasons" id="whyList"></div><label class="l" for="whyText">In their words, if you have them</label><textarea class="field" id="whyText" style="min-height:70px" placeholder="What the client said"></textarea>
+<p class="err" id="whyErr"></p><div class="acts"><button class="btn warn" type="submit">Record: not renewing</button><button class="btn ghost" type="button" onclick="document.getElementById('whyDlg').close()">Cancel</button></div></form></dialog>
 <dialog class="help" id="help" aria-labelledby="helpT">
   <div class="hd"><h3 id="helpT">How a renewal goes</h3><button class="btn ghost sm" type="button" onclick="document.getElementById('help').close()">Close</button></div>
   <div class="bd">
@@ -400,7 +404,8 @@ main{width:min(1040px,100% - 28px)}
   </div>
 </dialog>
 <script src="girread.js?v=2026-11-11b"></script>
-<script src="desk.js?v=2026-12-06c"></script>
+<script src="desk.js?v=2026-12-06d"></script>
+<script src="branch-view.js?v=2026-12-06d"></script>
 <!-- rrb-views -->
 <script>
 (function(){var u='https://script.google.com/macros/s/AKfycbzL03on4sbwsbXd26RvV3cR_OxzGxf2058IJhMiQsMTA74bslyS_HXsmhCEeiSoho4F/exec';if(u.indexOf('http')!==0)return;try{

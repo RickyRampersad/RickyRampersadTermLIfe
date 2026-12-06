@@ -473,6 +473,7 @@ function girWho_(p) {
 function girList_(p) {
   var who = girWho_(p);
   if (!who.ok) return who;
+  if (String(p.view || '') === 'manager') return girManager_(p, who);
   if (!tSfOn_()) return { ok: false, error: 'Salesforce is not linked to this project yet, so the renewals cannot be read.' };
   var today = gcmToday_(), ym = girMonthOk_(p.month) ? String(p.month) : girAddYears_(today, 0).slice(0, 7);
   var list;
@@ -504,6 +505,176 @@ function girList_(p) {
   }).sort(function (a, b) { return String(a.ren).localeCompare(String(b.ren)) || String(a.client).localeCompare(String(b.client)); });
   return { ok: true, month: ym, monthLabel: girMonthLabel_(ym), today: today, rows: rows, lines: GIR_LINE_ORDER.map(function (k) { return { k: k, label: GIR_LINES[k].label, n: lines[k] || 0 }; }),
     tiles: tiles, me: { name: who.name, role: who.role, title: who.title, approver: who.approver }, live: girLive_(), mail: !!tMsCreds_(), ai: !!gcmAiKey_(), waOnly: !girClientEmail_() };
+}
+/* ── The branch view (6 December 2026: "as the branch manager what should I tighten up on as I do need to see the data
+   etc and trends", then "tighten up and create even a better interface"). One answer for the branch manager and the
+   Branch Manager's Assistant: the last six months and the next two, read from Salesforce (one month at a time, kept in
+   the cache) and the desk's own sheet and log. It counts, it never sends anything and never writes.
+   - kept: a newer cover term in Salesforce, or the desk sent it to Guardian General or further;
+   - lost: the desk recorded "not renewing", with a reason;
+   - no renewal on file: more than LOST_AFTER days past the renewal date with neither, which is a loss nobody explained;
+   - open: everything else. ── */
+var GIR_MG = { BACK: 5, AHEAD: 2, LOST_AFTER: 30, CACHE_PAST: 21600, CACHE_NOW: 600, HOLDER_BY: 30, NOTICE_BY: 14, APPROVE_DAYS: 1,
+  ANSWER_BY: 5, GG_DAYS: 2, RATE_LOW: 2, LIST: 40 };
+var GIR_LOSS = { sold: 'Sold it or no longer owns it', price: 'Price', insurer: 'Went to another insurer', noanswer: 'Never answered us',
+  notneeded: 'No longer needs the cover', other: 'Another reason' };
+var GIR_KEPT = ['instructed', 'confirmed', 'delivered', 'done', 'renewed'];
+/** Why a client did not renew: the reason chosen on the desk ("not renewing [price]: …"), else read from the words of
+ *  an older entry. */
+function girLossOf_(outcome) {
+  var t = String(outcome || ''), m = /\[(\w+)\]/.exec(t);
+  if (m && GIR_LOSS[m[1]]) return m[1];
+  t = t.toLowerCase();
+  if (/\bsold\b|no longer own|scrap|written off|write.?off|stolen/.test(t)) return 'sold';
+  if (/price|expensive|cost|cheaper|afford|premium (?:is )?too/.test(t)) return 'price';
+  if (/another insurer|other insurer|another company|competitor|went to|moved (?:it )?to|insured elsewhere|broker/.test(t)) return 'insurer';
+  if (/no answer|not answer|unreachable|could not reach|no response|did not respond/.test(t)) return 'noanswer';
+  if (/no longer need|not need|don.?t need|closed|migrat|left the country|deceased|passed away/.test(t)) return 'notneeded';
+  return 'other';
+}
+/** A time as the sheet or the log holds it, in milliseconds (0 when it cannot be read). */
+var GIR_MON3 = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function girMs_(x) {
+  if (x instanceof Date) return x.getTime();
+  var s = String(x || ''), m = /(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4}),? (\d{1,2}):(\d{2})\s*([AP]M)?/i.exec(s);
+  if (m) {
+    var mo = GIR_MON3.indexOf(m[2].toLowerCase()), h = Number(m[4]);
+    if (m[6]) h = h % 12 + (/p/i.test(m[6]) ? 12 : 0);
+    if (mo >= 0) return new Date(Number(m[3]), mo, Number(m[1]), h, Number(m[5])).getTime();
+  }
+  var d = new Date(s);
+  return isNaN(d.getTime()) ? 0 : d.getTime();
+}
+function girDaysMs_(a, b) { return a && b ? Math.round((b - a) / 86400000 * 10) / 10 : null; }
+function girMedian_(a) { a = a.filter(function (v) { return typeof v === 'number' && isFinite(v); }).sort(function (x, y) { return x - y; }); if (!a.length) return null; var h = Math.floor(a.length / 2); return a.length % 2 ? a[h] : Math.round((a[h - 1] + a[h]) / 2 * 10) / 10; }
+/** One month's renewals from Salesforce, as little as the branch view needs. A finished month is kept six hours, the
+ *  current and coming months ten minutes. */
+function girMgMonth_(ym, today) {
+  var key = 'gir_mg1_' + ym, hit = null;
+  try { hit = gblCacheGet_(key); } catch (e) {}
+  if (hit) return hit;
+  var out = girMarkRenewed_(girBundle_(girMonthRisks_(ym), ym)).map(function (r) {
+    return { k: r.key, c: r.client, pol: r.policy, l: r.line, r: r.ren, p: Math.round(r.lastPremium || 0), nw: r.newer ? 1 : 0,
+      m: girWaPhone_(r.contact.mobile || '') ? 1 : 0, o: r.owner.name || '', n: r.items.length };
+  });
+  try { gblCachePut_(key, out, ym < String(today).slice(0, 7) ? GIR_MG.CACHE_PAST : GIR_MG.CACHE_NOW); } catch (e) {}
+  return out;
+}
+/** The people the branch manager can hand a renewal to: the support team and the managers on the Agent Skill Bank. */
+function girDeskPeople_() {
+  var out = [];
+  try { tTeam_().people.forEach(function (p) { if (p.active && p.name && ['staff', 'abm', 'bm'].indexOf(p.role) >= 0 && !out.some(function (x) { return gcmSameName_(x.name, p.name); })) out.push({ name: gblTitle_(p.name), email: p.email || '' }); }); } catch (e) {}
+  return out.sort(function (a, b) { return a.name.localeCompare(b.name); });
+}
+/** gcm.renList with view=manager: the branch view. */
+function girManager_(p, who) {
+  if (!who.approver) return { ok: false, error: 'The branch view is for the branch manager and the Branch Manager\'s Assistant.' };
+  if (!tSfOn_()) return { ok: false, error: 'Salesforce is not linked to this project yet, so the renewals cannot be read.' };
+  var today = gcmToday_(), focus = girMonthOk_(p.month) ? String(p.month) : today.slice(0, 7), nowMs = Date.now();
+  var mAdd = function (ym, n) { var m = /^(\d{4})-(\d{2})$/.exec(ym), d = new Date(Date.UTC(+m[1], +m[2] - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+  var months = [], gaps = [];
+  for (var i = -GIR_MG.BACK; i <= GIR_MG.AHEAD; i++) months.push(mAdd(focus, i));
+  var st = girState_(), steps = {};
+  /* the first time each step happened, per renewal, from the log */
+  var STEP = [['notice', /^notice read/], ['submit', /^sent for approval/], ['sent', /^letter sent/], ['answer', /^client (approved|asked for changes|said yes)/],
+    ['proceed', /^proceed to renew/], ['gg', /^Guardian General replied/], ['delivered', /^delivered/]];
+  girRows_(GIR.LOG).forEach(function (x) {
+    var k = gcmText_(x.Key), sp = gcmText_(x.Step), at = girMs_(x.When);
+    if (!k || !at) return;
+    STEP.forEach(function (d) { if (d[1].test(sp)) { var o = steps[k] = steps[k] || {}; if (!o[d[0]] || at < o[d[0]]) o[d[0]] = at; } });
+  });
+  var SEG = [['prep', 'Notice read to letter ready', 'notice', 'submit', 2], ['approve', 'Waiting for approval', 'submit', 'sent', GIR_MG.APPROVE_DAYS],
+    ['client', 'Client answering on WhatsApp', 'sent', 'answer', GIR_MG.ANSWER_BY], ['instruct', 'Answer to Guardian General', 'answer', 'proceed', 1],
+    ['gg', 'Guardian General confirming', 'proceed', 'gg', GIR_MG.GG_DAYS], ['deliver', 'Confirmation to delivery', 'gg', 'delivered', 3]];
+  var segVals = {}; SEG.forEach(function (g) { segVals[g[0]] = []; });
+  var lead = [], monthsOut = [], all = [], loss = {}, waSent = 0, waAns = 0, waDays = [], hist = [0, 0, 0, 0, 0, 0, 0, 0];
+  var leak = { tp: 0, tpPrem: 0, cuts: 0, cutValue: 0, off: 0, list: [] }, ratings = [], people = {};
+  Object.keys(GIR_LOSS).forEach(function (k) { loss[k] = { n: 0, p: 0 }; });
+  var lostNoReason = { n: 0, p: 0 };
+  months.forEach(function (ym) {
+    var rows;
+    try { rows = girMgMonth_(ym, today); } catch (e) { gaps.push(girMonthLabel_(ym) + ': ' + String(e && e.message ? e.message : e).slice(0, 120)); rows = null; }
+    var m = { ym: ym, label: girMonthLabel_(ym), read: !!rows, n: 0, kept: 0, lost: 0, gone: 0, open: 0, prem: 0, premKept: 0, premLost: 0, future: ym > today.slice(0, 7) };
+    (rows || []).forEach(function (x) {
+      var s = st[x.k] || null, stage = s ? gcmText_(s.Stage) : '', days = gcmDays_(today, x.r);
+      if (!GIR_STAGES[stage]) stage = x.nw ? 'renewed' : 'due';
+      var out = x.nw || GIR_KEPT.indexOf(stage) >= 0 ? 'kept' : stage === 'lost' ? 'lost' : days !== null && days < -GIR_MG.LOST_AFTER ? 'gone' : 'open';
+      var holder = s ? gcmText_(s.Holder) : '';
+      m.n++; m[out]++; m.prem += x.p;
+      if (out === 'kept') m.premKept += x.p;
+      if (out === 'lost' || out === 'gone') m.premLost += x.p;
+      if (out === 'lost') { var why = girLossOf_(s.Outcome); loss[why].n++; loss[why].p += x.p; }
+      if (out === 'gone') { lostNoReason.n++; lostNoReason.p += x.p; }
+      var o = steps[x.k] || {};
+      SEG.forEach(function (g) { var d = girDaysMs_(o[g[2]], o[g[3]]); if (d !== null && d >= 0) segVals[g[0]].push(d); });
+      if (o.notice) lead.push(gcmDays_(gcmYmd_(new Date(o.notice)), x.r));
+      var sentMs = s && s['Sent at'] ? girMs_(s['Sent at']) : o.sent || 0, ans = s ? girJ_(s['Client answer'], null) : null;
+      if (sentMs) {
+        waSent++;
+        var firstAns = o.answer || 0;
+        if (ans) { [ans.at].concat((ans.history || []).map(function (h) { return h.at; })).forEach(function (a) { var t = girMs_(a); if (t && t >= sentMs && (!firstAns || t < firstAns)) firstAns = t; }); }
+        if (firstAns) { waAns++; var dd = Math.max(0, Math.floor((firstAns - sentMs) / 86400000)); waDays.push(dd); hist[dd <= 5 ? dd : dd <= 7 ? 6 : 7]++; }
+      }
+      if (ans) {
+        var view = s ? girJ_(s['Client view'], {}) || {} : {}, items = view.items || [];
+        Object.keys(ans.cover || {}).forEach(function (id) {
+          if (ans.cover[id] !== 'tp') return;
+          var it = items.filter(function (y) { return y.id === id; })[0] || {};
+          leak.tp++; leak.tpPrem += Number(it.lastPremium) || 0;
+          if (leak.list.length < GIR_MG.LIST) leak.list.push({ k: x.k, c: x.c, what: it.label || 'a vehicle', kind: 'third party' });
+        });
+        Object.keys(ans.values || {}).forEach(function (id) {
+          var it = items.filter(function (y) { return y.id === id; })[0] || {}, was = Number(it.lastValue) || 0, now = Number(ans.values[id]) || 0;
+          if (was && now && now < was) {
+            leak.cuts++; leak.cutValue += was - now;
+            if (leak.list.length < GIR_MG.LIST) leak.list.push({ k: x.k, c: x.c, what: it.label || 'a risk', kind: 'value cut', was: was, now: now });
+          }
+        });
+        leak.off += (ans.off || []).length;
+      }
+      var rt = s ? girJ_(s.Rating, null) : null;
+      if (rt && rt.stars) ratings.push({ k: x.k, c: x.c, stars: Number(rt.stars), comment: String(rt.comment || '').slice(0, 200), holder: rt.holder || holder, at: rt.at || '' });
+      all.push({ k: x.k, c: x.c, pol: x.pol, l: x.l, r: x.r, d: days, p: x.p, m: x.m, h: holder, stage: stage, out: out, ym: ym, o: o, s: s, ans: ans });
+    });
+    m.rate = m.kept + m.lost + m.gone ? Math.round(m.kept / (m.kept + m.lost + m.gone) * 1000) / 10 : null;
+    m.premRate = m.premKept + m.premLost ? Math.round(m.premKept / (m.premKept + m.premLost) * 1000) / 10 : null;
+    monthsOut.push(m);
+  });
+  /* Tighten up: what the branch's own rules say should already have happened, this month and next. */
+  var near = all.filter(function (x) { return x.out === 'open' && (x.ym === focus || x.ym === mAdd(focus, 1) || (x.d !== null && x.d < 0)); });
+  var pick = function (x, why) { return { k: x.k, c: x.c, pol: x.pol, r: x.r, d: x.d, h: x.h, p: x.p, why: why }; };
+  var ago = function (ms) { return ms ? Math.floor((nowMs - ms) / 86400000) : null; };
+  var CHECKS = [
+    ['noHolder', 'Nobody has it', 'Every renewal has a named person by ' + GIR_MG.HOLDER_BY + ' days out.', near.filter(function (x) { return !x.h && x.d !== null && x.d <= GIR_MG.HOLDER_BY; }).map(function (x) { return pick(x, 'renews in ' + x.d + ' days, nobody has it'); })],
+    ['noMobile', 'No mobile in Salesforce', 'The client can only answer on WhatsApp: add the number before the month starts.', near.filter(function (x) { return !x.m; }).map(function (x) { return pick(x, 'no mobile number on the contact'); })],
+    ['noticeLate', 'Notice not read', 'Guardian General\'s notice read at least ' + GIR_MG.NOTICE_BY + ' days before the renewal.', near.filter(function (x) { return x.stage === 'due' && x.d !== null && x.d <= GIR_MG.NOTICE_BY; }).map(function (x) { return pick(x, x.d < 0 ? 'renewal date has passed' : 'renews in ' + x.d + ' days, no notice read'); })],
+    ['approval', 'Waiting on an approver', 'Letters approved the same working day.', all.filter(function (x) { return x.stage === 'approval' && x.out === 'open'; }).filter(function (x) { var a = ago(x.o.submit); return a === null || a >= GIR_MG.APPROVE_DAYS; }).map(function (x) { var a = ago(x.o.submit); return pick(x, a === null ? 'waiting for approval' : 'waiting ' + a + ' day' + (a === 1 ? '' : 's') + ' for approval'); })],
+    ['noAnswer', 'Client has not answered', 'A call when the client has not answered ' + GIR_MG.ANSWER_BY + ' days out.', near.filter(function (x) { return x.stage === 'sent' && x.d !== null && x.d <= GIR_MG.ANSWER_BY; }).map(function (x) { return pick(x, x.d < 0 ? 'renewal date passed with no answer' : 'renews in ' + x.d + ' days, no answer'); })],
+    ['ggWait', 'Guardian General has not confirmed', 'Guardian General confirms within ' + GIR_MG.GG_DAYS + ' working days.', all.filter(function (x) { return x.stage === 'instructed' && !x.o.gg; }).filter(function (x) { var a = ago(x.o.proceed); return a !== null && a > GIR_MG.GG_DAYS; }).map(function (x) { return pick(x, 'sent to Guardian General ' + ago(x.o.proceed) + ' days ago'); })],
+    ['noReason', 'Lost with no reason', 'Every lost renewal says why, or the trend cannot be read.', all.filter(function (x) { return x.out === 'gone'; }).map(function (x) { return pick(x, 'no renewal on file, ' + (-x.d) + ' days past'); })],
+    ['lowRating', 'Low rating', 'A rating of ' + GIR_MG.RATE_LOW + ' stars or fewer gets a call within a day.', ratings.filter(function (r) { return r.stars <= GIR_MG.RATE_LOW; }).map(function (r) { return { k: r.k, c: r.c, why: r.stars + ' of 5' + (r.comment ? ': "' + r.comment + '"' : ''), h: r.holder }; })]
+  ].map(function (c) { return { k: c[0], label: c[1], rule: c[2], n: c[3].length, items: c[3].slice(0, GIR_MG.LIST) }; });
+  /* the team: what each person has open now, what is behind, what they kept */
+  all.forEach(function (x) {
+    var who2 = x.h || 'Nobody yet', q = people[who2] = people[who2] || { name: who2, open: 0, behind: 0, kept: 0, lost: 0, prem: 0 };
+    if (x.out === 'open' && (x.ym <= mAdd(focus, 1))) {
+      q.open++; q.prem += x.p;
+      if (x.d !== null && (x.d < GIR_MG.NOTICE_BY && ['due', 'notice', 'drafted', 'approval'].indexOf(x.stage) >= 0 || x.d <= GIR_MG.ANSWER_BY && ['sent', 'changes'].indexOf(x.stage) >= 0)) q.behind++;
+    }
+    if (x.out === 'kept' && x.h) q.kept++;
+    if (x.out === 'lost' && x.h) q.lost++;
+  });
+  var team = Object.keys(people).map(function (k) { return people[k]; }).filter(function (q) { return q.open || q.kept || q.lost; })
+    .sort(function (a, b) { return (a.name === 'Nobody yet') - (b.name === 'Nobody yet') || b.open - a.open; });
+  var seg = SEG.map(function (g) { var v = segVals[g[0]]; return { k: g[0], label: g[1], median: girMedian_(v), n: v.length, target: g[4], over: v.filter(function (d) { return d > g[4]; }).length }; });
+  var rAvg = ratings.length ? Math.round(ratings.reduce(function (a, r) { return a + r.stars; }, 0) / ratings.length * 10) / 10 : null;
+  return { ok: true, view: 'manager', today: today, month: focus, monthLabel: girMonthLabel_(focus), months: monthsOut, gaps: gaps,
+    loss: Object.keys(GIR_LOSS).map(function (k) { return { k: k, label: GIR_LOSS[k], n: loss[k].n, p: loss[k].p }; }), lostNoReason: lostNoReason,
+    speed: seg, leadMedian: girMedian_(lead), leadN: lead.length, leadUnder: lead.filter(function (d) { return d !== null && d < GIR_MG.NOTICE_BY; }).length,
+    wa: { sent: waSent, answered: waAns, rate: waSent ? Math.round(waAns / waSent * 1000) / 10 : null, median: girMedian_(waDays), hist: hist },
+    leak: leak, ratings: { n: ratings.length, avg: rAvg, low: ratings.filter(function (r) { return r.stars <= GIR_MG.RATE_LOW; }).length, recent: ratings.slice(-6).reverse() },
+    checks: CHECKS, team: team, people: girDeskPeople_(), rules: GIR_MG, lossKinds: GIR_LOSS,
+    me: { name: who.name, role: who.role, title: who.title, approver: who.approver }, live: girLive_() };
 }
 /** What renews, in a few words: "XBA2000 Kia Sportage", "3 vehicles", "LP 12 Sample Road".
  *  (Both examples are invented. The first cut of this comment carried a real registration — on four
@@ -1454,6 +1625,15 @@ function girAct_(b) {
     if (!st) base.Stage = stage;
     var save = function (patch) { girSave_(key, Object.assign({}, st ? {} : base, patch)); };
     switch (act) {
+      case 'assign': {
+        /* the branch manager hands a renewal to someone (6 Dec 2026: every renewal has a named person by 30 days out) */
+        if (!who.approver) return { ok: false, error: 'Only the branch manager or the Branch Manager\'s Assistant can hand a renewal to someone.' };
+        var to = girDeskPeople_().filter(function (x) { return gcmSameName_(x.name, String(b.name || '')); })[0];
+        if (!to) return { ok: false, error: 'That person is not on the support team or the managers.' };
+        save({ Holder: to.name, 'Holder e-mail': to.email || '' });
+        girLog_(key, r, 'given to ' + to.name, who.name, '');
+        return { ok: true, said: r.client + ' is now with ' + to.name + '.' };
+      }
       case 'take':
         save({ Holder: who.name, 'Holder e-mail': who.email || '' });
         girLog_(key, r, 'took it', who.name, '');
@@ -1621,10 +1801,12 @@ function girAct_(b) {
         return { ok: true, said: 'Payment noted.' };
       }
       case 'lost': {
-        var reason = String(b.text || '').trim();
+        /* the reason is a choice from GIR_LOSS as well as words (6 Dec 2026), so the branch view can count why */
+        var reason = String(b.text || '').trim(), why = GIR_LOSS[String(b.why || '')] ? String(b.why) : '';
+        if (!why) return { ok: false, error: 'Choose why the client is not renewing.' };
         if (reason.length < 10) return { ok: false, error: 'Say why the client is not renewing, in their words if you have them.' };
-        save({ Outcome: 'not renewing: ' + reason, Stage: 'lost' });
-        girLog_(key, r, 'not renewing', who.name, reason);
+        save({ Outcome: 'not renewing [' + why + ']: ' + reason, Stage: 'lost' });
+        girLog_(key, r, 'not renewing', who.name, GIR_LOSS[why] + ': ' + reason);
         if (st && gcmText_(st.Task)) girFeed_(gcmText_(st.Task), 'Renewal desk · the client is not renewing (' + who.name + '): ' + reason);
         girApprovers_().forEach(function (a) { girInternal_(a.email, 'Not renewing · ' + r.client + ' · ' + r.policy, '<p>' + tEsc_(who.name) + ' recorded that <b>' + tEsc_(r.client) + '</b> is not renewing ' + tEsc_(r.lineLabel) + ' ' + tEsc_(r.policy) + ' (' + tEsc_(tDmy_(r.ren)) + '):</p><blockquote>' + tEsc_(reason) + '</blockquote>'); });
         return { ok: true, said: 'Recorded, and the branch manager is told.' };
@@ -2702,7 +2884,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-06a';
+var GIR_BUILD = '2026-12-06b';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_(),

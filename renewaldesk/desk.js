@@ -54,13 +54,14 @@ async function start() {
   }
   try { localStorage.setItem('rrb-gcm-code', AUTH.code); localStorage.setItem('rrb-gcm-who', AUTH.who); } catch (e) {}
   LIST = d; head();
-  if (km) openOne(hk); else drawList();
+  if (km) openOne(hk); else if (new URL(location.href).searchParams.get('v') === 'branch' && d.me && d.me.approver && typeof openBranch === 'function') openBranch(F.month); else drawList();
 }
 function signOut() { try { localStorage.removeItem('rrb-gcm-code'); localStorage.removeItem('rrb-gcm-who'); } catch (e) {} location.href = location.pathname; }
 function head() {
-  const me = (LIST || ONE || {}).me || {};
+  const inBv = typeof BV !== 'undefined' && !!BV.d, me = (inBv ? BV.d : LIST || ONE || {}).me || (LIST || ONE || {}).me || {};
   $('who').innerHTML = '<b>' + esc(me.name || '') + '</b>' + esc(me.title || '') + (me.approver ? ' · approves letters' : '') +
-    '<br><button type="button" onclick="document.getElementById(\'help\').showModal()">How it works</button> · <button type="button" onclick="signOut()">Sign out</button>';
+    '<br><button type="button" onclick="document.getElementById(\'help\').showModal()">How it works</button> · <button type="button" onclick="signOut()">Sign out</button>' +
+    (me.approver && typeof openBranch === 'function' ? '<br><span class="vnav" role="group" aria-label="View"><button type="button" aria-pressed="' + !inBv + '" onclick="leaveBranch()">Renewals</button><button type="button" aria-pressed="' + inBv + '" onclick="openBranch()">Branch view</button></span>' : '');
 }
 function testBanner(d) {
   return d.live ? '' : '<div class="testbar"><span class="tag">TEST MODE</span><span>Nothing reaches a client or Guardian General.</span><details><summary>How</summary>These are this month\'s real renewals, read from Salesforce. The WhatsApp goes to your test phone, never the client. Instructions go to you, not Guardian General. Salesforce is written only when you tick it on a step. The branch manager switches it live.</details></div>';
@@ -584,10 +585,20 @@ async function practice(from) {
   STEP = from === 'start' ? 0 : 3;
   await doAct('reset', { from });
 }
+/* Why the client is not renewing: a choice the branch view can count, and their words (6 Dec 2026). */
+const LOSS = [['sold', 'Sold it or no longer owns it'], ['price', 'Price'], ['insurer', 'Went to another insurer'], ['noanswer', 'Never answered us'], ['notneeded', 'No longer needs the cover'], ['other', 'Another reason']];
 async function lost() {
-  const why = prompt('Why is the client not renewing? In their words if you have them.');
-  if (why === null) return;
-  await doAct('lost', { text: why });
+  const dl = $('whyDlg');
+  $('whyList').innerHTML = LOSS.map(([k, l]) => '<label><input type="radio" name="why" value="' + k + '" required> ' + esc(l) + '</label>').join('');
+  $('whyText').value = ''; $('whyErr').textContent = '';
+  dl.showModal();
+  $('whyForm').onsubmit = async e => {
+    e.preventDefault();
+    const k = (document.querySelector('#whyList input:checked') || {}).value, t = $('whyText').value.trim();
+    if (!k) { $('whyErr').textContent = 'Choose a reason.'; return; }
+    if (t.length < 10) { $('whyErr').textContent = 'Add a few words on what the client said.'; return; }
+    dl.close(); await doAct('lost', { why: k, text: t });
+  };
 }
 function letterFromForm() {
   return { opening: $('lOpen').value.trim(), closing: $('lClose').value.trim(),
