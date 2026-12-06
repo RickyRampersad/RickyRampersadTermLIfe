@@ -1003,7 +1003,8 @@ function girCloseOut_(who, r, key) {
   girSave_(key, { Stage: 'done', Closed: { at: gcmWhen_(new Date()), by: who.name, tasks: closed } });
   girLog_(key, r, 'closed', who.name, closed.length ? closed.length + ' task(s) completed in Salesforce' : 'Salesforce tasks left as they are' + (test ? ' (test)' : ''));
   try {
-    girClientNote_(st, r, 'Your renewal is complete · policy ' + r.policy,
+    /* one way per client: there is no WhatsApp message for "complete", and a WhatsApp client gets no e-mail */
+    if (!girWaReach_(st, r)) girClientNote_(st, r, 'Your renewal is complete · policy ' + r.policy,
       '<p>Your ' + tEsc_(String(r.lineLabel).toLowerCase()) + ' policy <b>' + tEsc_(r.policy) + '</b> is renewed, your documents are with you and your payment is recorded. Thank you for renewing with us.</p>' + girCoverSummaryHtml_(st) +
       '<p>Keep your certificate in the vehicle. If anything changes during the year (a new driver, a new vehicle, a change of address or of the bank), tell us and we will update your cover.</p>');
   } catch (e) {}
@@ -2103,6 +2104,20 @@ function girAct_(b) {
         return { ok: true, name: pdf.getName(), b64: Utilities.base64Encode(pdf.getBytes()), missing: dd.missing };
       }
       case 'proceed': return girProceed_(who, r, st, b, save);
+      case 'mailletter': {
+        /* the client asked for the full letter by e-mail (one way per client: it never goes by itself with a WhatsApp) */
+        var nL = girJ_(st && st.Notice, null), lL = girJ_(st && st.Letter, null);
+        if (!nL || !lL || !gcmText_(st && st['Sent at'])) return { ok: false, error: 'The letter has not been approved and sent yet.' };
+        if (!girClientEmail_()) return { ok: false, error: 'Client e-mail is switched off.' };
+        var testL = gcmText_(st.Test) === 'Y' || !girLive_(), emL = String(b.email || '').trim() || gcmText_(st['E-mail']) || r.contact.email;
+        if (!testL && !gcmEmailOk_(emL)) return { ok: false, error: 'There is no e-mail for the client. Type the address they gave you.' };
+        if (!testL && emL !== gcmText_(st['E-mail'])) save({ 'E-mail': emL });
+        var toL = testL ? girTestTo_(who, [gcmText_(st['Holder e-mail'])]) : [emL], clL = girClaims_(r);
+        girLetterMail_(r, st, { notice: nL, letter: lL, values: girJ_(st.Values, {}), hist: girHistory_(r, { claims: clL }), holder: gcmText_(st.Holder) || who.name, email: emL, to: toL, test: testL });
+        girLog_(key, r, 'full letter e-mailed' + (testL ? ' (TEST)' : ''), who.name, testL ? toL.join(', ') : emL);
+        if (st && gcmText_(st.Task)) girFeed_(gcmText_(st.Task), 'Renewal desk · the full letter e-mailed to ' + (testL ? 'the test inbox' : emL) + ' at the client\'s request (' + who.name + ').');
+        return { ok: true, said: 'The full letter went by e-mail to ' + (testL ? toL.join(', ') + ' (TEST, not the client)' : emL) + '.' };
+      }
       case 'reset': {
         var pr = girPracticeFor_(who, st);
         if (!pr.can) return { ok: false, error: pr.why };
@@ -2174,22 +2189,42 @@ function girApproveSend_(who, r, st, b, save) {
   var live = girLive_(), claims = girClaims_(r), hist = girHistory_(r, { claims: claims }), values = girJ_(st && st.Values, {});
   var holder = gcmText_(st && st.Holder) || who.name;
   var test = !live, to = test ? girTestTo_(who, [gcmText_(st && st['Holder e-mail'])]) : [email];
-  var m = girLetterHtml_(r, { notice: notice, letter: letter, values: values, hist: hist, email: test ? to[0] : email, holder: girTitle_(holder) },
-    { banner: test ? '<b>TEST</b> · the renewal desk is in test mode. Live, this goes to <b>' + tEsc_(email) + '</b> with sales support copied.' : '' });
-  if (mailOn && (test || !noMail)) girMail_(to[0], (test ? '[TEST] ' : '') + m.subject, m.html, { cc: test ? to.slice(1) : GCM.COPY });
   var task = '', wrote = test ? gcmYes_(b.writeSf) : true;
   if (wrote && tSfOn_()) { try { task = girRenewalTask_(r, st, who); } catch (e) { task = ''; } }
-  if (task) girFeed_(task, 'Renewal desk · renewal letter ' + (test ? '(TEST) ' : '') + 'sent to ' + (test ? to[0] : email) + ', approved by ' + who.name + '. New premium ' + girMoney_(notice.total) + ' (last year ' + girMoney_(r.lastPremium) + '). The client approves on their renewal page; their answer comes here.');
   save({ Stage: 'sent', 'Approved by': who.name, 'Approved at': new Date(), 'Sent at': new Date(), 'Sent to': test ? to.join(', ') : email, Test: test ? 'Y' : '', Task: task || gcmText_(st && st.Task),
     'Client view': girClientView_(r, notice, letter, hist, claims, values) });
-  girLog_(r.key, r, test ? 'letter sent (TEST)' : 'letter sent', who.name, (test ? to.join(', ') : email) + (task ? '; renewal task ' + task : ''));
-  /* the same letter on WhatsApp, when WhatsApp is on and there is a mobile (test mode: the test phone) */
+  /* ONE WAY PER CLIENT (6 Dec 2026: "i dont want to duplicate"): WhatsApp first; the e-mail letter only when the
+     WhatsApp did not go (no mobile, WhatsApp off, or it failed). The full letter by e-mail is a press on the desk. */
   var wa = {}; try { var stW = girState_()[r.key]; if (stW) wa = girWaLetter_(stW, r); } catch (e) { wa = { ok: false }; }
-  if (!mailOn) return { ok: true, wa: wa.ok ? wa.phone : '', said: wa.ok ? 'Approved. The renewal went on WhatsApp to ' + wa.phone + (test ? ' (TEST: your test phone, not the client)' : '') + '.' + (task ? ' The renewal task is open.' : '')
-    : 'Approved, but the WhatsApp did not go: ' + (wa.skipped || wa.error || 'see the log') + '. Nothing reached the client.' };
-  var waLine = wa.ok ? ' The WhatsApp went to ' + wa.phone + (test ? ' (TEST: your test phone, not the client): answer it there as the client.' : '.')
-    : (wa.skipped || wa.error) ? ' The WhatsApp did not go: ' + (wa.skipped || wa.error) + '.' : '';
-  return { ok: true, wa: wa.ok ? wa.phone : '', said: test ? 'Approved. TEST: the letter went to ' + to.join(', ') + ' (not the client).' + waLine + ' Any of you can also sign in at ' + GIR.SITE + ' with your own e-mail and answer it as the client.' + (task ? ' The renewal task is open.' : '') : 'Approved and sent to ' + email + '.' + waLine + ' The renewal task is open on last year\'s record.' };
+  var mailed = false;
+  if (!wa.ok && mailOn && (test || !noMail)) { girLetterMail_(r, st, { notice: notice, letter: letter, values: values, hist: hist, holder: holder, email: email, to: to, test: test }); mailed = true; }
+  var via = wa.ok ? 'WhatsApp to ' + wa.phone + (test ? ' (TEST: the test phone)' : '') : mailed ? 'e-mail to ' + (test ? to.join(', ') : email) : 'nothing (no mobile, no e-mail)';
+  if (task) girFeed_(task, 'Renewal desk · renewal letter ' + (test ? '(TEST) ' : '') + 'sent by ' + via + ', approved by ' + who.name + '. New premium ' + girMoney_(notice.total) + ' (last year ' + girMoney_(r.lastPremium) + '). Their answer comes here.');
+  girLog_(r.key, r, test ? 'letter sent (TEST)' : 'letter sent', who.name, via + (task ? '; renewal task ' + task : ''));
+  var whyNot = wa.ok ? '' : ' The WhatsApp did not go' + (wa.skipped || wa.error ? ': ' + (wa.skipped || wa.error) : '') + '.';
+  if (!wa.ok && !mailed) return { ok: true, wa: '', said: 'Approved, but nothing reached the client.' + whyNot + (task ? ' The renewal task is open.' : '') };
+  return { ok: true, wa: wa.ok ? wa.phone : '', said: 'Approved. ' + (wa.ok
+    ? 'The renewal went on WhatsApp to ' + wa.phone + (test ? ' (TEST: your test phone, not the client): answer it there as the client' : '') + '. No e-mail went with it: one way per client. If the client asks for the full letter, press "E-mail the full letter".'
+    : 'It went by e-mail to ' + (test ? to.join(', ') + ' (TEST, not the client)' : email) + '.' + whyNot) + (task ? ' The renewal task is open.' : '') };
+}
+/** The full letter by e-mail: the fallback when WhatsApp cannot reach the client, and the desk's "E-mail the full letter". */
+function girLetterMail_(r, st, o) {
+  var m = girLetterHtml_(r, { notice: o.notice, letter: o.letter, values: o.values, hist: o.hist, email: o.test ? o.to[0] : o.email, holder: girTitle_(o.holder) },
+    { banner: o.test ? '<b>TEST</b> · the renewal desk is in test mode. Live, this goes to <b>' + tEsc_(o.email) + '</b> with sales support copied.' : '' });
+  girMail_(o.test ? o.to[0] : o.email, (o.test ? '[TEST] ' : '') + m.subject, m.html, { cc: o.test ? o.to.slice(1) : GCM.COPY });
+}
+/** One way per client: WhatsApp first, the e-mail only when the WhatsApp did not go. Returns where it went, or ''. */
+function girReach_(wa, mail) {
+  var w = {}; try { w = wa ? (wa() || {}) : {}; } catch (e) { w = { ok: false }; }
+  if (w.ok) return 'whatsapp';
+  var m = false; try { m = mail ? !!mail() : false; } catch (e) { m = false; }
+  return m ? 'email' : '';
+}
+/** Whether WhatsApp reaches this client now (test mode: the test phone). */
+function girWaReach_(st, r) {
+  if (!girWaOn_()) return false;
+  var test = gcmText_(st.Test) === 'Y' || !girLive_(), view = girJ_(st['Client view'], null) || {};
+  return !!(test ? girWaPhone_(girWaProp_(GIR_WA.TEST_PROP)) : girWaPhone_(view.mobile || (r.contact && r.contact.mobile) || ''));
 }
 
 /* ── proceed to renew ──────────────────────────────────────────────────────────────────── */
@@ -2591,26 +2626,25 @@ function girTick_(o) {
         var days = gcmDays_(today, r.ren), rem = girJ_(st.Reminders, {}), test = gcmText_(st.Test) === 'Y';
         if (days === null) return;
         if (girDayOf_(r.ren, days, today) && !rem.d0) {
-          girClientNote_(st, r, 'Your ' + String(r.lineLabel).toLowerCase() + ' policy renews today · policy ' + r.policy,
+          var via0 = girReach_(function () { return girWaReminder_(st, r); }, function () { return girClientNote_(st, r, 'Your ' + String(r.lineLabel).toLowerCase() + ' policy renews today · policy ' + r.policy,
             '<p>' + (days === 0 ? 'Today, ' : 'On ') + '<b>' + tEsc_(tDmy_(r.ren)) + '</b>' + (days === 0 ? ', is' : ' was') + ' the renewal date of your ' + tEsc_(String(r.lineLabel).toLowerCase()) + ' policy <b>' + tEsc_(r.policy) + '</b>. We have not heard from you, and we never renew without your yes, so <b>your cover ends today unless you tell us to renew</b>.</p>' +
-            girCoverSummaryHtml_(st) + '<p>' + girBtn_(girLinkFor_(st, r), 'Renew now') + '</p><p>Or reply to this e-mail, or call the branch on ' + GIR.BRANCH_TELS + '.</p>');
+            girCoverSummaryHtml_(st) + '<p>' + girBtn_(girLinkFor_(st, r), 'Renew now') + '</p><p>Or reply to this e-mail, or call the branch on ' + GIR.BRANCH_TELS + '.</p>'); });
           girApprovers_().concat(gcmText_(st['Holder e-mail']) ? [{ email: gcmText_(st['Holder e-mail']) }] : []).forEach(function (a, i, arr) {
             if (!a.email || arr.map(function (z) { return z.email; }).indexOf(a.email) !== i) return;
             girInternal_(a.email, (test ? '[TEST] ' : '') + 'Renews today, no answer · ' + r.client + ' · ' + r.policy, '<p><b>' + tEsc_(r.client) + '</b> renews today (' + tEsc_(tDmy_(r.ren)) + ') and has not answered. The client has been told their cover ends today unless they say yes. Please decide today.</p><p><a href="' + GIR.DESK + '#' + encodeURIComponent(key) + '">Open it on the renewal desk</a></p>');
           });
-          try { girWaReminder_(st, r); } catch (e) {}
-          rem.d0 = { at: gcmWhen_(now) };
+          rem.d0 = { at: gcmWhen_(now), via: via0 };
           girSave_(key, { Reminders: rem });
-          girLog_(key, r, 'renewal day, no answer: client and approvers told', 'the desk', '');
+          girLog_(key, r, 'renewal day, no answer: client and approvers told', 'the desk', via0 ? 'by ' + via0 : 'the client could not be reached');
           done.dayOf = (done.dayOf || 0) + 1;
           return;
         }
         if (days > GIR.REMIND_AT || days <= 0 || rem.r5 || rem.d0) return;
         /* a letter that went late gets two working days before the reminder follows it, unless the renewal is close */
         if (girWdBetween_(gcmYmd_(st['Sent at']), today) < 2 && days > 2) return;
-        girClientNote_(st, r, 'Reminder: your renewal on ' + tDmy_(r.ren) + ' · policy ' + r.policy,
+        var via5 = girReach_(function () { return girWaReminder_(st, r); }, function () { return girClientNote_(st, r, 'Reminder: your renewal on ' + tDmy_(r.ren) + ' · policy ' + r.policy,
           '<p>A reminder that your ' + tEsc_(String(r.lineLabel).toLowerCase()) + ' policy <b>' + tEsc_(r.policy) + '</b> renews on <b>' + tEsc_(tDmy_(r.ren)) + '</b>, in ' + days + ' day' + (days === 1 ? '' : 's') + '. We renew only once you say yes.</p>' +
-          girCoverSummaryHtml_(st) + '<p>' + girBtn_(girLinkFor_(st, r), 'Review and approve your renewal') + '</p><p>Or simply reply to this e-mail, or call the branch on ' + GIR.BRANCH_TELS + '.</p>');
+          girCoverSummaryHtml_(st) + '<p>' + girBtn_(girLinkFor_(st, r), 'Review and approve your renewal') + '</p><p>Or simply reply to this e-mail, or call the branch on ' + GIR.BRANCH_TELS + '.</p>'); });
         var tid = '';
         try {
           if (tSfOn_() && !test && girLive_()) {
@@ -2622,10 +2656,9 @@ function girTick_(o) {
             tid = String(gblSfwSave_('post', '/sobjects/Task', tk).res.id || '');
           }
         } catch (e) {}
-        try { girWaReminder_(st, r); } catch (e) {}
-        rem.r5 = { at: gcmWhen_(now), task: tid };
+        rem.r5 = { at: gcmWhen_(now), task: tid, via: via5 };
         girSave_(key, { Reminders: rem });
-        girLog_(key, r, 'reminder to the client, call task', 'the desk', days + ' days to go');
+        girLog_(key, r, 'reminder to the client, call task', 'the desk', days + ' days to go' + (via5 ? '; by ' + via5 : '; the client could not be reached'));
         done.reminders++;
       }
       /* THIS YEAR'S PREMIUM, once Pawan has put it on the risk: the client is told, once, with last year beside it. */
@@ -2634,18 +2667,17 @@ function girTick_(o) {
       if (GIR_GONE_AHEAD.indexOf(stage) >= 0) {
         var dd = gcmDays_(today, r.ren), remG = girJ_(st.Reminders, {});
         if (dd !== null && girDayOf_(r.ren, dd, today) && !remG.d0) {
-          girClientNote_(st, r, 'Your ' + String(r.lineLabel).toLowerCase() + ' cover renews today · policy ' + r.policy,
+          var viaG = girReach_(function () { return girWaToday_(st, r); }, function () { return girClientNote_(st, r, 'Your ' + String(r.lineLabel).toLowerCase() + ' cover renews today · policy ' + r.policy,
             '<p>Your ' + tEsc_(String(r.lineLabel).toLowerCase()) + ' policy <b>' + tEsc_(r.policy) + '</b> ' + (dd === 0 ? 'renews today' : 'renewed on') + ', <b>' + tEsc_(tDmy_(r.ren)) + '</b>. Thank you for renewing with us.</p>' + girCoverSummaryHtml_(st) +
             '<p>' + (gcmText_(st.Paid) ? 'Your payment is recorded. ' : 'If you have not paid yet, please do so the way you chose, so your cover continues without a gap. ') +
-            (gcmText_(st.Delivered) ? 'Your documents have been delivered.' : 'We will deliver your schedule and certificate as soon as Guardian General issues them.') + '</p>');
-          try { girWaToday_(st, r); } catch (e) {}
-          remG.d0 = { at: gcmWhen_(now) };
+            (gcmText_(st.Delivered) ? 'Your documents have been delivered.' : 'We will deliver your schedule and certificate as soon as Guardian General issues them.') + '</p>'); });
+          remG.d0 = { at: gcmWhen_(now), via: viaG };
           girSave_(key, { Reminders: remG });
           girLog_(key, r, 'renewal day: client told it renews today', 'the desk', '');
           done.dayOf = (done.dayOf || 0) + 1;
         } else if (dd !== null && dd <= -GIR.RATE_AFTER && dd >= -GIR.RATE_UNTIL && !remG.rate && !gcmText_(st.Rating)) {
-          var waR = {}; try { waR = girWaRating_(st, r) || {}; } catch (e) {}
-          if (girRateAsk_(r, st) || waR.ok) { remG.rate = { at: gcmWhen_(now) }; girSave_(key, { Reminders: remG }); girLog_(key, r, 'star rating asked', 'the desk', gcmText_(st.Holder)); done.rateAsked = (done.rateAsked || 0) + 1; }
+          var viaR = girReach_(function () { return girWaRating_(st, r); }, function () { return girRateAsk_(r, st); });
+          if (viaR) { remG.rate = { at: gcmWhen_(now), via: viaR }; girSave_(key, { Reminders: remG }); girLog_(key, r, 'star rating asked', 'the desk', gcmText_(st.Holder)); done.rateAsked = (done.rateAsked || 0) + 1; }
         }
       }
       /* PAYMENT CHASE: they chose how to pay, and CHASE_WD working days later nothing is recorded as paid. One task, once. */
@@ -2845,16 +2877,18 @@ function girPayReady_(r, st) {
   var ans = girJ_(st['Client answer'], null), rem = girJ_(st.Reminders, {});
   if (rem.ready) return false;
   var sentTo = girSentTo_(st), email = sentTo[0] || '', test = gcmText_(st.Test) === 'Y' || !girLive_();
-  if (!girClientEmail_() || !gcmEmailOk_(email)) {
-    /* mobile only: Guardian General's confirmation goes on WhatsApp, with the premium and the way they chose to pay */
+  if (girWaReach_(st, r) || !girClientEmail_() || !gcmEmailOk_(email)) {
+    /* WhatsApp first (one way per client); the e-mail below only when WhatsApp cannot reach them: Guardian General's confirmation goes on WhatsApp, with the premium and the way they chose to pay */
     var v0 = girJ_(st['Client view'], null) || {}, n0 = girJ_(st.Notice, null) || {};
     /* this year's premium already went on WhatsApp (girPremTold_): the same message twice is noise, so only mark it */
-    var w0 = rem.prem ? { ok: true } : girWaPremium_(st, r, v0.total || n0.total || 0);
-    if (!w0.ok) return false;
+    var w0 = rem.prem && rem.prem.via !== 'email' ? { ok: true } : girWaPremium_(st, r, v0.total || n0.total || 0);
+    if (!w0.ok && (!girClientEmail_() || !gcmEmailOk_(email))) return false;
+    if (w0.ok) {
     rem.ready = { at: gcmWhen_(new Date()), via: 'whatsapp' };
     girSave_(gcmText_(st.Key), { Reminders: rem }); st.Reminders = rem;
     girLog_(gcmText_(st.Key), r, 'client told it is ready to pay (WhatsApp)', 'the desk', ans && ans.pay ? girPayWords_(ans.pay) : 'online');
     return true;
+    }
   }
   var view = girJ_(st['Client view'], null) || {}, pay = ans && ans.pay, key = gcmText_(st.Key);
   var link = GIR.SITE + '?e=' + encodeURIComponent(email) + '&k=' + encodeURIComponent(key);
@@ -2936,14 +2970,14 @@ function girPremTold_(r, st, given) {
   view.total = total; st['Client view'] = JSON.stringify(view);
   var ans = girJ_(st['Client answer'], null) || {}, pay = ans.pay;
   var last = view.lastPremium || 0, ch = last ? Math.round((total - last) / last * 1000) / 10 : null;
-  girClientNote_(st, r, 'Your renewal premium · policy ' + r.policy,
+  var viaP = girReach_(function () { return girWaPremium_(st, r, total); }, function () { return girClientNote_(st, r, 'Your renewal premium · policy ' + r.policy,
     '<p>Guardian General has quoted your renewal of policy <b>' + tEsc_(r.policy) + '</b>: <b>' + tEsc_(girMoney_(total)) + '</b>, tax included' + (last ? ' (last year ' + tEsc_(girMoney_(last)) + (ch !== null ? ', ' + (ch > 0 ? '+' : '') + ch + '%' : '') + ')' : '') + '.</p>' +
-    girCoverSummaryHtml_(st) + '<p>' + (pay ? 'You chose to pay ' + tEsc_(girPayWords_(pay)) + '. ' : '') + 'We will tell you as soon as it is ready to pay, and your cover continues from ' + tEsc_(tDmy_(r.ren)) + '.</p><p>' + girBtn_(girLinkFor_(st, r), 'See your renewal') + '</p>');
-  try { girWaPremium_(st, r, total); } catch (e) {}
+    girCoverSummaryHtml_(st) + '<p>' + (pay ? 'You chose to pay ' + tEsc_(girPayWords_(pay)) + '. ' : '') + 'We will tell you as soon as it is ready to pay, and your cover continues from ' + tEsc_(tDmy_(r.ren)) + '.</p><p>' + girBtn_(girLinkFor_(st, r), 'See your renewal') + '</p>'); });
+  rem.prem.via = viaP;
   girSave_(gcmText_(st.Key), { Reminders: rem, 'Client view': view });
   st.Reminders = rem;
   if (gcmText_(st['Follow task'])) girFeed_(gcmText_(st['Follow task']), 'Renewal desk · this year\'s premium is on the risk (' + girMoney_(total) + '): the client has been told it.');
-  girLog_(gcmText_(st.Key), r, 'client told this year\'s premium', 'the desk', girMoney_(total));
+  girLog_(gcmText_(st.Key), r, 'client told this year\'s premium', 'the desk', girMoney_(total) + (viaP ? ' by ' + viaP : '; the client could not be reached'));
   return true;
 }
 /* THE STAR RATING (3 December 2026: "the day after the renewal experience, a star rating"). Five links; each opens the
@@ -3234,7 +3268,7 @@ function girPreview_(p) {
   return { ok: true, subject: m.subject, html: m.html };
 }
 /* Which copy is pasted: ?action=gcm.ping answers it under renewals.build. Change it with any change worth deploying. */
-var GIR_BUILD = '2026-12-06d';
+var GIR_BUILD = '2026-12-06e';
 function girPing_() {
   var n = 0; try { n = girRows_(GIR.TAB).length; } catch (e) {}
   return { build: GIR_BUILD, live: girLive_(), rows: n, mail: !!tMsCreds_(), ai: !!gcmAiKey_(), salesforce: tSfOn_(),
