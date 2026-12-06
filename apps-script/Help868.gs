@@ -43,7 +43,7 @@ var H868 = {
 };
 
 /** Shown by help868.ping so a deploy can be checked from outside: change it with every paste. */
-var H868_BUILD = '2026-12-05a · more taps: next list after premiums, open an agent from the branch list, Act today, help868.buttons for any desk';
+var H868_BUILD = '2026-12-06a · front door: help868.who (agent, manager, client or new) with each one\'s own taps; a client\'s own agent from Salesforce';
 function help868Route_(p) {
   var action = String(p.action || '');
   if (action === 'help868.ping') return { ok: true, build: H868_BUILD, on: help868On_(), agents: help868Allow_().length, salesforce: help868SfOn_(), salesforceReady: help868SfReady_(),
@@ -55,7 +55,8 @@ function help868Route_(p) {
   var digits = help868Digits_(p.phone);
   if (!digits) return { ok: false, error: 'No WhatsApp number was sent.' };
   if (!help868Rate_(digits)) return { ok: false, error: 'Too many requests from this number. A person will follow up.', limited: true };
-  if (action === 'help868.buttons') return help868SendButtons_(p, digits);   // no sign-in: it only sends taps back to the number that asked
+  if (action === 'help868.buttons') return help868SendButtons_(p, digits);
+  if (action === 'help868.who') return help868Who_(p, digits);   // the front door: agent, manager, client or new, with their own taps   // no sign-in: it only sends taps back to the number that asked
   if (action === 'help868.mine') return help868Mine_(p, digits);   // a client's own applications, by their WhatsApp number (no sign-in: the number is the proof)
   if (action === 'help868.code') return help868Code_(p, digits);
   if (action === 'help868.verify') return help868Verify_(p, digits);
@@ -2983,6 +2984,66 @@ function help868DuesMine_(name, no) {
   return function (r) { return n && r.n ? r.n === n : help868SameName_(r.a, name); };
 }
 /** help868.premiums: an agent's own; a manager's own, or (scope all) one line per agent, or one named agent. */
+/* ───────── the front door: who is writing, and their own taps ─────────
+ *  Ricky, 5 Dec 2026: "ensure no one gets confused, agents, managers, and staff ... if a customer logs in they don't get lost, and
+ *  correcting it to the correct agent". The Receptionist calls help868.who first. An agent or manager is a number on the HELP868
+ *  Agents tab; anyone else is looked up in Salesforce by the WhatsApp number (Mobile, Phone or Home phone on a CLIENT contact).
+ *  The tap menu for that person goes straight to the chat, so nobody types a menu number. A client's agent comes from their
+ *  policies: Assigned Agent first (the orphan reassignment), else the agent on the policy, and only an agent whose Employment
+ *  Status is Active. Several agents on one number (a shared family phone), or none active: no name is given and Client Support
+ *  finds the right one. Never a policy number, an amount or another person's name. */
+var H868FD = {
+  AGENT: ['📋 My pendings', '▶️ Work my list', '💰 Premiums', '💸 Clawbacks', '🚗 Motor', '🙋 Ask my support', '💬 Something else'],
+  CLIENT: ['🚗 My car insurance', '📄 My application', '🩺 My health plan', '🆘 A claim', '💵 Pay a premium', '🙋 My agent', '💬 Something else'],
+  NEW: ['🚗 Insure a car', '🛡️ Life cover quote', '🩺 Health plan', '💼 Work with us', '💬 Something else']
+};
+function help868PhoneForms_(digits) {
+  var d = String(digits || '').replace(/\D/g, '').slice(-10); if (d.length < 7) return [];
+  var l7 = d.slice(-7), a = d.length === 10 ? d.slice(0, 3) : '868';
+  return ['(' + a + ') ' + l7.slice(0, 3) + '-' + l7.slice(3), a + l7, a + '-' + l7.slice(0, 3) + '-' + l7.slice(3), '1' + a + l7, '+1' + a + l7, l7.slice(0, 3) + '-' + l7.slice(3)];
+}
+function help868ClientByPhone_(digits) {
+  var out = { found: false, first: '', agent: '', agentWhy: '' };
+  if (!help868SfReady_()) { out.agentWhy = 'salesforce not linked'; return out; }
+  var forms = help868PhoneForms_(digits); if (!forms.length) return out;
+  var inList = '(' + forms.map(help868Lit_).join(',') + ')';
+  var cs = [];
+  try { cs = tSfQuery_("SELECT Id, FirstName FROM Contact WHERE RecordType.Name IN ('CLIENT','ORPHAN') AND (MobilePhone IN " + inList + ' OR Phone IN ' + inList + ' OR HomePhone IN ' + inList + ') LIMIT 20') || []; }
+  catch (e) { out.agentWhy = 'lookup failed'; return out; }
+  if (!cs.length) return out;
+  out.found = true;
+  var firsts = {}; cs.forEach(function (c) { var f = help868First_(c.FirstName || ''); if (f) firsts[f.toLowerCase()] = f; });
+  var fk = Object.keys(firsts); out.first = fk.length === 1 ? firsts[fk[0]] : ''; out.people = fk.length;
+  var pols = [];
+  try { pols = tSfQuery_('SELECT AGENT__r.Name, AGENT__r.Employment_Status__c, Assigned_Agent__r.Name, Assigned_Agent__r.Employment_Status__c FROM CLIENT_PORTFOLIO__c WHERE Contact__c IN (' + cs.map(function (c) { return help868Lit_(c.Id); }).join(',') + ') LIMIT 50') || []; }
+  catch (e2) { out.agentWhy = 'policy lookup failed'; return out; }
+  var act = function (r) { return r && r.Name && /^active$/i.test(String(r.Employment_Status__c || '')) ? r.Name : ''; };
+  var agents = {}; pols.forEach(function (r) { var a = act(r.Assigned_Agent__r) || act(r.AGENT__r); if (a) agents[a] = 1; });
+  var ak = Object.keys(agents);
+  if (ak.length === 1) out.agent = help868Title_(ak[0]).replace(/\s*\(agent\)\s*/i, ' ').replace(/\s+/g, ' ').trim();
+  else out.agentWhy = !pols.length ? 'no policies on file' : ak.length ? 'more than one agent on this number' : 'no active agent on file';
+  return out;
+}
+function help868Who_(p, digits) {
+  var listed = help868Listed_(digits), send = !/^(0|no|false)$/i.test(String(p.send == null ? '1' : p.send));
+  if (listed) {
+    var s = help868Session_(digits), first = help868First_((s && s.name) || listed.name), role = String((s && s.role) || 'agent');
+    var manager = /^(bm|abm|staff|um)$/.test(role);
+    var taps = H868FD.AGENT.slice(); if (manager) taps.splice(4, 0, /^um$/.test(role) ? '👥 My team' : '🏢 The branch');
+    var sent = send && help868Buttons_(digits, '*Hi ' + first + ' 👋 What do you need?* Tap one.', taps.slice(0, 10));
+    return { ok: true, kind: manager ? 'manager' : 'agent', role: role, firstName: first, signedIn: !!s, tapsSent: sent || undefined,
+      route: 'pending', note: (sent ? 'The tap menu is ALREADY in the chat. Say nothing more; wait for the tap. ' : '') + 'An agent or manager: pendings, premiums, clawbacks and work my list go to the Pending Desk; Motor to the Motor Desk; Ask my support and Something else to the Support Desk.' };
+  }
+  var c = help868ClientByPhone_(digits);
+  var hi = c.first ? 'Hi ' + c.first + ' 👋' : 'Hi 👋';
+  if (c.found) {
+    var sentC = send && help868Buttons_(digits, '*' + hi + ' Welcome to Ricky Rampersad Branch. What can we help you with?* Tap one.', H868FD.CLIENT);
+    return { ok: true, kind: 'client', firstName: c.first || undefined, agent: c.agent || undefined, agentNote: c.agent ? undefined : 'Do not name an agent: ' + (c.agentWhy || 'none on file') + '. Client Support finds the right one.',
+      tapsSent: sentC || undefined, note: (sentC ? 'The tap menu is ALREADY in the chat. Say nothing more; wait for the tap. ' : '') + 'A client. "My agent": name ONLY the agent given here, never guess one.' };
+  }
+  var sentN = send && help868Buttons_(digits, '*Hi 👋 Welcome to Ricky Rampersad Branch. How can we help?* Tap one.', H868FD.NEW);
+  return { ok: true, kind: 'new', tapsSent: sentN || undefined, note: (sentN ? 'The tap menu is ALREADY in the chat. Say nothing more; wait for the tap. ' : '') + 'Not on our agent list and no client record found for this number. Treat as a new enquiry; they may be a client on another number.' };
+}
 /* Tap buttons after a premiums list (5 Dec 2026, Ricky: "want more tap buttons"): the next list is one tap, never a typed word. */
 function help868PremTaps_(digits, band) {
   var b = String(band || ''), all = [['📋 Premiums 45', '45'], ['📋 Premiums 60', '60'], ['📋 Premiums 90', '90'], ['📉 Lapses', 'lapses'], ['💸 Clawbacks', 'clawbacks'], ['📋 My pendings', 'pend']];
