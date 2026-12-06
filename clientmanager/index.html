@@ -881,6 +881,25 @@ legend{font:600 var(--f--1)/1.4 var(--text);color:var(--ink);margin-bottom:.5rem
 .onw p{margin:0;font-size:var(--f--1);line-height:1.55;min-width:0;
   overflow-wrap:anywhere;color:var(--body)}
 .onw b{color:var(--ink)}
+
+/* ── In short (6 Dec 2026): applicants were confused about what the job is, so the
+   page opens on one plain box before the long story. Classes are qs- to stay clear
+   of every other rule on the page. ── */
+.qs{padding-block:var(--sp-l) var(--sp-m);background:var(--bg)}
+.qs-box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--e2);
+  padding:clamp(1.1rem,3vw,2rem);display:grid;gap:var(--sp-m)}
+.qs-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.5rem 1rem}
+.qs-k{font:600 .78rem/1.2 var(--text);letter-spacing:.08em;text-transform:uppercase;color:var(--a)}
+.qs h2{font:700 clamp(1.45rem,1.2rem + 1.2vw,2.1rem)/1.15 var(--display);color:var(--ink);margin:.25rem 0 0;text-wrap:balance}
+.qs-other{font:500 .95rem/1.4 var(--text);color:var(--a)}
+.qs-other:hover{color:var(--aD)}
+.qs-grid{display:grid;gap:var(--sp-m);grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.qs-col{min-width:0}
+.qs-col h3{font:700 1rem/1.3 var(--display);color:var(--ink);margin:0 0 .4rem}
+.qs-col ul,.qs-col ol{margin:0;padding-left:1.15rem;display:grid;gap:.3rem;color:var(--body);font-size:1rem;line-height:1.5}
+.qs-col p{margin:0;color:var(--body);font-size:1rem;line-height:1.5}
+.qs-cta{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.qs-cta small{color:var(--muted);font-size:.9rem}
 </style>
 </head>
 <body>
@@ -920,6 +939,39 @@ legend{font:600 var(--f--1)/1.4 var(--text);color:var(--ink);margin-bottom:.5rem
     <a class="btn btn-1" href="#apply" style="margin-left:auto">Apply <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
   </div>
 </header>
+<!-- ══════════════════ IN SHORT ══════════════════ -->
+<section class="qs" id="inshort" aria-labelledby="qsh">
+  <div class="wrap">
+    <div class="qs-box">
+      <div class="qs-top">
+        <div><span class="qs-k">The job in short</span>
+        <h2 id="qsh">Client Manager, General Insurance, Chaguanas</h2></div>
+        <a class="qs-other" href="/jobs/">Looking for a different job? See all three &rarr;</a>
+      </div>
+      <div class="qs-grid">
+        <div class="qs-col"><h3>What you do</h3><ul>
+          <li>Look after the branch&rsquo;s general insurance clients: motor, home, business property, liability.</li>
+          <li>Renewals, changes to cover, and submissions to the underwriters.</li>
+          <li>Advise clients so they are properly covered.</li></ul></div>
+        <div class="qs-col"><h3>Who it suits</h3><ul>
+          <li>You have handled motor and property insurance, at an insurer, agency or broker.</li>
+          <li>Or you learn fast and will sit the insurance exams. We pay for them.</li>
+          <li>You are good with people when it matters.</li></ul></div>
+        <div class="qs-col"><h3>Pay and place</h3><ul>
+          <li>A salaried job in the branch, not commission.</li>
+          <li>Competitive pay, plus a quarterly bonus for renewals kept.</li>
+          <li>The admin and chasing are already automated for you.</li></ul></div>
+        <div class="qs-col"><h3>How to apply</h3><ol>
+          <li>Have your CV on this device.</li>
+          <li>Fill in the form on this page (15 minutes).</li>
+          <li>A call with Mr Rampersad within two working days.</li></ol></div>
+      </div>
+      <div class="qs-cta"><a class="btn btn-1" href="#apply">Apply now</a><a class="btn btn-2" href="#lines">Read more about the job</a>
+        <small>Confidential. Read by Mr Rampersad alone.</small></div>
+    </div>
+  </div>
+</section>
+
 
 <section class="hero" id="hero">
   <div class="field" aria-hidden="true"></div>
