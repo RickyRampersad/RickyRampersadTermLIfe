@@ -1481,5 +1481,39 @@
   "h": 1920,
   "capsize": 50,
   "capwrap": 26
+ },
+ "h868desk": {
+  "durs": [
+   9.202,
+   10.862,
+   9.014,
+   13.142,
+   11.822,
+   10.358,
+   8.654,
+   9.422,
+   9.326,
+   8.318,
+   11.294
+  ],
+  "dur": 111.4,
+  "vox": "voh868desk",
+  "start": 0,
+  "musicgain": 0.5,
+  "duck": 0.45,
+  "dark": [],
+  "ticks": [],
+  "hits": [],
+  "capmode": "over",
+  "cap": "cap-h868desk",
+  "out": "../../help868/desks.mp4",
+  "mix": "h868desk-mix.wav",
+  "music": "bed-h868desk.wav",
+  "sfx": "sfx-h868desk.wav",
+  "ass": "captions-h868desk.ass",
+  "w": 1080,
+  "h": 1920,
+  "capsize": 50,
+  "capwrap": 26
  }
 }
