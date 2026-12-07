@@ -2206,7 +2206,7 @@ function help868Nudges_(nowArg, mode) {
     var text = help868NudgeText_(n), first = help868First_(bank.name), r = { to: a.digits, name: first, text: text, sent: false };
     if (mode !== 'on') r.why = 'preview';
     else if (!token) r.why = 'no respond.io token yet (HELP868_RIO_TOKEN)';
-    else { var res = help868Rio_(a.digits, first, text); r.sent = res.ok; if (!res.ok) r.why = res.why; }
+    else { help868ToPendingDesk_(a.digits); var res = help868Rio_(a.digits, first, text); r.sent = res.ok; if (!res.ok) r.why = res.why; }
     out.push(r);
   });
   return out;
@@ -3325,6 +3325,32 @@ function help868GroupAskSupport_(s, policy, rec) {
   return { ok: true, verified: true, sent: true, supportAsked: true, message: 'I have asked your support person to look at ' + policy + ', reopen the task if it is still pending and chase head office. You and the branch are copied.' };
 }
 /** Morning run: a group chase the agent set a date for, due today or earlier, still unanswered: ask them on WhatsApp once. */
+/* A reminder or a case the Pending Desk sends of its own accord must be answered by the Pending Desk, whoever held the chat
+ *  (7 Dec 2026: the morning reminder's Chase now landed with the Support Desk, which answered an earlier, unrelated message
+ *  first). The chat is opened and given to the Pending Desk before the buttons go. Never throws. */
+var H868_PENDING_DESK = 76285831, H868_DESKS = [76261058, 76261227, 76283213, 76285831, 76288801, 76288831, 76288889, 76291825];   // the AI assistants
+function help868ToPendingDesk_(digits) {
+  var tok = help868Prop_('HELP868_RIO_TOKEN'); if (!tok || !digits) return false;
+  var id = encodeURIComponent('phone:+1' + String(digits).replace(/\D/g, '').slice(-10)), ok = true;
+  try {   // a person holding the chat keeps it: only an assistant's chat, or one nobody holds, is moved
+    var g = UrlFetchApp.fetch(H868M.API + id, { method: 'get', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok } });
+    if (g.getResponseCode() < 300) { var who = (JSON.parse(g.getContentText() || '{}').assignee || {}).id;
+      if (who && H868_DESKS.indexOf(Number(who)) < 0) return false;
+      if (Number(who) === H868_PENDING_DESK) return true; }
+  } catch (e0) {}
+  [['/conversation/status', { status: 'open' }], ['/conversation/assignee', { assignee: H868_PENDING_DESK }]].forEach(function (x) {
+    try { var r = UrlFetchApp.fetch(H868M.API + id + x[0], { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok }, payload: JSON.stringify(x[1]) });
+      if (r.getResponseCode() >= 300) { ok = false; help868Log_('to Pending Desk ' + x[0] + ' refused: ' + r.getResponseCode()); } } catch (e) { ok = false; }
+  });
+  return ok;
+}
+/* A reminder is read hours after it was set, long after the chat's memory of the case has gone, so its buttons name the policy
+ *  (7 Dec 2026: a Chase now tapped on the morning reminder could not tell which case it meant). Twenty characters a button. */
+function help868RemindTaps_(pol) {
+  var k = String(pol || '').replace(/-\d\d$/, '').replace(/\s+/g, '');
+  if (!k || ('Support ' + k).length > 20) return ['Chase now', '⏰ Remind me', '🆘 Ask support'];
+  return ['Chase ' + k, 'Remind ' + k, 'Support ' + k];
+}
 function help868GroupRemindRun_() {
   var sh = help868CommitTab_(true); if (!sh || sh.getLastRow() < 2) return { none: true };
   var today = help868Today_(), out = { asked: 0 };
@@ -3333,7 +3359,8 @@ function help868GroupRemindRun_() {
     var by = help868Day_(r[6]); if (!by || by > today) return;
     var m = String(r[7]).match(/^phone:(\d+)/); if (!m) return;
     var pol = String(r[3]).replace(/^'/, ''), tail = pol.replace(/-\d\d$/, '').slice(-5);
-    try { help868Buttons_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 You asked me to remind you about *' + pol + '*. Chase the department now?', ['Chase now', '⏰ Remind me', '🆘 Ask support']) || help868RioText_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 Reminder to chase ' + pol + '. Reply *Chase ' + pol.replace(/-\d\d$/, '') + '*.'); } catch (e) {}
+    help868ToPendingDesk_(m[1]);
+    try { help868Buttons_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 You asked me to remind you about *' + pol + '*. Chase the department now?', help868RemindTaps_(pol)) || help868RioText_(m[1], 'Hi ' + help868First_(String(r[2])) + ' 👋 Reminder to chase ' + pol + '. Reply *Chase ' + pol.replace(/-\d\d$/, '') + '*.'); } catch (e) {}
     sh.getRange(i + 2, 9).setValue('Reminded'); out.asked++;
   });
   return out;
