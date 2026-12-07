@@ -1,12 +1,57 @@
 {
- "tts/out/pend3fix2/01.mp3": [
+ "tts/out/h868desk/01.mp3": [
   "en",
-  0.997,
-  "Chasing your pinings took phone calls, emails, and a lot of waiting. From today, it's one message on WhatsApp."
+  0.995,
+  "Here's what's new on Help 868. Our branch is WhatsApp line. One number, and every desk you need behind it."
  ],
- "tts/out/pend3fix2/02.mp3": [
+ "tts/out/h868desk/02.mp3": [
   "en",
   0.998,
-  "Before you got to find the email, find the thread, copy everyone, and hope. Now you just tap Chase Now."
+  "When you message us, our reception knows it's you, by your WhatsApp number. There's no code and no password. It sends you your own menu and you just tap."
+ ],
+ "tts/out/h868desk/03.mp3": [
+  "en",
+  0.997,
+  "My pendings work my list, premiums, clawbacks, motor, or ask my support. Each tab goes straight to the right desk."
+ ],
+ "tts/out/h868desk/04.mp3": [
+  "en",
+  0.997,
+  "Behind reception, there's a desk for everything, the pinning desk for your cases, the motor desk for cars and renewals, health, claims, and our support desk for everything else."
+ ],
+ "tts/out/h868desk/05.mp3": [
+  "en",
+  0.998,
+  "on the pending desk, tap work my list. You get one case at time, what's holding it up, and buttons for your answer. Already sent, set a date, or need help."
+ ],
+ "tts/out/h868desk/06.mp3": [
+  "en",
+  0.997,
+  "When a case is with Guardian, tap Chase now. We reply on the same email thread to whoever holds it and copy you in your support person."
+ ],
+ "tts/out/h868desk/07.mp3": [
+  "en",
+  0.998,
+  "Set a reminder, and on a day, we message you with the case number on every button. One tap and it's chased."
+ ],
+ "tts/out/h868desk/08.mp3": [
+  "en",
+  0.997,
+  "Ask something else halfway through. That's fine. The desk answers it. Then brings you right back to what you were doing. Nothing gets lost."
+ ],
+ "tts/out/h868desk/09.mp3": [
+  "en",
+  0.998,
+  "Premiums do, lapses and clawbacks are one tap too. After every list, your next list is a button away."
+ ],
+ "tts/out/h868desk/10.mp3": [
+  "en",
+  0.997,
+  "and your clients, when they message us, we find they're agent from their policy. If that's you, we'll let you know."
+ ],
+ "tts/out/h868desk/11.mp3": [
+  "en",
+  0.996,
+  "So save a number, say hi, and tap your branch on WhatsApp any hour of the day."
  ]
 }
