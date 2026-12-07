@@ -1,5 +1,5 @@
 // Employee details on the group's own page (4 December 2026): the link with ?form=details opens Your people on the
-// list; the group types a job title, picks a category and a gross yearly salary, and saves. The backend is mocked; the
+// list; the group picks each person's job and level (no income is asked, 7 December 2026), and saves. The backend is mocked; the
 // group, the people and every figure are invented. Phone and laptop; no sideways scroll, no page errors.
 // Run: node tests/e2e-group-census.js        SHOTS=<folder> saves screenshots.
 const { chromium } = require('playwright'), path = require('path'), http = require('http'), fs = require('fs'), { spawn } = require('child_process');
@@ -16,27 +16,27 @@ const CLIENT = { ok: true, group: 'Harbour Point Logistics Ltd', staff: 'Kerry S
 let JOBS = [];
 function resetJobs() { JOBS = [['Cashier', 'Staff'], ['Baker', 'Staff'], ['Shelf Packer', 'Staff'], ['Front End Supervisor', 'Supervisor'], ['Store Manager', 'Manager']].map(([title, cat]) => ({ title, cat, set: false })); }
 function jobsNow(P) {
-  const L = JOBS.filter(j => !j.off).map(j => ({ title: j.title, cat: j.cat, n: 0, avg: 0, mine: !!j.set }));
-  (P || LASTP).forEach(p => { if (!p.job) return; let j = L.find(x => x.title.toLowerCase() === p.job.toLowerCase()); if (!j) { j = { title: p.job, cat: p.cat || 'Staff', n: 0, avg: 0, mine: true }; L.push(j); } j.n++; j.mine = true; });
+  const L = JOBS.filter(j => !j.off).map(j => ({ title: j.title, cat: j.cat, n: 0, mine: !!j.set }));
+  (P || LASTP).forEach(p => { if (!p.job) return; let j = L.find(x => x.title.toLowerCase() === p.job.toLowerCase()); if (!j) { j = { title: p.job, cat: p.cat || 'Staff', n: 0, mine: true }; L.push(j); } j.n++; j.mine = true; });
   const rank = { Staff: 0, Supervisor: 1, Manager: 2 };
   return L.sort((a, b) => (rank[a.cat] - rank[b.cat]) || a.title.localeCompare(b.title));
 }
 let LASTP = [];
 function people(saved) {
   const P = [
-    { key: '003AAAAAAAAAAA1', name: 'Pat Sample', first: 'Pat', cert: 'TGX0001-00001-00', lines: ['Group Life', 'Group Health'], job: 'Store Clerk', cat: '', pay: 84000, nameFix: '', from: 'records', saved: '', by: '' },
-    { key: '003AAAAAAAAAAA2', name: 'Jordan Example', first: 'Jordan', cert: 'TGX0001-00002-00', lines: ['Group Life'], job: '', cat: '', pay: 0, nameFix: '', from: '', saved: '', by: '' },
-    { key: 'a02AAAAAAAAAAA5', name: 'Robin Nocontact', first: 'Robin', cert: 'TGX0001-00004-00', lines: ['Group Life'], job: '', cat: '', pay: 0, nameFix: '', from: '', saved: '', by: '' },
+    { key: '003AAAAAAAAAAA1', name: 'Pat Sample', first: 'Pat', cert: 'TGX0001-00001-00', lines: ['Group Life', 'Group Health'], job: 'Store Clerk', cat: '', nameFix: '', from: 'records', saved: '', by: '' },
+    { key: '003AAAAAAAAAAA2', name: 'Jordan Example', first: 'Jordan', cert: 'TGX0001-00002-00', lines: ['Group Life'], job: '', cat: '', nameFix: '', from: '', saved: '', by: '' },
+    { key: 'a02AAAAAAAAAAA5', name: 'Robin Nocontact', first: 'Robin', cert: 'TGX0001-00004-00', lines: ['Group Life'], job: '', cat: '', nameFix: '', from: '', saved: '', by: '' },
   ];
-  for (let i = 0; i < 50; i++) P.push({ key: 'k' + i, name: 'Sample Person ' + String(i).padStart(2, '0'), first: 'Sample', cert: '', lines: ['Group Life'], job: 'Driver', cat: 'Staff', pay: 60000, nameFix: '', from: 'you', saved: '2026-12-01', by: 'Lee Tester' });
-  (saved || []).forEach(r => { const p = P.find(x => x.key === r.key); if (p) Object.assign(p, { job: r.job || p.job, cat: r.cat || p.cat, pay: Number(String(r.pay || '').replace(/[^\d.]/g, '')) || p.pay, nameFix: r.nameFix || p.nameFix, from: 'you', saved: '2026-12-04', by: 'Lee Tester' }); });
+  for (let i = 0; i < 50; i++) P.push({ key: 'k' + i, name: 'Sample Person ' + String(i).padStart(2, '0'), first: 'Sample', cert: '', lines: ['Group Life'], job: 'Driver', cat: 'Staff', nameFix: '', from: 'you', saved: '2026-12-01', by: 'Lee Tester' });
+  (saved || []).forEach(r => { const p = P.find(x => x.key === r.key); if (p) Object.assign(p, { job: r.job || p.job, cat: r.cat || p.cat, nameFix: r.nameFix || p.nameFix, from: 'you', saved: '2026-12-04', by: 'Lee Tester' }); });
   LASTP = P;
-  const by = {}; P.forEach(p => { const c = p.cat || 'Not set'; by[c] = by[c] || { cat: c, n: 0, paid: 0, sum: 0, min: 0, max: 0 }; by[c].n++; if (p.pay) { by[c].paid++; by[c].sum += p.pay; by[c].min = by[c].min ? Math.min(by[c].min, p.pay) : p.pay; by[c].max = Math.max(by[c].max, p.pay); } });
+  const by = {}; P.forEach(p => { const c = p.cat || 'Not set'; by[c] = by[c] || { cat: c, n: 0 }; by[c].n++; });
   const J = jobsNow(P);
-  return { ok: true, group: CLIENT.group, line: 'life', label: 'Group Life', cats: ['Staff', 'Supervisor', 'Manager'], live: false, minPay: 1000, maxPay: 10000000, people: P,
+  return { ok: true, group: CLIENT.group, line: 'life', label: 'Group Life', cats: ['Staff', 'Supervisor', 'Manager'], live: false, people: P,
     jobs: J, starter: 'grocery', starterLabel: 'a grocery or supermarket',
-    summary: { total: P.length, job: P.filter(p => p.job).length, pay: P.filter(p => p.pay).length, cat: P.filter(p => p.cat).length,
-      byCat: Object.values(by).map(a => ({ cat: a.cat, n: a.n, paid: a.paid, avg: a.paid ? Math.round(a.sum / a.paid) : 0, min: a.min, max: a.max })) } };
+    summary: { total: P.length, job: P.filter(p => p.job).length, cat: P.filter(p => p.cat).length,
+      byCat: Object.values(by).map(a => ({ cat: a.cat, n: a.n })) } };
 }
 async function mock(page, W) {
   const json = (route, o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
@@ -82,8 +82,10 @@ const noSideways = page => page.evaluate(() => { window.scrollTo(600, window.scr
     ok('it says this is a trial run', /Trial run/.test(await page.textContent('.cen-test')));
     ok('the counts and the category table', /53/.test(await page.textContent('.ytiles')) && /Staff/.test(await page.textContent('.cen-cats')));
     ok('forty people shown, the rest behind a button', (await page.$$('.cen')).length === 40 && await page.$('#cmore') !== null);
-    const pat = '.cen[data-ck="003AAAAAAAAAAA1"]', jor = '.cen[data-ck="003AAAAAAAAAAA2"]', rob = '.cen[data-ck="a02AAAAAAAAAAA5"]';
-    ok('what our records hold is filled in', (await page.inputValue(pat + ' [data-fj]')) === 'Store Clerk' && (await page.inputValue(pat + ' [data-f="pay"]')) === '84,000');
+    const pat = '.cen[data-ck="003AAAAAAAAAAA1"]', jor = '.cen[data-ck="003AAAAAAAAAAA2"]', rob = '.cen[data-ck="a02AAAAAAAAAAA5"]', jor0 = jor;
+    ok('what our records hold is filled in', (await page.inputValue(pat + ' [data-fj]')) === 'Store Clerk');
+    ok('no salary is asked or shown anywhere on the page', await page.$('[data-f="pay"]') === null && !/salar|income|gross|TT\$/i.test(await page.textContent('.cens')));
+    ok('each person has two boxes: the job and the level', (await page.$$eval(jor0 + ' .cf > div', els => els.length)) === 2);
     const groups = await page.$$eval(jor + ' [data-fj] optgroup', els => els.map(e => e.label));
     ok('each person\'s job is a drop-down, grouped Staff, Supervisor and Manager', JSON.stringify(groups) === '["Staff","Supervisor","Manager"]', groups.join(','));
     const jopts = await page.$$eval(jor + ' [data-fj] option', els => els.map(e => e.textContent));
@@ -91,8 +93,6 @@ const noSideways = page => page.evaluate(() => { window.scrollTo(600, window.scr
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, vp.name + '-1-list.png'), fullPage: false });
     await page.selectOption(jor + ' [data-fj]', 'Front End Supervisor'); await sleep(100);
     ok('picking a job fills in its level', (await page.inputValue(jor + ' [data-f="cat"]')) === 'Supervisor');
-    await page.fill(jor + ' [data-f="pay"]', '132000'); await page.locator(jor + ' [data-f="pay"]').blur();
-    ok('a salary is shown with commas once typed', (await page.inputValue(jor + ' [data-f="pay"]')) === '132,000');
     await page.selectOption(pat + ' [data-f="cat"]', 'Staff');
     await page.selectOption(rob + ' [data-fj]', '__other'); await sleep(100);
     ok('"Other" opens a box to type a job', await page.$(rob + ' input[data-f="job"]') !== null);
@@ -100,7 +100,6 @@ const noSideways = page => page.evaluate(() => { window.scrollTo(600, window.scr
     await page.selectOption(rob + ' [data-f="cat"]', 'Staff');
     await page.click(rob + ' [data-nfix]'); await sleep(100);
     await page.fill(rob + ' [data-f="nameFix"]', 'Robyn Nocontact');
-    await page.fill(rob + ' [data-f="pay"]', '12');
     ok('a job typed for someone shows on the job list as new', /Pharmacy Assistant/.test(await page.textContent('#cjobs')) && /saves with the details/.test(await page.textContent('#cjobs')));
     ok('the count of changes follows the typing', (await page.textContent('#cn')) === '3' && /Save 3 people/.test(await page.textContent('#cgo')));
     ok('a changed card is marked', await page.$eval(jor, el => el.classList.contains('chg')));
@@ -110,9 +109,6 @@ const noSideways = page => page.evaluate(() => { window.scrollTo(600, window.scr
     await page.selectOption('#cf', 'all'); await sleep(100);
     ok('what was picked survives a change of filter', (await page.inputValue(jor + ' [data-fj]')) === 'Front End Supervisor');
     // save: refused first
-    await page.click('#cgo'); await sleep(150);
-    ok('a salary of 12 is caught before sending', /Check the yearly salary for Robin Nocontact/.test(await page.textContent('#cerr')) && W.posts.length === 0);
-    await page.fill(rob + ' [data-f="pay"]', '240000');
     await page.fill('#cnm', ''); await page.click('#cgo'); await sleep(100);
     ok('no name, no send', /Add your name/.test(await page.textContent('#cerr')) && W.posts.length === 0);
     await page.fill('#cnm', 'Lee Tester'); await page.fill('#crl', 'HR Manager');
@@ -125,14 +121,14 @@ const noSideways = page => page.evaluate(() => { window.scrollTo(600, window.scr
     const post = W.posts[0] || {};
     ok('one save is sent, with the three changed people only', W.posts.length === 1 && post.action === 'gcm.clientCensusSave' && post.rows.length === 3 && post.authorised === 'Y' && post.name === 'Lee Tester');
     const pj = (post.rows || []).find(r => r.key === '003AAAAAAAAAAA2') || {};
-    ok('the row carries the job, its level and the salary', pj.job === 'Front End Supervisor' && pj.cat === 'Supervisor' && /132,?000/.test(pj.pay));
+    ok('the row carries the job and its level, and no salary', pj.job === 'Front End Supervisor' && pj.cat === 'Supervisor' && (post.rows || []).every(r => !('pay' in r)));
     ok('the typed job travels', ((post.rows || []).find(r => r.key === 'a02AAAAAAAAAAA5') || {}).job === 'Pharmacy Assistant');
     ok('the name correction travels', ((post.rows || []).find(r => r.key === 'a02AAAAAAAAAAA5') || {}).nameFix === 'Robyn Nocontact');
     ok('the page says it was saved, as a test run', /Saved: 3 people\. This is a test run/.test(await page.textContent('.cens .psent')));
     ok('the list is read again and shows what was saved', W.reads >= 2 && (await page.inputValue(jor + ' [data-fj]')) === 'Front End Supervisor' && /Last sent/.test(await page.textContent(jor)));
     ok('the typed job is now a job on the list', (await page.inputValue(rob + ' [data-fj]')) === 'Pharmacy Assistant');
     ok('nothing is left marked as changed', (await page.textContent('#cn')) === '0');
-    ok('no salary left in localStorage', await page.evaluate(() => !Object.keys(localStorage).some(k => /census/.test(k))));
+    ok('nothing left in localStorage', await page.evaluate(() => !Object.keys(localStorage).some(k => /census/.test(k))));
     ok('no sideways scroll', await noSideways(page));
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, vp.name + '-3-saved.png') });
     // the job list card

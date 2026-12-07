@@ -462,7 +462,7 @@ details.svc .scroll{margin-top:8px}
   .progress .pin{padding:0 14px}
 }
 @media (prefers-reduced-motion:reduce){.kpi{transition:none}.kpi:hover{transform:none}}
-/* employee details (4 December 2026): one card a person, three boxes, the save at the foot */
+/* employee details (4 December 2026): one card a person, the job and its level, the save at the foot */
 .cen-intro{margin:0 0 12px}
 .cen-test{background:var(--warnBg);border:1px solid var(--warnLine,#F3C58C);color:var(--warn);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14px}
 .cen-cats{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 14px}
@@ -472,7 +472,7 @@ details.svc .scroll{margin-top:8px}
 .cen .ct{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px}
 .cen h3{margin:0;font-size:16px;font-weight:600;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .cen .cl{font-size:13px;color:var(--muted)}
-.cen .cf{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+.cen .cf{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px 10px}
 .cen .cf label{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
 .cen .cs{font-size:12px;color:var(--muted);margin:6px 0 0}
 .cen .nfx{margin-top:8px}.cen .nfb{background:none;border:0;padding:4px 0;color:var(--primary);font-size:14px;text-decoration:underline;cursor:pointer}
@@ -480,7 +480,7 @@ details.svc .scroll{margin-top:8px}
 .cen-bar b{font-variant-numeric:tabular-nums}.cen-bar .sp{flex:1 1 auto}
 .cen-save{border:1px solid var(--primaryLine);background:var(--primarySoft);border-radius:12px;padding:14px 16px;margin:14px 0 6px}
 .cen-save .tick{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;font-size:14px}.cen-save .tick input{width:20px;height:20px;margin-top:1px;flex:none}
-@media (max-width:640px){.cen .cf{grid-template-columns:1fr 1fr}.cen .cf>div:first-child{grid-column:1/-1}}
+@media (max-width:640px){.cen .cf{grid-template-columns:1fr}}
 /* the job list (7 December 2026): each person's job picked from the group's list; the job sets the category */
 .cen .ct .tk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;margin-left:auto}.cen .ct .tk input{width:20px;height:20px;margin:0}
 .cen.tkd{outline:2px solid var(--primaryLine);outline-offset:1px}
@@ -1453,12 +1453,12 @@ function bindPeopleTab() {
   document.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { PV = b.dataset.pv; render(); });
   if (PV === 'pending') bindPend(); else if (PV === 'list') bindPeople(); else if (PV === 'details') bindCensus();
 }
-/* employee details (4 December 2026): each person's job title, whether they are staff, a supervisor or a manager, and
-   their gross yearly salary, typed by the group and saved to our records. What is typed is kept in this tab until it is
-   saved, so moving between people or pages never loses it. */
+/* employee details (4 December 2026): each person's job title and whether they are staff, a supervisor or a manager,
+   given by the group and saved to our records. No income is asked (7 December 2026: "Ok so don't ask income"). What is
+   changed is kept in this tab until it is saved, so moving between people or pages never loses it. */
 const CEN = { data: null, busy: false, err: '', q: '', f: 'all', job: '', limit: 40, edit: {}, open: {}, other: {}, ticks: {}, bulk: '', said: '', saving: false, auth: false, serr: '', jmsg: '', jbusy: false, jopen: false };
 const cenKey = () => 'rrb-gcm-census:' + (CRED.lb || '').toUpperCase();
-/* typed salaries are kept for this tab only (sessionStorage), never left on a shared computer */
+/* unsaved changes are kept for this tab only (sessionStorage), never left on a shared computer */
 function cenKeep() { try { sessionStorage.setItem(cenKey(), JSON.stringify({ edit: CEN.edit, at: Date.now() })); } catch (e) {} }
 function cenRestore() { try { const o = JSON.parse(sessionStorage.getItem(cenKey()) || '{}'); if (o && o.edit && !Object.keys(CEN.edit).length) CEN.edit = o.edit; } catch (e) {} }
 async function loadCensus(force) {
@@ -1476,18 +1476,16 @@ async function loadCensus(force) {
   }
   if (CT === 'people' && PV === 'details') { const s = document.querySelector('.cens'); if (s) { s.outerHTML = censusHtml(); bindCensus(); } }
 }
-const cenPayText = n => n > 0 ? Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '';
-const cenPayNum = v => { const s = String(v == null ? '' : v).replace(/TT\$?|\$|,|\s/gi, ''); return s === '' ? null : Number(s); };
 function cenVal(p) {
   const e = CEN.edit[p.key] || {};
-  return { job: e.job != null ? e.job : p.job || '', cat: e.cat != null ? e.cat : p.cat || '', pay: e.pay != null ? e.pay : cenPayText(p.pay), nameFix: e.nameFix != null ? e.nameFix : p.nameFix || '' };
+  return { job: e.job != null ? e.job : p.job || '', cat: e.cat != null ? e.cat : p.cat || '', nameFix: e.nameFix != null ? e.nameFix : p.nameFix || '' };
 }
 function cenChanged(p) {
   const e = CEN.edit[p.key]; if (!e) return false;
-  const v = cenVal(p), pay = cenPayNum(v.pay);
-  return v.job.trim() !== (p.job || '') || v.cat !== (p.cat || '') || (pay != null && pay !== (p.pay || 0)) || v.nameFix.trim() !== (p.nameFix || '');
+  const v = cenVal(p);
+  return v.job.trim() !== (p.job || '') || v.cat !== (p.cat || '') || v.nameFix.trim() !== (p.nameFix || '');
 }
-const cenFilled = p => { const v = cenVal(p); return !!(v.job.trim() && v.cat && cenPayNum(v.pay)); };
+const cenFilled = p => { const v = cenVal(p); return !!(v.job.trim() && v.cat); };
 /* the job list: the group's titles from the server, with any title typed for a person and not saved yet; each with how
    many of the people hold it now (unsaved changes included) */
 const cenJk = t => String(t == null ? '' : t).toLowerCase().replace(/[^a-z0-9&]+/g, ' ').trim();
@@ -1533,12 +1531,12 @@ function censusHtml() {
   if (!CEN.data) return h + (CEN.err ? '<p class="err" role="alert">' + esc(CEN.err) + '</p><button class="btn ghost sm" type="button" id="cretry">Try again</button>'
     : '<p class="sub" aria-live="polite">Reading your employees from our records…</p>') + '</section>';
   const R = CEN.data, S = R.summary;
-  h += '<p class="sub cen-intro">For each person on your ' + esc(R.label) + ' plan: their job title, whether they are <b>staff</b>, a <b>supervisor</b> or a <b>manager</b>, and their <b>gross yearly salary</b>. It keeps our records right and lets us plan your benefits by level. Fill in what you know; you can come back to the rest.</p>' +
+  h += '<p class="sub cen-intro">For each person on your ' + esc(R.label) + ' plan: their job, and whether they are <b>staff</b>, a <b>supervisor</b> or a <b>manager</b>. Pick the job from the list and the level fills in. It keeps our records right and lets us plan your benefits by level. Fill in what you know; you can come back to the rest.</p>' +
     (R.live ? '' : '<div class="cen-test" role="note"><b>Trial run.</b> What you save reaches our team and is kept on file. Our system records are not changed yet.</div>') +
-    '<div class="ytiles"><div><b>' + S.total + '</b><span>on ' + esc(R.label) + '</span></div><div><b>' + S.job + '</b><span>with a job title</span></div><div><b>' + S.cat + '</b><span>with a category</span></div><div><b>' + S.pay + '</b><span>with a salary</span></div></div>';
+    '<div class="ytiles"><div><b>' + S.total + '</b><span>on ' + esc(R.label) + '</span></div><div><b>' + S.job + '</b><span>with a job title</span></div><div><b>' + S.cat + '</b><span>with a level</span></div></div>';
   if (S.byCat.some(c => c.cat !== 'Not set'))
-    h += '<table class="cen-cats"><thead><tr><th>Category</th><th class="num">People</th><th class="num">Average salary</th><th class="num">Range</th></tr></thead><tbody>' +
-      S.byCat.map(c => '<tr><td>' + esc(c.cat) + '</td><td class="num">' + c.n + '</td><td class="num">' + (c.avg ? money(c.avg).replace(/\.00$/, '') : '–') + '</td><td class="num">' + (c.paid > 1 ? money(c.min).replace(/\.00$/, '') + ' – ' + money(c.max).replace(/\.00$/, '') : '–') + '</td></tr>').join('') + '</tbody></table>';
+    h += '<table class="cen-cats"><thead><tr><th>Level</th><th class="num">People</th></tr></thead><tbody>' +
+      S.byCat.map(c => '<tr><td>' + esc(c.cat) + '</td><td class="num">' + c.n + '</td></tr>').join('') + '</tbody></table>';
   if (CEN.said) h += '<p class="psent" role="status">' + esc(CEN.said) + '</p>';
   const nChg = R.people.filter(cenChanged).length, nTodo = R.people.filter(p => !cenFilled(p)).length, J = cenJobs();
   h += cenJobsCard(J) + '<div class="cen-pbar"><label for="cf">Show</label><select class="field" id="cf">' +
@@ -1584,8 +1582,7 @@ function cenCard(p, J) {
   return '<article class="cen' + (chg ? ' chg' : cenFilled(p) ? ' done' : '') + (CEN.ticks[p.key] ? ' tkd' : '') + '" data-ck="' + k + '"><div class="ct"><h3>' + esc(p.name) + '</h3><span class="cl">' + esc(p.lines.join(' and ')) + (p.cert ? ' · ' + esc(p.cert) : '') + '</span>' +
     '<label class="tk"><input type="checkbox" data-tick="' + k + '"' + (CEN.ticks[p.key] ? ' checked' : '') + '> Tick</label></div>' +
     '<div class="cf"><div><label for="' + id + (other ? 's' : 'j') + '">Job title</label>' + job + '</div>' +
-    '<div><label for="' + id + 'c">Category</label><select class="field" id="' + id + 'c" data-f="cat"><option value="">Choose…</option>' + CEN.data.cats.map(c => '<option' + (v.cat === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></div>' +
-    '<div><label for="' + id + 'p">Gross a year (TT$)</label><input class="field" id="' + id + 'p" data-f="pay" inputmode="decimal" value="' + esc(v.pay) + '" placeholder="e.g. 96,000" autocomplete="off"></div></div>' +
+    '<div><label for="' + id + 'c">Level</label><select class="field" id="' + id + 'c" data-f="cat"><option value="">Choose…</option>' + CEN.data.cats.map(c => '<option' + (v.cat === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></div></div>' +
     (showFix ? '<div class="nfx"><label for="' + id + 'n" style="font-size:13px;font-weight:600;display:block;margin:0 0 4px">The name as it should read</label><input class="field" id="' + id + 'n" data-f="nameFix" maxlength="80" value="' + esc(v.nameFix) + '" autocomplete="off"></div>'
       : '<button type="button" class="nfb" data-nfix="' + k + '">Name spelt wrong?</button>') +
     (p.saved ? '<p class="cs">Last sent ' + esc(dmy(p.saved)) + (p.by ? ' by ' + esc(p.by) : '') + '</p>' : p.from === 'records' ? '<p class="cs">From our records: change anything that is not right.</p>' : '') + '</article>';
@@ -1621,7 +1618,7 @@ function bindCenBar() {
     CEN.ticks = {}; CEN.bulk = '';
     cenKeep(); drawCensus(); cenRecount();
     const b = $('cbar');
-    if (b) { const s = document.createElement('p'); s.className = 'sp'; s.setAttribute('role', 'status'); s.style.cssText = 'width:100%;margin:0;font-weight:600'; s.textContent = j.title + ' (' + j.cat.toLowerCase() + ') given to ' + n + (n === 1 ? ' person' : ' people') + '. Add their salaries if you have them, then press Save.'; b.prepend(s); }
+    if (b) { const s = document.createElement('p'); s.className = 'sp'; s.setAttribute('role', 'status'); s.style.cssText = 'width:100%;margin:0;font-weight:600'; s.textContent = j.title + ' (' + j.cat.toLowerCase() + ') given to ' + n + (n === 1 ? ' person' : ' people') + '. Press Save to keep it.'; b.prepend(s); }
   };
   const clr = $('cbclr'); if (clr) clr.onclick = () => { CEN.ticks = {}; CEN.bulk = ''; drawCensus(); cenRecount(); };
 }
@@ -1695,7 +1692,6 @@ function bindCensusList() {
       cenKeep(); cenRecount();
     };
     el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', on);
-    if (el.dataset.f === 'pay') el.addEventListener('blur', () => { const n = cenPayNum(el.value); if (n != null && isFinite(n) && n > 0) { el.value = cenPayText(n); on(); } });
   });
   /* the job drop-down: picking a job sets the job and its level; "Other" opens a box to type one */
   document.querySelectorAll('.cen [data-fj]').forEach(sel => sel.addEventListener('change', () => {
@@ -1716,11 +1712,9 @@ function bindCensusList() {
 }
 async function saveCensus() {
   const R = CEN.data, err = $('cerr'); CEN.serr = ''; err.textContent = '';
-  const rows = R.people.filter(cenChanged).map(p => { const v = cenVal(p); return { key: p.key, job: v.job.trim(), cat: v.cat, pay: v.pay, nameFix: v.nameFix.trim() }; });
+  const rows = R.people.filter(cenChanged).map(p => { const v = cenVal(p); return { key: p.key, job: v.job.trim(), cat: v.cat, nameFix: v.nameFix.trim() }; });
   const name = $('cnm').value.trim(), role = $('crl').value.trim();
-  if (!rows.length) { err.textContent = 'Nothing has changed yet. Type a job title, pick a category or enter a salary first.'; return; }
-  const badPay = R.people.filter(cenChanged).filter(p => { const n = cenPayNum(cenVal(p).pay); return n != null && !(isFinite(n) && n >= R.minPay && n <= R.maxPay); });
-  if (badPay.length) { err.textContent = 'Check the yearly salary for ' + badPay.slice(0, 3).map(p => p.name).join(', ') + (badPay.length > 3 ? ' and ' + (badPay.length - 3) + ' more' : '') + ': a figure in TT$, for example 96,000.'; return; }
+  if (!rows.length) { err.textContent = 'Nothing has changed yet. Pick a job or a level first.'; return; }
   if (!name) { err.textContent = 'Add your name, so our team knows who sent the details.'; $('cnm').focus(); return; }
   if (!$('cauth').checked) { err.textContent = 'Please tick that you may give these details for ' + D.group + '.'; return; }
   CEN.saving = true; const go = $('cgo'); go.disabled = true; go.textContent = 'Saving…';

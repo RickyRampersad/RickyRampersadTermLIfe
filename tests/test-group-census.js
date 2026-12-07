@@ -1,6 +1,7 @@
 // Employee details from the group's own page (4 December 2026): the group reads its Group Life people with the job title
-// and gross salary our records hold, types what is right, picks Staff, Supervisor or Manager, and saves. Saved rows go on
-// the Group Census tab; Salesforce (Occupation__c, ANNUAL_INCOME__c) is written only when GCM_CENSUS_SF is "on".
+// our records hold, picks what is right and Staff, Supervisor or Manager, and saves. No income is asked (7 December 2026:
+// "Ok so don't ask income"). Saved rows go on the Group Census tab; Salesforce (Occupation__c only) is written only when
+// GCM_CENSUS_SF is "on".
 // Run: node tests/test-group-census.js
 // Invented company, people, certificates and figures only; nothing here is a real client's.
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
@@ -90,17 +91,19 @@ const save = b => call('gblClientCensusSave_', Object.assign({ action: 'gcm.clie
 console.log('\nThe group reads its people:\n');
 let R = read();
 ok(R.ok, 'the read answers');
-ok(/Occupation__c, ANNUAL_INCOME__c/.test(queries[0] || ''), 'the member query asks Salesforce for Occupation__c and ANNUAL_INCOME__c');
+ok(/Occupation__c/.test(queries[0] || '') && !/ANNUAL_INCOME__c/.test(queries[0] || ''), 'the member query asks Salesforce for Occupation__c, and not for the income');
 ok(R.label === 'Group Life' && R.line === 'life', 'it lists the Group Life plan');
 ok(R.people.length === 3, 'three people: the one who came off is not listed, and two records of one person are one row (' + R.people.length + ')');
 const pat = R.people.find(p => p.name === 'Pat Sample'), jor = R.people.find(p => p.name === 'Jordan Example');
-ok(pat && pat.job === 'Store Clerk' && pat.pay === 84000 && pat.from === 'records', 'what Salesforce holds is shown, the title in title case');
+ok(pat && pat.job === 'Store Clerk' && pat.from === 'records', 'what Salesforce holds is shown, the title in title case');
+ok(R.people.every(p => !('pay' in p)) && !/84000|salary|income/i.test(JSON.stringify(R)), 'no income reaches the page, not even what our records hold');
 ok(pat && pat.lines.length === 2, 'a person on life and health shows both plans');
-ok(jor && jor.job === '' && jor.pay === 0 && jor.from === '', 'a person with nothing on record shows empty boxes');
+ok(jor && jor.job === '' && jor.from === '', 'a person with nothing on record shows empty boxes');
 ok(R.people.every(p => !Object.keys(p).some(k => k.charAt(0) === '_')), 'no Salesforce record ids or internal values reach the page');
 ok(R.live === false, 'test mode until GCM_CENSUS_SF is on');
 ok(JSON.stringify(R.cats) === '["Staff","Supervisor","Manager"]', 'the three categories');
-ok(R.summary.total === 3 && R.summary.job === 1 && R.summary.pay === 1, 'the counts: 3 people, 1 job title, 1 salary');
+ok(R.summary.total === 3 && R.summary.job === 1 && R.summary.cat === 0 && !('pay' in R.summary), 'the counts: 3 people, 1 job title, no level yet, nothing about pay');
+ok(!('minPay' in R) && !('maxPay' in R), 'the page is not told salary limits');
 authOk = false; ok(!read().ok, 'a wrong code reads nothing'); authOk = true;
 G.kind = 'general'; ok(!read().ok, 'a company with general insurance only has no employees to list'); G.kind = '';
 
@@ -111,11 +114,9 @@ ok(!save({ authorised: '', rows: [{ key: jor.key, job: 'Driver' }] }).ok, 'no ti
 ok(!save({ rows: [] }).ok, 'nothing to save');
 let r = save({ rows: [{ key: jor.key, cat: 'Boss' }] });
 ok(!r.ok && /Staff, Supervisor or Manager/.test(r.error), 'a category that is not one of the three is refused');
-r = save({ rows: [{ key: jor.key, pay: '12' }] });
-ok(!r.ok && /yearly salary/.test(r.error), 'a salary of 12 is refused');
-r = save({ rows: [{ key: jor.key, pay: 'lots' }] });
-ok(!r.ok, 'a salary that is not a figure is refused');
-r = save({ rows: [{ key: pat.key, job: 'Store Clerk', pay: '84,000' }] });
+r = save({ rows: [{ key: jor.key, pay: '96000' }] });
+ok(r.ok && r.saved === 0, 'a salary sent by an older page is not taken: nothing saved');
+r = save({ rows: [{ key: pat.key, job: 'Store Clerk' }] });
 ok(r.ok && r.saved === 0, 'nothing changed: nothing saved');
 r = save({ rows: [{ key: 'a02ZZZZZZZZZZZZ', job: 'Someone else' }] });
 ok(r.ok && r.saved === 0, 'a person not on the plan is passed over');
@@ -125,34 +126,36 @@ console.log('\nA save in test mode:\n');
 mails = []; patches = [];
 r = save({ rows: [
   { key: jor.key, job: 'Warehouse Supervisor', cat: 'Supervisor', pay: 'TT$ 132,000' },
-  { key: pat.key, cat: 'Staff', pay: '' },
-  { key: R.people.find(p => p.name === 'Robin Nocontact').key, job: 'Accountant', cat: 'manager', pay: '240000', nameFix: 'Robyn Nocontact' },
+  { key: pat.key, cat: 'Staff' },
+  { key: R.people.find(p => p.name === 'Robin Nocontact').key, job: 'Accountant', cat: 'manager', nameFix: 'Robyn Nocontact' },
 ] });
 ok(r.ok && r.saved === 3 && r.test === true, 'three people saved, marked a test');
 ok(patches.length === 0, 'Salesforce is not written in test mode');
 const tab = BOOK['Group Census'];
-ok(tab && tab.length === 4 && tab[0].join('|').indexOf('Job title|Category|Salary|Name fix') > 0, 'three rows on the Group Census tab under its headers');
+ok(tab && tab.length === 4 && tab[0].join('|').indexOf('Job title|Category|Name fix') > 0 && tab[0].indexOf('Salary') < 0, 'three rows on the Group Census tab under its headers, with no salary column');
+ok(!tab.some(row => row.some(v => /132/.test(String(v)))), 'the salary an older page sent is written nowhere');
 const rows = ctx.gcmRows_('Group Census');
 ok(rows.every(x => x.Test === 'Y' && /test mode/.test(x['SF written'])), 'each row says Test and that Salesforce was not written');
 const jr = rows.find(x => x.Name === 'Jordan Example');
-ok(jr && jr.Salary === 132000 && jr.Category === 'Supervisor' && jr['Job title'] === 'Warehouse Supervisor' && jr.By === 'Lee Tester', 'the salary is read from "TT$ 132,000", with the category, title and who sent it');
-ok(rows.find(x => x.Name === 'Pat Sample').Salary === 84000, 'a blank salary keeps what was there');
+ok(jr && jr.Category === 'Supervisor' && jr['Job title'] === 'Warehouse Supervisor' && jr.By === 'Lee Tester', 'the category, title and who sent it');
 ok(rows.find(x => x.Name === 'Robin Nocontact').Category === 'Manager', 'the category is matched without regard to capitals');
 const chg = ctx.gcmRows_('Group Changes').filter(x => x.Kind === 'census');
 ok(chg.length === 1 && chg[0].Status === 'test' && /3 updated/.test(chg[0].Detail), 'one Group Changes row, Kind census, Status test');
 ok(mails.length === 1 && /^\[TEST\] Employee details from Harbour Point Logistics Ltd: 3 updated, 1 name correction/.test(mails[0].subject), 'the branch is told, marked TEST, with the name correction counted');
 ok(mails[0].to === 'owner@branch.example' && mails[0].cc.indexOf('sales.support@branch.example') >= 0, 'to the account owner, sales support copied');
-ok(/should read: Robyn Nocontact/.test(mails[0].body) && /TT\$132,000/.test(mails[0].body) && /Supervisor 1, average TT\$132,000/.test(mails[0].body), 'the e-mail shows the correction, the salary and the averages by category');
-r = save({ rows: [{ key: jor.key, job: 'Warehouse Supervisor', cat: 'Supervisor', pay: '132000' }] });
+ok(/should read: Robyn Nocontact/.test(mails[0].body) && /Supervisor 1/.test(mails[0].body) && /Manager 1/.test(mails[0].body), 'the e-mail shows the correction and how many are at each level');
+ok(!/TT\$|salary|average|Gross a year|income/i.test(mails[0].body), 'the e-mail carries no salary and no averages');
+r = save({ rows: [{ key: jor.key, job: 'Warehouse Supervisor', cat: 'Supervisor' }] });
 ok(r.ok && r.saved === 0, 'saving the same again changes nothing');
 
 /* ── reading after the save ── */
 R = read();
 const jor2 = R.people.find(p => p.name === 'Jordan Example');
-ok(jor2.job === 'Warehouse Supervisor' && jor2.cat === 'Supervisor' && jor2.pay === 132000 && jor2.from === 'you' && jor2.by === 'Lee Tester', 'the page reads back what the group saved');
+ok(jor2.job === 'Warehouse Supervisor' && jor2.cat === 'Supervisor' && jor2.from === 'you' && jor2.by === 'Lee Tester', 'the page reads back what the group saved');
 ok(R.people.find(p => p.name === 'Robin Nocontact').nameFix === 'Robyn Nocontact', 'and the name correction');
 const sup = R.summary.byCat.find(c => c.cat === 'Supervisor'), man = R.summary.byCat.find(c => c.cat === 'Manager');
-ok(sup && sup.avg === 132000 && man && man.avg === 240000, 'averages by category');
+ok(sup && sup.n === 1 && man && man.n === 1 && !('avg' in sup), 'how many at each level, with no average salary');
+ok(R.jobs.every(j => !('avg' in j)), 'the job list carries no average salary');
 
 /* ── the job list (7 December 2026) ── */
 console.log('\nThe job list:\n');
@@ -195,12 +198,13 @@ const RL = read();
 ok(RL.live === true, 'the page is told it is live');
 G.name = 'Harbour Point Foods Ltd'; ok(!jobOf(read(), 'Pharmacy Assistant') && jobOf(read(), 'Baker'), 'once live, the trial run\'s job list changes are passed over too'); G.name = 'Harbour Point Logistics Ltd';
 ok(RL.people.find(p => p.name === 'Jordan Example').job === '' && RL.people.find(p => p.name === 'Robin Nocontact').nameFix === '', 'once live, the trial run\'s rows are passed over: the page starts from our records');
-r = save({ rows: [{ key: pat.key, job: 'Senior Store Clerk', pay: '90000' }, { key: jor.key, cat: 'Manager' }] });
+r = save({ rows: [{ key: pat.key, job: 'Senior Store Clerk', pay: '90000' }, { key: jor.key, cat: 'Manager' }] });   // the pay is an older page's, and is ignored
 ok(r.ok && r.test === false, 'saved live');
 ok(patches.length === 1 && patches[0].m === 'patch' && patches[0].p === '/composite/sobjects', 'one composite update');
 const recs = patches[0].body.records;
 const patRecs = recs.filter(x => /^a02AAAAAAAAAAA[12]/.test(x.id));
-ok(patRecs.length === 2 && patRecs.every(x => x.Occupation__c === 'SENIOR STORE CLERK' && x.ANNUAL_INCOME__c === 90000), 'both of Pat\'s plan records get the job title in capitals and the salary');
+ok(patRecs.length === 2 && patRecs.every(x => x.Occupation__c === 'SENIOR STORE CLERK'), 'both of Pat\'s plan records get the job title in capitals');
+ok(recs.every(x => !('ANNUAL_INCOME__c' in x)), 'the income is never written to Salesforce');
 ok(!recs.some(x => /^a02AAAAAAAAAAA4/.test(x.id)), 'a record that is off the plan is never written');
 ok(recs.every(x => !('Name' in x) && !('FIRST_NAME__c' in x) && !('LAST_NAME__c' in x)), 'a name is never written to Salesforce');
 ok(patches[0].body.allOrNone === false, 'allOrNone false, so one refusal never stops the rest');
@@ -220,10 +224,13 @@ ok(/census: typeof gblClientCensus_ === 'function'/.test(clients), 'the ping say
 ok(/gcm\.clientCensus&lb=/.test(page) && /action: 'gcm\.clientCensusSave'/.test(page), 'the page reads and saves');
 ok(/DETAILS_LINK = \/\(\^\|\[\?&\]\)\(form\|view\)=details/.test(page), 'a link with ?form=details opens Employee details');
 ok(/views\.push\(\['details', 'Employee details'/.test(page), 'Your people has an Employee details view');
-ok(/sessionStorage\.setItem\(cenKey\(\)/.test(page) && !/localStorage\.setItem\(cenKey\(\)/.test(page), 'typed salaries are kept for the tab only, never left in localStorage');
+ok(/sessionStorage\.setItem\(cenKey\(\)/.test(page) && !/localStorage\.setItem\(cenKey\(\)/.test(page), 'unsaved changes are kept for the tab only, never left in localStorage');
+const cenPart = page.slice(page.indexOf('const CEN = {'), page.indexOf('/* help: WhatsApp first'));
+ok(cenPart.length > 1000 && !/salar|income|data-f="pay"|Gross a year|TT\$/i.test(cenPart.replace(/\/\*[\s\S]*?\*\//g, '')), 'the Employee details page asks no salary and shows none');
+ok(!/gross salary/i.test(staff), 'the staff page\'s link to copy does not mention a salary');
 ok(/client\.html\?form=details/.test(staff), 'the staff page offers the link to copy');
 const bump = /var GBL_BUILD = '(\d{4}-\d{2}-\d{2})[a-z]'/.exec(bill);
-ok(bump && bump[1] >= '2026-12-07', 'GBL_BUILD moved');
+ok(bump && bump[0] >= "var GBL_BUILD = '2026-12-07b'", 'GBL_BUILD moved');
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

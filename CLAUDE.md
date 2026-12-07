@@ -5113,19 +5113,21 @@ management wall"). `GROUP-CLIENTS-SETUP.md` has the steps.
   - **Employee details, typed by the group itself** (4 December 2026: Xtra Foods wanted better benefits for supervisors and
   managers, and the Group Life bill carries no salary or job title; asked for as "a link ... she clicks, she goes on to the
   records and it updates ... the name, their occupation, and their income, the gross ... it goes onto the Salesforce records").
+  - **No income is asked** (7 December 2026: "Ok so don't ask income"). The page asks the job and the level only and shows no
+    salary, not even what our records hold; `ANNUAL_INCOME__c` is neither read nor written, the Group Census tab has no
+    salary column, and a `pay` an older page sends is ignored. Do not bring the salary back without being asked.
   - **Where**: the group's page, Your people → *Employee details* (`client.html?form=details`, also on Home's list and on the
     staff page's Links to send). One card a person on the Group Life plan (Group Health when there is no life plan), one row a
-    person however many records: job title, Staff / Supervisor / Manager, gross yearly salary (TT$), and "Name spelt wrong?".
-    Counts and the average salary by category sit above the list. What is typed is kept in the tab (sessionStorage, never
-    localStorage, because it is salaries) until saved; only what changed is sent.
+    person however many records: job title, Staff / Supervisor / Manager, and "Name spelt wrong?". How many are at each level
+    sits above the list. What is changed is kept in the tab (sessionStorage, never localStorage) until saved; only what
+    changed is sent.
   - **Backend** (`GroupBilling.gs`): `gcm.clientCensus` (read) and `gcm.clientCensusSave` (POST), behind the group's own
-    sign-in. `gblMembers_` now reads `Occupation__c` and `ANNUAL_INCOME__c`. Every save is a row on the **Group Census** tab
+    sign-in. `gblMembers_` reads `Occupation__c`. Every save is a row on the **Group Census** tab
     (who, when, Test, what Salesforce took), one `census` row on Group Changes, and one internal e-mail to the account owner
-    with sales support copied (marked [TEST] in test mode) listing the changes, the name corrections and the averages.
+    with sales support copied (marked [TEST] in test mode) listing the changes, the name corrections and the count at each level.
   - **Test mode until `GCM_CENSUS_SF` reads `on`** (Script property in the group project): nothing in Salesforce changes,
     rows are marked Test, the page says "Trial run". Once on, each saved person's live group policy records get
-    `Occupation__c` (in capitals, as the org keeps it) and `ANNUAL_INCOME__c` through one composite update, `allOrNone`
-    false; **the trial run's rows are passed over**, so practice figures never reach Salesforce. A blank never wipes a
+    `Occupation__c` (in capitals, as the org keeps it) through one composite update, `allOrNone` false; **the trial run's rows are passed over**, so practice figures never reach Salesforce. A blank never wipes a
     Salesforce value. **A name is never written from here**: a correction goes to the team to make by hand, because the name
     is what matches the person to Guardian Life's bill. `gcm.ping` answers `census: 'test' | 'live'`.
   - **The job is a drop-down, from the group's own job list** (7 December 2026: "a job listing etc to make easy", then
@@ -5139,7 +5141,7 @@ management wall"). `GROUP-CLIENTS-SETUP.md` has the steps.
     someone is always listed), and the **Group Jobs** tab (`gcm.clientJobsSave`, ops add, cat, remove; the newest row for a
     title wins; Test rows passed over once live, as the census rows are). A level is guessed from a title's words only when
     nothing better is known (`gblCensusGuess_`). Starter titles are suggestions: nothing about a person changes until saved.
-  - `tests/test-group-census.js` (82, the real file in a sandbox) and `tests/e2e-group-census.js` (86, phone and laptop).
+  - `tests/test-group-census.js` (88, the real file in a sandbox) and `tests/e2e-group-census.js` (86, phone and laptop).
 - **Links to send, on the staff page, to paste into respond.io** (23 November 2026: "if the staff even me is on and this
     is supposed to be up we should be able to copy and paste the link into the respond io"). A panel under each group's
     account bar on `groupclientmanagement/index.html` (`linksHtml`, `bindLinks`, `invHtml`):

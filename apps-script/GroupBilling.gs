@@ -1827,7 +1827,7 @@ function gblMembers_(g, fresh) {
     if (!where.length) return out;
     var F = 'Id, POLICY__c, Certificate__c, RecordType.Name, Policy_Status_Description__c, Date_Of_Birth__c, Birthdate__c, FIRST_NAME__c, LAST_NAME__c, Email__c, Client_Email__c, ' +
       'Home_Phone__c, Home_Tele__c, Work__c, Work_Number__c, Business_Phone__c, Mobile__c, Cell__c, Mobile_R__c, PLAN_NAME__c, Plan_Description__c, Product_Name__c, ISSUE_DATE__c, ' +
-      'Address_1__c, Address_2__c, Address_3__c, Street__c, City__c, Mailing_Address_1__c, Benificiary_1__c, Benificiary_2__c, Benificiary_3__c, Status_Change_Date__c, Occupation__c, ANNUAL_INCOME__c, ' +
+      'Address_1__c, Address_2__c, Address_3__c, Street__c, City__c, Mailing_Address_1__c, Benificiary_1__c, Benificiary_2__c, Benificiary_3__c, Status_Change_Date__c, Occupation__c, ' +
       'Contact__c, Contact__r.Name, Contact__r.FirstName, Contact__r.LastName, Contact__r.Birthdate, Contact__r.Gender__c, Contact__r.Email, Contact__r.Preferred_Email__c, ' +
       'Contact__r.Phone, Contact__r.MobilePhone, Contact__r.HomePhone, Contact__r.Business_Phone__c, Contact__r.MailingStreet, Contact__r.MailingCity, Account__r.Name';
     var domain = gblGroupDomain_(g), byContact = {};
@@ -1845,7 +1845,7 @@ function gblMembers_(g, fresh) {
         telHome: tel(p.Home_Phone__c, p.Home_Tele__c, c.HomePhone), telWork: tel(p.Work__c, p.Work_Number__c, p.Business_Phone__c, c.Phone, c.Business_Phone__c), telCell: tel(p.Cell__c, p.Mobile__c, p.Mobile_R__c, c.MobilePhone),
         address: addr, city: city, plan: String(p.PLAN_NAME__c || p.Plan_Description__c || p.Product_Name__c || '').trim(), issued: gcmYmd_(p.ISSUE_DATE__c), changed: gcmYmd_(p.Status_Change_Date__c),
         bens: [p.Benificiary_1__c, p.Benificiary_2__c, p.Benificiary_3__c].map(function (x) { return String(x || '').trim(); }).filter(String), deps: [], acct: gcmName_(p, 'Account__r'),
-        occupation: String(p.Occupation__c || '').replace(/\s+/g, ' ').trim(), income: Number(p.ANNUAL_INCOME__c) > 0 ? Number(p.ANNUAL_INCOME__c) : 0 };
+        occupation: String(p.Occupation__c || '').replace(/\s+/g, ' ').trim() };
       out.members.push(m);
       if (m.contactId) (byContact[gcmId15_(m.contactId)] = byContact[gcmId15_(m.contactId)] || []).push(m);
     });
@@ -2991,11 +2991,13 @@ function gblPostMail_(g, name, role, p, item, text, taskId, owner, opened) {
  *  for in these words: "can we put a link somewhere when she clicks, she goes on to the records and it updates ... the
  *  person's name, their occupation, and their income, the gross ... when they click it, it goes onto the Salesforce
  *  records", sent by WhatsApp and e-mail.
+ *  The income is NOT asked (7 December 2026: "Ok so don't ask income"): the page asks the job title and the level only,
+ *  nothing on it shows or takes a salary, and ANNUAL_INCOME__c is neither read nor written here.
  *  The group's own page (behind its list bill and access code) lists everyone on its Group Life plan, or on Group Health
- *  when it has no life plan, with the job title and gross yearly salary our records hold and a category (Staff,
- *  Supervisor, Manager). The group types what is right and presses Save. Every save is a row on the Group Census tab,
- *  with who saved it and when. Salesforce is written (Occupation__c and ANNUAL_INCOME__c on every live group policy
- *  record of that person) only when the GCM_CENSUS_SF Script property reads "on". Until then nothing in Salesforce
+ *  when it has no life plan, with the job title our records hold and a category (Staff, Supervisor, Manager). The group
+ *  picks what is right and presses Save. Every save is a row on the Group Census tab, with who saved it and when.
+ *  Salesforce is written (Occupation__c on every live group policy record of that person) only when the GCM_CENSUS_SF
+ *  Script property reads "on". Until then nothing in Salesforce
  *  changes, the rows are marked Test, the e-mail says TEST and the page says so, which is how the branch tries it first.
  *  Once it is on, the trial run's rows are passed over, so practice figures never reach Salesforce. A blank never wipes
  *  what Salesforce has. A name is never changed in Salesforce from here: a corrected name goes to our
@@ -3004,20 +3006,12 @@ var GBL_CENSUS = {
   TAB: 'Group Census',
   CATS: ['Staff', 'Supervisor', 'Manager'],
   SF_PROP: 'GCM_CENSUS_SF',          // "on" writes Salesforce; anything else keeps the answers on the tab only, marked Test
-  MIN_PAY: 1000, MAX_PAY: 10000000,  // a gross yearly salary, TT$
   MAX_JOB: 80, MAX_NAME: 80, MAX_ROWS: 600, SAME_MIN: 2
 };
-GBL_HEAD[GBL_CENSUS.TAB] = ['When', 'Group', 'Group key', 'Person', 'Cert', 'Name', 'Job title', 'Category', 'Salary', 'Name fix', 'By', 'Role', 'SF written', 'Test', 'Note'];
+GBL_HEAD[GBL_CENSUS.TAB] = ['When', 'Group', 'Group key', 'Person', 'Cert', 'Name', 'Job title', 'Category', 'Name fix', 'By', 'Role', 'SF written', 'Test', 'Note'];
 function gblCensusLive_() { try { return String(PropertiesService.getScriptProperties().getProperty(GBL_CENSUS.SF_PROP) || '').trim().toLowerCase() === 'on'; } catch (e) { return false; } }
 function gblCensusText_(v) { v = String(v == null ? '' : v); return /^[\d\s\/.-]+$/.test(v) && /\d/.test(v) ? "'" + v : v; }   // a certificate of digits stays as written
 function gblCensusCat_(v) { v = String(v || '').trim().toLowerCase(); return GBL_CENSUS.CATS.filter(function (c) { return c.toLowerCase() === v; })[0] || ''; }
-function gblCensusPay_(v) {
-  if (v === null || v === undefined || v === '') return { blank: true, n: 0 };
-  var s = String(v).replace(/TT\$?|\$|,|\s/gi, '');
-  if (!s) return { blank: true, n: 0 };
-  var n = Number(s);
-  return isFinite(n) ? { blank: false, n: Math.round(n * 100) / 100 } : { blank: false, n: NaN };
-}
 /** The group's people with what our records and the tab hold: one row a person, the ids of every live group record kept
  *  back for the write. */
 function gblCensusPeople_(g, fresh) {
@@ -3028,14 +3022,13 @@ function gblCensusPeople_(g, fresh) {
   var by = {}, order = [], keyOf = function (m) { return gcmId15_(m.contactId || m.id); };
   base.forEach(function (m) {
     var k = keyOf(m);
-    if (!by[k]) { by[k] = { key: k, name: m.name, first: m.first, cert: m.cert || m.policy, ids: [], lines: {}, sfJob: '', sfPay: 0 }; order.push(k); }
+    if (!by[k]) { by[k] = { key: k, name: m.name, first: m.first, cert: m.cert || m.policy, ids: [], lines: {}, sfJob: '' }; order.push(k); }
   });
   M.members.forEach(function (m) {
     var p = by[keyOf(m)]; if (!p || !m.live) return;
     if (p.ids.indexOf(m.id) < 0) p.ids.push(m.id);
     p.lines[m.line] = true;
     if (!p.sfJob && m.occupation) p.sfJob = m.occupation;
-    if (m.income > p.sfPay) p.sfPay = m.income;
   });
   /* once live, the trial run's rows are passed over: what staff typed to practise never reaches Salesforce */
   var last = {}, live = gblCensusLive_();
@@ -3051,25 +3044,23 @@ function gblCensusPeople_(g, fresh) {
   var people = order.map(function (k) {
     var p = by[k], c = last[k] ? last[k].r : null;
     var job = c && gcmText_(c['Job title']) ? gcmText_(c['Job title']) : gblTitle_(p.sfJob);
-    var pay = c && Number(c.Salary) > 0 ? Number(c.Salary) : p.sfPay;
     return { key: k, name: p.name, first: p.first, cert: p.cert, lines: Object.keys(p.lines).map(function (l) { return GBL.LABEL[l]; }),
-      job: job, cat: c ? gblCensusCat_(c.Category) : '', pay: pay, nameFix: c ? gcmText_(c['Name fix']) : '',
-      from: c ? 'you' : (p.sfJob || p.sfPay ? 'records' : ''), saved: c ? (c.When instanceof Date ? gcmYmd_(c.When) : gcmText_(c.When).slice(0, 10)) : '',
-      by: c ? gcmText_(c.By) : '', _ids: p.ids, _sfJob: p.sfJob, _sfPay: p.sfPay };
+      job: job, cat: c ? gblCensusCat_(c.Category) : '', nameFix: c ? gcmText_(c['Name fix']) : '',
+      from: c ? 'you' : (p.sfJob ? 'records' : ''), saved: c ? (c.When instanceof Date ? gcmYmd_(c.When) : gcmText_(c.When).slice(0, 10)) : '',
+      by: c ? gcmText_(c.By) : '', _ids: p.ids, _sfJob: p.sfJob };
   }).sort(function (a, b) { return a.name.localeCompare(b.name); });
   return { ok: true, line: line, label: GBL.LABEL[line], people: people };
 }
-/** Counts and the average salary by category, for the page and the branch: what Ricky asked for in the first place. */
+/** How many people are staff, supervisors and managers, for the page and the branch. Counts only: no salary is asked. */
 function gblCensusSummary_(people) {
-  var s = { total: people.length, job: 0, pay: 0, cat: 0, byCat: [] };
+  var s = { total: people.length, job: 0, cat: 0, byCat: [] };
   var acc = {};
-  GBL_CENSUS.CATS.concat(['Not set']).forEach(function (c) { acc[c] = { cat: c, n: 0, paid: 0, sum: 0, min: 0, max: 0 }; });
+  GBL_CENSUS.CATS.concat(['Not set']).forEach(function (c) { acc[c] = { cat: c, n: 0 }; });
   people.forEach(function (p) {
-    if (p.job) s.job++; if (p.pay > 0) s.pay++; if (p.cat) s.cat++;
-    var a = acc[p.cat || 'Not set']; a.n++;
-    if (p.pay > 0) { a.paid++; a.sum += p.pay; a.min = a.min ? Math.min(a.min, p.pay) : p.pay; a.max = Math.max(a.max, p.pay); }
+    if (p.job) s.job++; if (p.cat) s.cat++;
+    acc[p.cat || 'Not set'].n++;
   });
-  s.byCat = Object.keys(acc).map(function (k) { var a = acc[k]; return { cat: a.cat, n: a.n, paid: a.paid, avg: a.paid ? Math.round(a.sum / a.paid) : 0, min: a.min, max: a.max }; }).filter(function (a) { return a.n; });
+  s.byCat = Object.keys(acc).map(function (k) { return { cat: acc[k].cat, n: acc[k].n }; }).filter(function (a) { return a.n; });
   return s;
 }
 /* ── The job list (7 December 2026) ────────────────────────────────────────────────────────────────────────────────────
@@ -3118,13 +3109,13 @@ function gblCensusGuess_(t) {
   return 'Staff';
 }
 function gblCensusStarter_(g) { return GBL_CENSUS.GROCERY.test(String(g && g.name || '')) ? 'grocery' : 'general'; }
-/** The group's job list: one entry a title, with its category, how many of the people hold it and their average salary. */
+/** The group's job list: one entry a title, with its category and how many of the people hold it. */
 function gblCensusJobs_(g, people) {
   var live = gblCensusLive_(), st = gblCensusStarter_(g), S = GBL_CENSUS.STARTERS[st];
   var by = {}, order = [];
   var put = function (title, cat, src) {
     var k = gblCensusJobKey_(title); if (!k) return null;
-    if (!by[k]) { by[k] = { key: k, title: gblCensusJobTitle_(title), cat: cat || '', src: src, set: false, off: false, n: 0, paid: 0, sum: 0 }; order.push(k); }
+    if (!by[k]) { by[k] = { key: k, title: gblCensusJobTitle_(title), cat: cat || '', src: src, set: false, off: false, n: 0 }; order.push(k); }
     return by[k];
   };
   GBL_CENSUS.CATS.forEach(function (c) { (S[c] || []).forEach(function (t) { put(t, c, 'starter'); }); });
@@ -3147,7 +3138,7 @@ function gblCensusJobs_(g, people) {
   (people || []).forEach(function (p) {
     if (!p.job) return;
     var j = by[gblCensusJobKey_(p.job)] || put(p.job, '', 'yours');
-    j.n++; if (p.pay > 0) { j.paid++; j.sum += p.pay; }
+    j.n++;
     if (p.cat) { var v = votes[j.key] = votes[j.key] || {}; v[p.cat] = (v[p.cat] || 0) + 1; }
   });
   var out = order.map(function (k) {
@@ -3159,7 +3150,7 @@ function gblCensusJobs_(g, people) {
   var rank = {}; GBL_CENSUS.CATS.forEach(function (c, i) { rank[c] = i; });
   out.sort(function (a, b) { return (rank[a.cat] - rank[b.cat]) || a.title.localeCompare(b.title); });
   return { starter: st, starterLabel: S.label, jobs: out.slice(0, GBL_CENSUS.MAX_JOBS).map(function (j) {
-    return { title: j.title, cat: j.cat, n: j.n, avg: j.paid ? Math.round(j.sum / j.paid) : 0, mine: j.src === 'yours' || j.n > 0 };
+    return { title: j.title, cat: j.cat, n: j.n, mine: j.src === 'yours' || j.n > 0 };
   }) };
 }
 /* the group's page: add a job title, change its category, or take an unused one off the list */
@@ -3197,7 +3188,7 @@ function gblClientCensus_(p) {
   if (!C.ok) return C;
   var out = C.people.map(function (x) { var o = {}; Object.keys(x).forEach(function (k) { if (k.charAt(0) !== '_') o[k] = x[k]; }); return o; });
   var J = gblCensusJobs_(a.g, C.people);
-  return { ok: true, group: a.g.name, line: C.line, label: C.label, cats: GBL_CENSUS.CATS, live: gblCensusLive_(), minPay: GBL_CENSUS.MIN_PAY, maxPay: GBL_CENSUS.MAX_PAY,
+  return { ok: true, group: a.g.name, line: C.line, label: C.label, cats: GBL_CENSUS.CATS, live: gblCensusLive_(),
     people: out, summary: gblCensusSummary_(C.people), jobs: J.jobs, starter: J.starter, starterLabel: J.starterLabel };
 }
 /* the group's page: what they typed, saved. Only what changed is kept; Salesforce is written when the switch is on. */
@@ -3210,7 +3201,7 @@ function gblClientCensusSave_(b) {
   if (!gcmYes_(b.authorised)) return { ok: false, error: 'Please confirm you may give these details for ' + g.name + '.' };
   var rows = b.rows;
   if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (e) { rows = null; } }
-  if (!Array.isArray(rows) || !rows.length) return { ok: false, error: 'Nothing to save yet. Change a job title, a category or a salary first.' };
+  if (!Array.isArray(rows) || !rows.length) return { ok: false, error: 'Nothing to save yet. Change a job title or a category first.' };
   if (rows.length > GBL_CENSUS.MAX_ROWS) return { ok: false, error: 'That is more people than are on your plan. Refresh the page and try again.' };
   var C = gblCensusPeople_(g, false);
   if (!C.ok) return C;
@@ -3219,19 +3210,19 @@ function gblClientCensusSave_(b) {
   rows.forEach(function (r) {
     var p = by[String(r && r.key || '')]; if (!p) return;
     var job = String(r.job == null ? '' : r.job).replace(/\s+/g, ' ').trim().slice(0, GBL_CENSUS.MAX_JOB);
-    var cat = gblCensusCat_(r.cat), pay = gblCensusPay_(r.pay);
+    var cat = gblCensusCat_(r.cat);
     var fix = String(r.nameFix == null ? '' : r.nameFix).replace(/\s+/g, ' ').trim().slice(0, GBL_CENSUS.MAX_NAME);
     if (fix && fix.toLowerCase() === p.name.toLowerCase()) fix = '';
     if (r.cat && !cat) { bad.push(p.name + ': pick Staff, Supervisor or Manager'); return; }
-    if (!pay.blank && !(pay.n >= GBL_CENSUS.MIN_PAY && pay.n <= GBL_CENSUS.MAX_PAY)) { bad.push(p.name + ': the yearly salary should be a figure in TT$, for example 96000'); return; }
-    var c = { p: p, job: job || p.job, cat: cat || p.cat, pay: pay.blank ? p.pay : pay.n, fix: fix || p.nameFix };
-    var moved = (job && job !== p.job) || (cat && cat !== p.cat) || (!pay.blank && pay.n !== p.pay) || (fix && fix !== p.nameFix);
+    /* a salary sent by an older page is not taken: the income is not asked */
+    var c = { p: p, job: job || p.job, cat: cat || p.cat, fix: fix || p.nameFix };
+    var moved = (job && job !== p.job) || (cat && cat !== p.cat) || (fix && fix !== p.nameFix);
     if (moved) changes.push(c);
   });
   if (bad.length) return { ok: false, error: 'Please check ' + (bad.length === 1 ? 'this one' : 'these') + ' first: ' + bad.slice(0, 4).join('; ') + (bad.length > 4 ? '; and ' + (bad.length - 4) + ' more.' : '.'), bad: bad };
   if (!changes.length) return { ok: true, saved: 0, said: 'Nothing has changed since you last saved. Thank you.' };
   /* the same save pressed twice inside two minutes is taken once */
-  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(changes.map(function (c) { return [c.p.key, c.job, c.cat, c.pay, c.fix]; })))).slice(0, 22);
+  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(changes.map(function (c) { return [c.p.key, c.job, c.cat, c.fix]; })))).slice(0, 22);
   var dk = 'gbl-census-' + gcmCodeKey_(g.key).slice(0, 30);
   try { if (CacheService.getScriptCache().get(dk) === sig) return { ok: true, dup: true, saved: changes.length, said: 'We already have these. Thank you.' }; } catch (e) {}
   var live = gblCensusLive_() && tSfOn_(), sfRes = {};
@@ -3240,7 +3231,6 @@ function gblClientCensusSave_(b) {
     changes.forEach(function (c) {
       var f = {};
       if (c.job && c.job.toUpperCase() !== String(c.p._sfJob || '').toUpperCase()) f.Occupation__c = c.job.toUpperCase().slice(0, 255);
-      if (c.pay > 0 && c.pay !== c.p._sfPay) f.ANNUAL_INCOME__c = c.pay;
       if (!Object.keys(f).length) { sfRes[c.p.key] = 'nothing to write'; return; }
       c.p._ids.forEach(function (id) { recs.push(Object.assign({ attributes: { type: 'CLIENT_PORTFOLIO__c' }, id: id }, f)); owner.push(c.p.key); });
     });
@@ -3257,16 +3247,16 @@ function gblClientCensusSave_(b) {
   }
   var now = new Date();
   gblAppend_(GBL_CENSUS.TAB, changes.map(function (c) {
-    return { When: now, Group: g.name, 'Group key': g.key, Person: c.p.key, Cert: gblCensusText_(c.p.cert), Name: c.p.name, 'Job title': c.job, Category: c.cat, Salary: c.pay || '',
+    return { When: now, Group: g.name, 'Group key': g.key, Person: c.p.key, Cert: gblCensusText_(c.p.cert), Name: c.p.name, 'Job title': c.job, Category: c.cat,
       'Name fix': c.fix, By: name, Role: role, 'SF written': live ? (sfRes[c.p.key] || 'no') : 'no: test mode', Test: live ? '' : 'Y', Note: '' };
   }));
   try { CacheService.getScriptCache().put(dk, sig, GBL_CENSUS.SAME_MIN * 60); } catch (e) {}
-  var nJob = changes.filter(function (c) { return c.job && c.job !== c.p.job; }).length, nPay = changes.filter(function (c) { return c.pay && c.pay !== c.p.pay; }).length;
+  var nJob = changes.filter(function (c) { return c.job && c.job !== c.p.job; }).length;
   var nCat = changes.filter(function (c) { return c.cat && c.cat !== c.p.cat; }).length, fixes = changes.filter(function (c) { return c.fix && c.fix !== c.p.nameFix; });
   var written = changes.filter(function (c) { return sfRes[c.p.key] === 'yes'; }).length;
   try {
     gblAppend_(GBL.CHANGES, [{ When: now, Group: g.name, Line: C.line, Kind: 'census', Member: changes.length === 1 ? changes[0].p.name : changes.length + ' people',
-      Detail: changes.length + ' updated: ' + [nJob + ' job title' + (nJob === 1 ? '' : 's'), nCat + ' categor' + (nCat === 1 ? 'y' : 'ies'), nPay + ' salar' + (nPay === 1 ? 'y' : 'ies'), fixes.length + ' name correction' + (fixes.length === 1 ? '' : 's')].join(', '),
+      Detail: changes.length + ' updated: ' + [nJob + ' job title' + (nJob === 1 ? '' : 's'), nCat + ' categor' + (nCat === 1 ? 'y' : 'ies'), fixes.length + ' name correction' + (fixes.length === 1 ? '' : 's')].join(', '),
       Effective: L.today, Amount: 0, Source: 'client', By: name + (role ? ', ' + role : ''), Status: live ? 'done' : 'test', 'SF Task': '', 'SF Id': '',
       Note: live ? written + ' of ' + changes.length + ' written to Salesforce' : 'test mode: Salesforce not written (' + GBL_CENSUS.SF_PROP + ' is not on)' }]);
   } catch (e) {}
@@ -3276,27 +3266,26 @@ function gblClientCensusSave_(b) {
     (fixes.length ? ' The name correction' + (fixes.length === 1 ? ' goes' : 's go') + ' to our team to make by hand.' : '');
   return { ok: true, saved: changes.length, written: written, test: !live, said: said };
 }
-/** The branch hears what the group sent: the account owner, sales support copied. Internal, so it carries the salaries. */
+/** The branch hears what the group sent: the account owner, sales support copied. Job titles and levels only. */
 function gblCensusMail_(g, name, role, changes, fixes, sfRes, live, C) {
   var to = [];
   if (g.ownerEmail) to.push(g.ownerEmail);
   GCM.TELL_CC.forEach(function (x) { if (to.map(function (y) { return y.toLowerCase(); }).indexOf(x.toLowerCase()) < 0) to.push(x); });
   if (!to.length) return false;
-  var money = function (n) { return n > 0 ? 'TT$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 }) : ''; };
   var td = 'style="padding:6px 9px;border-bottom:1px solid #e4e0d4;vertical-align:top"';
   var rows = changes.map(function (c) {
     var was = function (a, b) { return a && b && a !== b ? '<br><span style="color:#5b6670;font-size:12px">was ' + tEsc_(b) + '</span>' : ''; };
     return '<tr><td ' + td + '><b>' + tEsc_(c.p.name) + '</b>' + (c.fix && c.fix !== c.p.nameFix ? '<br><span style="color:#9a3412">should read: ' + tEsc_(c.fix) + '</span>' : '') + '</td>' +
-      '<td ' + td + '>' + tEsc_(c.job) + was(c.job, c.p.job) + '</td><td ' + td + '>' + tEsc_(c.cat) + '</td>' +
-      '<td ' + td + ' align="right">' + money(c.pay) + was(money(c.pay), money(c.p.pay)) + '</td><td ' + td + '>' + tEsc_(live ? sfRes[c.p.key] || 'no' : 'test') + '</td></tr>';
+      '<td ' + td + '>' + tEsc_(c.job) + was(c.job, c.p.job) + '</td><td ' + td + '>' + tEsc_(c.cat) + was(c.cat, c.p.cat) + '</td>' +
+      '<td ' + td + '>' + tEsc_(live ? sfRes[c.p.key] || 'no' : 'test') + '</td></tr>';
   }).join('');
-  var after = C.people.map(function (p) { var c = changes.filter(function (x) { return x.p.key === p.key; })[0]; return c ? Object.assign({}, p, { job: c.job, cat: c.cat, pay: c.pay }) : p; });
+  var after = C.people.map(function (p) { var c = changes.filter(function (x) { return x.p.key === p.key; })[0]; return c ? Object.assign({}, p, { job: c.job, cat: c.cat }) : p; });
   var S = gblCensusSummary_(after);
   var body = (live ? '' : '<p style="background:#fff7e6;border:1px solid #f0c36d;padding:9px 12px;border-radius:8px"><b>TEST.</b> Salesforce was not written: ' + tEsc_(GBL_CENSUS.SF_PROP) + ' is not "on". The details are on the Group Census tab, marked Test.</p>') +
     '<p><b>' + tEsc_(g.name) + '</b> (' + tEsc_(name + (role ? ', ' + role : '')) + ') updated employee details on their service page: ' + changes.length + ' ' + (changes.length === 1 ? 'person' : 'people') + '.</p>' +
-    '<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:14px;width:100%"><tr style="background:#f3f1e8"><th align="left" ' + td + '>Employee</th><th align="left" ' + td + '>Job title</th><th align="left" ' + td + '>Category</th><th align="right" ' + td + '>Gross a year</th><th align="left" ' + td + '>Salesforce</th></tr>' + rows + '</table>' +
+    '<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:14px;width:100%"><tr style="background:#f3f1e8"><th align="left" ' + td + '>Employee</th><th align="left" ' + td + '>Job title</th><th align="left" ' + td + '>Category</th><th align="left" ' + td + '>Salesforce</th></tr>' + rows + '</table>' +
     (fixes.length ? '<p><b>Name corrections to make by hand</b> (' + fixes.length + '): check each against Guardian Life\'s bill before changing the record, then tell EB Customer Care.</p>' : '') +
-    '<p><b>Where ' + tEsc_(g.name) + ' stands now</b> (' + S.total + ' on ' + tEsc_(C.label) + '): ' + S.byCat.map(function (a) { return tEsc_(a.cat) + ' ' + a.n + (a.avg ? ', average ' + money(a.avg) : ''); }).join(' · ') + '.</p>' +
+    '<p><b>Where ' + tEsc_(g.name) + ' stands now</b> (' + S.total + ' on ' + tEsc_(C.label) + '): ' + S.byCat.map(function (a) { return tEsc_(a.cat) + ' ' + a.n; }).join(' · ') + '.</p>' +
     '<p style="color:#777;font-size:12px">' + tEsc_(tInternal_(null)) + '</p>';
   var subject = (live ? '' : '[TEST] ') + 'Employee details from ' + g.name + ': ' + changes.length + ' updated' + (fixes.length ? ', ' + fixes.length + ' name correction' + (fixes.length === 1 ? '' : 's') : '');
   try { if (tMsCreds_()) { tMsSend_(to[0], subject, body, { cc: to.slice(1), replyTo: TRANSITION.MS_FROM }); return true; } } catch (e) {}
@@ -3319,7 +3308,7 @@ function gblCensusMail_(g, name, role, changes, fixes, sfRes, live, C) {
  *  kept), the staff copied. At 10:30 on the billing day the group day asks each staff member whose group had no bill why,
  *  and opens the KPI task. When the 26th is a Monday the bills and the weekly letters both go at 10:00 that morning. */
 /* Which GroupBilling.gs is live: gcm.ping answers it as bills.build. Move it with every change worth pasting. */
-var GBL_BUILD = '2026-12-07a';
+var GBL_BUILD = '2026-12-07b';
 
 var GBL_DAY = {
   DAY: 26,                      // the bills go on this day (the GCM_BILL_DAY Script property overrides, 1 to 28)
