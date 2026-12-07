@@ -481,6 +481,31 @@ details.svc .scroll{margin-top:8px}
 .cen-save{border:1px solid var(--primaryLine);background:var(--primarySoft);border-radius:12px;padding:14px 16px;margin:14px 0 6px}
 .cen-save .tick{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;font-size:14px}.cen-save .tick input{width:20px;height:20px;margin-top:1px;flex:none}
 @media (max-width:640px){.cen .cf{grid-template-columns:1fr 1fr}.cen .cf>div:first-child{grid-column:1/-1}}
+/* the job list (7 December 2026): each person's job picked from the group's list; the job sets the category */
+.cen .ct .tk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;margin-left:auto}.cen .ct .tk input{width:20px;height:20px;margin:0}
+.cen.tkd{outline:2px solid var(--primaryLine);outline-offset:1px}
+.cen .jo{margin-top:6px}.cen .jo input{margin-top:6px}
+.cen-pbar{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-items:center;margin:4px 0 14px}
+.cen-pbar label{font-weight:600;font-size:14px;margin:0}
+.cen-jobs{border:1px solid var(--line);border-radius:12px;background:#fff;margin:0 0 14px}
+.cen-jobs>summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.cen-jobs>summary::-webkit-details-marker{display:none}
+.cen-jobs>summary::before{content:'▸';color:var(--primary);transition:transform .15s}.cen-jobs[open]>summary::before{transform:rotate(90deg)}
+.cen-jobs>summary .cl{font-weight:400;font-size:13px;color:var(--muted)}
+.cen-jobs .jb{padding:0 14px 14px}
+.cen-jobs .jg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:8px 0 12px}
+.cen-jobs h4{margin:0 0 6px;font-size:14px}
+.cen-jobs ul{list-style:none;margin:0;padding:0}
+.cen-jobs li{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:4px 6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cen-jobs li .jt{overflow-wrap:anywhere}.cen-jobs li .jn{font-size:12px;color:var(--muted);display:block}
+.cen-jobs li select{font-size:13px;padding:4px 6px;min-height:32px;border:1px solid var(--line2);border-radius:8px;background:#fff;max-width:7.5rem}
+.cen-jobs li .jx{background:none;border:0;color:var(--muted);font-size:18px;line-height:1;padding:4px 6px;min-width:32px;min-height:32px;cursor:pointer;border-radius:6px}.cen-jobs li .jx:hover{background:var(--primarySoft);color:var(--primary)}
+.cen-jobs .jadd{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.cen-jobs .jadd label{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
+.cen-jobs .jmsg{font-size:14px;margin:8px 0 0;min-height:1em}
+.cen-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.cen-bulk select{max-width:16rem}
+@media (max-width:760px){.cen-jobs .jg{grid-template-columns:1fr}.cen-pbar{grid-template-columns:1fr}.cen-jobs .jadd{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1431,7 +1456,7 @@ function bindPeopleTab() {
 /* employee details (4 December 2026): each person's job title, whether they are staff, a supervisor or a manager, and
    their gross yearly salary, typed by the group and saved to our records. What is typed is kept in this tab until it is
    saved, so moving between people or pages never loses it. */
-const CEN = { data: null, busy: false, err: '', q: '', f: 'all', limit: 40, edit: {}, open: {}, said: '', saving: false, auth: false, serr: '' };
+const CEN = { data: null, busy: false, err: '', q: '', f: 'all', job: '', limit: 40, edit: {}, open: {}, other: {}, ticks: {}, bulk: '', said: '', saving: false, auth: false, serr: '', jmsg: '', jbusy: false, jopen: false };
 const cenKey = () => 'rrb-gcm-census:' + (CRED.lb || '').toUpperCase();
 /* typed salaries are kept for this tab only (sessionStorage), never left on a shared computer */
 function cenKeep() { try { sessionStorage.setItem(cenKey(), JSON.stringify({ edit: CEN.edit, at: Date.now() })); } catch (e) {} }
@@ -1463,6 +1488,46 @@ function cenChanged(p) {
   return v.job.trim() !== (p.job || '') || v.cat !== (p.cat || '') || (pay != null && pay !== (p.pay || 0)) || v.nameFix.trim() !== (p.nameFix || '');
 }
 const cenFilled = p => { const v = cenVal(p); return !!(v.job.trim() && v.cat && cenPayNum(v.pay)); };
+/* the job list: the group's titles from the server, with any title typed for a person and not saved yet; each with how
+   many of the people hold it now (unsaved changes included) */
+const cenJk = t => String(t == null ? '' : t).toLowerCase().replace(/[^a-z0-9&]+/g, ' ').trim();
+const cenGuess = t => { t = String(t || '').toLowerCase(); return /\b(manager|director|head of|chief|controller|ceo|cfo|coo|proprietor|owner)\b/.test(t) ? 'Manager' : /\b(supervisor|superintendent|team ?lead(er)?|leader|lead|foreman|forewoman|forelady|charge ?hand|chargehand|coordinator|head)\b/.test(t) ? 'Supervisor' : 'Staff'; };
+function cenJobs() {
+  const R = CEN.data, list = (R.jobs || []).map(j => Object.assign({}, j, { cur: 0 })), by = {};
+  list.forEach(j => { by[cenJk(j.title)] = j; });
+  R.people.forEach(p => {
+    const v = cenVal(p), t = v.job.trim(); if (!t) return;
+    let j = by[cenJk(t)];
+    if (!j) { j = { title: t, cat: v.cat || cenGuess(t), n: 0, cur: 0, mine: true, typed: true }; by[cenJk(t)] = j; list.push(j); }
+    j.cur++;
+  });
+  const rank = { Staff: 0, Supervisor: 1, Manager: 2 };
+  list.sort((a, b) => (rank[a.cat] - rank[b.cat]) || a.title.localeCompare(b.title));
+  return { list, by };
+}
+/* a person's job as a drop-down, grouped Staff, Supervisor, Manager, with "Other" to type a title not on the list */
+function cenJobSelect(id, val, J, attr) {
+  const cur = cenJk(val);
+  return '<select class="field" id="' + id + '" ' + attr + '><option value="">Choose a job…</option>' +
+    CEN.data.cats.map(c => { const js = J.list.filter(j => j.cat === c); return js.length ? '<optgroup label="' + esc(c) + '">' + js.map(j => '<option value="' + esc(j.title) + '"' + (cenJk(j.title) === cur ? ' selected' : '') + '>' + esc(j.title) + '</option>').join('') + '</optgroup>' : ''; }).join('') +
+    '<option value="__other">Other: type a job not on the list…</option></select>';
+}
+function cenJobsCard(J) {
+  const R = CEN.data, mine = J.list.filter(j => j.mine || j.cur), by = c => J.list.filter(j => j.cat === c);
+  const counts = R.cats.map(c => c + ' ' + by(c).length).join(' · ');
+  return '<details class="cen-jobs" id="cjobs"' + (CEN.jopen ? ' open' : '') + '><summary>Your job titles <span class="cl">' + J.list.length + ' titles: ' + esc(counts) + '</span></summary><div class="jb">' +
+    '<p class="sub" style="margin:0 0 6px">Each person\'s job is picked from this list, and the job fills in whether they are staff, a supervisor or a manager. The list starts with the jobs on our records' + (R.starterLabel ? ' and the usual jobs at ' + esc(R.starterLabel) : '') + '. Add your own, change a job\'s level, or take off a job nobody has.' + (mine.length ? '' : '') + '</p>' +
+    '<div class="jg">' + R.cats.map(c => '<div><h4>' + esc(c) + ' (' + by(c).length + ')</h4><ul>' + by(c).map(j => {
+      const k = esc(j.title), n = j.cur;
+      return '<li><span class="jt">' + esc(j.title) + '<span class="jn">' + (n ? n + (n === 1 ? ' person' : ' people') : 'nobody yet') + (j.typed ? ' · new, saves with the details' : '') + '</span></span>' +
+        (j.typed ? '<span></span>' : '<select data-jcat="' + k + '" aria-label="Level for ' + k + '">' + R.cats.map(x => '<option' + (x === j.cat ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>') +
+        (n || j.typed ? '<span></span>' : '<button type="button" class="jx" data-joff="' + k + '" aria-label="Take ' + k + ' off the list" title="Take off the list">×</button>') + '</li>';
+    }).join('') + '</ul></div>').join('') + '</div>' +
+    '<div class="jadd"><div><label for="cjt">Add a job title</label><input class="field" id="cjt" maxlength="80" placeholder="e.g. Pharmacy Assistant" autocomplete="off"></div>' +
+    '<div><label for="cjc">Level</label><select class="field" id="cjc">' + R.cats.map(c => '<option>' + c + '</option>').join('') + '</select></div>' +
+    '<button class="btn sm" type="button" id="cjgo" style="margin-top:0"' + (CEN.jbusy ? ' disabled' : '') + '>Add</button></div>' +
+    '<p class="jmsg" id="cjmsg" role="status">' + esc(CEN.jmsg) + '</p></div></details>';
+}
 function censusHtml() {
   let h = '<section class="ppl cens" aria-labelledby="cenh"><h2 id="cenh">Employee details</h2>';
   if (!CEN.data) return h + (CEN.err ? '<p class="err" role="alert">' + esc(CEN.err) + '</p><button class="btn ghost sm" type="button" id="cretry">Try again</button>'
@@ -1475,27 +1540,50 @@ function censusHtml() {
     h += '<table class="cen-cats"><thead><tr><th>Category</th><th class="num">People</th><th class="num">Average salary</th><th class="num">Range</th></tr></thead><tbody>' +
       S.byCat.map(c => '<tr><td>' + esc(c.cat) + '</td><td class="num">' + c.n + '</td><td class="num">' + (c.avg ? money(c.avg).replace(/\.00$/, '') : '–') + '</td><td class="num">' + (c.paid > 1 ? money(c.min).replace(/\.00$/, '') + ' – ' + money(c.max).replace(/\.00$/, '') : '–') + '</td></tr>').join('') + '</tbody></table>';
   if (CEN.said) h += '<p class="psent" role="status">' + esc(CEN.said) + '</p>';
-  const nChg = R.people.filter(cenChanged).length, nTodo = R.people.filter(p => !cenFilled(p)).length;
-  h += '<div class="pbar"><label for="cf">Show</label><select class="field" id="cf">' +
+  const nChg = R.people.filter(cenChanged).length, nTodo = R.people.filter(p => !cenFilled(p)).length, J = cenJobs();
+  h += cenJobsCard(J) + '<div class="cen-pbar"><label for="cf">Show</label><select class="field" id="cf">' +
     [['all', 'Everyone', R.people.length], ['todo', 'Not filled in yet', nTodo], ['changed', 'Changed, not saved', nChg]].map(o => '<option value="' + o[0] + '"' + (CEN.f === o[0] ? ' selected' : '') + '>' + o[1] + ' (' + o[2] + ')</option>').join('') + '</select>' +
+    '<label for="cj" class="vh">Show one job</label><select class="field" id="cj">' + cenJobFilterOpts(J) + '</select>' +
     '<label for="cq" class="vh">Find a name</label><input class="field" id="cq" type="search" placeholder="Find a name" value="' + esc(CEN.q) + '" autocomplete="off"></div>' +
     '<div class="cen-bar" id="cbar">' + cenBarHtml(nChg) + '</div><div id="clist">' + censusList() + '</div>' + cenSaveHtml(nChg) + '</section>';
   return h;
 }
-function cenBarHtml(n) { return '<span class="sp"><b id="cn">' + n + '</b> ' + (n === 1 ? 'person' : 'people') + ' changed, not saved yet</span><button class="btn sm" type="button" id="ctosave"' + (n ? '' : ' disabled') + ' style="margin-top:0">Save</button>'; }
-function censusList() {
+function cenJobFilterOpts(J) {
+  const none = CEN.data.people.filter(p => !cenVal(p).job.trim()).length;
+  return '<option value="">Any job</option><option value="__none"' + (CEN.job === '__none' ? ' selected' : '') + '>No job yet (' + none + ')</option>' +
+    J.list.filter(j => j.cur).map(j => '<option value="' + esc(cenJk(j.title)) + '"' + (CEN.job === cenJk(j.title) ? ' selected' : '') + '>' + esc(j.title) + ' (' + j.cur + ')</option>').join('');
+}
+function cenBarHtml(n) {
+  const t = Object.keys(CEN.ticks).length;
+  const bulk = t ? '<div class="cen-bulk"><b>' + t + '</b> ticked: give them the job <label for="cbj" class="vh">Job for the ticked people</label>' + cenJobSelect('cbj', CEN.bulk, cenJobs(), '').replace('<option value="__other">Other: type a job not on the list…</option>', '') +
+    '<button class="btn sm" type="button" id="cbgo" style="margin-top:0"' + (CEN.bulk ? '' : ' disabled') + '>Give it to ' + t + '</button><button class="btn ghost sm" type="button" id="cbclr" style="margin-top:0">Clear ticks</button></div>' : '';
+  return '<span class="sp"><b id="cn">' + n + '</b> ' + (n === 1 ? 'person' : 'people') + ' changed, not saved yet' + (t ? '' : '. Tick people to give several the same job at once.') + '</span>' +
+    '<button class="btn ghost sm" type="button" id="ctall" style="margin-top:0">Tick everyone shown</button><button class="btn sm" type="button" id="ctosave"' + (n ? '' : ' disabled') + ' style="margin-top:0">Save</button>' + bulk;
+}
+/* who the list is showing: the filter, one job, and a name */
+function cenShown() {
   const R = CEN.data, q = CEN.q.toLowerCase().trim();
-  const list = R.people.filter(p => (CEN.f === 'todo' ? !cenFilled(p) : CEN.f === 'changed' ? cenChanged(p) : true) && (!q || (p.name + ' ' + (p.nameFix || '') + ' ' + (p.cert || '')).toLowerCase().indexOf(q) >= 0));
-  if (!list.length) return '<p class="pnone">' + (q ? 'No one by that name in this list.' : CEN.f === 'todo' ? 'Everyone is filled in. Thank you.' : CEN.f === 'changed' ? 'Nothing changed yet.' : 'No one is on your plan in our records.') + '</p>';
-  let h = list.slice(0, CEN.limit).map(cenCard).join('');
+  return R.people.filter(p => (CEN.f === 'todo' ? !cenFilled(p) : CEN.f === 'changed' ? cenChanged(p) : true) &&
+    (!CEN.job || (CEN.job === '__none' ? !cenVal(p).job.trim() : cenJk(cenVal(p).job) === CEN.job)) &&
+    (!q || (p.name + ' ' + (p.nameFix || '') + ' ' + (p.cert || '')).toLowerCase().indexOf(q) >= 0));
+}
+function censusList() {
+  const q = CEN.q.toLowerCase().trim(), list = cenShown(), J = cenJobs();
+  if (!list.length) return '<p class="pnone">' + (q ? 'No one by that name in this list.' : CEN.job ? 'No one with that job in this list.' : CEN.f === 'todo' ? 'Everyone is filled in. Thank you.' : CEN.f === 'changed' ? 'Nothing changed yet.' : 'No one is on your plan in our records.') + '</p>';
+  let h = list.slice(0, CEN.limit).map(p => cenCard(p, J)).join('');
   if (list.length > CEN.limit) h += '<button class="btn ghost sm" type="button" id="cmore">Show the next ' + Math.min(40, list.length - CEN.limit) + ' of ' + (list.length - CEN.limit) + '</button>';
   return h;
 }
-function cenCard(p) {
+function cenCard(p, J) {
+  J = J || cenJobs();
   const v = cenVal(p), k = esc(p.key), chg = cenChanged(p), id = 'c' + p.key.replace(/[^A-Za-z0-9]/g, '');
-  const showFix = CEN.open[p.key] || v.nameFix;
-  return '<article class="cen' + (chg ? ' chg' : cenFilled(p) ? ' done' : '') + '" data-ck="' + k + '"><div class="ct"><h3>' + esc(p.name) + '</h3><span class="cl">' + esc(p.lines.join(' and ')) + (p.cert ? ' · ' + esc(p.cert) : '') + '</span></div>' +
-    '<div class="cf"><div><label for="' + id + 'j">Job title</label><input class="field" id="' + id + 'j" data-f="job" maxlength="80" value="' + esc(v.job) + '" placeholder="e.g. Sales Supervisor" autocomplete="off"></div>' +
+  const showFix = CEN.open[p.key] || v.nameFix, other = CEN.other[p.key];
+  const job = other ? '<div class="jo">' + cenJobSelect(id + 's', '', J, 'data-fj="1" aria-label="Pick from the list instead"').replace('<option value="">Choose a job…</option>', '<option value="" selected>Typing a new job (or pick one)</option>') +
+      '<input class="field" id="' + id + 'j" data-f="job" maxlength="80" value="' + esc(v.job) + '" placeholder="Type the job title" autocomplete="off" aria-label="New job title"></div>'
+    : cenJobSelect(id + 'j', v.job, J, 'data-fj="1"');
+  return '<article class="cen' + (chg ? ' chg' : cenFilled(p) ? ' done' : '') + (CEN.ticks[p.key] ? ' tkd' : '') + '" data-ck="' + k + '"><div class="ct"><h3>' + esc(p.name) + '</h3><span class="cl">' + esc(p.lines.join(' and ')) + (p.cert ? ' · ' + esc(p.cert) : '') + '</span>' +
+    '<label class="tk"><input type="checkbox" data-tick="' + k + '"' + (CEN.ticks[p.key] ? ' checked' : '') + '> Tick</label></div>' +
+    '<div class="cf"><div><label for="' + id + (other ? 's' : 'j') + '">Job title</label>' + job + '</div>' +
     '<div><label for="' + id + 'c">Category</label><select class="field" id="' + id + 'c" data-f="cat"><option value="">Choose…</option>' + CEN.data.cats.map(c => '<option' + (v.cat === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></div>' +
     '<div><label for="' + id + 'p">Gross a year (TT$)</label><input class="field" id="' + id + 'p" data-f="pay" inputmode="decimal" value="' + esc(v.pay) + '" placeholder="e.g. 96,000" autocomplete="off"></div></div>' +
     (showFix ? '<div class="nfx"><label for="' + id + 'n" style="font-size:13px;font-weight:600;display:block;margin:0 0 4px">The name as it should read</label><input class="field" id="' + id + 'n" data-f="nameFix" maxlength="80" value="' + esc(v.nameFix) + '" autocomplete="off"></div>'
@@ -1509,8 +1597,78 @@ function cenSaveHtml(n) {
     '<div class="err" id="cerr" role="alert">' + esc(CEN.serr) + '</div><button class="btn full" type="button" id="cgo"' + (CEN.saving ? ' disabled' : '') + '>' + (CEN.saving ? 'Saving…' : 'Save ' + n + ' ' + (n === 1 ? 'person' : 'people')) + '</button></div>';
 }
 function cenRecount() {
-  const n = CEN.data.people.filter(cenChanged).length, b = $('cbar'); if (b) { b.innerHTML = cenBarHtml(n); const t = $('ctosave'); if (t) t.onclick = () => $('csave').scrollIntoView({ block: 'center' }); }
+  const n = CEN.data.people.filter(cenChanged).length, b = $('cbar'); if (b) { b.innerHTML = cenBarHtml(n); bindCenBar(); }
   const g = $('cgo'); if (g && !CEN.saving) g.textContent = 'Save ' + n + ' ' + (n === 1 ? 'person' : 'people');
+  const J = cenJobs(), cj = $('cj'); if (cj) cj.innerHTML = cenJobFilterOpts(J);
+  drawJobsCard(J);
+}
+/* the job list card is drawn again when counts change; it keeps whether it was open and what was being typed */
+function drawJobsCard(J) {
+  const c = $('cjobs'); if (!c) return;
+  const t = $('cjt'), typed = t ? t.value : '', lvl = $('cjc') ? $('cjc').value : '', had = document.activeElement === t;
+  c.outerHTML = cenJobsCard(J || cenJobs());
+  if ($('cjt')) { $('cjt').value = typed; if (lvl) $('cjc').value = lvl; if (had) $('cjt').focus(); }
+  bindJobsCard();
+}
+function bindCenBar() {
+  const t = $('ctosave'); if (t) t.onclick = () => $('csave').scrollIntoView({ block: 'center' });
+  const all = $('ctall'); if (all) all.onclick = () => { cenShown().forEach(p => { CEN.ticks[p.key] = true; }); drawCensus(); cenRecount(); };
+  const bj = $('cbj'); if (bj) bj.onchange = () => { CEN.bulk = bj.value; const g = $('cbgo'); if (g) g.disabled = !bj.value; };
+  const go = $('cbgo'); if (go) go.onclick = () => {
+    const j = cenJobs().by[cenJk(CEN.bulk)]; if (!j) return;
+    let n = 0;
+    CEN.data.people.forEach(p => { if (!CEN.ticks[p.key]) return; cenSet(p, { job: j.title, cat: j.cat }); delete CEN.other[p.key]; n++; });
+    CEN.ticks = {}; CEN.bulk = '';
+    cenKeep(); drawCensus(); cenRecount();
+    const b = $('cbar');
+    if (b) { const s = document.createElement('p'); s.className = 'sp'; s.setAttribute('role', 'status'); s.style.cssText = 'width:100%;margin:0;font-weight:600'; s.textContent = j.title + ' (' + j.cat.toLowerCase() + ') given to ' + n + (n === 1 ? ' person' : ' people') + '. Add their salaries if you have them, then press Save.'; b.prepend(s); }
+  };
+  const clr = $('cbclr'); if (clr) clr.onclick = () => { CEN.ticks = {}; CEN.bulk = ''; drawCensus(); cenRecount(); };
+}
+/* one change to a person, kept until they are saved */
+function cenSet(p, o) {
+  const e = CEN.edit[p.key] = CEN.edit[p.key] || {};
+  Object.keys(o).forEach(k => { e[k] = o[k]; });
+  if (!cenChanged(p)) delete CEN.edit[p.key];
+}
+async function jobsPost(body) {
+  let r;
+  try { r = JSON.parse(await (await fetch(SVC, { method: 'POST', body: JSON.stringify(Object.assign({ action: 'gcm.clientJobsSave', lb: CRED.lb, code: CRED.code, name: myName(), role: A._role || '' }, body)) })).text()); }
+  catch (e) { r = { ok: false, error: 'We could not reach our system. Please try again shortly.' }; }
+  return r;
+}
+function bindJobsCard() {
+  const d = $('cjobs'); if (!d) return;
+  d.addEventListener('toggle', () => { CEN.jopen = d.open; });
+  const say = (t, bad) => { CEN.jmsg = t; const m = $('cjmsg'); if (m) { m.textContent = t; m.style.color = bad ? 'var(--bad,#B42318)' : ''; } };
+  const done = (r, extra) => {
+    CEN.jbusy = false;
+    if (!r || !r.ok) { say((r && r.error) || 'Not saved. Please try again.', true); const g = $('cjgo'); if (g) g.disabled = false; return false; }
+    if (r.jobs) CEN.data.jobs = r.jobs;
+    if (extra) extra();
+    CEN.jmsg = (r.said || 'Saved.'); drawCensus(); cenRecount(); return true;
+  };
+  const go = $('cjgo'); if (go) go.onclick = async () => {
+    const t = $('cjt').value.replace(/\s+/g, ' ').trim(), c = $('cjc').value;
+    if (!t) { say('Type the job title first.', true); $('cjt').focus(); return; }
+    CEN.jbusy = true; go.disabled = true; say('Adding ' + t + '…');
+    if (done(await jobsPost({ op: 'add', title: t, cat: c }))) { const i = $('cjt'); if (i) { i.value = ''; i.focus(); } }
+  };
+  const ti = $('cjt'); if (ti) ti.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('cjgo').click(); } };
+  d.querySelectorAll('[data-jcat]').forEach(sel => sel.onchange = async () => {
+    const title = sel.dataset.jcat, cat = sel.value; sel.disabled = true; say('Saving…');
+    const r = await jobsPost({ op: 'cat', title, cat });
+    done(r, () => {
+      /* everyone with this job takes the new level; they save with the rest */
+      let n = 0;
+      CEN.data.people.forEach(p => { const v = cenVal(p); if (cenJk(v.job) === cenJk(title) && v.cat !== cat) { cenSet(p, { cat }); n++; } });
+      if (n) { cenKeep(); r.said = (r.said || '') + ' ' + n + (n === 1 ? ' person has' : ' people have') + ' this job: their level is changed below. Press Save to keep it.'; }
+    });
+  });
+  d.querySelectorAll('[data-joff]').forEach(b => b.onclick = async () => {
+    b.disabled = true; say('Taking ' + b.dataset.joff + ' off…');
+    done(await jobsPost({ op: 'remove', title: b.dataset.joff }));
+  });
 }
 function bindCensus() {
   if (!CEN.data && !CEN.busy && !CEN.err) loadCensus();
@@ -1518,7 +1676,8 @@ function bindCensus() {
   if (!CEN.data) return;
   const f = $('cf'); if (f) f.onchange = () => { CEN.f = f.value; CEN.limit = 40; drawCensus(); };
   const q = $('cq'); if (q) q.oninput = () => { CEN.q = q.value; CEN.limit = 40; drawCensus(); };
-  const t = $('ctosave'); if (t) t.onclick = () => $('csave').scrollIntoView({ block: 'center' });
+  const cj = $('cj'); if (cj) cj.onchange = () => { CEN.job = cj.value; CEN.limit = 40; drawCensus(); };
+  bindCenBar(); bindJobsCard();
   const au = $('cauth'); if (au) au.onchange = () => { CEN.auth = au.checked; if (au.checked) { CEN.serr = ''; $('cerr').textContent = ''; } };
   const go = $('cgo'); if (go) go.onclick = saveCensus;
   bindCensusList();
@@ -1537,6 +1696,20 @@ function bindCensusList() {
     };
     el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', on);
     if (el.dataset.f === 'pay') el.addEventListener('blur', () => { const n = cenPayNum(el.value); if (n != null && isFinite(n) && n > 0) { el.value = cenPayText(n); on(); } });
+  });
+  /* the job drop-down: picking a job sets the job and its level; "Other" opens a box to type one */
+  document.querySelectorAll('.cen [data-fj]').forEach(sel => sel.addEventListener('change', () => {
+    const card = sel.closest('.cen'), p = byKey[card.dataset.ck];
+    if (sel.value === '__other') { CEN.other[p.key] = true; cenSet(p, { job: '' }); cenKeep(); drawCensus(); cenRecount(); const i = document.querySelector('.cen[data-ck="' + p.key + '"] [data-f="job"]'); if (i) i.focus(); return; }
+    if (!sel.value) { if (!CEN.other[p.key]) { cenSet(p, { job: '' }); cenKeep(); cenRecount(); drawCensus(); } return; }
+    const j = cenJobs().by[cenJk(sel.value)];
+    delete CEN.other[p.key];
+    cenSet(p, { job: sel.value, cat: j ? j.cat : cenVal(p).cat });
+    cenKeep(); drawCensus(); cenRecount();
+  }));
+  document.querySelectorAll('.cen [data-tick]').forEach(cb => cb.onchange = () => {
+    const k = cb.dataset.tick; if (cb.checked) CEN.ticks[k] = true; else delete CEN.ticks[k];
+    cb.closest('.cen').classList.toggle('tkd', cb.checked); cenRecount();
   });
   document.querySelectorAll('[data-nfix]').forEach(b => b.onclick = () => { CEN.open[b.dataset.nfix] = true; drawCensus(); const i = document.querySelector('.cen[data-ck="' + b.dataset.nfix + '"] [data-f="nameFix"]'); if (i) i.focus(); });
   const more = $('cmore'); if (more) more.onclick = () => { CEN.limit += 40; drawCensus(); };
@@ -1558,7 +1731,7 @@ async function saveCensus() {
   if (!r.ok) { CEN.serr = r.error || 'Not saved.'; err.textContent = CEN.serr; go.disabled = false; cenRecount(); return; }
   try { localStorage.setItem(nameKey(), name.slice(0, 80)); } catch (e) {}
   A._role = role;
-  CEN.said = r.said || 'Saved. Thank you.'; CEN.edit = {}; CEN.open = {}; CEN.auth = false; cenKeep();
+  CEN.said = r.said || 'Saved. Thank you.'; CEN.edit = {}; CEN.open = {}; CEN.other = {}; CEN.ticks = {}; CEN.auth = false; cenKeep();
   CEN.data = null; await loadCensus(true);
   const s = document.querySelector('.cens'); if (s) s.scrollIntoView({ block: 'start' });
 }

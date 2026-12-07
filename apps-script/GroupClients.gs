@@ -235,6 +235,7 @@ function gcmDoPost_(b) {
       case 'gcm.clientTell':  return typeof gblClientTell_ === 'function' ? gblClientTell_(b) : { ok: false, error: 'Our service pages are being updated. Please e-mail us instead.' };
       case 'gcm.clientFormSend': return typeof gblClientFormSend_ === 'function' ? gblClientFormSend_(b) : { ok: false, error: 'Our service pages are being updated. Please e-mail us instead.' };
       case 'gcm.clientCensusSave': return typeof gblClientCensusSave_ === 'function' ? gblClientCensusSave_(b) : { ok: false, error: 'This part of your page is being set up. Please e-mail us the details instead.' };
+      case 'gcm.clientJobsSave': return typeof gblClientJobsSave_ === 'function' ? gblClientJobsSave_(b) : { ok: false, error: 'This part of your page is being set up. Please e-mail us the details instead.' };
       case 'gcm.enrolSubmit': return typeof gblEnrolSubmit_ === 'function' ? gblEnrolSubmit_(b) : { ok: false, error: 'Online enrolment is being set up. Please ask your employer for the paper form.' };
       /* general insurance renewals (GIRenewals.gs): a press on the desk, the client's code and answer, a group's answer */
       case 'gcm.renAct':         return typeof girAct_ === 'function' ? girAct_(b) : { ok: false, error: 'GIRenewals.gs is not in the project yet.' };

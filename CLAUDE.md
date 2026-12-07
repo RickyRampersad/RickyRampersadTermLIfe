@@ -5128,7 +5128,18 @@ management wall"). `GROUP-CLIENTS-SETUP.md` has the steps.
     false; **the trial run's rows are passed over**, so practice figures never reach Salesforce. A blank never wipes a
     Salesforce value. **A name is never written from here**: a correction goes to the team to make by hand, because the name
     is what matches the person to Guardian Life's bill. `gcm.ping` answers `census: 'test' | 'live'`.
-  - `tests/test-group-census.js` (57, the real file in a sandbox) and `tests/e2e-group-census.js` (48, phone and laptop).
+  - **The job is a drop-down, from the group's own job list** (7 December 2026: "a job listing etc to make easy", then
+    "its a grocery can you add a dropdown, Manager, Supervisor, ETC"). Each person's job title is a `<select>` grouped Staff,
+    Supervisor, Manager, with "Other: type a job not on the list"; picking a job fills in its level. *Your job titles*
+    (folded above the list) shows every title with how many hold it: add a title with its level, change a title's level
+    (everyone holding it takes the new level, saved with the rest), take off a title nobody holds. **Tick** people (or
+    "Tick everyone shown", after "Show one job") and give them one job in one press. `gblCensusJobs_` builds the list from
+    a starter set (`GBL_CENSUS.STARTERS`: `grocery` when the group's name matches `GBL_CENSUS.GROCERY`, food, grocer,
+    supermarket, market or mart; `general` otherwise), the titles on our records and saved for the people (a title held by
+    someone is always listed), and the **Group Jobs** tab (`gcm.clientJobsSave`, ops add, cat, remove; the newest row for a
+    title wins; Test rows passed over once live, as the census rows are). A level is guessed from a title's words only when
+    nothing better is known (`gblCensusGuess_`). Starter titles are suggestions: nothing about a person changes until saved.
+  - `tests/test-group-census.js` (82, the real file in a sandbox) and `tests/e2e-group-census.js` (86, phone and laptop).
 - **Links to send, on the staff page, to paste into respond.io** (23 November 2026: "if the staff even me is on and this
     is supposed to be up we should be able to copy and paste the link into the respond io"). A panel under each group's
     account bar on `groupclientmanagement/index.html` (`linksHtml`, `bindLinks`, `invHtml`):

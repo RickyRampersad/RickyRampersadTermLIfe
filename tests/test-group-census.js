@@ -154,11 +154,46 @@ ok(R.people.find(p => p.name === 'Robin Nocontact').nameFix === 'Robyn Nocontact
 const sup = R.summary.byCat.find(c => c.cat === 'Supervisor'), man = R.summary.byCat.find(c => c.cat === 'Manager');
 ok(sup && sup.avg === 132000 && man && man.avg === 240000, 'averages by category');
 
+/* ── the job list (7 December 2026) ── */
+console.log('\nThe job list:\n');
+const jobsSave = b => call('gblClientJobsSave_', Object.assign({ action: 'gcm.clientJobsSave', lb: 'TGX 0001', code: 'CODE123456', name: 'Lee Tester', role: 'HR Manager' }, b));
+const jobOf = (J, t) => (J.jobs || []).find(j => j.title === t);
+ok(R.starter === 'general' && Array.isArray(R.jobs), 'a group that is not a grocery gets the general starter list');
+ok(jobOf(R, 'Warehouse Supervisor') && jobOf(R, 'Warehouse Supervisor').cat === 'Supervisor' && jobOf(R, 'Warehouse Supervisor').n === 1, 'a job saved for a person is on the list, with its level and how many hold it');
+ok(jobOf(R, 'Accountant') && jobOf(R, 'Accountant').cat === 'Manager', 'a title typed for a person takes the level the group gave that person');
+ok(jobOf(R, 'Store Clerk') && jobOf(R, 'Store Clerk').cat === 'Staff' && jobOf(R, 'Store Clerk').n === 1, 'a title from our records is on the list');
+const order = R.jobs.map(j => j.cat);
+ok(order.lastIndexOf('Staff') < order.indexOf('Supervisor') && order.lastIndexOf('Supervisor') < order.indexOf('Manager'), 'the list runs Staff, then Supervisor, then Manager');
+G.name = 'Harbour Point Foods Ltd';
+let RG = read();
+ok(RG.starter === 'grocery' && /grocery/.test(RG.starterLabel), 'a food group gets the grocery starter list');
+ok(jobOf(RG, 'Cashier').cat === 'Staff' && jobOf(RG, 'Shelf Packer').cat === 'Staff' && jobOf(RG, 'Front End Supervisor').cat === 'Supervisor' && jobOf(RG, 'Store Manager').cat === 'Manager' && jobOf(RG, 'Assistant Store Manager').cat === 'Manager',
+  'grocery jobs: Cashier and Shelf Packer are staff, Front End Supervisor a supervisor, Store Manager and Assistant Store Manager managers');
+ok(jobOf(RG, 'Cashier').n === 0 && jobOf(RG, 'Cashier').mine === false, 'a starter job nobody holds is marked as a suggestion');
+ok(vm.runInContext("gblCensusGuess_('Head Cashier')", ctx) === 'Supervisor' && vm.runInContext("gblCensusGuess_('Assistant Manager')", ctx) === 'Manager' && vm.runInContext("gblCensusGuess_('Packer')", ctx) === 'Staff', 'a first guess at a level from the words of a title');
+ok(vm.runInContext("gblCensusJobTitle_('pharmacy   assistant')", ctx) === 'Pharmacy Assistant' && vm.runInContext("gblCensusJobTitle_('HR MANAGER')", ctx) === 'HR Manager' && vm.runInContext("gblCensusJobTitle_('McDonald Liaison')", ctx) === 'McDonald Liaison', 'titles typed in one case read in title case; a title typed with care is kept');
+r = jobsSave({ op: 'add', title: '', cat: 'Staff' }); ok(!r.ok, 'no title, nothing added');
+r = jobsSave({ op: 'add', title: 'Pharmacy Assistant', cat: '' }); ok(!r.ok && /Staff, Supervisor or Manager/.test(r.error), 'a title with no level is refused');
+r = jobsSave({ op: 'jump', title: 'Pharmacy Assistant', cat: 'Staff' }); ok(!r.ok, 'an unknown change is refused');
+authOk = false; ok(!jobsSave({ op: 'add', title: 'Pharmacy Assistant', cat: 'Staff' }).ok, 'a wrong code changes nothing'); authOk = true;
+r = jobsSave({ op: 'add', title: 'pharmacy assistant', cat: 'Staff' });
+ok(r.ok && jobOf(r, 'Pharmacy Assistant') && jobOf(r, 'Pharmacy Assistant').mine === true && /on your list as a staff job/.test(r.said), 'a title is added, in title case, and the page gets the new list back');
+const jrow = ctx.gcmRows_('Group Jobs').slice(-1)[0];
+ok(jrow && jrow['Job title'] === 'Pharmacy Assistant' && jrow.Category === 'Staff' && jrow.Action === 'add' && jrow.By === 'Lee Tester' && jrow.Test === 'Y', 'a row on the Group Jobs tab, with who added it, marked Test');
+r = jobsSave({ op: 'add', title: 'Pharmacy Assistant', cat: 'Staff' }); ok(r.ok && /already on your list/.test(r.said), 'adding it twice writes nothing more');
+r = jobsSave({ op: 'cat', title: 'Cashier', cat: 'Supervisor' }); ok(r.ok && jobOf(r, 'Cashier').cat === 'Supervisor', 'a job\'s level is changed');
+r = jobsSave({ op: 'cat', title: 'Cashier', cat: 'Staff' }); ok(r.ok && jobOf(r, 'Cashier').cat === 'Staff', 'and changed back: the newest row wins');
+r = jobsSave({ op: 'remove', title: 'Baker' }); ok(r.ok && !jobOf(r, 'Baker'), 'a job nobody holds is taken off');
+r = jobsSave({ op: 'remove', title: 'Warehouse Supervisor' }); ok(!r.ok && /1 of your people has the job Warehouse Supervisor/.test(r.error), 'a job someone holds cannot be taken off');
+RG = read(); ok(!jobOf(RG, 'Baker') && jobOf(RG, 'Pharmacy Assistant'), 'the page reads the list back as changed');
+G.name = 'Harbour Point Logistics Ltd';
+
 /* ── live ── */
 console.log('\nWith GCM_CENSUS_SF on:\n');
 props.GCM_CENSUS_SF = 'on'; patches = []; mails = [];
 const RL = read();
 ok(RL.live === true, 'the page is told it is live');
+G.name = 'Harbour Point Foods Ltd'; ok(!jobOf(read(), 'Pharmacy Assistant') && jobOf(read(), 'Baker'), 'once live, the trial run\'s job list changes are passed over too'); G.name = 'Harbour Point Logistics Ltd';
 ok(RL.people.find(p => p.name === 'Jordan Example').job === '' && RL.people.find(p => p.name === 'Robin Nocontact').nameFix === '', 'once live, the trial run\'s rows are passed over: the page starts from our records');
 r = save({ rows: [{ key: pat.key, job: 'Senior Store Clerk', pay: '90000' }, { key: jor.key, cat: 'Manager' }] });
 ok(r.ok && r.test === false, 'saved live');
@@ -179,6 +214,8 @@ ok(mails.length === 1 && !/TEST/.test(mails[0].subject), 'the e-mail is not mark
 console.log('\nThe routes and the page:\n');
 ok(/case 'gcm\.clientCensus':\s*return typeof gblClientCensus_ === 'function'/.test(clients), 'gcm.clientCensus is routed');
 ok(/case 'gcm\.clientCensusSave':\s*return typeof gblClientCensusSave_ === 'function'/.test(clients), 'gcm.clientCensusSave is routed (POST)');
+ok(/case 'gcm\.clientJobsSave':\s*return typeof gblClientJobsSave_ === 'function'/.test(clients), 'gcm.clientJobsSave is routed (POST)');
+ok(/data-fj="1"/.test(page) && /action: 'gcm\.clientJobsSave'/.test(page) && /Other: type a job not on the list/.test(page), 'the page gives each person a job drop-down and saves the job list');
 ok(/census: typeof gblClientCensus_ === 'function'/.test(clients), 'the ping says whether it is in, and test or live');
 ok(/gcm\.clientCensus&lb=/.test(page) && /action: 'gcm\.clientCensusSave'/.test(page), 'the page reads and saves');
 ok(/DETAILS_LINK = \/\(\^\|\[\?&\]\)\(form\|view\)=details/.test(page), 'a link with ?form=details opens Employee details');
@@ -186,7 +223,7 @@ ok(/views\.push\(\['details', 'Employee details'/.test(page), 'Your people has a
 ok(/sessionStorage\.setItem\(cenKey\(\)/.test(page) && !/localStorage\.setItem\(cenKey\(\)/.test(page), 'typed salaries are kept for the tab only, never left in localStorage');
 ok(/client\.html\?form=details/.test(staff), 'the staff page offers the link to copy');
 const bump = /var GBL_BUILD = '(\d{4}-\d{2}-\d{2})[a-z]'/.exec(bill);
-ok(bump && bump[1] >= '2026-12-04', 'GBL_BUILD moved');
+ok(bump && bump[1] >= '2026-12-07', 'GBL_BUILD moved');
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
