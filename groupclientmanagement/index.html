@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all';this.onload=null">
 <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="gcm.css?v=2026-11-28a">
+<link rel="stylesheet" href="gcm.css?v=2026-12-09a">
 <script src="/rroperations/sso.js"></script>
 <style>
 /* The staff page's shell (27 November 2026: "yes the staff page a new look"): the group's own page's menu, in the same
@@ -376,7 +376,7 @@ function render() {
   if (allHeld) h += holdHtml(d, true);
   if (PAGE === 'home') h += homeHtml(d);
   else if (PAGE === 'groups') h += pageHead('Groups', 'Every group and where its letter stands. Open one to check its items, preview the letter and approve it for ' + esc(d.nextSend || 'Monday') + '.') + groupsHtml(d);
-  else if (PAGE === 'accounts') h += pageHead('Every account', 'Who looks after each group, who the letters go to and what has gone. Send, resend or put a group on hold from its row.') + (allHeld ? '' : holdHtml(d, true)) + giPanelHtml(d) + accountsHtml(d);
+  else if (PAGE === 'accounts') h += pageHead('Every account', 'Who looks after each group, who the letters go to and what has gone. Send, resend, put a group on hold or take it off the platform from its row.') + (allHeld ? '' : holdHtml(d, true)) + giPanelHtml(d) + platPanelHtml(d) + accountsHtml(d);
   else h += pageHead('Team dashboard', 'How the team’s groups are going, person by person and group by group.') + dash(d.analytics);
   app.className = 'pg-' + PAGE;
   app.innerHTML = h;
@@ -395,6 +395,8 @@ function render() {
   if ($('rh')) $('rh').onclick = rehearse;
   app.querySelectorAll('[data-hold]').forEach(b => b.onclick = () => openHold(b.dataset.hold, b.dataset.on === '1'));
   const gi = $('giAdd'); if (gi) gi.onclick = openCompanies;
+  const ga = $('grAdd'); if (ga) ga.onclick = openAddGroup;
+  app.querySelectorAll('[data-plat]').forEach(b => b.onclick = () => openPlatform(b.dataset.plat, b.dataset.nm, b.dataset.on === '1'));
   window.scrollTo(0, 0);
 }
 
@@ -447,6 +449,88 @@ async function openCompanies() {
     if (!confirm('Add ' + b.dataset.nm + ' to the Group Register as a corporate client?')) return;
     b.disabled = true; b.textContent = 'Adding…';
     const x = await post({ action: 'gcm.addCompany', account: b.dataset.addco });
+    if (!x.ok) { toast(x.error || 'Nothing changed', true); b.disabled = false; b.textContent = 'Add'; return; }
+    b.outerHTML = '<span class="chip good"><i></i>Added</span>';
+    toast(x.said || 'Added');
+    const d = await api({ action: 'gcm.board' }); if (d.ok) { BOARD = d; render(); if (!dlg.open) dlg.showModal(); }
+  });
+}
+/* ---- on and off the platform (9 December 2026: "yes take off the platform as well add to platform if possible"). The
+   branch manager and the deputy (the BMA included) take a group off with a reason, put one back, or add a new group from
+   Salesforce; everyone sees who is off and why. Off means no letter, reminder, welcome or bill e-mail, no sign-in to its
+   page, and off this page; nothing is deleted, and putting it back keeps its history and its access code. */
+const nmKey = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function platPanelHtml(d) {
+  const off = Array.isArray(d.offPlatform) ? d.offPlatform : [], can = !!d.canPlatform;
+  if (!off.length && !can) return '';
+  let x = '<div class="hold idle plat"><div><b>Groups on the platform</b> · ' + d.groups.length + ' on' + (off.length ? ', ' + off.length + ' taken off' : '') + '. ' +
+    (can ? 'Take a group off from its row (Take off the platform): nothing goes to it any more, it cannot sign in, and its history is kept. Add a new employee benefits group from Salesforce, or put one back from the list below.'
+      : 'Only the branch manager or the branch manager’s assistant takes a group off or puts one back.') + '</div>' +
+    (can ? '<button class="btn ghost" type="button" id="grAdd">Add a group…</button>' : '') + '</div>';
+  if (off.length) x += '<section class="pnl platoff"><div class="h"><h2>Off the platform</h2><span>' + off.length + ' group' + (off.length === 1 ? '' : 's') + ', history kept</span></div><div class="pb"><ul class="feed">' +
+    off.map(o => '<li><b>' + esc(o.name) + '</b>' + (o.on ? ' · off since ' + esc(o.on) : '') + (o.by ? ', by ' + esc(o.by) : '') + (o.why ? ': “' + esc(o.why) + '”' : '') +
+      (can ? ' <button class="btn ghost sm" type="button" data-plat="' + esc(o.key) + '" data-nm="' + esc(o.name) + '" data-on="1">Put back</button>' : '') + '</li>').join('') + '</ul></div></section>';
+  return x;
+}
+const PLAT_WHY = ['No longer a client of the branch', 'Moved to another branch or agent', 'The group plan has ended', 'Added by mistake'];
+function openPlatform(key, nm, on) {
+  $('dlgT').textContent = (on ? 'Put back on the platform · ' : 'Take off the platform · ') + nm;
+  $('dlgB').innerHTML = on
+    ? '<p><b>' + esc(nm) + '</b> comes back on this page and in front of whoever looks after it. Its owner and contact come in from Salesforce at the next refresh, and nothing goes to it until its letter is checked and approved. It keeps its history and its access code.</p>' +
+      '<div class="row"><button class="btn" type="button" id="plGo">Put ' + esc(nm) + ' back</button><button class="btn ghost" type="button" onclick="dlg.close()">Cancel</button></div>'
+    : '<p>Nothing goes to <b>' + esc(nm) + '</b> any more: no weekly letter, no reminder to rate us, no welcome and no bill e-mail. It cannot sign in to its page, it comes off this page, and a letter approved for it is cancelled. ' +
+      'Nothing is deleted: its tasks, letters and answers stay on record, and it can be put back.</p>' +
+      '<label for="plWhy" style="display:block;font-weight:600;margin:12px 0 4px">Why? The team sees this</label><textarea class="field" id="plWhy" rows="2" maxlength="300" style="width:100%;min-height:64px"></textarea>' +
+      '<div class="chips" style="margin:6px 0 12px">' + PLAT_WHY.map(w => '<button class="chip" type="button" data-pw="' + esc(w) + '">' + esc(w) + '</button>').join('') + '</div>' +
+      '<div class="row"><button class="btn" type="button" id="plGo" disabled>Take ' + esc(nm) + ' off</button><button class="btn ghost" type="button" onclick="dlg.close()">Cancel</button></div>';
+  if (!dlg.open) dlg.showModal();
+  const why = $('plWhy'), go = $('plGo');
+  if (why) {
+    const fit = () => { go.disabled = why.value.trim().length < 5; };
+    why.oninput = fit;
+    $('dlgB').querySelectorAll('[data-pw]').forEach(b => b.onclick = () => { why.value = b.dataset.pw; fit(); why.focus(); });
+    why.focus();
+  }
+  go.onclick = async () => {
+    go.disabled = true; go.textContent = on ? 'Putting back…' : 'Taking off…';
+    const r = await post({ action: 'gcm.platform', group: key, on: on, why: why ? why.value.trim() : '' });
+    if (!r.ok) { toast(r.error || 'Nothing changed', true); go.disabled = false; go.textContent = 'Try again'; return; }
+    dlg.close(); toast(r.said || 'Done');
+    const d = await api({ action: 'gcm.board' }); if (d.ok) BOARD = d;
+    if (VIEW === 'group' && GROUP && on) openGroup(GROUP.group.key); else { if (!on) PAGE = 'accounts'; render(); }
+  };
+}
+async function openAddGroup() {
+  $('dlgT').textContent = 'Add a group · employee benefits';
+  $('dlgB').innerHTML = '<p class="muted">Reading Salesforce for every employer with group life, group health or pension records…</p>';
+  if (!dlg.open) dlg.showModal();
+  const r = await api({ action: 'gcm.groupsFind' });
+  if (!r.ok) { $('dlgB').innerHTML = '<div class="note bad"><div>' + esc(r.error || 'Salesforce did not answer.') + '</div></div>'; return; }
+  const list = r.groups || [], free = list.filter(c => !c.onRegister && !c.offRegister);
+  const lines = c => Object.entries(c.lines || {}).map(([k, v]) => v + ' ' + k.toLowerCase()).join(', ');
+  const pick = (c, i) => '<div class="sub" style="margin-top:6px">Signs in with the list bill ticked:</div><div class="chips" style="margin-top:4px">' +
+    (c.bills || []).map(b => '<label class="chip" style="background:#fff;cursor:pointer"><input type="checkbox" data-b="' + i + '" value="' + esc(b.bill) + '"' + (b.onGroup ? '' : ' checked') + '> ' + esc(b.bill) +
+      '<span class="muted"> · ' + b.records + '</span>' + (b.onGroup ? '<span class="muted"> · on ' + esc(b.onGroup) + '</span>' : '') + '</label>').join('') +
+    '<input class="field" data-bx="' + i + '" placeholder="Another list bill" aria-label="Another list bill for ' + esc(c.name) + '" style="max-width:11rem;min-height:34px;padding:4px 10px"></div>';
+  const row = (c, i) => '<li class="gico"><div class="gin"><b>' + esc(c.name) + '</b><div class="sub">' + esc(lines(c) || 'list bill only') + (c.owner ? ' · ' + esc(c.owner) : '') + '</div>' +
+    (c.onRegister || c.offRegister ? '' : pick(c, i)) + '</div>' +
+    (c.onRegister ? '<span class="chip good"><i></i>On the platform' + (nmKey(c.onRegister) !== nmKey(c.name) ? ' as ' + esc(c.onRegister) : '') + '</span>'
+      : c.offRegister ? '<button class="btn ghost sm" type="button" data-back="' + esc(nmKey(c.offRegister)) + '" data-nm="' + esc(c.offRegister) + '">Put back</button>'
+      : '<button class="btn sm" type="button" data-addgr="' + i + '">Add</button>') + '</li>';
+  const q = '<div class="sfield" style="margin:0 0 10px"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="grQ" type="search" placeholder="Find a company or list bill" aria-label="Find a company or list bill"></div>';
+  $('dlgB').innerHTML = '<p>' + list.length + ' employer' + (list.length === 1 ? ' has' : 's have') + ' group life, group health or pension records with us in Salesforce; ' + free.length + ' ' + (free.length === 1 ? 'is' : 'are') + ' not on the platform. ' +
+    'Adding one writes its account, the list bills you tick and a new access code onto the Group Register. Its owner and contact come from Salesforce at the next refresh, and nothing goes to it until its letter is approved.</p>' + q +
+    '<ul class="golist" id="grList">' + list.map(row).join('') + '</ul>';
+  const qi = $('grQ'); qi.oninput = () => { const t = qi.value.trim().toLowerCase(); $('grList').querySelectorAll('.gico').forEach((li, i) => { const c = list[i]; li.style.display = !t || (c.name + ' ' + (c.bills || []).map(b => b.bill).join(' ')).toLowerCase().indexOf(t) >= 0 ? '' : 'none'; }); };
+  $('dlgB').querySelectorAll('[data-back]').forEach(b => b.onclick = () => openPlatform(b.dataset.back, b.dataset.nm, true));
+  $('dlgB').querySelectorAll('[data-addgr]').forEach(b => b.onclick = async () => {
+    const i = b.dataset.addgr, c = list[+i];
+    const bills = [...$('dlgB').querySelectorAll('[data-b="' + i + '"]:checked')].map(x => x.value);
+    const typed = (($('dlgB').querySelector('[data-bx="' + i + '"]') || {}).value || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+    const all = [...new Set(bills.concat(typed))];
+    if (!confirm('Add ' + c.name + ' as a group' + (all.length ? ', signing in with ' + all.join(', ') : ', with no list bill yet (it cannot sign in until one is added)') + '?')) return;
+    b.disabled = true; b.textContent = 'Adding…';
+    const x = await post({ action: 'gcm.addGroup', account: c.acct, bills: all });
     if (!x.ok) { toast(x.error || 'Nothing changed', true); b.disabled = false; b.textContent = 'Add'; return; }
     b.outerHTML = '<span class="chip good"><i></i>Added</span>';
     toast(x.said || 'Added');
@@ -638,6 +722,7 @@ function accRow(g) {
   }
   if (BOARD.canHold && !(BOARD.hold && BOARD.hold.all) && (!s.hold || (BOARD.hold && (BOARD.hold.groups || []).some(x => x.key === g.key))))
     acts += '<button class="btn ghost" type="button" data-hold="' + esc(g.key) + '" data-on="' + (s.hold ? '0' : '1') + '">' + (s.hold ? 'Lift the hold' : 'Put on hold') + '</button>';
+  if (BOARD.canPlatform) acts += '<button class="btn ghost" type="button" data-plat="' + esc(g.key) + '" data-nm="' + esc(g.name) + '" data-on="0">Take off the platform</button>';
   acts += '<button class="btn ghost" type="button" data-bill="' + esc(g.key) + '">Billing</button><button class="btn ghost" type="button" data-g="' + esc(g.key) + '">Open</button>';
   return '<div class="acc r-' + rowState(g) + '"><div>' + L('Group') + '<button class="gname" type="button" data-g="' + esc(g.key) + '">' + esc(g.name) + '</button>' +
     (g.kind === 'general' ? '<div><span class="chip gi"><i></i>Corporate · general insurance</span></div>' : '') +
@@ -895,7 +980,7 @@ async function openGroup(key) {
 function drawGroup() {
   const d = GROUP, g = d.group, s = d.stats;
   $('mhello').innerHTML = '';
-  const head = '<div class="gtitle"><div class="gtl"><button class="back" type="button" id="bk">← Groups</button><h1>' + esc(g.name) + '</h1></div><button class="btn" type="button" id="bkBill">Billing review</button></div>' +
+  const head = '<div class="gtitle"><div class="gtl"><button class="back" type="button" id="bk">← Groups</button><h1>' + esc(g.name) + '</h1></div><div style="display:flex;gap:8px;flex-wrap:wrap">' + (BOARD && BOARD.canPlatform ? '<button class="btn ghost" type="button" id="bkOff">Take off the platform</button>' : '') + '<button class="btn" type="button" id="bkBill">Billing review</button></div></div>' +
     '<div class="chips">' + weekChip(s) + (s.waiting ? '<span class="chip warn"><i></i>' + s.waiting + ' waiting on them</span>' : '') + (s.late ? '<span class="chip bad"><i></i>' + s.late + ' past target</span>' : '') +
     (s.needReason ? '<span class="chip bad"><i></i>' + s.needReason + ' need' + (s.needReason === 1 ? 's' : '') + ' a reason for the group</span>' : '') + '</div>' +
     '<p class="small muted">Account owner in Salesforce <b>' + esc(g.assigned || 'nobody') + '</b>' + (g.assigned && !g.ownerActive ? ' <b style="color:var(--badText)">(no longer active: change the owner in Salesforce)</b>' : '') + ' · List bill ' + esc(g.bills.join(', ') || 'none') +
@@ -940,6 +1025,7 @@ function drawGroup() {
   $('app').querySelectorAll('[data-sec]').forEach(a => a.onclick = e => { e.preventDefault(); const t = $(a.dataset.sec); if (t) t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
   navDraw('groups');
   if ($('bkBill')) $('bkBill').onclick = () => openBilling(g.key);
+  if ($('bkOff')) $('bkOff').onclick = () => openPlatform(g.key, g.name, false);
   bindPend();
   bindLinks(d);
   $('app').querySelectorAll('[data-act]').forEach(b => b.onclick = () => openAct(b.dataset.act, b.dataset.k));

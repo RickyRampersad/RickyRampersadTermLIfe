@@ -160,6 +160,8 @@ function gcmDoGet_(p) {
                                    census: typeof gblClientCensus_ === 'function' ? (gblCensusLive_() ? 'live' : 'test') : 0,
                                    /* corporate clients with general insurance (28 November 2026): signing in by policy number */
                                    corporate: 1,
+                                   /* taking a group off the platform and putting it back, and adding a group (9 December 2026) */
+                                   platform: 1,
                                    hold: (function () { try { var h = gcmHoldState_(); return { all: !!h.all, groups: Object.keys(h.groups).length + h.legacy.length }; } catch (e) { return 0; } })(),
                                    /* the group bills' day and report, so a browser can tell which GroupBilling.gs is live */
                                    bills: (function () { try { if (typeof gblDayInfo_ !== 'function') return 0; var d = gblDayInfo_();
@@ -202,6 +204,8 @@ function gcmDoGet_(p) {
       case 'gcm.renGroup':      return typeof girGroupView_ === 'function' ? girGroupView_(p) : { ok: true, renewals: [] };
       /* corporate clients with general insurance (28 November 2026): the companies the branch could add */
       case 'gcm.companies':     return gcmCompanies_(p);
+      /* on and off the platform (9 December 2026): the employer accounts that could be added as a group */
+      case 'gcm.groupsFind':    return gcmGroupsFind_(p);
     }
     return { ok: false, error: 'Unknown action' };
   } catch (e) {
@@ -220,6 +224,8 @@ function gcmDoPost_(b) {
       case 'gcm.unapprove': return gcmUnapprove_(b);
       case 'gcm.hold':      return gcmHold_(b);
       case 'gcm.addCompany': return gcmAddCompany_(b);
+      case 'gcm.platform':   return gcmPlatform_(b);
+      case 'gcm.addGroup':   return gcmAddGroup_(b);
       case 'gcm.rehearse':  return gcmRehearse_(b);
       case 'gcm.share':  return gcmShare_(b);
       case 'gcm.review': return gcmReview_(b);
@@ -1648,7 +1654,10 @@ function gcmBoard_(p) {
   groups.sort(function (a, b) { return urgency(b) - urgency(a); });
   var out = { ok: true, role: who.role, title: who.title || '', me: who.name, today: today, sendDay: GCM.SEND_DAY, dow: gcmDow_(today), refreshed: L.refreshed,
     salesforce: tSfOn_(), mail: !!tMsCreds_(), nextSend: gcmSendLabel_(gcmNextSend_()), canRehearse: who.role === 'branch', welcomeOn: gcmWelcomeOn_(), groups: groups,
-    hold: gcmHoldView_(L), canHold: who.role === 'branch' || who.role === 'deputy', canAddCompany: who.role === 'branch' || who.role === 'deputy' };
+    hold: gcmHoldView_(L), canHold: who.role === 'branch' || who.role === 'deputy', canAddCompany: who.role === 'branch' || who.role === 'deputy',
+    canPlatform: who.role === 'branch' || who.role === 'deputy' };
+  /* the groups taken off the platform, with who and why: everyone sees them, the branch manager and the deputy put them back */
+  try { out.offPlatform = gcmOffView_(); } catch (e) { out.offPlatform = []; }
   if (who.role === 'branch' || who.role === 'deputy') out.tellFailed = gcmTellFailed_();
   out.analytics = gcmAnalytics_(L);
   /* where each group's billing stands this month (GroupBilling.gs, 24 October 2026) */
@@ -3606,6 +3615,233 @@ function gcmAddCompany_(b) {
       said: name + ' is on the register. It signs in with its policy number (' + c.policies[0] + ') and its access code. ' +
         'Its owner and contact come in from Salesforce at the next refresh; nothing goes to it until its letter is approved.' };
   } finally { lock.releaseLock(); }
+}
+
+/* ── on and off the platform (9 December 2026) ───────────────────── */
+
+/* Asked for on 9 December 2026, after Kamla asked for three groups to be removed: "yes take off the platform as well add
+   to platform if possible". A group comes off by its Enabled cell on the Group Register reading N. Every part of the
+   platform reads the register through gcmRegister_, so that one cell takes the group off the staff page, the Monday
+   letters, the star reminders, the welcome, the bills and their chase, the sign-in and the Salesforce refresh, all at
+   once. Nothing is deleted: its tasks, sends and answers stay on their tabs, and putting it back is the same cell reading
+   Y. Who took it off, when and why sit on the row itself (Off on, Off by, Off why), so the sheet answers without the
+   script. The branch manager and the deputy (the BMA included) do it from the staff page; staff see who is off and why.
+   Adding a new employee-benefits group reads Salesforce for the employer accounts holding group life, group health or
+   pension records, and suggests the list bills on them; a person ticks the ones that are the group's. */
+var GCM_PLAT = {
+  COLS: ['Off on', 'Off by', 'Off why'],
+  LOG: 'GCM_PLATFORM_LOG', LOG_MAX: 40,
+  TYPES: ['LIFE(GROUP)', 'HEALTH (GROUP)', 'PENSION'],
+  ACCOUNT_TYPES: ['BUSINESS ACCOUNT', 'COMMERCIAL CLIENT'],
+  /* accounts Salesforce keeps individual pensions under, which are not employers */
+  NOT_EMPLOYER: /^(self[\s-]*employed|not[\s-]*emp[lo]+yed|projects?|lapses|child\s*\/\s*student|unknown)$/i,
+  CACHE_S: 600,
+  BILLS_MAX: 8
+};
+
+/** Every row of the register, the groups taken off included: { _n, key, name, on, offOn, offBy, offWhy, accts, bills, note }. */
+function gcmRegAll_() {
+  return gcmRows_(GCM.REGISTER).filter(function (r) { return gcmText_(r.Group); }).map(function (r) {
+    return { _n: r._n, key: gcmCodeKey_(r.Group), name: gcmText_(r.Group), on: !/^(n|no|false|0)$/i.test(gcmText_(r.Enabled)),
+      offOn: gcmText_(r['Off on']), offBy: gcmText_(r['Off by']), offWhy: gcmText_(r['Off why']),
+      accts: gcmList_(r['Account Ids']).map(gcmId15_), bills: gcmList_(r['List bills']), note: gcmText_(r.Note), kind: gcmText_(r.Kind) };
+  });
+}
+
+/** The groups taken off the platform, for the staff page: { key, name, on, by, why }, the latest first. */
+function gcmOffView_() {
+  return gcmRegAll_().filter(function (r) { return !r.on; }).map(function (r) {
+    return { key: r.key, name: r.name, on: r.offOn, by: r.offBy, why: r.offWhy };
+  }).sort(function (a, b) { return String(b.on).localeCompare(String(a.on)) || a.name.localeCompare(b.name); });
+}
+
+/** Cells of one register row written by header name, a column the tab lacks going on the end. Text, so Sheets never turns
+ *  a date or a code into something else. */
+function gcmRegSet_(n, cells) {
+  var sh = gcmSheet_(GCM.REGISTER);
+  var head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(function (h) { return String(h).trim(); });
+  Object.keys(cells).forEach(function (k) {
+    var c = head.indexOf(k);
+    if (c < 0) { sh.getRange(1, head.length + 1).setValue(k).setFontWeight('bold'); head.push(k); c = head.length - 1; }
+    sh.getRange(n, c + 1).setNumberFormat('@').setValue(cells[k] === undefined || cells[k] === null ? '' : String(cells[k]));
+  });
+}
+
+/** The last 40 changes, kept in a Script property beside the cells on the row: { at, by, group, on, why }. */
+function gcmPlatLog_(entry) {
+  var pr = PropertiesService.getScriptProperties(), list = [];
+  try { list = JSON.parse(pr.getProperty(GCM_PLAT.LOG) || '[]'); } catch (e) { list = []; }
+  list.unshift(entry);
+  pr.setProperty(GCM_PLAT.LOG, JSON.stringify(list.slice(0, GCM_PLAT.LOG_MAX)));
+}
+
+/** gcm.platform: the branch manager or the deputy takes a group off the platform (on false, with a reason) or puts one
+ *  back (on true). Off cancels any letter approved for it; back puts it in front of whoever looks after it again, to be
+ *  checked and approved as any group is. */
+function gcmPlatform_(b) {
+  var who = gcmWho_(b);
+  if (!who.ok) return who;
+  if (who.role !== 'branch' && who.role !== 'deputy') return { ok: false, error: 'Only the branch manager or the branch manager’s assistant takes a group off the platform or puts one back.' };
+  var on = b.on === true || b.on === 'true' || b.on === '1' || b.on === 1, key = gcmCodeKey_(b.group), why = String(b.why || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!key) return { ok: false, error: 'Choose a group.' };
+  if (!on && why.length < 5) return { ok: false, error: 'Say why it is coming off: the team sees it.' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, error: 'The register is being written. Try again in a minute.' };
+  try {
+    var rows = gcmRegAll_(), r = rows.filter(function (x) { return x.key === key; })[0];
+    if (!r) return { ok: false, error: 'That group is not on the Group Register.' };
+    var today = gcmToday_(), when = tDmy_(today);
+    if (!on) {
+      if (!r.on) return { ok: false, error: r.name + ' is already off the platform' + (r.offOn ? ', since ' + r.offOn : '') + '.' };
+      /* a letter approved for it would wait at Monday's run for a group that is no longer there: it is cancelled now */
+      var cancelled = 0;
+      try {
+        var L = gcmLoad_(), g = L.byName[key];
+        if (g) { cancelled = g.queue.filter(function (q) { return q.status === 'queued' && q.for >= L.today; }).length; gcmQueueClose_(g, 'cancelled: taken off the platform by ' + who.name); }
+      } catch (e) {}
+      gcmRegSet_(r._n, { Enabled: 'N', 'Off on': when, 'Off by': who.name, 'Off why': why });
+      gcmPlatLog_({ at: gcmWhen_(new Date()), by: who.name, group: r.name, on: false, why: why });
+      return { ok: true, group: r.name, cancelled: cancelled,
+        said: r.name + ' is off the platform: no letter, reminder or bill goes to it, it cannot sign in, and it is off the staff page. Its history is kept.' +
+          (cancelled ? ' The letter approved for it was cancelled.' : '') };
+    }
+    if (r.on) return { ok: false, error: r.name + ' is already on the platform.' };
+    if (rows.some(function (x) { return x.on && x.key === key && x._n !== r._n; })) return { ok: false, error: 'Another row on the register already carries the name ' + r.name + '.' };
+    gcmRegSet_(r._n, { Enabled: 'Y', 'Off on': '', 'Off by': '', 'Off why': '',
+      Note: (r.note ? r.note + ' ' : '') + 'Back on the platform ' + when + ', by ' + who.name + (r.offOn ? ' (off since ' + r.offOn + ')' : '') + '.' });
+    gcmPlatLog_({ at: gcmWhen_(new Date()), by: who.name, group: r.name, on: true, why: why });
+    return { ok: true, group: r.name,
+      said: r.name + ' is back on the platform. It comes in from Salesforce at the next refresh; nothing goes to it until its letter is approved.' };
+  } finally { try { lock.releaseLock(); } catch (e) {} }
+}
+
+/** A list bill as the register writes it, from what Salesforce holds on a policy or in its List Bill: "01_ADVMA001" (the
+ *  health group's policy) is the register's 01_ADVMA00; "TGM 1588" is TGM1588; S047, B087, K207 as they are. Anything else
+ *  ("TGM Krishna", "012", "CHECK - SE") is not a list bill and is left out. */
+function gcmBillGuess_(s) {
+  var t = String(s || '').toUpperCase().replace(/\s+/g, ' ').trim(), m;
+  if ((m = /^01[_-]([A-Z][A-Z0-9]*?00)\d$/.exec(t))) return '01_' + m[1];
+  if ((m = /^01[_-]([A-Z][A-Z0-9]*)$/.exec(t))) return '01_' + m[1];
+  if ((m = /^TGM ?-? ?(\d{3,5})$/.exec(t))) return 'TGM' + m[1];
+  if (/^[A-Z]{1,3}\d{3}$/.test(t)) return t;
+  return '';
+}
+
+/** Every employer account in Salesforce that could be a group: a business or commercial account holding group life or
+ *  group health records on itself, or pension records carrying a list bill. { acct, name, owner, lines, records, bills
+ *  [{ bill, records, onGroup }], onRegister, offRegister }, the largest first. Read once in ten minutes. */
+function gcmGroupsFind_(p) {
+  var who = gcmWho_(p);
+  if (!who.ok) return who;
+  if (who.role !== 'branch' && who.role !== 'deputy') return { ok: false, error: 'Only the branch manager or the branch manager’s assistant adds a group.' };
+  if (!tSfOn_()) return { ok: false, error: 'Salesforce is not linked to this project.' };
+  var list = gcmGroupsRead_(), rows = gcmRegAll_(), onAcct = {}, offAcct = {}, billOn = {};
+  rows.forEach(function (r) {
+    r.accts.forEach(function (a) { (r.on ? onAcct : offAcct)[a] = r.name; });
+    if (r.on) r.bills.forEach(function (x) { billOn[gcmBillKey_(x)] = r.name; });
+  });
+  return { ok: true, groups: list.map(function (c) {
+    var o = Object.assign({}, c), a = gcmId15_(c.acct);
+    o.onRegister = onAcct[a] || ''; o.offRegister = !o.onRegister ? (offAcct[a] || '') : '';
+    o.bills = (c.bills || []).map(function (x) { return { bill: x.bill, records: x.records, onGroup: billOn[gcmBillKey_(x.bill)] || '' }; });
+    return o;
+  }) };
+}
+
+function gcmGroupsRead_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('gcm-group-finds');
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var types = gcmIn_(GCM_PLAT.TYPES), accts = gcmIn_(GCM_PLAT.ACCOUNT_TYPES), by = {};
+  var acc = function (id, name, owner) {
+    id = String(id || ''); if (!id) return null;
+    name = String(name || '').trim();
+    if (!name || GCM_PLAT.NOT_EMPLOYER.test(name)) return null;
+    return by[id] || (by[id] = { acct: id, name: name, owner: String(owner || ''), lines: {}, records: 0, billCount: {} });
+  };
+  var bill = function (c, s, n) { var b = gcmBillGuess_(s); if (!b) return; c.billCount[b] = (c.billCount[b] || 0) + (Number(n) || 1); };
+  /* the employer's own group life and group health records */
+  gcmQuery_('SELECT Account__c a, Account__r.Name an, Account__r.Owner.Name o, RecordType.Name rt, COUNT(Id) n FROM CLIENT_PORTFOLIO__c ' +
+    "WHERE RecordType.Name IN ('LIFE(GROUP)', 'HEALTH (GROUP)') AND Account__r.RecordType.Name IN (" + accts + ') GROUP BY Account__c, Account__r.Name, Account__r.Owner.Name, RecordType.Name')
+    .forEach(function (r) {
+      var c = acc(r.a, r.an, r.o); if (!c) return;
+      var line = GCM_APP.LINES[String(r.rt || '')] || String(r.rt || '');
+      c.lines[line] = (c.lines[line] || 0) + (Number(r.n) || 0); c.records += Number(r.n) || 0;
+    });
+  /* the list bills on its records, pensions included: a pension employer has nothing else to show */
+  gcmQuery_('SELECT Account__c a, Account__r.Name an, Account__r.Owner.Name o, RecordType.Name rt, List_Bill__c lb, COUNT(Id) n FROM CLIENT_PORTFOLIO__c ' +
+    'WHERE RecordType.Name IN (' + types + ') AND Account__r.RecordType.Name IN (' + accts + ') AND List_Bill__c != null ' +
+    'GROUP BY Account__c, Account__r.Name, Account__r.Owner.Name, RecordType.Name, List_Bill__c')
+    .forEach(function (r) {
+      var c = by[String(r.a || '')];
+      if (!c && String(r.rt || '') === 'PENSION' && gcmBillGuess_(r.lb)) {
+        c = acc(r.a, r.an, r.o); if (!c) return;
+      }
+      if (!c) return;
+      if (String(r.rt || '') === 'PENSION') { c.lines.Pension = (c.lines.Pension || 0) + (Number(r.n) || 0); c.records += Number(r.n) || 0; }
+      bill(c, r.lb, r.n);
+    });
+  /* the group's own policy numbers, which are its list bills by another name (01_ADVMA001, TGM 1588) */
+  gcmQuery_('SELECT Account__c a, POLICY__c pol, COUNT(Id) n FROM CLIENT_PORTFOLIO__c ' +
+    "WHERE RecordType.Name IN ('LIFE(GROUP)', 'HEALTH (GROUP)') AND Account__r.RecordType.Name IN (" + accts + ") AND (POLICY__c LIKE '01%' OR POLICY__c LIKE 'TGM%') " +
+    'GROUP BY Account__c, POLICY__c')
+    .forEach(function (r) { var c = by[String(r.a || '')]; if (c) bill(c, r.pol, r.n); });
+  var list = Object.keys(by).map(function (k) {
+    var c = by[k];
+    c.bills = Object.keys(c.billCount).map(function (b) { return { bill: b, records: c.billCount[b] }; })
+      .sort(function (x, y) { return y.records - x.records || x.bill.localeCompare(y.bill); }).slice(0, GCM_PLAT.BILLS_MAX);
+    delete c.billCount;
+    return c;
+  }).sort(function (x, y) { return (y.records - x.records) || x.name.localeCompare(y.name); });
+  try { var j = JSON.stringify(list); if (j.length < 95000) cache.put('gcm-group-finds', j, GCM_PLAT.CACHE_S); } catch (e) {}
+  return list;
+}
+
+/** gcm.addGroup: the branch manager or the deputy adds one employer to the register as a group: its account, the list
+ *  bills ticked (or typed), match words from its name and a fresh code. Its owner and contact come from Salesforce at the
+ *  next refresh, as for every group, and nothing goes to it until its letter is approved. A group already on the register
+ *  is refused; one taken off is put back instead, with its history and its code. */
+function gcmAddGroup_(b) {
+  var who = gcmWho_(b);
+  if (!who.ok) return who;
+  if (who.role !== 'branch' && who.role !== 'deputy') return { ok: false, error: 'Only the branch manager or the branch manager’s assistant adds a group.' };
+  if (!tSfOn_()) return { ok: false, error: 'Salesforce is not linked to this project.' };
+  var acct = String(b.account || '').trim();
+  if (!/^[A-Za-z0-9]{15,18}$/.test(acct)) return { ok: false, error: 'Choose a company from the list.' };
+  var c = gcmGroupsRead_().filter(function (x) { return gcmId15_(x.acct) === gcmId15_(acct); })[0];
+  if (!c) return { ok: false, error: 'That account holds no group life, group health or pension list bill in Salesforce.' };
+  var raw = Array.isArray(b.bills) ? b.bills : String(b.bills || '').split(/[,;\n]+/), bills = [], seen = {};
+  for (var i = 0; i < raw.length; i++) {
+    var t = String(raw[i] || '').toUpperCase().replace(/\s+/g, ' ').trim();
+    if (!t) continue;
+    if (t.length > 30 || !/^[A-Z0-9][A-Z0-9 _-]*$/.test(t)) return { ok: false, error: '“' + String(raw[i]).slice(0, 30) + '” does not read as a list bill: letters, digits, spaces, _ and - only.' };
+    var k = gcmBillKey_(t);
+    if (k.length < 3 || seen[k]) continue;
+    seen[k] = 1; bills.push(t);
+  }
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, error: 'The register is being written. Try again in a minute.' };
+  try {
+    var rows = gcmRegAll_(), a15 = gcmId15_(acct);
+    var on = rows.filter(function (r) { return r.on && r.accts.indexOf(a15) >= 0; })[0];
+    if (on) return { ok: false, error: c.name + ' is already on the platform, as ' + on.name + '.' };
+    var off = rows.filter(function (r) { return !r.on && r.accts.indexOf(a15) >= 0; })[0];
+    if (off) return { ok: false, offRegister: off.name, error: off.name + ' was taken off the platform' + (off.offOn ? ' on ' + off.offOn : '') + '. Put it back from “Off the platform” instead: it keeps its history and its code.' };
+    var taken = [];
+    rows.filter(function (r) { return r.on; }).forEach(function (r) {
+      r.bills.forEach(function (x) { if (seen[gcmBillKey_(x)]) taken.push(x + ' (' + r.name + ')'); });
+    });
+    if (taken.length) return { ok: false, error: 'Already used by another group: ' + taken.join(', ') + '. Untick it, or take it off that group first.' };
+    var nameTaken = rows.some(function (r) { return r.key === gcmCodeKey_(c.name); });
+    var name = nameTaken ? c.name + ' (group)' : c.name, code = gcmFreshCode_(), match = String(b.match || '').replace(/\s+/g, ' ').trim().slice(0, 120) || gcmMatchFromName_(c.name);
+    gcmRegAppend_({ Group: name, 'Account Ids': c.acct, 'List bills': bills.join(', '), 'Match words': match, Code: code, Enabled: 'Y',
+      Note: 'Employee benefits group. Added from Salesforce on ' + tDmy_(gcmToday_()) + ' by ' + who.name + '.' });
+    gcmPlatLog_({ at: gcmWhen_(new Date()), by: who.name, group: name, on: true, why: 'added' });
+    try { CacheService.getScriptCache().remove('gcm-group-finds'); } catch (e) {}
+    return { ok: true, name: name, bills: bills, match: match,
+      said: name + ' is on the platform' + (bills.length ? '. It signs in with its list bill (' + bills[0] + ') and its access code.' :
+        ', but with no list bill it cannot sign in yet: add one in List bills on the Group Register.') +
+        ' Its owner and contact come in from Salesforce at the next refresh; nothing goes to it until its letter is approved.' };
+  } finally { try { lock.releaseLock(); } catch (e) {} }
 }
 
 /* ── the group's own page ────────────────────────────────────────── */
