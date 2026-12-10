@@ -71,6 +71,11 @@ var QUOTE = {
     'critical-illness': { code: 'QC', line: 'Critical illness',  title: 'Critical illness quote' },
     'key-person':       { code: 'QK', line: 'Key person',        title: 'Key person protection quote' },
     'oas':              { code: 'QO', line: 'OAS enrolment',     title: 'OAS enrolment' },
+    /* Event insurance (10 Dec 2026): Guardian General's own Public Liability
+       Event / Short Term Coverage Request Form, filled in on the client's
+       device and attached to the team's e-mail (pdf: true) and to the
+       client's copy. The page sends it as body.pdf. */
+    'event':            { code: 'QE', line: 'Event insurance',   title: 'Event insurance request', pdf: true },
     'xpress-life':      { code: 'QX', line: 'Xpress Life',       title: 'Xpress Life application' },
     /* The careers page's booking: a confidential conversation with the Branch
        Manager. It goes to him alone, never to the sales support inbox, because
@@ -122,6 +127,7 @@ var QUOTE = {
     'critical-illness': ['for_whom', 'life_dob', 'life_smoke', 'sum_want'],
     'key-person':       ['biz_name', 'kp_count', 'kp_role', 'kp_why', 'sum_want'],
     'oas':              ['emp_name', 'contrib', 'pay_how'],
+    'event':            ['ev_type', 'ev_venue', 'ev_start', 'ev_guests', 'ev_limit'],
     'xpress-life':      ['for_whom', 'life_dob', 'life_smoke', 'sum_want', 'how_finish'],
     'careers':          ['who', 'when_talk', 'note'],
     /* The score first, because it is the one thing that says whether to read
@@ -166,7 +172,7 @@ var QUOTE = {
 
   KIND: {
     'motor': 'quote', 'property': 'quote', 'critical-illness': 'quote',
-    'key-person': 'quote', 'oas': 'enrol', 'xpress-life': 'apply', 'careers': 'talk',
+    'key-person': 'quote', 'event': 'quote', 'oas': 'enrol', 'xpress-life': 'apply', 'careers': 'talk',
     'admin': 'join', 'underwriter': 'join', 'interview': 'prep'
   },
 
@@ -273,6 +279,16 @@ function quoteSubmit_(body) {
   /* The CV, for the one form that takes one. In its own try and BEFORE the
      row is written: a file that will not save must never lose the
      application, so the row records what happened either way. */
+  /* The filled Guardian General form, for the one form that sends it. Kept
+     as a Blob for the two e-mails; a file that is not a real PDF or is over
+     the cap is dropped and the row says so — the answers are on the row and
+     in the e-mail either way. */
+  var pdf = null;
+  if (def.pdf && body && body.pdf) {
+    try { pdf = quoteFormPdf_(ref, body.pdf, name); row['Note'] = 'Form PDF attached'; }
+    catch (e) { quoteLog_(ref, 'pdf-failed', e); row['Note'] = 'Form PDF did not attach (' + String(e.message || e).slice(0, 80) + ') - fill the form from the answers.'; }
+  }
+
   var cv = null;
   if (def.cv && body && body.cv) {
     try { cv = quoteSaveCv_(ref, body.cv, name); }
@@ -286,15 +302,31 @@ function quoteSubmit_(body) {
   /* Both e-mails are in their own try. A mail that will not send must
      never lose the row that is already filed. */
   var told = { team: false, client: false };
-  try { quoteTeamMail_(ref, def, row, answers, now, cv); told.team = true; }
+  try { quoteTeamMail_(ref, def, row, answers, now, cv, pdf); told.team = true; }
   catch (e) { quoteLog_(ref, 'team-mail-failed', e); }
-  try { quoteClientMail_(ref, def, form, row); told.client = true; }
+  try { quoteClientMail_(ref, def, form, row, pdf); told.client = true; }
   catch (e) { quoteLog_(ref, 'client-mail-failed', e); }
 
   quoteLog_(ref, 'filed', def.line + ' · ' + (told.team ? 'team told' : 'TEAM NOT TOLD')
                         + ' · ' + (told.client ? 'client told' : 'CLIENT NOT TOLD'));
 
   return { ok: true, ref: ref, emailed: told.client, cv: !!(cv && cv.url) };
+}
+
+
+/* ============================ the filled form ============================ */
+
+/** The PDF the page built, as a Blob named by the reference. Strict: a real
+ *  PDF (the %PDF header), under 2 MB, or it throws and the caller drops it. */
+function quoteFormPdf_(ref, p, who) {
+  var b64 = String((p && p.data) || '');
+  if (!b64) throw new Error('empty file');
+  if (b64.length / 4 * 3 > 2 * 1024 * 1024) throw new Error('over 2 MB');
+  var bytes = Utilities.base64Decode(b64);
+  if (bytes.length < 100 || bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46)
+    throw new Error('not a PDF');
+  var safe = String(who || 'client').replace(/[^A-Za-z0-9 .-]/g, '').slice(0, 40).trim() || 'client';
+  return Utilities.newBlob(bytes, 'application/pdf', ref + ' - Event coverage request - ' + safe + '.pdf');
 }
 
 
@@ -513,7 +545,7 @@ function quoteEsc_(s) {
  * Internal. Carries a client's name and contact details, so it says so
  * at the foot — the house rule for every internal e-mail that does.
  */
-function quoteTeamMail_(ref, def, row, answers, now, cv) {
+function quoteTeamMail_(ref, def, row, answers, now, cv, pdf) {
   var tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || 'America/Port_of_Spain';
   var when = Utilities.formatDate(now, tz, 'd MMM yyyy, h:mm a');
 
@@ -583,7 +615,8 @@ function quoteTeamMail_(ref, def, row, answers, now, cv) {
        not need any of them opened. */
     subject: 'New ' + def.line + ' request · ' + ref + ' · ' + row['Name']
            + (row['Summary'] ? ' · ' + quoteClean_(row['Summary'], 70) : ''),
-    htmlBody: h
+    htmlBody: h,
+    attachments: pdf ? [pdf] : []
   });
 }
 
@@ -593,7 +626,7 @@ function quoteTeamMail_(ref, def, row, answers, now, cv) {
  * set and adds the confidentiality footer — so this function never
  * duplicates either.
  */
-function quoteClientMail_(ref, def, form, row) {
+function quoteClientMail_(ref, def, form, row, pdf) {
   var kind  = QUOTE.KIND[form] || 'quote';
   var steps = QUOTE.STEPS[kind] || QUOTE.STEPS.quote;
   var first = String(row['Name'] || '').split(' ')[0] || 'there';
@@ -637,10 +670,10 @@ function quoteClientMail_(ref, def, form, row) {
     + '</div></div></div>';
 
   if (typeof clientMail_ === 'function') {
-    clientMail_({ to: row['E-mail'], subject: def.title + ' — your reference ' + ref, htmlBody: h });
+    clientMail_({ to: row['E-mail'], subject: def.title + ' — your reference ' + ref, htmlBody: h, attachments: pdf ? [pdf] : [] });
   } else {
     svcMailSend_({ to: row['E-mail'], name: SVC.FROM_NAME, replyTo: SVC.SUPPORT_EMAIL,
-                        subject: def.title + ' — your reference ' + ref, htmlBody: h });
+                        subject: def.title + ' — your reference ' + ref, htmlBody: h, attachments: pdf ? [pdf] : [] });
   }
 }
 

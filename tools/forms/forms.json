@@ -625,6 +625,283 @@
       "elsewhere": "/xpresslife/",
       "index_cta": "See my rate",
       "_note": "Xpress Life is NOT built here. /xpresslife/ (xpresslife/index.html) is the full application, moved onto the branch site from xpresslifett.com on 29 October 2026: the rate, the five health questions, the Guardian forms, tracking, posting to the Xpress Life Apps Script backend. This form used to ask for a term in years and a smoking answer, neither of which Xpress Life has (it is a 20-pay plan covered to about age 100, priced on age, gender and cover only), and took any amount where only 100K-500K exist. /apply/xpress-life/ is now a stub that forwards to /xpresslife/. Quotes.gs still knows the QX key; nothing posts to it."
+    },
+    {
+      "key": "event",
+      "code": "QE",
+      "dir": "quote/event",
+      "title": "Event insurance request",
+      "line": "Event insurance",
+      "icon": "ticket",
+      "eyebrow": "For your event",
+      "lede": "Fete, concert, fundraiser, sports day or market. Answer Guardian General's own event questions here and we fill in their Public Liability Event form for you and send it to us.",
+      "cta": "Send my event request",
+      "mins": "8 minutes",
+      "note": "Your answers are written onto Guardian General's Public Liability Event / Short Term Coverage Request Form and sent to the branch. A licensed agent reviews it with you and asks for the venue layout. Guardian General decides on cover and the price.",
+      "pdf": {
+        "src": "/quote/event/PL-Event-Short-Term-Form.pdf",
+        "name": "Event-Coverage-Request-Form.pdf"
+      },
+      "sections": [
+        {
+          "name": "The proposer",
+        "icon": "id",
+          "fields": [
+            {
+              "k": "ev_name",
+              "t": "text",
+              "label": "Name of proposer (person, company or committee)",
+              "req": true
+            },
+            {
+              "k": "ev_addr",
+              "t": "text",
+              "label": "Address of proposer",
+              "req": true
+            },
+            {
+              "k": "ev_biz",
+              "t": "textarea",
+              "label": "Business operations / activities",
+              "rows": 2,
+              "req": true,
+              "help": "What the proposer does. A committee or club can say so."
+            }
+          ]
+        },
+        {
+          "name": "The event",
+        "icon": "bolt",
+          "fields": [
+            {
+              "k": "ev_type",
+              "t": "text",
+              "label": "Type of event",
+              "req": true,
+              "w": "s",
+              "ph": "Fete, concert, fundraiser"
+            },
+            {
+              "k": "ev_venue",
+              "t": "text",
+              "label": "Location / venue of event",
+              "req": true,
+              "w": "s"
+            },
+            {
+              "k": "ev_agenda",
+              "t": "textarea",
+              "label": "Full details of activities / agenda for the event",
+              "rows": 4,
+              "req": true,
+              "help": "Performers, rides, food and drink, fireworks, bouncy castles, anything on the programme."
+            },
+            {
+              "k": "ev_cov_from",
+              "t": "date",
+              "label": "Insurance needed from",
+              "req": true,
+              "w": "s",
+              "future": true,
+              "past": false
+            },
+            {
+              "k": "ev_cov_to",
+              "t": "date",
+              "label": "Insurance needed to",
+              "req": true,
+              "w": "s",
+              "future": true,
+              "past": false
+            },
+            {
+              "k": "ev_start",
+              "t": "date",
+              "label": "Event starts (date)",
+              "req": true,
+              "w": "s",
+              "future": true,
+              "past": false
+            },
+            {
+              "k": "ev_end",
+              "t": "date",
+              "label": "Event ends (date)",
+              "req": true,
+              "w": "s",
+              "future": true,
+              "past": false
+            },
+            {
+              "k": "ev_times",
+              "t": "text",
+              "label": "Start and end times",
+              "req": true,
+              "w": "s",
+              "ph": "6:00 pm to 1:00 am"
+            },
+            {
+              "k": "ev_limit",
+              "t": "select",
+              "label": "Limit of liability required (any one accident / any one period)",
+              "req": true,
+              "w": "s",
+              "opts": [
+                "TT$500,000",
+                "TT$1,000,000",
+                "TT$2,000,000",
+                "TT$3,000,000",
+                "TT$5,000,000",
+                "Not sure, advise me"
+              ]
+            },
+            {
+              "k": "ev_guests",
+              "t": "number",
+              "label": "Expected number of attendees / guests",
+              "req": true,
+              "w": "s",
+              "min": 1,
+              "max": 1000000,
+              "ph": "500"
+            },
+            {
+              "k": "ev_sales",
+              "t": "text",
+              "label": "Expected sales / revenue (entrance fees, tickets), if any",
+              "w": "s",
+              "ph": "TT$30,000, or None, free entry"
+            }
+          ]
+        },
+        {
+          "name": "History of the event",
+        "icon": "clock",
+          "fields": [
+            {
+              "k": "ev_prior",
+              "t": "radio",
+              "label": "Was this same event held before?",
+              "req": true,
+              "opts": [
+                "No",
+                "Yes"
+              ]
+            },
+            {
+              "k": "ev_prior_d",
+              "t": "text",
+              "label": "How many years / times?",
+              "showIf": "ev_prior=Yes",
+              "req": true
+            },
+            {
+              "k": "ev_prior_ins",
+              "t": "radio",
+              "label": "Was insurance taken out for it?",
+              "req": true,
+              "opts": [
+                "No",
+                "Yes"
+              ],
+              "showIf": "ev_prior=Yes"
+            },
+            {
+              "k": "ev_prior_ins_d",
+              "t": "textarea",
+              "label": "Insurance details (insurer, policy number, year)",
+              "rows": 2,
+              "showIf": "ev_prior_ins=Yes",
+              "req": true
+            },
+            {
+              "k": "ev_similar",
+              "t": "textarea",
+              "label": "List all, or at least some, of the similar events of this nature held before",
+              "rows": 3,
+              "help": "Name and year. Write None if this is the first."
+            },
+            {
+              "k": "ev_sim_ins",
+              "t": "radio",
+              "label": "Was insurance taken out for those?",
+              "opts": [
+                "No",
+                "Yes"
+              ]
+            },
+            {
+              "k": "ev_sim_ins_d",
+              "t": "textarea",
+              "label": "Insurance details",
+              "rows": 2,
+              "showIf": "ev_sim_ins=Yes",
+              "req": true
+            },
+            {
+              "k": "ev_claims",
+              "t": "textarea",
+              "label": "Full details of losses / claims experience for any prior or current events",
+              "rows": 3,
+              "req": true,
+              "help": "Write None if there have been none."
+            },
+            {
+              "k": "ev_affil",
+              "t": "textarea",
+              "label": "All affiliates / committees, previous and current",
+              "rows": 2,
+              "help": "Organising committees, sponsors or clubs behind the event."
+            }
+          ]
+        },
+        {
+          "name": "Policies and the venue",
+        "icon": "building",
+          "fields": [
+            {
+              "k": "ev_gg",
+              "t": "radio",
+              "label": "Do you have any policies in force with Guardian Group?",
+              "req": true,
+              "opts": [
+                "No",
+                "Yes"
+              ]
+            },
+            {
+              "k": "ev_gg_d",
+              "t": "text",
+              "label": "Policy details",
+              "showIf": "ev_gg=Yes",
+              "req": true,
+              "ph": "Motor, home, life, policy number if you have it"
+            },
+            {
+              "k": "ev_layout",
+              "t": "textarea",
+              "label": "Layout of the venue: where the stage, tents, bars, entrances and exits will be",
+              "rows": 3,
+              "req": true,
+              "help": "In words is fine. If you have a drawn plan, tell us and e-mail it to us after you send this."
+            },
+            {
+              "k": "ev_struct",
+              "t": "textarea",
+              "label": "Temporary structures to be erected: what they are and who is responsible for putting them up",
+              "rows": 3,
+              "req": true,
+              "help": "Stage, tents, scaffolding, rides, lighting rigs. Write None if there are none."
+            },
+            {
+              "k": "ev_extra",
+              "t": "textarea",
+              "label": "Any additional relevant information",
+              "rows": 2
+            }
+          ]
+        }
+      ]
     }
   ],
   "common": {
