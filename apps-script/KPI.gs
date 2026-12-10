@@ -29,7 +29,7 @@
    So the script now says who it is. Bump this in the same commit as any
    change to this file, and /redeploy will tell whoever did the deployment
    whether it worked, without them having to ask anybody. */
-var SCRIPT_VERSION = '2026-12-03a';
+var SCRIPT_VERSION = '2026-12-04a';
 
 var CONFIG = {
   TZ: 'America/Port_of_Spain',
@@ -13808,7 +13808,11 @@ function ffChaseTick_(day, mins) {
   }
   if (!list) return [];
   var people = agentPeople_(), resp = null, sent = 0;
-  list = list.filter(function (x) { return !agentDayOff_(people[x.k]); });   // off the platform: no chase (24 Nov 2026)
+  /* Only the agents who do not log their day (4 Dec 2026, Ricky: "only the ones who are not logging any activities, they are
+   * the ones required to do the fact find, and no emails on progress goes out to them"). An agent who projects and closes
+   * off their day on My workday is already accounted for there and is never chased; the chase is for the agents off the
+   * daily check-in (AGENT_DAY_OFF). This reverses the 24 Nov filter, which did the opposite. */
+  list = list.filter(function (x) { return agentDayOff_(people[x.k]); });
   if (dow === 1 || dow === 2) {
     if (mode === 'preview') {
       if (dow !== 1 || props.getProperty('ff_prev_' + week) || !list.length) return [];
