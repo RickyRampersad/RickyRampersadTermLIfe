@@ -446,8 +446,21 @@
 
     if (!CFG.api) { finish(); return; }
 
+    /* A form that fills in Guardian's own PDF (CFG.pdf, forms/<key>-pdf.js)
+       builds it on this device first and sends it with the answers. A PDF
+       that will not build never stops the request: the answers go without it
+       and the branch fills the form from them. */
+    var pdfStep = (CFG.pdf && window.RRB_PDF)
+      ? Promise.resolve().then(function () {
+          CFG.signer = (body.core && body.core.name) || '';
+          return window.RRB_PDF(body.fields, CFG);
+        }).then(function (p) { body.pdf = p; }).catch(function () {})
+      : Promise.resolve();
+    pdfStep.then(post);
+
+    function post() {
     var ac = ('AbortController' in window) ? new AbortController() : null;
-    var to = setTimeout(function () { if (ac) ac.abort(); }, 12000);
+    var to = setTimeout(function () { if (ac) ac.abort(); }, 20000);
 
     fetch(CFG.api, {
       method: 'POST',
@@ -459,5 +472,6 @@
       .then(function (d) { sent = d && d.ok !== false; ref = (d && d.ref) || ''; })
       .catch(function () { sent = false; })
       .then(function () { clearTimeout(to); finish(); });
+    }
   });
 })();
