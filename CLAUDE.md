@@ -606,7 +606,14 @@ here is its copy for the branch site, with its own MP4, poster and card, so
 neither site depends on the other. It is in the fact find's Sapphire and carries
 the fact find's blue shield, as the film does; swap in `logo-mark.svg` if the
 branch would rather have the gold one. `noindex`, because the figures on it are
-the branch's own. Change the two pages together.
+the branch's own. Change the two pages together. Both carry an **upright cut**
+for phones (`-phone.mp4`), the same film and timeline laid out at 1080×1920:
+a phone held upright starts on it and a button swaps, keeping the place. The
+music is **Western Avenue**, a music-library track the branch chose, slowed 1%
+to 108.7 BPM and looped once on a downbeat so the beat lands on the cuts to "A
+whole new look" and "Live now". The track itself is not in either repository,
+since a library licence covers the film, not the file on its own; ask the branch
+manager for it before re-mixing.
 
 ## The view counter — every page reports, one sheet records
 
