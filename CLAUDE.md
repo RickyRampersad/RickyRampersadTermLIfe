@@ -599,6 +599,15 @@ system.
 Edition` is not in the library, which is why the row carrying the largest figure
 in a case was the one row nothing validated.
 
+**The December 2026 film has a page on both sites** (11 December 2026: "this now
+has to be on the what new and the rickyrampersad/vids … for persons to click the
+link"). factfind360.com/whatsnew is the fact find's own page; `/factfindvid/`
+here is its copy for the branch site, with its own MP4, poster and card, so
+neither site depends on the other. It is in the fact find's Sapphire and carries
+the fact find's blue shield, as the film does; swap in `logo-mark.svg` if the
+branch would rather have the gold one. `noindex`, because the figures on it are
+the branch's own. Change the two pages together.
+
 ## The view counter — every page reports, one sheet records
 
 Every served HTML page carries a `<!-- rrb-views -->` beacon before `</body>`.
