@@ -1,0 +1,26 @@
+{
+  "_read_me": "Copy this file to config.json (same folder) and fill it in. config.json stays on the Mac: it is never committed.",
+
+  "snowflake": {
+    "account": "PASTE-ACCOUNT-IDENTIFIER (the part of your Snowsight address before .snowflakecomputing.com, e.g. abc12345.east-us-2.azure)",
+    "user": "PASTE-YOUR-SNOWFLAKE-USER-NAME",
+    "authenticator": "externalbrowser",
+    "warehouse": "",
+    "role": "",
+    "database": "",
+    "schema": "",
+    "login_timeout": 600
+  },
+
+  "loader": {
+    "url": "PASTE-THE-MORNING-LOADER-/exec-ADDRESS",
+    "key": "PASTE-THE-SAME-LOADER_KEY-AS-THE-SCRIPT-PROPERTY"
+  },
+
+  "reports": [
+    { "name": "pendings",      "sql": "queries/pendings.sql",      "prefix": "Branch Pendings",            "date_column": "FEED_LATEST_POLICY_UPDATE", "max_days_old": 2, "min_rows": 10 },
+    { "name": "portfolio",     "sql": "queries/portfolio.sql",     "prefix": "Branch Portfolio - Updated", "date_column": "",                          "max_days_old": 3, "min_rows": 1000 },
+    { "name": "opportunities", "sql": "queries/opportunities.sql", "prefix": "Opportunities",              "date_column": "",                          "max_days_old": 3, "min_rows": 1 },
+    { "name": "clawbacks",     "sql": "queries/clawbacks.sql",     "prefix": "Clawback",                   "date_column": "",                          "max_days_old": 7, "min_rows": 1 }
+  ]
+}

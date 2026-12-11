@@ -15,3 +15,10 @@ __pycache__/
 # scaffolding, never source: committing one would bring a second copy of the
 # repository into the repository.
 .claude/worktrees/
+
+# The morning load (tools/morning-load): the Mac's own settings, Guardian's
+# queries, the CSVs a dry run saves and the Python environment stay on the Mac.
+tools/morning-load/config.json
+tools/morning-load/queries/
+tools/morning-load/out/
+tools/morning-load/.venv/
