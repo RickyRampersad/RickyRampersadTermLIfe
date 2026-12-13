@@ -1,4 +1,5 @@
 {
+  "_retired": "13 December 2026: all three ad video pages (/buildwithusvideo/, /joinourbranchvideo/, /underwritervideo/) now redirect to their landing pages (/buildwithus/, /joinourbranch/#film, /clientmanager/), which carry the same films. Do not run build-adpages.py; it would overwrite the redirects and bring back the old 678-5821 number and the old apply routes.",
   "_note": "The three recruiting ad pages. Edit this and run build-adpages.py; never edit a generated page. Each ad's own landing page (/buildwithus/, /joinourbranch/, /underwriter/) is hand-written and is NOT generated here.",
   "common": {
     "site": "Ricky Rampersad Branch",
