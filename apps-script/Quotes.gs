@@ -77,12 +77,16 @@ var QUOTE = {
        client's copy. The page sends it as body.pdf. */
     'event':            { code: 'QE', line: 'Event insurance',   title: 'Event insurance request', pdf: true },
     'xpress-life':      { code: 'QX', line: 'Xpress Life',       title: 'Xpress Life application' },
-    /* /apply/life/ (Dec 2026): Guardian Flexi Term application, tap-through,
-       with the indicative premium. Health answers arrive as Yes/No only; the
-       page tells the client not to type medical details, and the advisor takes
-       them privately. No ID, card or account number is asked for. Also files
-       the "team will call you" enquiries (someone else owns or is insured). */
-    'life':             { code: 'QL', line: 'Life application',  title: 'Life cover application' },
+    /* /apply/life/ (Dec 2026): Guardian Flexi Term application, one question
+       per screen, with the indicative premium. A Yes to a health question
+       brings its follow-up details (condition, when, treatment, status,
+       doctor). The full residential address is asked so the team can key it.
+       docs: true lets the page send photos or PDFs of the client's ID (proof
+       of age) and proof of address; they are saved to the private Drive folder
+       QUOTE.DOCS keeps, and only the links go on the row and in the e-mail.
+       No card or account number is ever asked for. Also files the "team will
+       call you" enquiries (someone else owns or is insured). */
+    'life':             { code: 'QL', line: 'Life application',  title: 'Life cover application', docs: true },
     /* The careers page's booking: a confidential conversation with the Branch
        Manager. It goes to him alone, never to the sales support inbox, because
        the person asking may be contracted elsewhere today. */
@@ -123,6 +127,27 @@ var QUOTE = {
              'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx' },
     FOLDER: function () { return (PropertiesService.getScriptProperties()
       .getProperty('QUOTE_CV_FOLDER') || '').trim(); }
+  },
+
+  /* Client documents (ID, proof of address) for a form whose def carries
+     docs:true. Saved to the folder in the QUOTE_DOCS_FOLDER property; if it
+     is not set, the script makes a private folder in its owner's Drive the
+     first time and remembers it. Files stay private to the owner: nothing is
+     shared, and only links go on the row and in the team e-mail. */
+  DOCS: {
+    MAX_FILES: 4,
+    MAX_BYTES: 5 * 1024 * 1024,
+    TYPES: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'image/heif': 'heif', 'application/pdf': 'pdf' },
+    KINDS: { 'id-front': 'ID (front)', 'id-back': 'ID (back)', 'address': 'Proof of address', 'other': 'Other document' },
+    FOLDER_NAME: 'Life applications - client documents',
+    FOLDER: function () {
+      var props = PropertiesService.getScriptProperties();
+      var id = (props.getProperty('QUOTE_DOCS_FOLDER') || '').trim();
+      if (id) return id;
+      var f = DriveApp.createFolder(QUOTE.DOCS.FOLDER_NAME);
+      props.setProperty('QUOTE_DOCS_FOLDER', f.getId());
+      return f.getId();
+    }
   },
 
   /* The line of the summary column, per form: the two or three answers a
@@ -166,7 +191,7 @@ var QUOTE = {
     apply: ['The branch opens your file under this reference straight away.',
             'A licensed agent calls you at the time you chose.',
             'Five health questions, no medical exam, and the cover is issued.'],
-    lifeapply: ['Your advisor checks your answers and prepares Guardian\'s application and declaration, the same working day.',
+    lifeapply: ['Your advisor checks your answers and documents and prepares Guardian\'s application and declaration, the same working day.',
             'You receive it to sign, and your card or account number goes on Guardian\'s payment form at that point.',
             'Guardian reviews it, any medical is booked for you, and your policy documents follow once you are accepted.'],
     join:  ['Mr Rampersad reads it himself, within two working days. Your name and your figures reach nobody else.',
@@ -307,12 +332,21 @@ function quoteSubmit_(body) {
                 : 'CV did not attach (' + ((cv && cv.error) || 'unknown') + ') — ask them to e-mail it.';
   }
 
+  /* Client documents, for a form that takes them. Same rule as the CV: a
+     file that will not save never loses the application; the row says so. */
+  var docs = null;
+  if (def.docs && body && body.docs && Object.prototype.toString.call(body.docs).match(/Array/) && body.docs.length) {
+    docs = quoteSaveDocs_(ref, body.docs, name);
+    var bits = docs.map(function (d) { return d.url ? d.label + ': ' + d.url : d.label + ' did not save (' + d.error + ')'; });
+    row['Note'] = (row['Note'] ? row['Note'] + ' | ' : '') + 'Documents: ' + bits.join(' | ');
+  }
+
   quoteAppend_(sh, row);
 
   /* Both e-mails are in their own try. A mail that will not send must
      never lose the row that is already filed. */
   var told = { team: false, client: false };
-  try { quoteTeamMail_(ref, def, row, answers, now, cv, pdf); told.team = true; }
+  try { quoteTeamMail_(ref, def, row, answers, now, cv, pdf, docs); told.team = true; }
   catch (e) { quoteLog_(ref, 'team-mail-failed', e); }
   try { quoteClientMail_(ref, def, form, row, pdf); told.client = true; }
   catch (e) { quoteLog_(ref, 'client-mail-failed', e); }
@@ -373,6 +407,47 @@ function quoteSaveCv_(ref, cv, who) {
   var blob = Utilities.newBlob(bytes, type, ref + ' - ' + safe + '.' + ext);
   var file = DriveApp.getFolderById(folderId).createFile(blob);
   return { name: file.getName(), url: file.getUrl() };
+}
+
+
+/* ============================ client documents ============================ */
+
+/**
+ * Save the client's documents (ID, proof of address) to the private folder
+ * and give back one { label, name, url } or { label, error } per file. Each
+ * file is checked on its own: type, size, and that the bytes look like the
+ * type claimed. One bad file never stops the others.
+ */
+function quoteSaveDocs_(ref, list, who) {
+  var out = [], folder = null;
+  var safe = String(who || 'client').replace(/[^A-Za-z0-9 .-]/g, '').slice(0, 50).trim() || 'client';
+  list.slice(0, QUOTE.DOCS.MAX_FILES).forEach(function (d, i) {
+    var label = QUOTE.DOCS.KINDS[String((d && d.kind) || '')] || QUOTE.DOCS.KINDS.other;
+    try {
+      var type = String((d && d.type) || '').toLowerCase().split(';')[0];
+      var ext = QUOTE.DOCS.TYPES[type];
+      if (!ext) throw new Error('not a photo or PDF');
+      var b64 = String((d && d.data) || '');
+      var comma = b64.indexOf(',');
+      if (b64.slice(0, 5) === 'data:' && comma > -1) b64 = b64.slice(comma + 1);
+      if (!b64) throw new Error('empty file');
+      if (b64.length / 4 * 3 > QUOTE.DOCS.MAX_BYTES) throw new Error('over 5 MB');
+      var bytes = Utilities.base64Decode(b64);
+      if (bytes.length < 100 || bytes.length > QUOTE.DOCS.MAX_BYTES) throw new Error('wrong size');
+      var b0 = bytes[0] & 255, b1 = bytes[1] & 255;
+      var looks = ext === 'pdf' ? (b0 === 0x25 && b1 === 0x50)
+                : ext === 'jpg' ? (b0 === 0xFF && b1 === 0xD8)
+                : ext === 'png' ? (b0 === 0x89 && b1 === 0x50) : true;
+      if (!looks) throw new Error('file is not what it says');
+      if (!folder) folder = DriveApp.getFolderById(QUOTE.DOCS.FOLDER());
+      var file = folder.createFile(Utilities.newBlob(bytes, type, ref + ' - ' + safe + ' - ' + label + ' ' + (i + 1) + '.' + ext));
+      out.push({ label: label, name: file.getName(), url: file.getUrl() });
+    } catch (e) {
+      quoteLog_(ref, 'doc-failed', label + ': ' + e);
+      out.push({ label: label, error: String(e.message || e).slice(0, 80) });
+    }
+  });
+  return out;
 }
 
 
@@ -555,7 +630,7 @@ function quoteEsc_(s) {
  * Internal. Carries a client's name and contact details, so it says so
  * at the foot — the house rule for every internal e-mail that does.
  */
-function quoteTeamMail_(ref, def, row, answers, now, cv, pdf) {
+function quoteTeamMail_(ref, def, row, answers, now, cv, pdf, docs) {
   var tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || 'America/Port_of_Spain';
   var when = Utilities.formatDate(now, tz, 'd MMM yyyy, h:mm a');
 
@@ -594,6 +669,15 @@ function quoteTeamMail_(ref, def, row, answers, now, cv, pdf) {
           : (cv && cv.error
              ? head('Their CV', 'did not attach (' + quoteEsc_(cv.error) + ') &mdash; ask them to e-mail it')
              : ''))
+    +     (docs && docs.length
+          ? docs.map(function (d) {
+              return '<tr><td style="padding:4px 16px 4px 0;font:400 14px/1.5 Arial,sans-serif;color:#5b6670">'
+                   + quoteEsc_(d.label) + '</td><td style="padding:4px 0;font:600 14px/1.5 Arial,sans-serif;color:#2b3b47">'
+                   + (d.url ? '<a href="' + quoteEsc_(d.url) + '" style="color:#00728d">' + quoteEsc_(d.name) + '</a>'
+                            : 'did not save (' + quoteEsc_(d.error) + ') &mdash; ask the client to send it on WhatsApp')
+                   + '</td></tr>';
+            }).join('')
+          : '')
     +   '</table>'
     +   (row['Summary']
         ? '<div style="margin:18px 0;padding:12px 16px;background:#e8f3f6;border-left:4px solid #00728d;'
