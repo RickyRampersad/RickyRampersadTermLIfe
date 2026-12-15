@@ -77,6 +77,12 @@ var QUOTE = {
        client's copy. The page sends it as body.pdf. */
     'event':            { code: 'QE', line: 'Event insurance',   title: 'Event insurance request', pdf: true },
     'xpress-life':      { code: 'QX', line: 'Xpress Life',       title: 'Xpress Life application' },
+    /* /apply/life/ (Dec 2026): Guardian Flexi Term application, tap-through,
+       with the indicative premium. Health answers arrive as Yes/No only; the
+       page tells the client not to type medical details, and the advisor takes
+       them privately. No ID, card or account number is asked for. Also files
+       the "team will call you" enquiries (someone else owns or is insured). */
+    'life':             { code: 'QL', line: 'Life application',  title: 'Life cover application' },
     /* The careers page's booking: a confidential conversation with the Branch
        Manager. It goes to him alone, never to the sales support inbox, because
        the person asking may be contracted elsewhere today. */
@@ -129,6 +135,7 @@ var QUOTE = {
     'oas':              ['emp_name', 'contrib', 'pay_how'],
     'event':            ['ev_type', 'ev_venue', 'ev_start', 'ev_guests', 'ev_limit'],
     'xpress-life':      ['for_whom', 'life_dob', 'life_smoke', 'sum_want', 'how_finish'],
+    'life':             ['cover_plan', 'cover_cover_amount', 'cover_premium', 'pay_method', 'owner', 'insured'],
     'careers':          ['who', 'when_talk', 'note'],
     /* The score first, because it is the one thing that says whether to read
        the rest now or later; then where they are, and the thing they built. */
@@ -159,6 +166,9 @@ var QUOTE = {
     apply: ['The branch opens your file under this reference straight away.',
             'A licensed agent calls you at the time you chose.',
             'Five health questions, no medical exam, and the cover is issued.'],
+    lifeapply: ['Your advisor checks your answers and prepares Guardian\'s application and declaration, the same working day.',
+            'You receive it to sign, and your card or account number goes on Guardian\'s payment form at that point.',
+            'Guardian reviews it, any medical is booked for you, and your policy documents follow once you are accepted.'],
     join:  ['Mr Rampersad reads it himself, within two working days. Your name and your figures reach nobody else.',
             'If it reads like you, he asks you for one thing: something here you would fix, and how.',
             'Then twenty minutes on the phone — terms and pay openly — and a straight answer either way.'],
@@ -172,7 +182,7 @@ var QUOTE = {
 
   KIND: {
     'motor': 'quote', 'property': 'quote', 'critical-illness': 'quote',
-    'key-person': 'quote', 'event': 'quote', 'oas': 'enrol', 'xpress-life': 'apply', 'careers': 'talk',
+    'key-person': 'quote', 'event': 'quote', 'oas': 'enrol', 'xpress-life': 'apply', 'life': 'lifeapply', 'careers': 'talk',
     'admin': 'join', 'underwriter': 'join', 'interview': 'prep'
   },
 
