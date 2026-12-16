@@ -161,9 +161,10 @@ var QUOTE = {
     MAX_FILES: 8,
     MAX_BYTES: 3 * 1024 * 1024,
     KINDS: { factfind: 'Confidential Fact Find V3.0', decl: 'Guardian Declaration 1', fatca: 'FATCA and CRS self-certification',
-             obm: 'Online Banking Mandate', otc: 'Credit card authorisation (first premium)', answers: 'Application answers' },
-    ORDER: ['factfind', 'decl', 'fatca', 'obm', 'otc', 'answers'],
-    CLIENT: ['factfind', 'decl', 'fatca', 'obm', 'otc']
+             obm: 'Online Banking Mandate', otc: 'Credit card authorisation (first premium)', answers: 'Application answers',
+             specimen: 'Guardian Flexi Term specimen contract' },
+    ORDER: ['factfind', 'decl', 'fatca', 'obm', 'otc', 'answers', 'specimen'],
+    CLIENT: ['factfind', 'decl', 'fatca', 'obm', 'otc', 'specimen']
   },
 
   /* The line of the summary column, per form: the two or three answers a
@@ -228,6 +229,9 @@ var QUOTE = {
   },
 
   BRANCH_TEL: '(868) 226-6461',
+  /* Ricky, 16 Dec 2026: life applicants are given HELP 868, not his own number. */
+  HELP_TEL: 'HELP 868, (868) 435-7868',
+  HELP_TEL_LINK: 'tel:+18684357868',
   HEADERS: ['When', 'Ref', 'Form', 'Line', 'Status', 'Assigned to', 'Name', 'E-mail',
             'Phone', 'Reach', 'Best time', 'Agent named', 'Summary', 'Answers', 'Page', 'Note',
             /* Every answer exactly as it was typed, as JSON, for the hiring board
@@ -793,7 +797,7 @@ function quoteFormsBlock_(filled) {
     + '<div style="font:700 13px/1.4 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Ready for DocuSign</div>'
     + (got.length
        ? 'Attached, filled in from the client\'s answers on Guardian\'s own forms:<ul style="margin:6px 0 8px 18px;padding:0">'
-         + got.map(function (f) { return li(quoteEsc_(f.label) + (f.kind === 'answers' ? ' (for keying Guardian\'s application; not for signing)' : '')); }).join('') + '</ul>'
+         + got.map(function (f) { return li(quoteEsc_(f.label) + (f.kind === 'answers' ? ' (for keying Guardian\'s application; not for signing)' : f.kind === 'specimen' ? ' (for information; not for signing)' : '')); }).join('') + '</ul>'
        : 'No filled forms came with this application. Please prepare Guardian\'s forms from the answers below.<br>')
     + (bad.length ? 'Did not save: ' + bad.map(function (f) { return quoteEsc_(f.label) + ' (' + quoteEsc_(f.error) + ')'; }).join(', ') + '. Fill these from the answers.<br>' : '')
     + 'Card and account numbers are blank on purpose: the client adds them in DocuSign. Please check each form, add the signature and date tabs, and send them to the client by DocuSign. '
@@ -854,8 +858,8 @@ function quoteClientMail_(ref, def, form, row, pdf, filled) {
         ? '<p style="margin:20px 0 0;font:400 14px/1.6 Arial,sans-serif;color:#5b6670">'
           + 'What you told us: ' + quoteEsc_(row['Summary']) + '.</p>' : '')
     +   '<p style="margin:20px 0 0;font:400 15px/1.65 Arial,sans-serif;color:#2b3b47">'
-    +   'Need us sooner, or something has changed? Call the branch on '
-    +   '<a href="tel:+18682266461" style="color:#00728d;font-weight:600">' + QUOTE.BRANCH_TEL + '</a> '
+    +   'Need us sooner, or something has changed? Call ' + (form === 'life' ? '' : 'the branch on ')
+    +   '<a href="' + (form === 'life' ? QUOTE.HELP_TEL_LINK : 'tel:+18682266461') + '" style="color:#00728d;font-weight:600">' + (form === 'life' ? QUOTE.HELP_TEL : QUOTE.BRANCH_TEL) + '</a> '
     +   'or just reply to this e-mail.</p>'
     +   '<p style="margin:22px 0 0;font:400 15px/1.6 Arial,sans-serif;color:#2b3b47">'
     +   'Ricky Rampersad Branch<br><span style="color:#5b6670;font-size:14px">Guardian Life of the Caribbean</span></p>'

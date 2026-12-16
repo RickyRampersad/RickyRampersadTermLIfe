@@ -252,6 +252,51 @@ label.f{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
 .side-prog span{font-size:12.5px;color:var(--mute)}
 .fine svg{width:14px;height:14px;vertical-align:-2px}
 @media (max-width:560px){.journey b{font-size:11px}.cmp-r{grid-template-columns:80px 1fr 110px}.donut{width:120px;height:120px;flex-basis:120px}}
+
+/* v4 */
+.road{list-style:none;margin:0 0 4px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.road li{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.road-n{grid-row:1/3;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:12.5px;font-weight:700}
+.road li>svg{display:none}
+.road b{font-size:13.5px;line-height:1.25}
+.road em{font-style:normal;font-size:12px;color:var(--mute)}
+.ready{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.ready-c{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fbfcfd}
+.ready-c svg{flex:0 0 32px;height:32px;padding:6px;border-radius:9px;background:var(--soft);color:var(--teal2)}
+.ready-c b{display:block;font-size:14px}
+.ready-c span{display:block;font-size:12.5px;color:var(--mute);margin-top:1px}
+.guide{margin-top:16px;border:1px solid #cfe5ee;border-left:4px solid var(--teal2);border-radius:12px;background:linear-gradient(180deg,#f7fbfc,#fff);padding:10px 14px 12px}
+.guide-h{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--teal2);margin-bottom:4px}
+.guide-h svg{width:17px;height:17px}
+.guide-r{display:flex;gap:10px;align-items:center;font-size:14.5px;padding:7px 0;border-top:1px solid #e6eef2}
+.guide-r:first-of-type{border-top:0}
+.guide-r span{flex:1}
+.guide-r::before{content:"";flex:0 0 8px;height:8px;border-radius:50%;background:var(--teal)}
+.guide-r.best::before{background:var(--ok)}
+.guide-r.warn::before{background:var(--warn)}
+.guide-r .chip{min-height:36px;padding:6px 12px;font-size:13.5px;white-space:nowrap}
+.rate{margin-top:18px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fbfcfd}
+.rate-h{font-weight:600;font-size:15px;margin-bottom:10px}
+.rate-s{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+.rate-b{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink)}
+.rate-b span{font-size:24px;line-height:1;color:#e0a526}
+.rate-b em{font-style:normal;font-size:11.5px;color:var(--mute)}
+.rate-b[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset;background:#f6fafc}
+.agent-bar{background:var(--ink);color:#fff;font-size:14px;text-align:center;padding:8px 16px}
+.stepper div:not(.on):not(.ok){opacity:.75}
+@media (prefers-reduced-motion:no-preference){
+  .step{animation:slidein .34s cubic-bezier(.2,.7,.2,1)}
+  @keyframes slidein{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+  .bar i,.cmp-r i,.tl-fill{transform-origin:left center;animation:grow .7s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .yrs-g i.on{animation:pop .4s ease both}
+  .yrs-g i.on:nth-child(n+5){animation-delay:.08s}.yrs-g i.on:nth-child(n+10){animation-delay:.16s}.yrs-g i.on:nth-child(n+15){animation-delay:.24s}
+  @keyframes pop{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}
+  .road li,.ready-c{animation:fade .4s ease both}
+  .guide{animation:fade .35s ease .1s both}
+  .donut circle{transition:stroke-dasharray .6s ease}
+  .stepper div{transition:background .25s,color .25s,border-color .25s}
+}
 a.opt{text-decoration:none;color:inherit}
 .qhead h1:focus{outline:none}
 #failbox{margin-top:14px}
@@ -264,6 +309,152 @@ a.opt{text-decoration:none;color:inherit}
 .rv.ff .rv-h{background:var(--ink);color:#fff}
 .ff-v{font-weight:500;font-size:12.5px;opacity:.8}
 
+/* v5 polish: calmer, simpler corporate look */
+:root{--ground:#f3f5f8;--line:#e1e6ec;--r:10px;--shadow:0 1px 2px rgba(10,51,80,.05)}
+body{font-size:15.5px}
+.top{border-bottom:3px solid var(--teal2)}
+.top-in{padding:14px 20px}
+.top-tel{font-weight:600;font-size:14.5px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:7px 12px;opacity:1}
+.wrap{padding-top:26px;gap:28px}
+/* one slim progress panel instead of two boxes */
+.stepper{background:#fff;border:1px solid var(--line);border-bottom:0;border-radius:var(--r) var(--r) 0 0;margin:0;padding:6px 8px 0;gap:2px}
+.stepper div{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px 8px 8px;font-size:12.5px;font-weight:600;color:#8693a0;justify-content:center}
+.stepper div.on{background:transparent;color:var(--ink);border-bottom-color:var(--ink)}
+.stepper div.ok{background:transparent;color:var(--teal2);border-bottom-color:#b9dce5}
+.stepper div svg{width:16px;height:16px}
+.stepper div:not(.on):not(.ok){opacity:1}
+.bigbar{border-radius:0 0 var(--r) var(--r);border-top:1px solid #eef1f4;box-shadow:none;padding:10px 16px 12px;margin-bottom:16px}
+.bigbar-top{font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:7px}
+.bigbar .progress-track{height:6px;background:#e9eef2}
+.progress-fill{background:var(--teal2)}
+.side-prog{display:none}
+/* cards and headings */
+.card{border-radius:var(--r);box-shadow:var(--shadow);padding:30px 32px}
+@media (max-width:560px){.card{padding:22px 18px}}
+.qhead{gap:14px;margin-bottom:20px}
+.qicon{flex:0 0 44px;height:44px;border-radius:10px;background:var(--ink)}
+.qicon svg{width:22px;height:22px}
+.qhead h1{font-size:23px;font-weight:600;letter-spacing:-.015em}
+.qhead p{font-size:14.5px;line-height:1.5}
+.eyebrow{font-size:11.5px;letter-spacing:.1em;color:var(--mute)}
+/* answers: squared, quieter, clear selected state */
+.chip{border-radius:8px;border-width:1px;font-size:14.5px;padding:9px 16px}
+.big .chip{border-radius:9px;font-size:15.5px}
+.ynbig .chip{border-radius:10px;font-size:16.5px;min-height:56px}
+.chip[aria-pressed="true"]{box-shadow:0 1px 3px rgba(10,51,80,.18)}
+.opt{border-width:1px;border-radius:9px;padding:14px 16px;gap:13px;transition:border-color .15s,box-shadow .15s}
+.opt:hover{border-color:#9fc9d5;box-shadow:0 2px 8px rgba(10,51,80,.06)}
+.opt[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink);background:#f7fafc}
+.opt-ic{flex:0 0 34px;height:34px;border-radius:8px}
+.opt-ic svg{width:18px;height:18px}
+.opt b{font-size:15px}
+.opt span.d{font-size:13.5px;line-height:1.45}
+.big .opt{padding:15px 16px}
+.in,select.in{border-width:1px;border-radius:8px}
+.bar,.rate-b{border-width:1px;border-radius:8px}
+/* buttons */
+.btn{border-radius:8px;font-size:15.5px;padding:12px 22px;min-height:46px}
+.btn-p{background:var(--ink)}
+.btn-p:hover{background:var(--ink2)}
+.btn-o{border-width:1px;border-radius:8px}
+.nav{margin-top:28px;padding-top:18px;border-top-color:#eef1f4}
+/* information boxes */
+.guide{background:#fff;border:1px solid var(--line);border-left:3px solid var(--teal2);border-radius:8px;padding:10px 14px}
+.guide-h{font-size:11.5px;color:var(--ink2)}
+.guide-r{font-size:14px}
+.sug-box,.note,.lock{border-radius:8px;font-size:14px}
+.road li,.ready-c,.form-c,.tl,.rate{border-radius:8px}
+.road-n{background:var(--teal2)}
+.price,.plan{border-radius:var(--r)}
+.plan{box-shadow:var(--shadow)}
+.plan-h{background:var(--ink)}
+.plan-h .v{font-size:28px}
+footer,.foot{font-size:12px}
+@media (prefers-reduced-motion:no-preference){
+  .step{animation:slidein .28s cubic-bezier(.2,.7,.2,1)}
+  @keyframes slidein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+/* v6: shorter application, merged pages, summary graphics */
+.qsub{font-size:16px;font-weight:600;color:var(--ink);margin:26px 0 10px;padding-top:20px;border-top:1px solid #eef1f4;letter-spacing:0}
+.qhead+.qsub{border-top:0;padding-top:0;margin-top:6px}
+.qwhy{font-size:14px;color:var(--mute);margin:-4px 0 12px;line-height:1.5}
+details.more{margin-top:12px;border:1px solid var(--line);border-radius:9px;padding:0 14px;background:#fafbfc}
+details.more summary{cursor:pointer;padding:12px 0;font-size:14.5px;font-weight:600;color:var(--teal2);list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::before{content:"+";display:inline-block;width:18px;font-weight:700}
+details.more[open] summary::before{content:"\2212"}
+details.more[open]{padding-bottom:4px}
+/* one-page health questions */
+.none-btn{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1.5px solid var(--ink);background:var(--ink);color:#fff;border-radius:10px;padding:14px 18px;cursor:pointer;font:inherit;margin:4px 0 16px;transition:background .15s}
+.none-btn:hover{background:var(--ink2)}
+.none-btn svg{width:22px;height:22px;flex:none}
+.none-btn b{display:block;font-size:16px}
+.none-btn em{display:block;font-style:normal;font-size:13px;opacity:.8;margin-top:2px}
+.none-btn[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.hlist{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:13px 16px;border-top:1px solid #eef1f4}
+.hrow:first-child{border-top:0}
+.hrow.no{background:#fbfcfd}
+.hrow.yes{background:#f3f8fa;box-shadow:inset 3px 0 0 var(--teal2)}
+.hrow-q{flex:1 1 320px;display:flex;gap:12px;min-width:0}
+.hrow-q .hrow-n{flex:none;width:24px;height:24px;border-radius:50%;background:#eef2f5;color:var(--mute);font-size:12px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+.hrow.no .hrow-q .hrow-n,.hrow.yes .hrow-q .hrow-n{background:var(--teal2);color:#fff}
+.hrow-q b{display:block;font-size:14.5px;color:var(--ink)}
+.hrow-q>div>span{display:block;font-size:13.5px;color:var(--mute);line-height:1.45}
+.seg{display:flex;flex:none;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg .chip{border:0;border-radius:0;min-height:38px;min-width:64px;padding:6px 14px;margin:0;font-size:14px;box-shadow:none}
+.seg .chip+.chip{border-left:1px solid var(--line)}
+.seg .chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+.hrow-fu{flex:1 1 100%}
+.hrow-fu .fu{margin-top:4px}
+.reqbox{margin-top:6px}
+/* resume and keep-progress */
+.resume{display:flex;align-items:center;gap:12px;background:#f1f7f9;border:1px solid #cfe3ea;border-radius:9px;padding:12px 14px;margin:0 0 20px;font-size:14px;color:var(--ink)}
+.resume svg{width:20px;height:20px;color:var(--teal2);flex:none}
+.resume div{flex:1}
+.resume .btn-o{min-height:36px;padding:6px 14px;font-size:13.5px;flex:none}
+.keepnote{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--mute);margin:12px 4px 0;line-height:1.45}
+.keepnote svg{width:14px;height:14px;flex:none;margin-top:2px}
+.linkb{background:none;border:0;padding:0;font:inherit;color:var(--teal2);text-decoration:underline;cursor:pointer}
+/* review: policy at a glance */
+.glance,.glance *{box-sizing:border-box}
+.glance{border:1px solid var(--line);border-radius:10px;padding:18px 18px 16px;background:linear-gradient(180deg,#f7f9fb,#fff 60%);margin-bottom:6px}
+.gl-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:6px}
+.gl-top div{background:#fff;border:1px solid #e8edf1;border-radius:8px;padding:12px 14px}
+.gl-top span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.gl-top b{display:block;font-size:22px;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums}
+.gl-top em{display:block;font-style:normal;font-size:12.5px;color:var(--mute)}
+.gl-val{margin:14px 0 6px}
+.gl-val-t{font-size:14px;color:var(--ink);margin-bottom:8px}
+.gl-val-bar{display:grid;grid-template-columns:minmax(0,1fr) 64px;align-items:center;gap:10px;margin:5px 0}
+.gl-val-bar i{display:block;height:10px;border-radius:3px;background:#9fc9d6;animation:grow .7s ease-out both;transform-origin:left}
+.gl-val-bar.cv i{background:var(--ink)}
+.gl-val-bar span{font-size:12px;color:var(--mute);white-space:nowrap}
+.gl-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.gl-checks div{display:flex;gap:10px;align-items:center;font-size:13.5px;padding:9px 12px;border-radius:8px;background:#fff;border:1px solid #e8edf1}
+.gl-checks svg{width:18px;height:18px;flex:none}
+.gl-checks .ok svg{color:var(--ok)}
+.gl-checks .todo svg{color:var(--warn)}
+.gl-checks b{display:block;color:var(--ink);font-size:13.5px}
+.gl-checks span{color:var(--mute)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* send: what is being sent */
+.sendsum{display:flex;gap:14px;align-items:center;background:var(--ink);color:#fff;border-radius:10px;padding:16px 18px;margin-bottom:18px}
+.sendsum svg{width:26px;height:26px;flex:none;opacity:.9}
+.sendsum b{display:block;font-size:16px}
+.sendsum span{display:block;font-size:13.5px;opacity:.85;margin-top:2px}
+/* done: what happens next */
+.vtl{position:relative;margin:4px 0 6px}
+.vtl-i{display:flex;gap:14px;position:relative;padding-bottom:18px;animation:slidein .4s ease-out both}
+.vtl-i:nth-child(2){animation-delay:.08s}.vtl-i:nth-child(3){animation-delay:.16s}.vtl-i:nth-child(4){animation-delay:.24s}
+.vtl-i:not(:last-child)::before{content:"";position:absolute;left:19px;top:40px;bottom:2px;width:2px;background:#e1e6ec}
+.vtl-d{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid var(--line);color:var(--mute)}
+.vtl-d svg{width:18px;height:18px}
+.vtl-i.on .vtl-d{background:var(--teal2);border-color:var(--teal2);color:#fff}
+.vtl-i b{display:block;font-size:15px;color:var(--ink);margin-top:2px}
+.vtl-i p{margin:3px 0 0;font-size:14px;color:var(--mute);line-height:1.5}
+@media (max-width:640px){.gl-top{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.gl-top div{padding:10px}.gl-top b{font-size:17px}.gl-checks{grid-template-columns:1fr}.hrow{padding:12px}.seg{margin-left:36px}.resume{flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){.vtl-i,.gl-val-bar i{animation:none}}
 </style>
 </head>
 <body>
@@ -295,9 +486,10 @@ a.opt{text-decoration:none;color:inherit}
       <svg width="34" height="34" viewBox="0 0 88 88" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16b3d3"/><stop offset="1" stop-color="#00728d"/></linearGradient></defs><path d="M44 9L73 21.5V41C73 60.5 60.5 72 44 78.5C27.5 72 15 60.5 15 41V21.5Z" fill="url(#sg)"/><path d="M30 44L39.5 53.5L58 32.5" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>Ricky Rampersad Branch<small>Guardian Life of the Caribbean</small></span>
     </a>
-    <a class="top-tel" href="tel:+18682266461">(868) 226-6461</a>
+    <a class="top-tel" href="tel:+18684357868">HELP 868 (868) 435-7868</a>
   </div>
 </header>
+<div class="agent-bar hidden" id="agentBar">Advisor mode. The client answers every health question personally; you key their answers.</div>
 <div class="preview-bar hidden" id="previewBar">Preview mode. You can go through every step; nothing is sent when you finish.</div>
 
 <main class="wrap">
@@ -323,7 +515,10 @@ var CFG = {
   agentCode: 'A00427', branch: '26000', manager: 'Ricky Rampersad',
   fee: 336, mf: { annual: 1, half: 0.51785, quarter: 0.25893, month: 0.08928 }
 };
+CFG.agent = /[?&]agent=1/.test(location.search);
 if (!CFG.live) document.getElementById('previewBar').classList.remove('hidden');
+if (CFG.agent) { var ab = document.getElementById('agentBar'); if (ab) ab.classList.remove('hidden'); }
+var REDUCE = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var WA_URL = 'https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent(CFG.waStart);
 
 var PLANS = [
@@ -534,8 +729,13 @@ function region(){ if (S.town && S.town !== 'Somewhere else') { for (var i = 0; 
 
 /* ---------- state ---------- */
 var S = { ben:[{}] };
-try { var sv = JSON.parse(sessionStorage.getItem('rrb-life') || 'null'); if (sv && sv.v === 4) S = sv.s; } catch(e){}
-function save(){ try { sessionStorage.setItem('rrb-life', JSON.stringify({ v:4, s:S })); } catch(e){} }
+/* v6: answers are kept on this device for 7 days so a client can come back to finish. Uploaded documents are never kept. */
+var KEEP_DAYS = 7, RESUMED = false, DOCS_AGAIN = false;
+try { var sv = JSON.parse(localStorage.getItem('rrb-life') || 'null');
+  if (sv && sv.v === 6 && sv.t && Date.now() - sv.t < KEEP_DAYS * 864e5) { S = sv.s; RESUMED = !!(S.at && S.at !== 'how'); } else if (sv) localStorage.removeItem('rrb-life'); } catch(e){}
+try { sessionStorage.removeItem('rrb-life'); } catch(e){}
+function save(){ try { localStorage.setItem('rrb-life', JSON.stringify({ v:6, t:Date.now(), s:S })); } catch(e){} }
+function clearSaved(){ try { localStorage.removeItem('rrb-life'); } catch(e){} }
 
 /* ---------- helpers ---------- */
 function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -632,40 +832,127 @@ function priceCard(){
     + '<p class="fine">Indicative premium based on your age today and Guardian\'s current Flexi Term rates, including the $336 yearly policy fee. Guardian confirms the final premium after underwriting.</p>';
 }
 
+/* ---------- guidance: roadmap, what to have ready, and the smart guide ---------- */
+var SEC_MIN = { cover:1, you:2, ben:1, health:1, med:1, pay:1, review:1 };
+function roadmap(){
+  var tot = 0; Object.keys(SEC_MIN).forEach(function(k){ tot += SEC_MIN[k]; });
+  return '<div class="sub-h">Your application, start to finish: about ' + tot + ' minutes</div><ol class="road">'
+    + SECS.slice(1).map(function(s, i){ return '<li style="animation-delay:' + (i * 45) + 'ms"><span class="road-n">' + (i + 1) + '</span>' + ico(s.i) + '<b>' + s.t + '</b><em>' + SEC_MIN[s.id] + ' min</em></li>'; }).join('') + '</ol>';
+}
+function readyList(){
+  var L = [['i-doc','Your ID','National ID, driver\'s permit or passport. A phone photo is fine.'],['i-pin','Proof of address','A utility bill or bank statement from the last 3 months.'],['i-bank','Your bank\'s name','Only the name. You never type an account or card number here.'],['i-team','Your beneficiaries','Their full names, and whether any is under 18.']];
+  return '<div class="sub-h">Have these ready</div><div class="ready">' + L.map(function(x){ return '<div class="ready-c">' + ico(x[0]) + '<div><b>' + x[1] + '</b><span>' + x[2] + '</span></div></div>'; }).join('') + '</div>';
+}
+function reqFor(cover){
+  var a = age(); if (a == null || !cover) return [];
+  var tot = cover + ({ 'Under $500,000':250000, '$500,000 to $1 million':750000, 'Over $1 million':1500000 }[S.otherCover] || 0), out = [];
+  D.sched.forEach(function(r){ if (a >= r[0] && a <= r[1] && tot >= r[2] && tot <= r[3]) out = r[4].slice(); });
+  return out.filter(function(k){ return REQ_NAMES[k]; });
+}
+/* The smart guide: a few plain recommendations worked out from the answers so far. */
+function guide(q){
+  var t = [], a = age(), id = q.id;
+  if (id === 'cover' && S.cover && premium('month') != null) {
+    var i = COVERS.indexOf(S.cover), up = COVERS[i + 1], down = COVERS[i - 1], pm = premium('month');
+    var pu = up ? premiumFor(up, 'month') : null, pd = down ? premiumFor(down, 'month') : null;
+    if (pu != null && pu <= pm) t.push(['best', money(up) + ' costs ' + money(pu, true) + ' a month, ' + (pu < pm ? 'less than' : 'the same as') + ' ' + money(S.cover) + '. Guardian\'s rate per thousand drops at ' + short(up) + ', so you would get ' + money(up - S.cover) + ' more cover for ' + (pu < pm ? money(pm - pu, true) + ' a month less.' : 'the same premium.'), up]);
+    else if (pu != null && pu - pm <= pm * 0.25) t.push(['up', 'For ' + money(pu - pm, true) + ' more a month, ' + money(up) + ' gives your family ' + money(up - S.cover) + ' more.', up]);
+    if (pd != null && pd >= pm) t.push(['warn', money(down) + ' would cost you ' + money(pd, true) + ' a month, so ' + money(S.cover) + ' is the better buy.']);
+    var rq = reqFor(S.cover), rd = down ? reqFor(down) : null;
+    if (rd && rq.length > rd.length) t.push(['info', 'At ' + money(S.cover) + ', Guardian normally asks for ' + rq.length + ' medical item' + (rq.length > 1 ? 's' : '') + '. At ' + money(down) + ' it is ' + (rd.length ? rd.length : 'none') + '. Fewer medicals usually means a faster decision.', down]);
+    var sc = suggestCover(); if (sc && S.cover < sc / 2) t.push(['warn', 'This is under half the usual guide of ten times your yearly income (' + money(sc) + ').']);
+  }
+  if (id === 'plan' && S.plan && a != null) { var p = plan(S.plan), end = p.end || a + p.yrs; if (end < 60 && a < 45) t.push(['info', 'Your cover would end at ' + end + ', before most people retire. Cover to 65 keeps your family protected through your working years.']); }
+  if (id === 'extras' && S.ci !== 'Yes, include a quote') t.push(['info', 'Critical illness cover pays while you are alive, to help with income and treatment costs. A quote commits you to nothing.']);
+  if (id === 'tcia') t.push(['best', 'We recommend Yes. Without it, you have no cover until Guardian accepts your application.']);
+  if (id === 'hstart') t.push(['info', 'A Yes answer does not mean you will be declined. Most Yes answers only need a few details, which we ask straight after.']);
+  if ((id === 'bennow' || id === 'bens') && (S.marital === 'Married' || S.marital === 'Common law') && S.benNow === 'Name them now' && !S.ben.some(function(x){ return x.rel === 'Spouse or partner'; })) t.push(['info', 'You told us you are ' + S.marital.toLowerCase() + '. Many people name their spouse or partner; it is your choice.']);
+  if (id === 'bens' && S.ben.some(function(x){ return x.minor === 'Yes'; })) t.push(['info', 'For a child under 18, naming a trustee now means the money can be paid without delay.']);
+  if (id === 'freq' && S.freq && S.freq !== 'annual' && premium('annual') != null) t.push(['up', 'Paying yearly saves ' + money(premium(S.freq) * ({ month:12, quarter:4, half:2 }[S.freq]) - premium('annual'), true) + ' a year.']);
+  if (id === 'paym' && S.payBy === 'Credit card') t.push(['info', 'Direct debit avoids missed premiums when a card expires or is replaced.']);
+  if (id === 'review') readiness().forEach(function(r){ if (!r[1]) t.push(['warn', r[2]]); });
+  return t;
+}
+function readiness(){
+  return [
+    ['Documents', S.docsLater !== true, 'You chose to send your ID and proof of address later. Applications with them attached move fastest.'],
+    ['Beneficiaries', S.benNow === 'Name them now', 'Your beneficiaries are not named yet. You can name them now, or with your advisor.'],
+    ['Health', answeringNow(), 'Your health questions are still to answer with your advisor. Guardian decides once they are in.']
+  ];
+}
+function guideHtml(q){
+  var t = guide(q); if (!t.length) return '';
+  return '<div class="guide" aria-live="polite"><div class="guide-h">' + ico('i-bulb') + 'Smart guide</div>' + t.map(function(x){
+    return '<div class="guide-r ' + x[0] + '"><span>' + x[1] + '</span>' + (x[2] && x[2] !== S.cover ? '<button type="button" class="chip" data-k="cover" data-v="' + x[2] + '" data-num="1" data-stay="1">Switch to ' + short(x[2]) + '</button>' : '') + '</div>'; }).join('') + '</div>';
+}
+
 /* ---------- the questions, one per screen ---------- */
 var SECS = [
   { id:'start', t:'Start', i:'i-web' }, { id:'cover', t:'Your cover', i:'i-shield' }, { id:'you', t:'About you', i:'i-user' },
   { id:'ben', t:'Beneficiaries', i:'i-team' }, { id:'health', t:'Health', i:'i-heart' }, { id:'med', t:'Medicals', i:'i-doc' },
   { id:'pay', t:'Paying', i:'i-card' }, { id:'review', t:'Review', i:'i-check' }
 ];
-var Q = [];
+var Q = [], OLD = {};
 function add(o){ Q.push(o); }
+/* v6: screens that now share a page with others are kept here and drawn inside the merged screen. */
+function keep(o){ OLD[o.id] = o; }
+function qsub(t){ return '<h2 class="qsub">' + t + '</h2>'; }
+function qwhy(t){ return t ? '<p class="qwhy">' + t + '</p>' : ''; }
+function ynStay(key){ return '<div class="ynbig">' + ['No','Yes'].map(function(v){ return '<button type="button" class="chip" aria-pressed="' + (S[key] === v) + '" data-k="' + key + '" data-v="' + v + '" data-stay="1">' + v + '</button>'; }).join('') + '</div>'; }
+function setOpt(set, icon, title, desc){
+  var on = Object.keys(set).every(function(k){ return S[k] === set[k]; });
+  return '<button type="button" class="opt" aria-pressed="' + on + '" data-set="' + esc(JSON.stringify(set)) + '"><span class="opt-ic">' + ico(icon) + '</span><span><b>' + esc(title) + '</b>' + (desc ? '<span class="d">' + desc + '</span>' : '') + '</span></button>';
+}
+/* One list of Yes or No questions with a single "None of these apply" answer. Each question keeps its own answer for Guardian's forms. */
+function ynList(keys, textOf, group, inline){
+  var open = keys.filter(function(k){ return !S[k]; }).length, anyYes = keys.some(function(k){ return S[k] === 'Yes'; });
+  return '<button type="button" class="none-btn" data-none="' + group + '"' + (open ? '' : ' aria-pressed="' + !anyYes + '"') + '>' + ico('i-check') + '<span><b>' + (anyYes ? 'None of the others apply to me' : 'None of these apply to me') + '</b><em>' + (open ? 'Answers No to the ' + open + ' question' + (open > 1 ? 's' : '') + ' not yet answered' : 'All ' + keys.length + ' answered') + '</em></span></button>'
+    + '<div class="hlist">' + keys.map(function(k, n){
+      return '<div class="hrow' + (S[k] === 'Yes' ? ' yes' : S[k] === 'No' ? ' no' : '') + '"><div class="hrow-q"><span class="hrow-n">' + (n + 1) + '</span><div>' + (textOf(k)[0] ? '<b>' + esc(textOf(k)[0]) + '</b>' : '') + '<span>' + esc(textOf(k)[1]) + '</span></div></div>'
+        + '<div class="seg">' + ['No','Yes'].map(function(v){ return '<button type="button" class="chip" aria-pressed="' + (S[k] === v) + '" data-k="' + k + '" data-v="' + v + '" data-stay="1">' + v + '</button>'; }).join('') + '</div>'
+        + (inline && S[k] === 'Yes' ? '<div class="hrow-fu">' + inline(k) + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+}
+var OCCS = ['Accountant','Administrative assistant','Attorney','Bank officer','Business owner','Cashier','Civil servant','Clerk','Customer service representative','Doctor','Driver','Electrician','Engineer','Insurance agent','IT technician','Manager','Mechanic','Nurse','Office manager','Police officer','Real estate agent','Retail supervisor','Sales representative','Security officer','Teacher','Technician'];
+
 
 add({ id:'how', sec:'start', i:'i-web', t:function(){ return 'Apply for life cover'; },
   why:'Guardian Flexi Term. Choose how you would like to answer. Both reach the same team and give the same result.',
   body:function(){ return '<div class="opts big">'
-    + opt('how','Online','i-web','Answer online, here','Tap through one question at a time and see your premium as you go. About ten minutes.')
+    + opt('how','Online','i-web','Answer online, here','Short pages, mostly taps, and your premium as you go. About eight minutes.')
     + '<a class="opt" href="' + WA_URL + '" target="_blank" rel="noopener"><span class="opt-ic">' + ico('i-chat') + '</span><span><b>Answer on WhatsApp</b><span class="d">Opens WhatsApp with "Start" ready to send to HELP 868, (868) 435-7868. Our assistant asks the same questions in the chat.</span></span></a>'
-    + '<a class="opt" href="tel:+18682266461"><span class="opt-ic">' + ico('i-phone') + '</span><span><b>Speak with an advisor first</b><span class="d">Call the branch on (868) 226-6461.</span></span></a></div>'
-    + '<div class="sub-h">How it works</div>' + journey(0)
+    + '<a class="opt" href="tel:+18684357868"><span class="opt-ic">' + ico('i-phone') + '</span><span><b>Speak with an advisor first</b><span class="d">Call HELP 868 on (868) 435-7868.</span></span></a></div>'
+    + roadmap() + readyList()
+    + '<div class="sub-h">After you send it</div>' + journey(0)
     + '<p class="fine">Nothing is signed on this page. You never type a card or bank account number here.</p>'; },
   ok:function(){ return S.how === 'Online'; } });
-add({ id:'with', sec:'start', i:'i-team', t:function(){ return 'Who would you like to apply with?'; },
+keep({ id:'with', sec:'start', i:'i-team', t:function(){ return 'Who would you like to apply with?'; },
   body:function(){ return '<div class="opts big">' + opt('withWho','Direct','i-team','Apply direct with Ricky Rampersad and his team','Your application goes straight to the Branch Manager and his team, Branch 26000.')
     + opt('withWho','My own Guardian advisor','i-user','I already have a Guardian advisor','We pass your application to them.', true) + '</div>'
     + (S.withWho === 'My own Guardian advisor' ? input('advName', 'Your advisor\'s name', 'text', 'The name on their card') : ''); },
   ok:function(){ return S.withWho === 'Direct' || (S.withWho === 'My own Guardian advisor' && (S.advName||'').trim().length > 1); } });
-add({ id:'advice', sec:'start', i:'i-bulb', t:function(){ return 'What kind of advice would you like?'; },
+keep({ id:'advice', sec:'start', i:'i-bulb', t:function(){ return 'What kind of advice would you like?'; },
   why:'A full review looks at your whole family and finances. Product advice only keeps to this life cover.',
   body:function(){ return chips('advice', ['Product advice only','A full financial review'], { sug:'Product advice only', big:true })
     + (S.advice === 'A full financial review' ? note('Your advisor will take you through a full fact find. You can carry on here either way.') : ''); },
   ok:function(){ return !!S.advice; } });
-add({ id:'owner', sec:'start', i:'i-doc', t:function(){ return 'Who will own the policy?'; }, why:'The owner pays the premiums and makes decisions about the policy.',
+keep({ id:'owner', sec:'start', i:'i-doc', t:function(){ return 'Who will own the policy?'; }, why:'The owner pays the premiums and makes decisions about the policy.',
   body:function(){ return '<div class="opts big">' + opt('owner','Me','i-user','Me','') + opt('owner','Someone else','i-team','Someone else','For example, a parent or spouse who will pay.') + opt('owner','A company','i-building','A company','Key person or business cover.') + '</div>'; },
   ok:function(){ return !!S.owner; } });
-add({ id:'insured', sec:'start', i:'i-shield', t:function(){ return 'Who is being insured?'; }, why:'The insured person is the one whose life is covered.',
+keep({ id:'insured', sec:'start', i:'i-shield', t:function(){ return 'Who is being insured?'; }, why:'The insured person is the one whose life is covered.',
   body:function(){ return '<div class="opts big">' + opt('insured','Me','i-user','Me','I am 18 or over.') + opt('insured','Another adult','i-team','Another adult','A spouse, partner or family member aged 18 or over.') + opt('insured','My child','i-child','My child under 18','') + '</div>'; },
   ok:function(){ return !!S.insured; } });
+add({ id:'with', sec:'start', i:'i-team', t:function(){ return 'Who would you like to apply with?'; },
+  body:function(){ return OLD['with'].body() + qsub('What kind of advice would you like?') + qwhy(OLD.advice.why) + OLD.advice.body(); },
+  ok:function(){ return OLD['with'].ok() && !!S.advice; } });
+add({ id:'whofor', sec:'start', i:'i-shield', t:function(){ return 'Whose life is being covered?'; }, why:'The insured person is the one whose life is covered. The owner pays the premiums and makes decisions about the policy.',
+  body:function(){ return '<div class="opts big">'
+    + setOpt({ owner:'Me', insured:'Me' }, 'i-user', 'My own life, and I own the policy', 'I am 18 or over and I will pay for it.')
+    + setOpt({ owner:'Someone else', insured:'Me' }, 'i-team', 'My life, but someone else will own and pay for it', 'For example, a parent or spouse.')
+    + setOpt({ owner:'Me', insured:'Another adult' }, 'i-team', 'Another adult\'s life', 'A spouse, partner or family member aged 18 or over.')
+    + setOpt({ owner:'Me', insured:'My child' }, 'i-child', 'My child under 18', '')
+    + setOpt({ owner:'A company', insured:'Me' }, 'i-building', 'Business or key person cover', 'A company will own the policy.') + '</div>'; },
+  ok:function(){ return !!S.owner && !!S.insured; } });
 add({ id:'callback', sec:'start', i:'i-phone', show:function(){ return S.owner && S.insured && !routeOk(); }, send:'callback',
   t:function(){ return 'The team will take it from here'; },
   why:'',
@@ -680,7 +967,7 @@ add({ id:'callback', sec:'start', i:'i-phone', show:function(){ return S.owner &
       + '<div class="field"><label class="f">Best time to call</label>' + chips('when', ['Morning','Afternoon','Evening'], { stay:true }) + '</div>'; },
   ok:function(){ return (S.first||'').trim().length > 1 && hasPhone() && hasMail() && !!S.when; } });
 
-add({ id:'dob', sec:'cover', i:'i-cal', t:function(){ return 'What is your date of birth?'; }, why:'Your age sets the rate. Online applications are for ages 18 to 74.',
+keep({ id:'dob', sec:'cover', i:'i-cal', t:function(){ return 'What is your date of birth?'; }, why:'Your age sets the rate. Online applications are for ages 18 to 74.',
   body:function(){
     var yrs = [], y = new Date().getFullYear(); for (var i = y - 18; i >= y - 74; i--) yrs.push(i);
     var a = age();
@@ -688,12 +975,15 @@ add({ id:'dob', sec:'cover', i:'i-cal', t:function(){ return 'What is your date 
       + '<select class="in" data-sel="dobD" aria-label="Day"><option value="">Day</option>' + Array.apply(null, Array(31)).map(function(_, i){ return '<option' + (S.dobD === i+1 ? ' selected' : '') + ' value="' + (i+1) + '">' + (i+1) + '</option>'; }).join('') + '</select>'
       + '<select class="in" data-sel="dobM" aria-label="Month"><option value="">Month</option>' + MONTHS.map(function(m, i){ return '<option' + (S.dobM === i ? ' selected' : '') + ' value="' + i + '">' + m + '</option>'; }).join('') + '</select>'
       + '<select class="in" data-sel="dobY" aria-label="Year"><option value="">Year</option>' + yrs.map(function(v){ return '<option' + (S.dobY === v ? ' selected' : '') + ' value="' + v + '">' + v + '</option>'; }).join('') + '</select></div>'
-      + (a != null ? (a >= 18 && a <= 74 ? '<p class="saved">' + ico('i-check') + 'You are ' + a + '.</p>' : note('Online applications are for ages 18 to 74. Please call the branch on (868) 226-6461.', true)) : ''); },
+      + (a != null ? (a >= 18 && a <= 74 ? '<p class="saved">' + ico('i-check') + 'You are ' + a + '.</p>' : note('Online applications are for ages 18 to 74. Please call HELP 868 on (868) 435-7868.', true)) : ''); },
   ok:function(){ var a = age(); return a != null && a >= 18 && a <= 74; } });
-add({ id:'sex', sec:'cover', i:'i-user', t:function(){ return 'Are you female or male?'; }, body:function(){ return chips('sex', ['Female','Male'], { big:true }); }, ok:function(){ return !!S.sex; } });
-add({ id:'smoke', sec:'cover', i:'i-info', t:function(){ return 'Have you used tobacco or nicotine in the last 12 months?'; },
+keep({ id:'sex', sec:'cover', i:'i-user', t:function(){ return 'Are you female or male?'; }, body:function(){ return chips('sex', ['Female','Male'], { big:true }); }, ok:function(){ return !!S.sex; } });
+keep({ id:'smoke', sec:'cover', i:'i-info', t:function(){ return 'Have you used tobacco or nicotine in the last 12 months?'; },
   why:'Cigarettes, cigars, vaping, and nicotine patches or gum all count. Guardian checks this, and a wrong answer can stop a claim being paid.',
   body:function(){ return bigYN('smoke'); }, ok:function(){ return !!S.smoke; } });
+add({ id:'about', sec:'cover', i:'i-cal', t:function(){ return 'A few details that set your premium'; }, why:'Online applications are for ages 18 to 74.',
+  body:function(){ return qsub('Your date of birth') + OLD.dob.body() + qsub('Are you female or male?') + OLD.sex.body() + qsub(OLD.smoke.t()) + qwhy(OLD.smoke.why) + OLD.smoke.body(); },
+  ok:function(){ return OLD.dob.ok() && !!S.sex && !!S.smoke; } });
 add({ id:'income', sec:'cover', i:'i-bank', t:function(){ return 'About how much do you earn a month?'; }, why:'We use this only to suggest a cover amount.',
   body:function(){ return chips('income', INCOME.map(function(i){ return i.k; }), { big:true }); }, ok:function(){ return !!S.income; } });
 add({ id:'plan', sec:'cover', i:'i-cal', t:function(){ return 'How long would you like cover for?'; }, why:'Most people choose cover that lasts until their children are grown or their mortgage is paid.',
@@ -708,49 +998,68 @@ add({ id:'cover', sec:'cover', i:'i-shield', t:function(){ return 'How much cove
     var sc = suggestCover();
     return (sc ? sug('A common guide is about ten times your yearly income. For you that is about ' + money(sc) + '.') : '') + coverChart(sc) + (S.cover ? yearsOfIncome() + priceCard() : ''); },
   ok:function(){ return !!S.cover && premium('annual') != null; } });
-add({ id:'ci', sec:'cover', i:'i-heart', t:function(){ return 'Would you like a quote for critical illness cover too?'; },
+keep({ id:'ci', sec:'cover', i:'i-heart', t:function(){ return 'Would you like a quote for critical illness cover too?'; },
   why:'It pays a lump sum if you are diagnosed with a serious illness such as a heart attack, stroke or cancer. Your advisor prices it with you.',
   body:function(){ return chips('ci', ['No, thank you','Yes, include a quote'], { big:true }); }, ok:function(){ return !!S.ci; } });
-add({ id:'adb', sec:'cover', i:'i-shield', t:function(){ return 'And a quote for accidental death cover?'; }, why:'An extra amount paid if death is caused by an accident. Your advisor prices it with you.',
+keep({ id:'adb', sec:'cover', i:'i-shield', t:function(){ return 'And a quote for accidental death cover?'; }, why:'An extra amount paid if death is caused by an accident. Your advisor prices it with you.',
   body:function(){ return chips('adb', ['No, thank you','Yes, include a quote'], { big:true }); }, ok:function(){ return !!S.adb; } });
 
-add({ id:'name', sec:'you', i:'i-user', t:function(){ return 'What is your name?'; }, why:'As it appears on your ID.',
+add({ id:'extras', sec:'cover', i:'i-heart', t:function(){ return 'Would you like quotes for extra cover?'; }, why:'Optional. Your advisor prices these with you, and a quote commits you to nothing.',
+  body:function(){ return qsub('Critical illness cover') + qwhy(OLD.ci.why) + OLD.ci.body() + qsub('Accidental death cover') + qwhy(OLD.adb.why) + OLD.adb.body(); },
+  ok:function(){ return !!S.ci && !!S.adb; } });
+keep({ id:'name', sec:'you', i:'i-user', t:function(){ return 'What is your name?'; }, why:'As it appears on your ID.',
   body:function(){ return '<div class="grid2">' + input('first','First name','text','',' autocomplete="given-name"') + input('last','Last name','text','',' autocomplete="family-name"') + '</div>'; },
   ok:function(){ return (S.first||'').trim().length > 1 && (S.last||'').trim().length > 1; } });
-add({ id:'contact', sec:'you', i:'i-phone', t:function(){ return 'Thanks' + (first() ? ', ' + esc(first()) : '') + '. How can we reach you?'; },
+keep({ id:'contact', sec:'you', i:'i-phone', t:function(){ return 'Thanks' + (first() ? ', ' + esc(first()) : '') + '. How can we reach you?'; },
   body:function(){ return input('mobile','Mobile number','tel','868 000 0000',' autocomplete="tel" inputmode="tel"') + input('email','E-mail address','email','',' autocomplete="email"'); },
   ok:function(){ return hasPhone() && hasMail(); } });
-add({ id:'addr', sec:'you', i:'i-pin', t:function(){ return 'What is your home address?'; }, why:'As it appears on your proof of address. It also helps us find the medical provider nearest to you.',
+keep({ id:'addr', sec:'you', i:'i-pin', t:function(){ return 'What is your home address?'; }, why:'As it appears on your proof of address. It also helps us find the medical provider nearest to you.',
   body:function(){
     var t = townList();
     return input('addr1','House or apartment number and street','text','For example, 12 Main Road',' autocomplete="address-line1"')
-      + input('addr2','Area, village or estate (optional)','text','For example, Lange Park',' autocomplete="address-line2"')
       + '<div class="grid2"><div class="field"><label class="f" for="f-town">Town or city</label><select class="in" id="f-town" data-sel="town"><option value="">Choose your town</option>'
       + Object.keys(t).map(function(r){ return '<optgroup label="' + esc(r) + '">' + t[r].map(function(x){ return '<option' + (S.town === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</optgroup>'; }).join('')
-      + '<option' + (S.town === 'Somewhere else' ? ' selected' : '') + '>Somewhere else</option></select></div>'
-      + input('postal','Postal code (optional)','text','6 digits',' inputmode="numeric" maxlength="6" autocomplete="postal-code"') + '</div>'
+      + '<option' + (S.town === 'Somewhere else' ? ' selected' : '') + '>Somewhere else</option></select></div></div>'
+      + '<details class="more"' + (S.addr2 || S.postal ? ' open' : '') + '><summary>Add your area or postal code (optional)</summary><div class="grid2">'
+      + input('addr2','Area, village or estate','text','For example, Lange Park',' autocomplete="address-line2"')
+      + input('postal','Postal code','text','6 digits',' inputmode="numeric" maxlength="6" autocomplete="postal-code"') + '</div></details>'
       + (S.town === 'Somewhere else' ? input('townOther','Your town or city','text','') + '<div class="field"><label class="f">Which part of the country?</label>' + chips('region', Object.keys(t), { stay:true }) + '</div>' : '')
       + (S.postal && !/^\d{6}$/.test(S.postal) ? note('A postal code in Trinidad and Tobago has 6 digits.', true) : ''); },
   ok:function(){ return (S.addr1||'').trim().length > 3 && !!S.town && (S.town !== 'Somewhere else' || ((S.townOther||'').trim().length > 1 && !!S.region)) && (!S.postal || /^\d{6}$/.test(S.postal)); } });
-add({ id:'mail', sec:'you', i:'i-doc', t:function(){ return 'Should Guardian post letters to this address?'; },
+keep({ id:'mail', sec:'you', i:'i-doc', t:function(){ return 'Should Guardian post letters to this address?'; },
   body:function(){ return chips('mailSame', ['Yes, use my home address','No, use a different address'], { big:true, stay:true })
     + (S.mailSame === 'No, use a different address' ? input('mailAddr','Mailing address','text','Street, area and town') : ''); },
   ok:function(){ return S.mailSame === 'Yes, use my home address' || (S.mailSame === 'No, use a different address' && (S.mailAddr||'').trim().length > 5); } });
-add({ id:'marital', sec:'you', i:'i-team', t:function(){ return 'What is your marital status?'; }, body:function(){ return chips('marital', ['Single','Married','Common law','Divorced','Widowed'], { big:true }); }, ok:function(){ return !!S.marital; } });
-add({ id:'employ', sec:'you', i:'i-building', t:function(){ return 'Which describes your work?'; }, body:function(){ return chips('employ', ['Employed','Self-employed','Retired','Student','Not working'], { big:true }); }, ok:function(){ return !!S.employ; } });
-add({ id:'occ', sec:'you', i:'i-building', show:function(){ return S.employ === 'Employed' || S.employ === 'Self-employed'; }, t:function(){ return 'What is your job title?'; },
+add({ id:'contact', sec:'you', i:'i-user', t:function(){ return 'Your name and contact details'; }, why:'Your name as it appears on your ID.',
+  body:function(){ return OLD.name.body() + '<div class="grid2">' + input('mobile','Mobile number','tel','868 000 0000',' autocomplete="tel" inputmode="tel"') + input('email','E-mail address','email','',' autocomplete="email"') + '</div>'; },
+  ok:function(){ return OLD.name.ok() && OLD.contact.ok(); } });
+add({ id:'addr', sec:'you', i:'i-pin', t:function(){ return 'Your home address'; }, why:OLD.addr.why,
+  body:function(){ return OLD.addr.body() + qsub('Should Guardian post letters to this address?') + chips('mailSame', ['Yes, use my home address','No, use a different address'], { big:true })
+    + (S.mailSame === 'No, use a different address' ? input('mailAddr','Mailing address','text','Street, area and town') : ''); },
+  ok:function(){ return OLD.addr.ok() && OLD.mail.ok(); } });
+keep({ id:'marital', sec:'you', i:'i-team', t:function(){ return 'What is your marital status?'; }, body:function(){ return chips('marital', ['Single','Married','Common law','Divorced','Widowed'], { big:true }); }, ok:function(){ return !!S.marital; } });
+keep({ id:'employ', sec:'you', i:'i-building', t:function(){ return 'Which describes your work?'; }, body:function(){ return chips('employ', ['Employed','Self-employed','Retired','Student','Not working'], { big:true }); }, ok:function(){ return !!S.employ; } });
+keep({ id:'occ', sec:'you', i:'i-building', show:function(){ return S.employ === 'Employed' || S.employ === 'Self-employed'; }, t:function(){ return 'What is your job title?'; },
   body:function(){ return input('occupation','Job title','text','For example, accountant'); }, ok:function(){ return (S.occupation||'').trim().length > 1; } });
-add({ id:'idtype', sec:'you', i:'i-doc', t:function(){ return 'Which ID will you use?'; }, why:'Your ID is also your proof of age. You upload a photo of it next; there is no need to type its number.',
+keep({ id:'idtype', sec:'you', i:'i-doc', t:function(){ return 'Which ID will you use?'; }, why:'Your ID is also your proof of age. You upload a photo of it next; there is no need to type its number.',
   body:function(){ return chips('idType', ['National ID','Driver\'s permit','Passport'], { big:true }); }, ok:function(){ return !!S.idType; } });
 
-add({ id:'docs', sec:'you', i:'i-doc', t:function(){ return 'Upload your documents'; }, why:'Guardian needs these with every application. A phone photo is fine.',
+add({ id:'life', sec:'you', i:'i-building', t:function(){ return 'Your family and work'; },
+  body:function(){ return qsub('Your marital status') + OLD.marital.body() + qsub('Which describes your work?') + OLD.employ.body()
+    + (OLD.occ.show() ? qsub('Your job title') + input('occupation','Job title','text','Start typing, for example Accountant',' list="occ-list" autocomplete="organization-title"') + '<datalist id="occ-list">' + OCCS.map(function(o){ return '<option value="' + esc(o) + '">'; }).join('') + '</datalist>' : ''); },
+  ok:function(){ return !!S.marital && !!S.employ && (!OLD.occ.show() || OLD.occ.ok()); } });
+keep({ id:'docs', sec:'you', i:'i-doc', t:function(){ return 'Upload your documents'; }, why:'Guardian needs these with every application. A phone photo is fine.',
   body:function(){ return '<div class="upls">' + DOCKINDS.filter(function(d){ return !d.show || d.show(); }).map(docCard).join('') + '</div>'
     + '<div class="chips" style="margin-top:14px"><button type="button" class="chip" aria-pressed="' + (S.docsLater === true) + '" data-later="1">I will send them later on WhatsApp</button></div>'
     + '<p class="fine">' + ico('i-lock') + ' Your documents go only to the branch, are kept in a private folder, and are used only for this application.</p>'; },
   ok:docsOk });
-add({ id:'bennow', sec:'ben', i:'i-team', t:function(){ return 'Who should receive the money?'; }, why:'Your beneficiaries receive the payment if you die while the policy is in force. You can change them later.',
+add({ id:'docs', sec:'you', i:'i-doc', t:function(){ return 'Your ID and proof of address'; }, why:OLD.docs.why,
+  body:function(){ return qsub('Which ID will you use?') + qwhy('Your ID is also your proof of age. There is no need to type its number.') + chips('idType', ['National ID','Driver\'s permit','Passport'], { big:true, stay:true })
+    + (S.idType ? qsub('Upload your documents') + OLD.docs.body() : ''); },
+  ok:function(){ return !!S.idType && docsOk(); } });
+keep({ id:'bennow', sec:'ben', i:'i-team', t:function(){ return 'Who should receive the money?'; }, why:'Your beneficiaries receive the payment if you die while the policy is in force. You can change them later.',
   body:function(){ return chips('benNow', ['Name them now','Decide with my advisor'], { sug:'Name them now', big:true }); }, ok:function(){ return !!S.benNow; } });
-add({ id:'bens', sec:'ben', i:'i-team', show:function(){ return S.benNow === 'Name them now'; }, t:function(){ return 'Your beneficiaries'; },
+keep({ id:'bens', sec:'ben', i:'i-team', show:function(){ return S.benNow === 'Name them now'; }, t:function(){ return 'Your beneficiaries'; },
   body:function(){
     var h = '';
     S.ben.forEach(function(b, i){
@@ -771,49 +1080,69 @@ add({ id:'bens', sec:'ben', i:'i-team', show:function(){ return S.benNow === 'Na
     return h; },
   ok:function(){ return S.ben.every(function(b){ return b.rel && (b.name||'').trim().length > 1 && b.minor; }) && (S.ben.length < 2 || !!S.benShare); } });
 
-add({ id:'hhow', sec:'health', i:'i-heart', t:function(){ return 'How would you like to answer the health questions?'; },
+add({ id:'bennow', sec:'ben', i:'i-team', t:OLD.bennow.t, why:OLD.bennow.why,
+  body:function(){ return OLD.bennow.body() + (S.benNow === 'Name them now' ? '<div class="sub-h">Your beneficiaries</div>' + OLD.bens.body() : ''); },
+  ok:function(){ return !!S.benNow && (S.benNow !== 'Name them now' || OLD.bens.ok()); } });
+keep({ id:'hhow', sec:'health', i:'i-heart', t:function(){ return 'How would you like to answer the health questions?'; },
   why:'Guardian bases its decision on these answers. Either way they are kept confidential and used only for this application.',
   body:function(){ return tiles([['i-heart', String(healthKeys().length), 'Yes or No questions'], ['i-cal', '3 minutes', 'about how long it takes'], ['i-lock', 'Private', 'seen only by your advisor and Guardian']])
     + chips('hHow', ['Answer them now','Answer them with my advisor'], { sug:'Answer them now', big:true })
     + (S.hHow === 'Answer them with my advisor' ? note('Your advisor goes through the health questions with you by phone or in person before you sign.') : ''); },
   ok:function(){ return !!S.hHow; } });
-add({ id:'self', sec:'health', i:'i-user', show:function(){ return S.hHow === 'Answer them now'; }, t:function(){ return 'Before you start'; },
+keep({ id:'self', sec:'health', i:'i-user', show:function(){ return S.hHow === 'Answer them now'; }, t:function(){ return 'Before you start'; },
   why:'The health questions must be answered by the person being insured.',
-  body:function(){ return '<div class="chips big"><button type="button" class="chip" aria-pressed="' + (S.self === true) + '" data-self="1">I am ' + esc(((S.first||'') + ' ' + (S.last||'')).trim()) + ', and I am answering these myself</button></div>'; },
+  body:function(){ return '<div class="chips big"><button type="button" class="chip" aria-pressed="' + (S.self === true) + '" data-self="1">' + (CFG.agent ? esc(((S.first||'') + ' ' + (S.last||'')).trim()) + ' is with me and is answering these questions personally. I am only keying the answers.' : 'I am ' + esc(((S.first||'') + ' ' + (S.last||'')).trim()) + ', and I am answering these myself') + '</button></div>'; },
   ok:function(){ return S.self === true; } });
-add({ id:'hw', sec:'health', i:'i-user', show:answeringNow, t:function(){ return 'Your height and weight'; },
+keep({ id:'hw', sec:'health', i:'i-user', show:answeringNow, t:function(){ return 'Your height and weight'; },
   body:function(){
     var ft = []; for (var f = 4; f <= 7; f++) for (var i = 0; i < 12; i++) if (!(f === 4 && i < 6) && !(f === 7 && i > 0)) ft.push(f + "' " + i + '"');
     var lb = []; for (var w = 90; w <= 400; w += 5) lb.push(w + ' lb');
     return '<div class="grid2"><select class="in" data-sel="height" aria-label="Height"><option value="">Height</option>' + ft.map(function(v){ return '<option' + (S.height === v ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select><select class="in" data-sel="weight" aria-label="Weight"><option value="">Weight</option>' + lb.map(function(v){ return '<option' + (S.weight === v ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select></div>'; },
   ok:function(){ return !!S.height && !!S.weight; } });
+add({ id:'hstart', sec:'health', i:'i-heart', t:OLD.hhow.t, why:OLD.hhow.why,
+  body:function(){ return OLD.hhow.body() + (S.hHow === 'Answer them now' ? qsub('Before you start') + qwhy(OLD.self.why) + OLD.self.body()
+    + (S.self === true ? qsub('Your height and weight') + OLD.hw.body() : '') : ''); },
+  ok:function(){ return !!S.hHow && (S.hHow !== 'Answer them now' || (S.self === true && !!S.height && !!S.weight)); } });
+function hqText(k){ var q = HQ.filter(function(x){ return x[0] === k; })[0]; return [HSHORT[k] || '', q ? q[1] : k]; }
+add({ id:'hcheck', sec:'health', i:'i-heart', show:answeringNow, t:function(){ return 'Do any of these apply to you?'; },
+  why:'Read each one. If none apply, one tap answers No to all of them. Tap Yes only where one applies; a Yes does not mean you cannot be covered, and we ask a few details next.',
+  body:function(){ var yes = healthKeys().filter(function(k){ return S[k] === 'Yes'; });
+    return ynList(healthKeys(), hqText, 'h') + (yes.length ? note('Next we ask a few details about your ' + (yes.length === 1 ? 'Yes answer' : yes.length + ' Yes answers') + ' for Guardian\'s underwriter.') : ''); },
+  ok:function(){ return healthKeys().every(function(k){ return !!S[k]; }); } });
 HQ.forEach(function(x, n){
-  add({ id:x[0], sec:'health', i:'i-heart', show:function(){ return answeringNow() && (!x[2] || x[2]()); },
-    t:function(){ return esc(x[1]); }, why: n === 0 ? 'Tap No or Yes. A Yes does not mean you cannot be covered; we simply ask a few details.' : '',
-    body:function(){ return bigYN(x[0]) + fuHtml(x[0]); },
+  add({ id:x[0], sec:'health', i:'i-heart', show:function(){ return answeringNow() && (!x[2] || x[2]()) && S[x[0]] === 'Yes'; },
+    t:function(){ return 'About your Yes: ' + esc((HSHORT[x[0]] || 'this question').toLowerCase()); }, why: esc(x[1]),
+    body:function(){ return ynStay(x[0]) + fuHtml(x[0]); },
     ok:function(){ return !!S[x[0]] && fuOk(x[0]); } });
 });
-add({ id:'doctor', sec:'health', i:'i-user', show:answeringNow, t:function(){ return 'Do you have a regular doctor?'; }, why:'Guardian may ask your doctor for a report.',
+keep({ id:'doctor', sec:'health', i:'i-user', show:answeringNow, t:function(){ return 'Do you have a regular doctor?'; }, why:'Guardian may ask your doctor for a report.',
   body:function(){ return bigYN('h_doctor') + fuHtml('h_doctor'); }, ok:function(){ return !!S.h_doctor && fuOk('h_doctor'); } });
-add({ id:'terminal', sec:'health', i:'i-info', show:function(){ return !!S.hHow; }, t:function(){ return 'Has a doctor told you that you may be at risk of death within the next 12 months?'; },
-  body:function(){ return chips('d_terminal', ['No','Talk to my advisor'], { big:true }) + (S.d_terminal === 'Talk to my advisor' ? note('Thank you for telling us. Your advisor will call you about the options that may suit you.') : ''); },
+keep({ id:'terminal', sec:'health', i:'i-info', show:function(){ return !!S.hHow; }, t:function(){ return 'Has a doctor told you that you may be at risk of death within the next 12 months?'; },
+  body:function(){ return chips('d_terminal', ['No','Yes, or I am not sure'], { big:true }) + (S.d_terminal === 'Yes, or I am not sure' ? note('Thank you for telling us. Please carry on. Your advisor will call you before anything is signed, to talk through what may suit you.') : ''); },
   ok:function(){ return !!S.d_terminal; } });
-HQ3.forEach(function(x){
-  add({ id:x[0], sec:'health', i:'i-doc', show:function(){ return !!S.hHow; }, t:function(){ return esc(x[1]); },
-    body:function(){ return bigYN(x[0]) + fuHtml(x[0]) + (x[0] === 'e_us' && S.e_us === 'Yes' ? note('US tax rules need one extra form, which your advisor completes with you.') : ''); },
-    ok:function(){ return !!S[x[0]] && fuOk(x[0]); } });
-});
+add({ id:'hmore', sec:'health', i:'i-user', show:function(){ return !!S.hHow; }, t:function(){ return answeringNow() ? 'Two more questions' : OLD.terminal.t(); },
+  body:function(){ return (answeringNow() ? qsub(OLD.doctor.t()) + qwhy(OLD.doctor.why) + ynStay('h_doctor') + fuHtml('h_doctor') + qsub(OLD.terminal.t()) : '') + OLD.terminal.body(); },
+  ok:function(){ return (!answeringNow() || (!!S.h_doctor && fuOk('h_doctor'))) && !!S.d_terminal; } });
+function e3Text(k){ var q = HQ3.filter(function(x){ return x[0] === k; })[0]; return ['', q ? q[1] : k]; }
+add({ id:'ecc', sec:'health', i:'i-doc', show:function(){ return !!S.hHow; }, t:function(){ return 'Your other insurance and tax status'; },
+  why:'Guardian asks these on every application.',
+  body:function(){ return ynList(HQ3.map(function(x){ return x[0]; }), e3Text, 'e', function(k){ return fuHtml(k) + (k === 'e_us' ? note('US tax rules need one extra form, which your advisor completes with you.') : ''); }); },
+  ok:function(){ return HQ3.every(function(x){ return !!S[x[0]] && fuOk(x[0]); }); } });
 
-add({ id:'other', sec:'med', i:'i-doc', t:function(){ return 'Have you applied for other Guardian life cover in the last 12 months?'; }, why:'Guardian adds it to this application when deciding which medicals you need.',
+keep({ id:'other', sec:'med', i:'i-doc', t:function(){ return 'Have you applied for other Guardian life cover in the last 12 months?'; }, why:'Guardian adds it to this application when deciding which medicals you need.',
   body:function(){ return chips('otherCover', ['None','Under $500,000','$500,000 to $1 million','Over $1 million'], { big:true }); }, ok:function(){ return !!S.otherCover; } });
-add({ id:'reqs', sec:'med', i:'i-doc', t:function(){ return requirements().length ? 'What Guardian will normally ask for' : 'Good news: no medical expected'; },
+keep({ id:'reqs', sec:'med', i:'i-doc', t:function(){ return requirements().length ? 'What Guardian will normally ask for' : 'Good news: no medical expected'; },
   why:'Based on Guardian\'s medical schedule for your age and total cover. Guardian pays for these.',
   body:function(){ var r = requirements();
     return (r.length ? '<div class="reqgrid">' + r.map(function(k){ return '<div class="reqc">' + ico(k === 'PMAR' ? 'i-doc' : k === 'Medical' || k === 'Paramedical' ? 'i-user' : 'i-heart') + '<span>' + esc(REQ_NAMES[k]) + '</span></div>'; }).join('') + '</div>' : '') + '<div class="sub-h">Where you are</div>' + journey(0) + (r.length ? ''
       + (r.some(function(k){ return /BLPR/.test(k); }) ? note('Fasting blood tests are usually done first thing in the morning. Please have nothing but water for 8 to 10 hours before.') : '')
       : note('At your age and cover amount, Guardian does not normally ask for a medical. Guardian may still ask for something after reading your answers.')); },
   ok:function(){ return true; } });
-add({ id:'prov', sec:'med', i:'i-pin', show:needsVisit, t:function(){ return 'Where would you like to go?'; },
+add({ id:'reqs', sec:'med', i:'i-doc', t:OLD.other.t, why:OLD.other.why,
+  body:function(){ return chips('otherCover', ['None','Under $500,000','$500,000 to $1 million','Over $1 million'], { big:true, stay:true })
+    + (S.otherCover ? '<div class="reqbox">' + qsub(OLD.reqs.t()) + qwhy(OLD.reqs.why) + OLD.reqs.body() + '</div>' : ''); },
+  ok:function(){ return !!S.otherCover; } });
+keep({ id:'prov', sec:'med', i:'i-pin', show:needsVisit, t:function(){ return 'Where would you like to go?'; },
   why:'Guardian panel providers near you. Our support team books it and sends you the signed request form on WhatsApp.',
   body:function(){
     var r = requirements(), need = r.indexOf('Medical') >= 0 ? 9 : r.indexOf('Paramedical') >= 0 ? 8 : 10;
@@ -822,8 +1151,11 @@ add({ id:'prov', sec:'med', i:'i-pin', show:needsVisit, t:function(){ return 'Wh
     return '<div class="prov">' + '<button type="button" class="opt" aria-pressed="' + (S.provider === 'Support team to choose') + '" data-k="provider" data-v="Support team to choose"><span class="opt-ic">' + ico('i-team') + '</span><span><b>Choose the nearest for me</b><span class="d">The support team picks the closest provider with the earliest appointment.</span></span></button>'
       + list.map(function(p){ var v = p[2] + ', ' + p[1]; return '<button type="button" class="opt" aria-pressed="' + (S.provider === v) + '" data-k="provider" data-v="' + esc(v) + '"><span class="opt-ic">' + ico(p[3] === 'lab' ? 'i-doc' : 'i-user') + '</span><span><b>' + esc(p[2]) + '</b><span class="d">' + esc(p[4]) + (p[6] ? '<br>' + esc(p[6]) : '') + (p[7] ? '<br>' + esc(p[7]) : '') + '</span></span></button>'; }).join('') + '</div>'; },
   ok:function(){ return !!S.provider; } });
-add({ id:'medday', sec:'med', i:'i-cal', show:needsVisit, t:function(){ return 'Which day suits you best?'; }, body:function(){ return chips('medDay', ['Weekday','Saturday'], { big:true }); }, ok:function(){ return !!S.medDay; } });
-add({ id:'medtime', sec:'med', i:'i-cal', show:needsVisit, t:function(){ return 'And what time of day?'; }, body:function(){ return chips('medTime', ['Early morning','Late morning','Afternoon'], { big:true }); }, ok:function(){ return !!S.medTime; } });
+keep({ id:'medday', sec:'med', i:'i-cal', show:needsVisit, t:function(){ return 'Which day suits you best?'; }, body:function(){ return chips('medDay', ['Weekday','Saturday'], { big:true }); }, ok:function(){ return !!S.medDay; } });
+keep({ id:'medtime', sec:'med', i:'i-cal', show:needsVisit, t:function(){ return 'And what time of day?'; }, body:function(){ return chips('medTime', ['Early morning','Late morning','Afternoon'], { big:true }); }, ok:function(){ return !!S.medTime; } });
+add({ id:'prov', sec:'med', i:'i-pin', show:needsVisit, t:OLD.prov.t, why:OLD.prov.why,
+  body:function(){ return OLD.prov.body() + qsub(OLD.medday.t()) + OLD.medday.body() + qsub(OLD.medtime.t()) + OLD.medtime.body(); },
+  ok:function(){ return !!S.provider && !!S.medDay && !!S.medTime; } });
 add({ id:'tcia', sec:'med', i:'i-shield', t:function(){ return 'Would you like temporary cover while Guardian reviews your application?'; },
   why:'Guardian\'s Temporary Conditional Insurance can cover you from the day you sign until Guardian decides. It pays the lower of your cover amount or $500,000, does not include critical illness, and ends after 90 days at most. It starts once you have signed, given any sample Guardian needs, and paid your first premium.',
   body:function(){ return chips('tcia', ['Yes, please','No, thank you'], { sug:'Yes, please', big:true }); }, ok:function(){ return !!S.tcia; } });
@@ -832,39 +1164,62 @@ add({ id:'freq', sec:'pay', i:'i-cal', t:function(){ return 'How often would you
   body:function(){ return chips('freq', FREQ.map(function(x){ return { label: x.label + ': ' + money(premium(x.k), true), v: x.k }; }), { sug:'annual', big:true, stay:true }) + freqBars() + '<div class="sub-h">Where your yearly premium goes</div>' + premiumSplit()
     + (S.freq !== 'annual' ? sug('Paying yearly costs ' + money(premium('month') * 12 - premium('annual'), true) + ' less over the year than paying monthly.') : ''); },
   ok:function(){ return !!S.freq; } });
-add({ id:'payby', sec:'pay', i:'i-card', t:function(){ return 'Which way would you like to pay?'; },
+keep({ id:'payby', sec:'pay', i:'i-card', t:function(){ return 'Which way would you like to pay?'; },
   why:'You give your card or account number only on Guardian\'s signed payment form, never on this page.',
   body:function(){ return '<div class="opts big">' + opt('payBy','Salary deduction','i-building','Salary deduction','Taken from your pay by your employer, where your employer offers it.')
     + opt('payBy','Direct debit','i-bank','Direct debit from your bank account','Drawn from your account on the date you choose.')
     + opt('payBy','Credit card','i-card','Credit card','Charged to your card on the date you choose.') + '</div>'
     + (S.employ === 'Employed' && !S.payBy ? sug('If your employer offers salary deduction, it is the simplest way to pay. Otherwise, direct debit.') : ''); },
   ok:function(){ return !!S.payBy; } });
-add({ id:'payday', sec:'pay', i:'i-cal', show:function(){ return S.payBy === 'Direct debit' || S.payBy === 'Credit card'; }, t:function(){ return 'When are you paid?'; }, why:'So the premium is drawn after your salary arrives.',
+keep({ id:'payday', sec:'pay', i:'i-cal', show:function(){ return S.payBy === 'Direct debit' || S.payBy === 'Credit card'; }, t:function(){ return 'When are you paid?'; }, why:'So the premium is drawn after your salary arrives.',
   body:function(){ return chips('payday', ['End of the month','Mid-month','Every two weeks','Weekly'], { big:true }); }, ok:function(){ return !!S.payday; } });
-add({ id:'draw', sec:'pay', i:'i-cal', show:function(){ return S.payBy === 'Direct debit' || S.payBy === 'Credit card'; }, t:function(){ return 'Which date should it be drawn?'; },
+keep({ id:'draw', sec:'pay', i:'i-cal', show:function(){ return S.payBy === 'Direct debit' || S.payBy === 'Credit card'; }, t:function(){ return 'Which date should it be drawn?'; },
   body:function(){ var sd = S.payday === 'Mid-month' ? '25th' : '10th'; return chips('drawDate', ['10th','25th'], { sug:sd, big:true }) + sug('The ' + sd + ' falls after your usual payday.'); },
   ok:function(){ return !!S.drawDate; } });
-add({ id:'bank', sec:'pay', i:'i-bank', show:function(){ return S.payBy === 'Direct debit'; }, t:function(){ return 'Which bank?'; }, body:function(){ return chips('bank', BANKS, { big:true }); }, ok:function(){ return !!S.bank; } });
-add({ id:'acct', sec:'pay', i:'i-bank', show:function(){ return S.payBy === 'Direct debit'; }, t:function(){ return 'Which type of account?'; }, body:function(){ return chips('acct', ['Chequing','Savings'], { big:true }); }, ok:function(){ return !!S.acct; } });
-add({ id:'card', sec:'pay', i:'i-card', show:function(){ return S.payBy === 'Credit card'; }, t:function(){ return 'Which card?'; }, body:function(){ return chips('cardType', ['Visa','Mastercard'], { big:true }); }, ok:function(){ return !!S.cardType; } });
-add({ id:'employer', sec:'pay', i:'i-building', show:function(){ return S.payBy === 'Salary deduction'; }, t:function(){ return 'Who is your employer?'; },
+keep({ id:'bank', sec:'pay', i:'i-bank', show:function(){ return S.payBy === 'Direct debit'; }, t:function(){ return 'Which bank?'; }, body:function(){ return chips('bank', BANKS, { big:true }); }, ok:function(){ return !!S.bank; } });
+keep({ id:'acct', sec:'pay', i:'i-bank', show:function(){ return S.payBy === 'Direct debit'; }, t:function(){ return 'Which type of account?'; }, body:function(){ return chips('acct', ['Chequing','Savings'], { big:true }); }, ok:function(){ return !!S.acct; } });
+keep({ id:'card', sec:'pay', i:'i-card', show:function(){ return S.payBy === 'Credit card'; }, t:function(){ return 'Which card?'; }, body:function(){ return chips('cardType', ['Visa','Mastercard'], { big:true }); }, ok:function(){ return !!S.cardType; } });
+keep({ id:'employer', sec:'pay', i:'i-building', show:function(){ return S.payBy === 'Salary deduction'; }, t:function(){ return 'Who is your employer?'; },
   body:function(){ return input('employer','Employer','text','Company name'); }, ok:function(){ return (S.employer||'').trim().length > 1; } });
-add({ id:'lock', sec:'pay', i:'i-lock', t:function(){ return 'We fill in Guardian\'s payment form for you'; },
+keep({ id:'lock', sec:'pay', i:'i-lock', t:function(){ return 'We fill in Guardian\'s payment form for you'; },
   body:function(){ return '<div class="lock">' + ico('i-lock') + '<div>Everything is filled in for you except your ' + (S.payBy === 'Credit card' ? 'card number and expiry date' : S.payBy === 'Direct debit' ? 'account number' : 'employee number') + ', which you add yourself when you sign. We never ask for it here.</div></div>'; },
   ok:function(){ return true; } });
 
+function drawPart(){ return qsub('Which date should it be drawn?') + chips('drawDate', ['10th','25th'], { sug:'10th', big:true }) + qwhy('Choose a date just after your pay usually arrives. The 10th suits most people paid at the end of the month; the 25th suits mid-month pay.'); }
+add({ id:'paym', sec:'pay', i:'i-card', t:OLD.payby.t, why:OLD.payby.why,
+  body:function(){ return OLD.payby.body()
+    + (S.payBy === 'Direct debit' ? qsub('Which bank?') + OLD.bank.body() + qsub('Which type of account?') + OLD.acct.body() + drawPart() : '')
+    + (S.payBy === 'Credit card' ? qsub('Which card?') + OLD.card.body() + drawPart() : '')
+    + (S.payBy === 'Salary deduction' ? qsub('Who is your employer?') + input('employer','Employer','text','Company name') : '')
+    + (S.payBy ? '<div style="margin-top:16px">' + OLD.lock.body() + '</div>' : ''); },
+  ok:function(){ return !!S.payBy && (S.payBy === 'Direct debit' ? !!S.bank && !!S.acct && !!S.drawDate : S.payBy === 'Credit card' ? !!S.cardType && !!S.drawDate : OLD.employer.ok()); } });
 add({ id:'review', sec:'review', i:'i-check', t:function(){ return first() ? 'Nearly done, ' + esc(first()) : 'Nearly done'; }, why:'Check your answers. Tap Edit to change anything.',
   body:function(){ var p = plan(S.plan), a = age(), r = requirements();
-    return tiles([['i-shield', money(S.cover||0), 'cover'], ['i-card', money(premium(S.freq||'month'), true), freqPer(S.freq||'month')], ['i-cal', 'To age ' + (p ? (p.end || a + p.yrs) : ''), planLabel(S.plan)], ['i-heart', r.length ? String(r.length) : 'None', r.length ? 'medical items' : 'medical expected']])
-    + '<div class="review">' + sections().map(function(s){
+    return glance() + '<div class="sub-h">Your answers</div><div class="review">' + sections().map(function(s){
       return '<div class="rv"><div class="rv-h"><span>' + s[1] + '</span><button type="button" data-goto="' + s[3] + '">Edit</button></div><dl>' + s[2].filter(function(r){ return r[1]; }).map(function(r){ return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></div>';
     }).join('') + '</div>'; },
   ok:function(){ return true; } });
-add({ id:'sign', sec:'review', i:'i-doc', t:function(){ return 'How would you like to sign Guardian\'s application?'; }, why:'Your advisor prepares the full application and declaration from your answers.',
+keep({ id:'sign', sec:'review', i:'i-doc', t:function(){ return 'How would you like to sign Guardian\'s application?'; }, why:'Your advisor prepares the full application and declaration from your answers.',
   body:function(){ return chips('sign', ['Electronic signature by e-mail','In person with my advisor'], { sug:'Electronic signature by e-mail', big:true }); }, ok:function(){ return !!S.sign; } });
-add({ id:'reach', sec:'review', i:'i-chat', t:function(){ return 'How should your advisor contact you?'; },
+keep({ id:'reach', sec:'review', i:'i-chat', t:function(){ return 'How should your advisor contact you?'; },
   body:function(){ return chips('reach', ['WhatsApp','Phone call','E-mail'], { sug:'WhatsApp', big:true, stay:true }) + '<div class="field"><label class="f">Best time</label>' + chips('when', ['Morning','Afternoon','Evening'], { big:true }) + '</div>'; },
   ok:function(){ return !!S.reach && !!S.when; } });
+add({ id:'finish', sec:'review', i:'i-doc', t:function(){ return 'Signing and staying in touch'; }, why:OLD.sign.why,
+  body:function(){ return qsub(OLD.sign.t()) + OLD.sign.body() + qsub(OLD.reach.t()) + OLD.reach.body(); },
+  ok:function(){ return !!S.sign && !!S.reach && !!S.when; } });
+/* The review graphic: cover, premium, how long it lasts, value for money and what is still to follow. */
+function glance(){
+  var f = S.freq || 'month', pr = premium(f), an = premium('annual'), r = requirements(), per = an ? Math.round((S.cover || 0) / an) : 0;
+  var named = S.benNow === 'Name them now' ? S.ben.filter(function(b){ return (b.name || '').trim(); }) : [];
+  return '<div class="glance"><div class="gl-top">'
+    + '<div><span>Cover</span><b>' + money(S.cover || 0) + '</b><em>Guardian Flexi Term</em></div>'
+    + '<div><span>Premium</span><b>' + (pr != null ? money(pr, true) : '--') + '</b><em>' + freqPer(f) + '</em></div>'
+    + '<div><span>Medicals</span><b>' + (r.length ? r.length : 'None') + '</b><em>' + (r.length ? 'item' + (r.length > 1 ? 's' : '') + ', paid by Guardian' : 'expected') + '</em></div></div>'
+    + timeline()
+    + (per ? '<div class="gl-val"><div class="gl-val-t"><b>' + money(per) + '</b> of cover for every <b>$1</b> of yearly premium</div><div class="gl-val-bar"><i style="width:' + Math.max(2, Math.min(100, 100 / per * 30)) + '%"></i><span>Premium</span></div><div class="gl-val-bar cv"><i style="width:100%"></i><span>Cover</span></div></div>' : '')
+    + '<div class="gl-checks">' + [['Documents', S.docsLater !== true, 'attached', 'to send on WhatsApp'], ['Beneficiaries', named.length > 0, named.length + ' named', 'with your advisor'], ['Health questions', answeringNow(), 'answered', 'with your advisor'], ['Payment', !!S.payBy, S.payBy || '', 'to choose']].map(function(x){
+      return '<div class="' + (x[1] ? 'ok' : 'todo') + '">' + ico(x[1] ? 'i-check' : 'i-info') + '<span><b>' + x[0] + '</b>' + esc(x[1] ? x[2] : x[3]) + '</span></div>'; }).join('') + '</div></div>';
+}
 /* ---------- Guardian's own forms, filled in on this device ----------
    Ricky, 16 Dec 2026: the support team sends Declaration 1, the payment form
    and the fact find to the client by DocuSign, so they must arrive already
@@ -879,9 +1234,10 @@ var FORM_INFO = {
   factfind: { t:'Confidential Fact Find', d:'Guardian\'s fact find, filled in from your answers. Your advisor completes the needs analysis.' },
   obm:      { t:'Online Banking Mandate', d:'Your bank and draw date. You add your account number when you sign.' },
   otc:      { t:'Credit card authorisation, first premium', d:'Your first premium and card type. You add your card number when you sign.' },
-  answers:  { t:'Your application answers', d:'Every answer you gave, for your advisor to key Guardian\'s application.' }
+  answers:  { t:'Your application answers', d:'Every answer you gave, for your advisor to key Guardian\'s application.' },
+  specimen: { t:'Specimen contract, Guardian Flexi Term', d:'Guardian\'s policy wording, marked SPECIMEN, for your information. Your own contract comes from Guardian after acceptance.' }
 };
-var FORM_ORDER = ['factfind','decl','fatca','obm','otc','answers'];
+var FORM_ORDER = ['factfind','decl','fatca','obm','otc','answers','specimen'];
 function libLoad(){
   if (window.PDFLib) return Promise.resolve(window.PDFLib);
   if (libLoad.p) return libLoad.p;
@@ -916,7 +1272,7 @@ function healthRow(k){
   if (!tr) tr = fuText(k);
   return [(HSHORT[k] || k) + (cond ? ': ' + cond : ''), tr];
 }
-function formsKey(){ var o = {}; Object.keys(S).forEach(function(k){ if (k !== 'at' && k !== 'consent' && k !== 'notes') o[k] = S[k]; }); return JSON.stringify(o); }
+function formsKey(){ var o = {}; Object.keys(S).forEach(function(k){ if (['at','consent','notes','rate','rateNote'].indexOf(k) < 0) o[k] = S[k]; }); return JSON.stringify(o); }
 
 /* Types into a form field. A box with a character limit (such as a 7-digit phone box) gets the last digits that fit. */
 function setTxt(f, n, v){
@@ -1056,7 +1412,8 @@ function buildForms(){
       }).then(function(bytes){ return { kind:j[0], name:who + '-' + j[0] + '.pdf', bytes:bytes }; })
         .catch(function(e){ try { console.warn('form', j[0], e); } catch(x){} return null; });
     };
-    return Promise.all(jobs.map(one).concat([makeAnswers(L).then(function(b){ return { kind:'answers', name:who + '-answers.pdf', bytes:b }; }).catch(function(e){ try { console.warn('form answers', e); } catch(x){} return null; })]));
+    var spec = tplLoad('guardian-flexi-term-specimen.pdf').then(function(buf){ return { kind:'specimen', name:'Guardian-Flexi-Term-specimen-contract.pdf', bytes:new Uint8Array(buf.slice(0)) }; }).catch(function(){ return null; });
+    return Promise.all(jobs.map(one).concat([spec, makeAnswers(L).then(function(b){ return { kind:'answers', name:who + '-answers.pdf', bytes:b }; }).catch(function(e){ try { console.warn('form answers', e); } catch(x){} return null; })]));
   }).then(function(list){
     list = list.filter(Boolean);
     if (FF.key !== key) return list;
@@ -1101,19 +1458,28 @@ add({ id:'forms', sec:'review', i:'i-doc', t:function(){ return 'Your fact find 
   ok:function(){ return true; } });
 
 add({ id:'send', sec:'review', i:'i-send', send:'app', t:function(){ return 'Ready to send'; },
-  body:function(){ return '<div class="field"><label class="f" for="f-notes">Anything else for your advisor? (optional)</label><textarea class="in" id="f-notes" data-in="notes" rows="3" placeholder="For example, a good time to meet">' + esc(S.notes || '') + '</textarea></div>'
+  body:function(){ var f = S.freq || 'month', pr = premium(f);
+    return '<div class="sendsum">' + ico('i-shield') + '<div><b>' + money(S.cover || 0) + ' Guardian Flexi Term, ' + esc(planLabel(S.plan).toLowerCase()) + '</b><span>' + (pr != null ? money(pr, true) + ' ' + freqPer(f) + ', ' : '') + 'to ' + esc(adviserName()) + '</span></div></div>'
+    + '<div class="field"><label class="f" for="f-notes">Anything else for your advisor? (optional)</label><textarea class="in" id="f-notes" data-in="notes" rows="3" placeholder="For example, a good time to meet">' + esc(S.notes || '') + '</textarea></div>'
     + '<div class="chips big" style="margin-top:14px"><button type="button" class="chip" aria-pressed="' + (S.consent === true) + '" data-consent="1">I agree that ' + esc(adviserName()) + ' may contact me about this application</button></div>'
+    + rateHtml()
     + '<p class="fine">Sending this does not apply for cover by itself and does not commit you to anything. Your application is made when you sign Guardian\'s application and declaration.</p>'; },
   ok:function(){ return S.consent === true; } });
 
+var RATE = ['Poor','Fair','Good','Very good','Excellent'];
+function rateHtml(){
+  return '<div class="rate"><div class="rate-h">How was your experience applying? <span class="optl">(optional)</span></div><div class="rate-s" role="group" aria-label="Rate your experience">'
+    + RATE.map(function(l, i){ return '<button type="button" class="rate-b" aria-pressed="' + (S.rate === i + 1) + '" data-k="rate" data-v="' + (i + 1) + '" data-num="1" data-stay="1"><span>' + (S.rate && S.rate > i ? '&#9733;' : '&#9734;') + '</span><em>' + l + '</em></button>'; }).join('') + '</div>'
+    + (S.rate ? '<textarea class="in" data-in="rateNote" rows="2" placeholder="' + (S.rate <= 3 ? 'What could we do better?' : 'What did you like most?') + '" aria-label="Your comment">' + esc(S.rateNote || '') + '</textarea>' : '') + '</div>';
+}
 function visible(){ return Q.filter(function(q){ if (q.show && !q.show()) return false; if (q.sec !== 'start' && !routeOk()) return false; return true; }); }
 
 /* ---------- review data and payload ---------- */
 function sections(){
   var a = age(), f = S.freq || 'month', out = [];
   out.push(['start','Your advisor',[['Applying with', isDirect() ? 'Ricky Rampersad and team (direct), Branch 26000' : 'My own advisor: ' + (S.advName||'')],['Advice', S.advice]],'with']);
-  out.push(['cover','Your cover',[['Plan','Guardian Flexi Term, ' + planLabel(S.plan).toLowerCase()],['Cover amount', money(S.cover||0)],['Premium', premium(f) != null ? money(premium(f), true) + ' ' + freqPer(f) : ''],['Date of birth', S.dobD + ' ' + MONTHS[S.dobM] + ' ' + S.dobY + ' (age ' + a + ')'],['Sex', S.sex],['Tobacco or nicotine, last 12 months', S.smoke],['Monthly income', S.income],['Critical illness quote', S.ci],['Accidental death quote', S.adb]],'dob']);
-  out.push(['you','About you',[['Name',(S.first||'') + ' ' + (S.last||'')],['Mobile', S.mobile],['E-mail', S.email],['Home address', [S.addr1, S.addr2, S.town === 'Somewhere else' ? S.townOther : S.town].filter(function(x){ return (x||'').trim(); }).join(', ')],['Region', region()],['Postal code', S.postal],['Mailing address', S.mailSame === 'No, use a different address' ? S.mailAddr : 'Same as home'],['Marital status', S.marital],['Employment', S.employ + (S.occupation && (S.employ === 'Employed' || S.employ === 'Self-employed') ? ', ' + S.occupation : '')],['ID', S.idType],['Documents', S.docsLater ? 'Client will send on WhatsApp' : DOCKINDS.filter(function(d){ return DOCS[d.k]; }).map(function(d){ return d.t; }).join(', ')]],'name']);
+  out.push(['cover','Your cover',[['Plan','Guardian Flexi Term, ' + planLabel(S.plan).toLowerCase()],['Cover amount', money(S.cover||0)],['Premium', premium(f) != null ? money(premium(f), true) + ' ' + freqPer(f) : ''],['Date of birth', S.dobD + ' ' + MONTHS[S.dobM] + ' ' + S.dobY + ' (age ' + a + ')'],['Sex', S.sex],['Tobacco or nicotine, last 12 months', S.smoke],['Monthly income', S.income],['Critical illness quote', S.ci],['Accidental death quote', S.adb]],'about']);
+  out.push(['you','About you',[['Name',(S.first||'') + ' ' + (S.last||'')],['Mobile', S.mobile],['E-mail', S.email],['Home address', [S.addr1, S.addr2, S.town === 'Somewhere else' ? S.townOther : S.town].filter(function(x){ return (x||'').trim(); }).join(', ')],['Region', region()],['Postal code', S.postal],['Mailing address', S.mailSame === 'No, use a different address' ? S.mailAddr : 'Same as home'],['Marital status', S.marital],['Employment', S.employ + (S.occupation && (S.employ === 'Employed' || S.employ === 'Self-employed') ? ', ' + S.occupation : '')],['ID', S.idType],['Documents', S.docsLater ? 'Client will send on WhatsApp' : DOCKINDS.filter(function(d){ return DOCS[d.k]; }).map(function(d){ return d.t; }).join(', ')]],'contact']);
   var br = S.benNow === 'Name them now' ? S.ben.map(function(b, i){ return ['Beneficiary ' + (i+1), b.name + ' (' + b.rel + (b.minor === 'Yes' ? ', under 18' + (b.trustee ? ', trustee ' + b.trustee : '') : '') + ')']; }) : [['Beneficiaries','Decide with my advisor']];
   if (S.ben.length > 1 && S.benNow === 'Name them now') br.push(['Shares', S.benShare]);
   out.push(['ben','Beneficiaries', br, 'bennow']);
@@ -1126,9 +1492,9 @@ function sections(){
   }
   hr.push(['Risk of death within 12 months', S.d_terminal]);
   HQ3.forEach(function(x){ hr.push([x[1].replace(/\?$/,''), S[x[0]] + (S[x[0]] === 'Yes' && FU[x[0]] ? '. ' + fuText(x[0]) : '')]); });
-  out.push(['health','Health and insurance history', hr, 'hhow']);
+  out.push(['health','Health and insurance history', hr, 'hstart']);
   var r = requirements();
-  out.push(['med','Medicals',[['Other Guardian cover, last 12 months', S.otherCover],['Normally required', r.length ? r.map(function(k){ return REQ_NAMES[k]; }).join('; ') : 'None'],['Provider', needsVisit() ? S.provider : 'Not needed'],['Preferred time', needsVisit() ? S.medDay + ', ' + S.medTime : ''],['Temporary cover', S.tcia]],'other']);
+  out.push(['med','Medicals',[['Other Guardian cover, last 12 months', S.otherCover],['Normally required', r.length ? r.map(function(k){ return REQ_NAMES[k]; }).join('; ') : 'None'],['Provider', needsVisit() ? S.provider : 'Not needed'],['Preferred time', needsVisit() ? S.medDay + ', ' + S.medTime : ''],['Temporary cover', S.tcia]],'reqs']);
   var pr = [['Frequency', FREQ.filter(function(x){ return x.k === f; })[0].label],['Method', S.payBy]];
   if (S.payBy === 'Direct debit') pr.push(['Bank', S.bank + ', ' + S.acct],['Draw date', S.drawDate]);
   if (S.payBy === 'Credit card') pr.push(['Card', S.cardType],['Draw date', S.drawDate]);
@@ -1142,6 +1508,10 @@ function payload(){
   fields.unshift({ k:'insured', section:'Your advisor', label:'Person insured', value:S.insured }, { k:'owner', section:'Your advisor', label:'Policy owner', value:S.owner });
   if (answeringNow()) HQ.forEach(function(x){ if (!x[2] || x[2]()) fields.push({ k:x[0], section:'Health answers', label:x[1], value:S[x[0]] }); });
   fields.push({ k:'sign', section:'Next steps', label:'Signing', value:S.sign });
+  if ((S.notes || '').trim()) fields.push({ k:'notes', section:'Next steps', label:'Note for the advisor', value:S.notes.trim() });
+  fields.push({ k:'keyed_by', section:'For the team', label:'Keyed by', value: CFG.agent ? 'Advisor, with the client answering' : 'The client, online' });
+  if (S.rate) fields.push({ k:'exp_rating', section:'Your experience', label:'How was the experience?', value: S.rate + ' of 5, ' + RATE[S.rate - 1] });
+  if ((S.rateNote || '').trim()) fields.push({ k:'exp_comment', section:'Your experience', label:'Comment', value:S.rateNote.trim() });
   fields.push({ k:'plan_code', section:'For the team', label:'Rate table product', value:S.plan + ', band ' + band(S.cover) });
   fields.push({ k:'agent_code', section:'For the team', label:'Agent and branch', value: isDirect() ? CFG.agentCode + ', branch ' + CFG.branch : 'Advisor named by client: ' + (S.advName||'') });
   return { action:'q.quote', form:'life', code:'QL', line:'Life application', title:'Life cover application',
@@ -1166,27 +1536,36 @@ function waSummary(){
 
 /* ---------- render ---------- */
 var cur = 0;
-(function(){ var v = visible(); for (var i = 0; i < v.length; i++) if (v[i].id === S.at) { cur = i; return; } })();
+(function(){ var v = visible(); for (var i = 0; i < v.length; i++) if (v[i].id === S.at) { cur = i; break; }
+  if (RESUMED && S.docsLater !== true) for (var j = 0; j < v.length; j++) if (v[j].id === 'docs') { if (cur > j) { cur = j; DOCS_AGAIN = true; } break; } })();
+function resumeHtml(){ return RESUMED ? '<div class="resume">' + ico('i-check') + '<div><b>Welcome back.</b> Your answers were kept on this device, so you can carry on where you left off.' + (DOCS_AGAIN ? ' Please add your ID and proof of address again; documents are never kept on the device.' : '') + '</div><button type="button" class="btn-o" data-reset="1">Start again</button></div>' : ''; }
 function render(){
   var v = visible(); if (cur >= v.length) cur = v.length - 1;
   var q = v[cur]; S.at = q.id;
   var ok = !!q.ok(), isLast = !!q.send;
   var label = q.send === 'app' ? (CFG.live ? 'Send my application' : 'Send (preview)') : q.send === 'callback' ? (CFG.live ? 'Ask the team to call me' : 'Ask the team to call me (preview)') : 'Continue';
-  document.getElementById('stage').innerHTML = '<div class="step">'
-    + '<div class="qhead"><div class="qicon">' + ico(q.i) + '</div><div><h1 tabindex="-1">' + q.t() + '</h1>' + (q.why ? '<p>' + q.why + '</p>' : '') + '</div></div>'
-    + q.body()
+  document.getElementById('stage').innerHTML = '<div class="step">' + resumeHtml()
+    + '<div class="qhead"><div class="qicon">' + ico(q.i) + '</div><div><div class="eyebrow">' + secLabel(q) + '</div><h1 tabindex="-1">' + q.t() + '</h1>' + (q.why ? '<p>' + q.why + '</p>' : '') + '</div></div>'
+    + q.body() + guideHtml(q)
     + '<div class="nav">' + (cur > 0 ? '<button type="button" class="btn btn-g" data-back="1">Back</button>' : '')
     + (q.id === 'how' && !S.how ? '' : '<button type="button" class="btn btn-p" data-next="1"' + (ok ? '' : ' disabled') + '>' + label + '</button>')
     + '<span class="hint" id="hint"></span></div></div>';
   progress(v); side(); save();
 }
+/* Progress counts whole sections, so it only ever moves forward as questions appear. */
+var PCT = 0;
+function secIdx(q){ var si = 0; SECS.forEach(function(s, i){ if (s.id === q.sec) si = i; }); return si; }
+function secLabel(q){ var si = secIdx(q); return si === 0 ? 'Getting started' : 'Section ' + si + ' of ' + (SECS.length - 1) + ': ' + SECS[si].t; }
+function pctFor(v, n){
+  var q = v[n], si = secIdx(q), inSec = v.filter(function(x){ return x.sec === q.sec; });
+  return Math.min(99, Math.round((si + inSec.indexOf(q) / inSec.length) / SECS.length * 100));
+}
 function progress(v){
-  var q = v[cur], pct = Math.round(cur / (v.length - 1) * 100);
-  var si = 0; SECS.forEach(function(s, i){ if (s.id === q.sec) si = i; });
+  var q = v[cur], si = secIdx(q), pct = PCT = pctFor(v, cur), inSec = v.filter(function(x){ return x.sec === q.sec; });
   document.getElementById('progFill').style.width = pct + '%';
-  document.getElementById('progT').textContent = SECS[si].t + ': question ' + (v.filter(function(x){ return x.sec === q.sec; }).indexOf(q) + 1) + ' of ' + v.filter(function(x){ return x.sec === q.sec; }).length;
+  document.getElementById('progT').textContent = (si === 0 ? 'Getting started' : 'Section ' + si + ' of ' + (SECS.length - 1) + ', ' + SECS[si].t) + ': question ' + (inSec.indexOf(q) + 1) + ' of ' + inSec.length;
   document.getElementById('progP').textContent = pct + '% complete';
-  var secs = routeOk() ? SECS : SECS.slice(0, 1);
+  var secs = (S.owner && S.insured && !routeOk()) ? SECS.slice(0, 1) : SECS;
   document.getElementById('stepper').innerHTML = secs.map(function(s, i){ return '<div class="' + (i === si ? 'on' : i < si ? 'ok' : '') + '">' + ico(i < si ? 'i-check' : s.i) + '<span>' + s.t + '</span></div>'; }).join('');
 }
 function side(){
@@ -1194,15 +1573,24 @@ function side(){
   var initials = isDirect() ? 'RR' : (S.advName || 'GA').split(/\s+/).map(function(w){ return w[0]; }).join('').slice(0,2).toUpperCase();
   var rows = [['Plan', S.plan ? 'Flexi Term, ' + planLabel(S.plan).toLowerCase() : 'Not chosen'],['Cover', S.cover ? money(S.cover) : 'Not chosen'],['Age', a != null ? a : '-'],['Tobacco', S.smoke || '-']];
   if (S.otherCover) rows.push(['Medicals', requirements().length ? requirements().length + ' item' + (requirements().length > 1 ? 's' : '') : 'None expected']);
-  var vv = visible(), pct = Math.round(cur / Math.max(1, vv.length - 1) * 100);
-  document.getElementById('side').innerHTML = '<div class="side-prog">' + ring(pct) + '<div><b>' + pct + '% complete</b><span>Your answers are saved on this device as you go.</span></div></div><div class="plan"><div class="plan-h"><div class="k">Your premium</div><div class="v">' + (p != null ? money(p, true) : '--') + '</div><div class="s">' + (p != null ? per + ', indicative' : 'Shown once you choose your cover') + '</div></div>'
+  var pct = PCT;
+  document.getElementById('side').innerHTML = '<div class="side-prog">' + ring(pct) + '<div><b>' + pct + '% complete</b><span>Kept on this device for 7 days. <button type="button" class="linkb" data-reset="1">Clear my answers</button></span></div></div><div class="plan"><div class="plan-h"><div class="k">Your premium</div><div class="v">' + (p != null ? money(p, true) : '--') + '</div><div class="s">' + (p != null ? per + ', indicative' : 'Shown once you choose your cover') + '</div></div>'
     + '<dl>' + rows.map(function(r){ return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>'
-    + '<div class="adv"><div class="av">' + esc(initials) + '</div><div><b>' + esc(adviserName()) + '</b><br>' + (isDirect() ? 'Branch Manager, Branch 26000' : 'Your Guardian advisor') + '</div></div></div>';
+    + '<div class="adv"><div class="av">' + esc(initials) + '</div><div><b>' + esc(adviserName()) + '</b><br>' + (isDirect() ? 'Branch Manager, Branch 26000' : 'Your Guardian advisor') + '</div></div></div><p class="keepnote">' + ico('i-lock') + '<span>Your answers are kept on this device for 7 days so you can finish later. <button type="button" class="linkb" data-reset="1">Clear my answers</button></span></p>';
+  var pv = document.querySelector('#side .plan-h .v'); if (p != null) { countUp(pv, lastPrem, p); lastPrem = p; } else lastPrem = null;
   var mb = document.getElementById('mbar');
   if (p != null) { mb.classList.add('on'); mb.innerHTML = '<div><div class="k">Your premium, ' + per + '</div><div class="v">' + money(p, true) + '</div></div><div style="margin-left:auto;font-size:13px;color:#5b6b78;text-align:right">' + money(S.cover) + ' cover<br>' + esc(planLabel(S.plan)) + '</div>'; }
   else mb.classList.remove('on');
 }
+var lastPrem = null;
+function countUp(el, from, to){
+  if (!el || REDUCE || from == null || to == null || from === to) return;
+  var t0 = null, dur = 520;
+  function step(ts){ if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = money(from + (to - from) * e, true); if (k < 1) requestAnimationFrame(step); else el.textContent = money(to, true); }
+  requestAnimationFrame(step);
+}
 function go(n){
+  if (n !== cur) RESUMED = false;
   cur = n; render();
   var y = document.getElementById('stepper').getBoundingClientRect().top + window.scrollY - 10;
   if (window.scrollY > y) window.scrollTo(0, y);
@@ -1212,12 +1600,15 @@ function refreshNav(){ var v = visible(), q = v[cur], b = document.querySelector
 var timer = null;
 function autoNext(){
   clearTimeout(timer);
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  timer = setTimeout(function(){ var v = visible(); if (v[cur] && v[cur].ok() && !v[cur].send) go(cur + 1); }, reduce ? 0 : 320);
+  timer = setTimeout(function(){ var v = visible(); if (v[cur] && v[cur].ok() && !v[cur].send) go(cur + 1); }, REDUCE ? 0 : 320);
 }
 
 document.addEventListener('click', function(e){
+  var rb = e.target.closest && e.target.closest('[data-reset]');
+  if (rb) { clearSaved(); S = { ben:[{}] }; Object.keys(DOCS).forEach(function(k){ delete DOCS[k]; }); RESUMED = false; DOCS_AGAIN = false; FF.key = null; cur = 0; render(); window.scrollTo(0, 0); return; }
   var b = e.target.closest('button'); if (!b || !b.closest('#stage')) return;
+  if (b.dataset.set) { var so = JSON.parse(b.dataset.set); Object.keys(so).forEach(function(k){ S[k] = so[k]; }); render(); autoNext(); return; }
+  if (b.dataset.none) { (b.dataset.none === 'h' ? healthKeys() : HQ3.map(function(x){ return x[0]; })).forEach(function(k){ if (!S[k]) S[k] = 'No'; }); render(); autoNext(); return; }
   if (b.dataset.k) {
     S[b.dataset.k] = b.dataset.num ? Number(b.dataset.v) : b.dataset.v;
     if (b.dataset.k === 'town' || b.dataset.k === 'otherCover') S.provider = null;
@@ -1300,7 +1691,7 @@ function failed(){
   box.id = 'failbox'; document.querySelector('#stage .nav').before(box);
 }
 function done(body, ref, preview, isCallback){
-  try { sessionStorage.removeItem('rrb-life'); } catch(e){}
+  clearSaved();
   var name = first() || (body.core.name || '').split(' ')[0];
   var steps = isCallback ? ['The branch opens your file under this reference straight away.','A member of the team calls you at the time you chose.','They arrange the right Guardian form for you.']
     : ['Your advisor checks your answers and prepares Guardian\'s application and declaration, the same working day.',
@@ -1309,10 +1700,12 @@ function done(body, ref, preview, isCallback){
        'Once Guardian accepts and your first premium is paid, your policy documents are sent to you.'];
   var h = '<div class="step"><div class="qhead"><div class="qicon">' + ico('i-check') + '</div><div><h1 tabindex="-1">Thank you' + (name ? ', ' + esc(name) : '') + '</h1><p>' + (isCallback ? 'The team will be in touch.' : 'Your application is with ' + esc(adviserName()) + '.') + ' Please keep your reference.</p></div></div>'
     + '<div class="done-ref"><span>Your reference</span><b>' + esc(ref) + '</b></div>'
-    + (isCallback ? '' : journey(1))
+    + (isCallback || !S.cover ? '' : tiles([['i-shield', money(S.cover), 'cover applied for'], ['i-card', money(premium(S.freq || 'month'), true), freqPer(S.freq || 'month') + ', indicative'], ['i-cal', planLabel(S.plan), 'how long it lasts']]))
     + (!isCallback && FF.list && FF.list.length ? '<h2 style="font-size:18px;margin:6px 0 4px">Your copy of the forms</h2><p class="fine" style="margin:0 0 10px">Filled in from your answers. ' + (CFG.live ? 'A copy is also on its way to ' + esc(S.email || 'your e-mail') + '. ' : '') + 'They are not signed yet: ' + (S.sign === 'In person with my advisor' ? 'you sign them with your advisor.' : 'they come to you by DocuSign for your digital signature.') + '</p>' + formsList(FF.list, true) : '')
-    + '<h2 style="font-size:18px;margin:6px 0 12px">What happens next</h2><ol class="steps-list">' + steps.map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>'
-    + '<div class="note" style="margin-top:20px">' + ico('i-chat') + '<div>Questions in the meantime? <a href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent('Hi HELP 868. My life application reference is ' + ref + '.') + '" target="_blank" rel="noopener">Message HELP 868 on WhatsApp</a> or call (868) 226-6461.</div></div>';
+    + '<h2 style="font-size:18px;margin:6px 0 12px">What happens next</h2><div class="vtl">' + steps.map(function(s, i){ var L = isCallback ? [['i-check','Today'],['i-phone','Your call'],['i-doc','Your form']][i] : [['i-check','Today'],['i-doc','Signing'],[requirements().length ? 'i-heart' : 'i-shield', requirements().length ? 'Medicals' : 'Guardian\'s review'],['i-shield','Your policy']][i];
+      return '<div class="vtl-i' + (i === 0 ? ' on' : '') + '"><span class="vtl-d">' + ico(L[0]) + '</span><div><b>' + L[1] + '</b><p>' + esc(s) + '</p></div></div>'; }).join('') + '</div>'
+    + '<a class="btn wa-btn" style="margin-top:16px" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent('Hi HELP 868. My life application reference is ' + ref + '. Please send me updates here.') + '"><svg width="18" height="18" aria-hidden="true"><use href="#i-chat"/></svg>Get updates on WhatsApp</a>'
+    + '<div class="note" style="margin-top:20px">' + ico('i-chat') + '<div>Questions in the meantime? <a href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent('Hi HELP 868. My life application reference is ' + ref + '.') + '" target="_blank" rel="noopener">Message HELP 868 on WhatsApp</a> or call HELP 868 on <a href="tel:+18684357868">(868) 435-7868</a>.</div></div>';
   if (preview) h += '<div class="note warn" style="margin-top:20px">' + ico('i-info') + '<div><b>Preview mode.</b> Nothing was sent. On the live site this is what the team would receive:</div></div><div class="payload">' + esc(JSON.stringify(body, function(k, v){ return k === 'data' && typeof v === 'string' ? '[file, ' + Math.round(v.length * 0.75 / 1024) + ' KB]' : v; }, 2)) + '</div>';
   document.getElementById('stage').innerHTML = h + '</div>';
   document.getElementById('progFill').style.width = '100%';
