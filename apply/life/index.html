@@ -255,6 +255,14 @@ label.f{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
 a.opt{text-decoration:none;color:inherit}
 .qhead h1:focus{outline:none}
 #failbox{margin-top:14px}
+.forms{display:grid;gap:10px;margin-top:6px}
+.form-c{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--paper)}
+.form-c>div{flex:1;min-width:0;font-size:14.5px}
+.form-c b{display:block;color:var(--ink)}
+.form-c .d{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.btn-o{background:#fff;color:var(--teal2);border:1.5px solid var(--teal2);min-height:40px;padding:8px 16px;font-size:14.5px}
+.rv.ff .rv-h{background:var(--ink);color:#fff}
+.ff-v{font-weight:500;font-size:12.5px;opacity:.8}
 
 </style>
 </head>
@@ -857,6 +865,241 @@ add({ id:'sign', sec:'review', i:'i-doc', t:function(){ return 'How would you li
 add({ id:'reach', sec:'review', i:'i-chat', t:function(){ return 'How should your advisor contact you?'; },
   body:function(){ return chips('reach', ['WhatsApp','Phone call','E-mail'], { sug:'WhatsApp', big:true, stay:true }) + '<div class="field"><label class="f">Best time</label>' + chips('when', ['Morning','Afternoon','Evening'], { big:true }) + '</div>'; },
   ok:function(){ return !!S.reach && !!S.when; } });
+/* ---------- Guardian's own forms, filled in on this device ----------
+   Ricky, 16 Dec 2026: the support team sends Declaration 1, the payment form
+   and the fact find to the client by DocuSign, so they must arrive already
+   filled in, on Guardian's own PDFs (never a redrawn page). pdf-lib (MIT,
+   served from this folder) types the client's answers into each blank in
+   forms/. Card and account numbers are never asked for and stay blank. */
+var FORMS_DIR = 'forms/';
+var FF = { key:null, list:null, busy:null, err:null };
+var FORM_INFO = {
+  decl:     { t:'Declaration 1', d:'Guardian\'s application declaration, with your name, date of birth and your advisor\'s details.' },
+  fatca:    { t:'FATCA and CRS self-certification', d:'Guardian\'s tax residency form, required with every application.' },
+  factfind: { t:'Confidential Fact Find', d:'Guardian\'s fact find, filled in from your answers. Your advisor completes the needs analysis.' },
+  obm:      { t:'Online Banking Mandate', d:'Your bank and draw date. You add your account number when you sign.' },
+  otc:      { t:'Credit card authorisation, first premium', d:'Your first premium and card type. You add your card number when you sign.' },
+  answers:  { t:'Your application answers', d:'Every answer you gave, for your advisor to key Guardian\'s application.' }
+};
+var FORM_ORDER = ['factfind','decl','fatca','obm','otc','answers'];
+function libLoad(){
+  if (window.PDFLib) return Promise.resolve(window.PDFLib);
+  if (libLoad.p) return libLoad.p;
+  libLoad.p = new Promise(function(res, rej){
+    var s = document.createElement('script'); s.src = FORMS_DIR + 'pdf-lib.min.js'; s.async = true;
+    s.onload = function(){ window.PDFLib ? res(window.PDFLib) : rej(new Error('pdf-lib')); };
+    s.onerror = function(){ libLoad.p = null; rej(new Error('pdf-lib did not load')); };
+    document.head.appendChild(s);
+  });
+  return libLoad.p;
+}
+var TPL = {};
+function tplLoad(n){
+  if (!TPL[n]) TPL[n] = fetch(FORMS_DIR + n).then(function(r){ if (!r.ok) throw new Error(n + ' ' + r.status); return r.arrayBuffer(); })
+    .catch(function(e){ TPL[n] = null; throw e; });
+  return TPL[n];
+}
+/* Helvetica in a PDF takes WinAnsi only: anything else would stop the form. */
+function pdfSafe(s){ return String(s == null ? '' : s).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\x20-\x7E\xA0-\xFF]/g, ''); }
+function two(n){ return (n < 10 ? '0' : '') + n; }
+function dobDmy(){ return S.dobD && S.dobM != null && S.dobY ? two(S.dobD) + '/' + two(S.dobM + 1) + '/' + S.dobY : ''; }
+function fullName(){ return ((S.first || '') + ' ' + (S.last || '')).trim(); }
+function homeAddr(){ return [S.addr1, S.addr2, S.town === 'Somewhere else' ? S.townOther : S.town].filter(function(x){ return (x || '').trim(); }).join(', ') + (S.postal ? ' ' + S.postal : ''); }
+function premTxt(){ var p = premium(S.freq || 'month'); return p != null ? Number(p).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 }) : ''; }
+function freqLabel(){ var f = FREQ.filter(function(x){ return x.k === (S.freq || 'month'); })[0]; return f ? f.label : ''; }
+function yesHealth(){ return answeringNow() ? healthKeys().filter(function(k){ return S[k] === 'Yes'; }) : []; }
+var HSHORT = { h_bp:'Heart or blood pressure', h_diab:'Diabetes or thyroid', h_cancer:'Cancer, tumour or lump', h_organ:'Lung, kidney, liver or digestive', h_mental:'Mental health', h_nerve:'Brain, nerve, back or joint', h_hiv:'HIV, hepatitis or STI', h_tests:'Tests, scans or hospital stay', h_meds:'Prescribed medicine', h_advised:'Advised test or treatment', h_alc:'Alcohol over 21 drinks a week', h_drugs:'Drugs not prescribed', h_risk:'Hazardous sport or flying', h_travel:'Travel or living abroad', h_preg:'Pregnancy, breast or gynaecological', h_family:'Family history before age 60' };
+function healthRow(k){
+  var f = (S.fu && S.fu[k]) || {};
+  var cond = (f.cond || []).map(function(c){ return c === 'Other' ? (f.cond_o || 'Other') : c; }).join(', ');
+  var tr = [(f.treat || []).join(', '), f.name, f.now, f.when || f.since || f.last, f.result].filter(Boolean).join('; ');
+  if (!tr) tr = fuText(k);
+  return [(HSHORT[k] || k) + (cond ? ': ' + cond : ''), tr];
+}
+function formsKey(){ var o = {}; Object.keys(S).forEach(function(k){ if (k !== 'at' && k !== 'consent' && k !== 'notes') o[k] = S[k]; }); return JSON.stringify(o); }
+
+/* Types into a form field. A box with a character limit (such as a 7-digit phone box) gets the last digits that fit. */
+function setTxt(f, n, v){
+  var fl; try { fl = f.getTextField(n); } catch(e){ return; }
+  var s = pdfSafe(v), m = fl.getMaxLength && fl.getMaxLength();
+  if (m && s.length > m) { var dg = s.replace(/\D/g, ''); s = dg.length >= m ? dg.slice(-m) : s.slice(0, m); }
+  try { fl.setText(s); } catch(e){}
+}
+/* Ticks one box in a group of boxes that share a name, by the box's own value in Guardian's PDF. */
+function pickBox(L, f, n, on){
+  try { var a = f.getCheckBox(n).acroField, v = L.PDFName.of(on), off = L.PDFName.of('Off'), hit = false;
+    a.getWidgets().forEach(function(w){ var m = w.getOnValue() === v; if (m) hit = true; w.setAppearanceState(m ? v : off); });
+    if (hit) a.dict.set(L.PDFName.of('V'), v);
+  } catch(e){ try { console.warn('box', n, on, e); } catch(x){} } }
+function fillDecl(L, pdf, font){
+  var f = pdf.getForm(), set = function(n, v){ setTxt(f, n, v); }, tick = function(n){ try { f.getCheckBox(n).check(); } catch(e){} };
+  set('First Name', S.first); set('Surname', S.last); set('Textfield-10', dobDmy());
+  if (isDirect()) { set('Agent Number', CFG.agentCode); set('Branch Code', CFG.branch); set('Agents First Name', 'RICKY'); set('Agents Last Name', 'RAMPERSAD'); }
+  /* Parts A and D: Flexi Term is fully underwritten. Part C and section 1.C are Xpress Life only, so they stay blank. */
+  tick('Decl checkbox a'); tick('ChkBox-7');
+  f.updateFieldAppearances(font);
+}
+function fillFatca(L, pdf, font){
+  var f = pdf.getForm(), set = function(n, v){ setTxt(f, n, v); }, tick = function(n){ try { f.getCheckBox(n).check(); } catch(e){} };
+  set('Full Name-0', fullName()); set('Date of Birth ddmmyyyy-0', dobDmy()); set('Residential Address', homeAddr()); set('Textfield-0', fullName());
+  if (S.idType === 'National ID') tick('CheckBox17');
+  if (S.idType === 'Passport') tick('Passport');
+  if (S.e_us === 'No') tick('I confirm that I am not a US citizen resident in o');
+  f.updateFieldAppearances(font);
+}
+var OBM = { name:[57,178.5,10], draw:[216,276.6,10], total:[218,309.6,10], contact:[213,359,10], email:[213,375.4,10], owner:[143,466,9.5], prem:[312,466,9.5], rowtotal:[520,466,9.5], grandtotal:[520,605.6,10], bankOther:[440,219.5,9] };
+var OBM_TICK = { 'First Citizens':[207.3,223], 'RBC Royal Bank':[261.4,223], 'Republic Bank':[311.7,223], 'Scotiabank':[388,223], month:[208.3,289], quarter:[276.7,289], half:[351.5,289], annual:[451.2,289] };
+function xMark(L, pg, font, c, size){ pg.drawText('X', { x:c[0] - 3.2, y:pg.getHeight() - (c[1] + 3.6), size:size || 10.5, font:font, color:L.rgb(0.10,0.15,0.35) }); }
+function fillObm(L, pdf, font){
+  var pg = pdf.getPage(0), H = pg.getHeight(), ink = L.rgb(0.10,0.15,0.35), amt = premTxt();
+  var per = { month:' of each month', quarter:' of the month, quarterly', half:' of the month, half-yearly', annual:' of the month, yearly' }[S.freq || 'month'];
+  var v = { name:fullName(), draw:(S.drawDate || '') + per, total:amt, contact:S.mobile, email:S.email, owner:fullName(), prem:amt, rowtotal:amt, grandtotal:amt,
+            bankOther: OBM_TICK[S.bank] ? '' : (S.bank || '') + (S.acct ? ', ' + S.acct.toLowerCase() : '') };
+  Object.keys(OBM).forEach(function(k){ if (v[k]) pg.drawText(pdfSafe(v[k]), { x:OBM[k][0], y:H - OBM[k][1], size:OBM[k][2], font:font, color:ink }); });
+  if (OBM_TICK[S.bank]) xMark(L, pg, font, OBM_TICK[S.bank]);
+  xMark(L, pg, font, OBM_TICK[S.freq || 'month']);
+}
+function fillOtc(L, pdf, font){
+  var f = pdf.getForm(), set = function(n, v){ setTxt(f, n, v); }, amt = premTxt();
+  set('Email', S.email); set('Telephone', S.mobile); set('Address', homeAddr());
+  set('Amount TT', amt); set('below for TT', amt); set('Cardholders Name', fullName());
+  set('POLICY OWNERS NAME', fullName()); set('PREMIUMS TT', amt); set('TOTAL TT', amt);
+  /* Guardian's own boxes: first premium (not the TCI box), ID type, card type */
+  pickBox(L, f, 'Check Box1.0.0', 'Yes');
+  var id = { 'Driver\'s permit':'A', 'National ID':'B', 'Passport':'C' }[S.idType]; if (id) pickBox(L, f, 'Check Box1.1.1', id);
+  var card = { 'Visa':'A', 'Mastercard':'Yes' }[S.cardType]; if (card) pickBox(L, f, 'Check Box2.0.0.0.0', card);
+  f.updateFieldAppearances(font);
+}
+function wrapLines(font, text, size, width){
+  var out = [], line = '';
+  pdfSafe(text).split(/\s+/).forEach(function(w){ var t = line ? line + ' ' + w : w; if (font.widthOfTextAtSize(t, size) > width && line) { out.push(line); line = w; } else line = t; });
+  if (line) out.push(line); return out;
+}
+function fillFactFind(L, pdf, font){
+  var ink = L.rgb(0.10,0.15,0.35);
+  var put = function(pi, x, y, t, size, maxW){ var pg = pdf.getPage(pi), s = pdfSafe(t); if (!s) return; size = size || 9.5;
+    while (maxW && s.length > 3 && font.widthOfTextAtSize(s, size) > maxW) s = s.slice(0, -2);
+    pg.drawText(s, { x:x, y:pg.getHeight() - y, size:size, font:font, color:ink }); };
+  var box = function(pi, x0, y0){ xMark(L, pdf.getPage(pi), font, [x0 + 6.2, y0 + 5.6], 11); };
+  /* page 1: the client, the advisor, and the client's choice */
+  put(0, 40, 199, fullName(), 9.5, 225);
+  put(0, 330, 199, isDirect() ? 'Ricky Rampersad' : (S.advName || ''), 9.5, 200);
+  if (isDirect()) put(0, 515, 199, CFG.agentCode, 9.5, 55);
+  box(0, 75.8, S.advice === 'A full financial review' ? 444.1 : 462.6);
+  /* page 2: know your client */
+  put(1, 143, 76, fullName(), 9.5, 240); put(1, 159, 99, dobDmy());
+  var mar = { 'Single':108.6, 'Married':156.1, 'Divorced':214.3, 'Widowed':279.5, 'Common law':417.6 }[S.marital];
+  if (mar) box(1, mar, 112);
+  put(1, 104, 140.2, S.email, 9.5, 225); put(1, 441, 139.6, S.mobile, 9.5, 130);
+  var emp = { 'Employed':160.8, 'Self-employed':289.7 }[S.employ];
+  if (emp) box(1, emp, 186); else if (S.employ) { box(1, 373.2, 186); put(1, 420, 195, S.employ, 9, 150); }
+  put(1, 133, 208.6, S.income ? S.income + ' a month' : '', 9.5, 280);
+  put(1, 133, 223.6, (S.employ === 'Employed' || S.employ === 'Self-employed') ? S.occupation : '', 9.5, 280);
+  /* page 4: medical conditions, from the client's own Yes answers */
+  var yes = yesHealth(), rows = yes.slice(0, 4).map(healthRow);
+  if (yes.length > 4) rows[3] = ['More conditions', 'See the application answers'];
+  rows.forEach(function(r, i){ put(3, 44, 687 + i * 15, r[0], 8.5, 205); put(3, 306, 687 + i * 15, r[1], 8.5, 266); });
+  /* page 5: notes, the client's decision, replacement */
+  var p = plan(S.plan), notes = 'Applied online at rickyrampersadbranch.com on ' + new Date().toLocaleDateString('en-GB') + '. '
+    + 'Chose Guardian Flexi Term ' + (p ? p.label.toLowerCase() : '') + ', cover $' + Number(S.cover || 0).toLocaleString('en-US') + ', indicative premium $' + premTxt() + ' ' + freqLabel().toLowerCase() + ', paid by ' + (S.payBy || '').toLowerCase() + '. '
+    + 'Critical illness quote: ' + (S.ci === 'Yes, include a quote' ? 'requested' : 'not requested') + '. Accidental death quote: ' + (S.adb === 'Yes, include a quote' ? 'requested' : 'not requested') + '. '
+    + (S.e_other ? 'Other life or CI cover in force or applied for: ' + S.e_other + (S.e_other === 'Yes' && FU.e_other ? ' (' + fuText('e_other') + ')' : '') + '. ' : '')
+    + 'Temporary cover: ' + (S.tcia || '') + '.';
+  wrapLines(font, notes, 9, 515).slice(0, 8).forEach(function(l, i){ put(4, 44, 112 + i * 13.5, l, 9); });
+  put(4, 44, 637, 'Guardian Flexi Term ' + (p ? p.label.toLowerCase() : '') + ', $' + Number(S.cover || 0).toLocaleString('en-US'), 9, 262);
+  put(4, 316, 637, 'Chosen by the client online', 9, 255);
+  if (S.e_replace === 'Yes') box(4, 457.5, 696.7); else if (S.e_replace === 'No') box(4, 495.5, 696.5);
+}
+function makeAnswers(L){
+  return L.PDFDocument.create().then(function(pdf){
+    return Promise.all([pdf.embedFont(L.StandardFonts.Helvetica), pdf.embedFont(L.StandardFonts.HelveticaBold)]).then(function(fs){
+      var reg = fs[0], bold = fs[1], W = 612, Ht = 792, M = 48, y = 0, pg = null;
+      var navy = L.rgb(0.04,0.20,0.31), teal = L.rgb(0,0.45,0.55), grey = L.rgb(0.36,0.42,0.47), ink = L.rgb(0.12,0.16,0.2);
+      var page = function(){ pg = pdf.addPage(L.PageSizes.Letter); pg.drawRectangle({ x:0, y:Ht - 64, width:W, height:64, color:navy });
+        pg.drawText('RICKY RAMPERSAD BRANCH', { x:M, y:Ht - 30, size:11, font:bold, color:L.rgb(1,1,1) });
+        pg.drawText('Life cover application: the client\'s answers', { x:M, y:Ht - 48, size:10, font:reg, color:L.rgb(0.75,0.87,0.91) });
+        pg.drawText('Guardian Life of the Caribbean Limited  |  Branch 26000', { x:W - M - reg.widthOfTextAtSize('Guardian Life of the Caribbean Limited  |  Branch 26000', 8.5), y:Ht - 30, size:8.5, font:reg, color:L.rgb(0.75,0.87,0.91) });
+        y = Ht - 92; };
+      var need = function(h){ if (y - h < 50) page(); };
+      page();
+      pg.drawText(pdfSafe('Prepared from the answers given online on ' + new Date().toLocaleString('en-GB') + '. Confidential: for the advisor and Guardian only.'), { x:M, y:y, size:8.5, font:reg, color:grey }); y -= 22;
+      sections().forEach(function(s){
+        need(40); pg.drawRectangle({ x:M - 6, y:y - 6, width:W - 2 * M + 12, height:20, color:L.rgb(0.91,0.95,0.96) });
+        pg.drawText(pdfSafe(s[1]).toUpperCase(), { x:M, y:y, size:9.5, font:bold, color:teal }); y -= 22;
+        s[2].filter(function(r){ return r[1]; }).forEach(function(r){
+          var lk = wrapLines(reg, r[0], 8.5, 175), lv = wrapLines(reg, r[1], 9.5, W - 2 * M - 190), n = Math.max(lk.length, lv.length);
+          need(n * 12 + 6);
+          lk.forEach(function(t, i){ pg.drawText(t, { x:M, y:y - i * 12, size:8.5, font:reg, color:grey }); });
+          lv.forEach(function(t, i){ pg.drawText(t, { x:M + 190, y:y - i * 12, size:9.5, font:reg, color:ink }); });
+          y -= n * 12 + 6;
+        });
+        y -= 8;
+      });
+      need(30); pg.drawText('Card and bank account numbers are never collected online. The client adds them on Guardian\'s payment form when signing.', { x:M, y:y, size:8, font:reg, color:grey });
+      return pdf.save();
+    });
+  });
+}
+function buildForms(){
+  var key = formsKey();
+  if (FF.key === key && FF.list) return Promise.resolve(FF.list);
+  if (FF.key === key && FF.busy) return FF.busy;
+  FF.key = key; FF.err = null;
+  var who = pdfSafe(fullName()).replace(/[^A-Za-z0-9 -]/g, '').trim().replace(/\s+/g, '-') || 'Client';
+  var jobs = [['factfind','guardian-fact-find-v3.pdf',fillFactFind],['decl','guardian-decl.pdf',fillDecl],['fatca','guardian-fatca-individual.pdf',fillFatca]];
+  if (S.payBy === 'Direct debit') jobs.push(['obm','guardian-obm.pdf',fillObm]);
+  if (S.payBy === 'Credit card') jobs.push(['otc','guardian-otc.pdf',fillOtc]);
+  FF.busy = libLoad().then(function(L){
+    var one = function(j){
+      return tplLoad(j[1]).then(function(buf){ return L.PDFDocument.load(buf.slice(0)); }).then(function(pdf){
+        return pdf.embedFont(L.StandardFonts.Helvetica).then(function(font){ j[2](L, pdf, font); pdf.setTitle(FORM_INFO[j[0]].t + ' - ' + pdfSafe(fullName())); return pdf.save(); });
+      }).then(function(bytes){ return { kind:j[0], name:who + '-' + j[0] + '.pdf', bytes:bytes }; })
+        .catch(function(e){ try { console.warn('form', j[0], e); } catch(x){} return null; });
+    };
+    return Promise.all(jobs.map(one).concat([makeAnswers(L).then(function(b){ return { kind:'answers', name:who + '-answers.pdf', bytes:b }; }).catch(function(e){ try { console.warn('form answers', e); } catch(x){} return null; })]));
+  }).then(function(list){
+    list = list.filter(Boolean);
+    if (FF.key !== key) return list;
+    (FF.list || []).forEach(function(f){ try { URL.revokeObjectURL(f.url); } catch(e){} });
+    list.forEach(function(f){ try { f.url = URL.createObjectURL(new Blob([f.bytes], { type:'application/pdf' })); } catch(e){} });
+    list.sort(function(a, b){ return FORM_ORDER.indexOf(a.kind) - FORM_ORDER.indexOf(b.kind); });
+    FF.list = list; FF.busy = null; return list;
+  }).catch(function(e){ FF.busy = null; FF.err = String(e && e.message || e); FF.list = []; return []; });
+  return FF.busy;
+}
+function b64(bytes){ var bin = '', CH = 8192; for (var i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH)); return btoa(bin); }
+function formsList(list, compact){
+  if (!list || !list.length) return '';
+  return '<div class="forms">' + list.map(function(f){ var i = FORM_INFO[f.kind];
+    return '<div class="form-c"><span class="opt-ic">' + ico('i-doc') + '</span><div><b>' + esc(i.t) + '</b>' + (compact ? '' : '<span class="d">' + esc(i.d) + '</span>') + '</div>'
+      + (f.url ? '<a class="btn btn-o" href="' + f.url + '" target="_blank" rel="noopener">View</a>' : '') + '</div>'; }).join('') + '</div>';
+}
+function factFindHtml(){
+  var yes = yesHealth(), p = plan(S.plan);
+  var rows = [
+    ['Client\'s choice', S.advice === 'A full financial review' ? 'I agree to disclose the information requested in this form' : 'I wish to receive information relevant to a specific product or need only'],
+    ['Advisor', isDirect() ? 'Ricky Rampersad, agent ' + CFG.agentCode : (S.advName || '')],
+    ['Full name', fullName()], ['Date of birth', dobDmy()], ['Marital status', S.marital], ['E-mail', S.email], ['Contact number', S.mobile],
+    ['Employment status', S.employ], ['Monthly income', S.income], ['Current occupation', (S.employ === 'Employed' || S.employ === 'Self-employed') ? S.occupation : ''],
+    ['Medical conditions', answeringNow() ? (yes.length ? yes.map(function(k){ return healthRow(k)[0]; }).join('; ') : 'None') : 'To go through with your advisor'],
+    ['Option selected', 'Guardian Flexi Term ' + (p ? p.label.toLowerCase() : '') + ', ' + money(S.cover || 0) + ', ' + money(premium(S.freq || 'month') || 0, true) + ' ' + freqPer(S.freq || 'month')],
+    ['Replaces existing cover', S.e_replace]
+  ];
+  return '<div class="rv ff"><div class="rv-h"><span>Confidential Fact Find</span><span class="ff-v">Guardian, version 3.0</span></div><dl>'
+    + rows.filter(function(r){ return r[1]; }).map(function(r){ return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></div>';
+}
+add({ id:'forms', sec:'review', i:'i-doc', t:function(){ return 'Your fact find and Guardian\'s forms'; },
+  why:'Filled in from your answers. Check them now; your advisor completes the rest.',
+  body:function(){
+    var k = formsKey(), ready = FF.key === k && FF.list && !FF.busy;
+    if (!ready && !(FF.key === k && FF.busy)) buildForms().then(function(){ var v = visible(); if (v[cur] && v[cur].id === 'forms') render(); });
+    return factFindHtml()
+      + '<div class="sub-h">Guardian\'s forms, filled in for you</div>'
+      + (ready ? (FF.list.length ? formsList(FF.list) : note('We could not show the forms on this device. Your advisor prepares them from your answers.'))
+               : '<p class="saved">' + ico('i-doc') + 'Filling in your forms...</p>')
+      + '<div class="lock" style="margin-top:14px">' + ico('i-lock') + '<div>' + (S.sign === 'In person with my advisor' ? 'Your advisor brings these forms for you to sign in person.' : 'Our support team sends these forms to you by DocuSign for your digital signature.') + ' Your ' + (S.payBy === 'Credit card' ? 'card number and expiry date are' : S.payBy === 'Direct debit' ? 'account number is' : 'payment details are') + ' added only then, by you. Nothing is signed on this page.</div></div>'; },
+  ok:function(){ return true; } });
+
 add({ id:'send', sec:'review', i:'i-send', send:'app', t:function(){ return 'Ready to send'; },
   body:function(){ return '<div class="field"><label class="f" for="f-notes">Anything else for your advisor? (optional)</label><textarea class="in" id="f-notes" data-in="notes" rows="3" placeholder="For example, a good time to meet">' + esc(S.notes || '') + '</textarea></div>'
     + '<div class="chips big" style="margin-top:14px"><button type="button" class="chip" aria-pressed="' + (S.consent === true) + '" data-consent="1">I agree that ' + esc(adviserName()) + ' may contact me about this application</button></div>'
@@ -1001,7 +1244,7 @@ document.addEventListener('click', function(e){
   if (b.dataset.next) {
     var vv = visible(), q = vv[cur]; if (!q.ok()) return;
     if (q.send === 'callback') { send(payloadCallback(), true); return; }
-    if (q.send === 'app') { send(payload(), false); return; }
+    if (q.send === 'app') { sendApp(); return; }
     go(cur + 1);
   }
 });
@@ -1027,11 +1270,20 @@ document.addEventListener('keydown', function(e){
 });
 
 /* ---------- send ---------- */
+/* Fill Guardian's forms first (25 seconds at most), then send. If they cannot be made on this device, the answers still go. */
+function sendApp(){
+  var btn = document.querySelector('[data-next]'); if (btn) { btn.disabled = true; btn.textContent = 'Preparing your forms...'; }
+  var gave = false, fin = function(list){ if (gave) return; gave = true; var body = payload();
+    body.forms_expected = true; body.forms = (list || []).map(function(x){ return { kind:x.kind, name:x.name, type:'application/pdf', data:b64(x.bytes) }; });
+    send(body, false); };
+  setTimeout(function(){ fin(FF.key === formsKey() ? FF.list : []); }, 25000);
+  buildForms().then(fin, function(){ fin([]); });
+}
 function send(body, isCallback){
   var btn = document.querySelector('[data-next]'); if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
   if (!CFG.live) { done(body, 'QL-PREVIEW', true, isCallback); return; }
   var ac = ('AbortController' in window) ? new AbortController() : null;
-  var to = setTimeout(function(){ if (ac) ac.abort(); }, 20000);
+  var to = setTimeout(function(){ if (ac) ac.abort(); }, 45000);
   fetch(CFG.api, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(body), signal: ac ? ac.signal : undefined })
     .then(function(r){ return r.json().catch(function(){ return {}; }); })
     .then(function(d){ clearTimeout(to); if (d && d.ok !== false && d.ref) done(body, d.ref, false, isCallback); else failed(); })
@@ -1052,12 +1304,13 @@ function done(body, ref, preview, isCallback){
   var name = first() || (body.core.name || '').split(' ')[0];
   var steps = isCallback ? ['The branch opens your file under this reference straight away.','A member of the team calls you at the time you chose.','They arrange the right Guardian form for you.']
     : ['Your advisor checks your answers and prepares Guardian\'s application and declaration, the same working day.',
-       'You receive it to sign' + (S.sign === 'In person with my advisor' ? ' at a meeting with your advisor.' : ' by e-mail.') + ' Your card or account number goes on Guardian\'s payment form at that point.',
+       S.sign === 'In person with my advisor' ? 'Your advisor meets you to sign Guardian\'s forms. Your card or account number goes on the payment form at that point.' : 'Our support team sends Guardian\'s forms to you by DocuSign for your digital signature. You add your card or account number there.',
        requirements().length ? 'Our support team books your medical and sends you the signed request form on WhatsApp.' : 'Guardian reviews your application and confirms your cover and premium.',
        'Once Guardian accepts and your first premium is paid, your policy documents are sent to you.'];
   var h = '<div class="step"><div class="qhead"><div class="qicon">' + ico('i-check') + '</div><div><h1 tabindex="-1">Thank you' + (name ? ', ' + esc(name) : '') + '</h1><p>' + (isCallback ? 'The team will be in touch.' : 'Your application is with ' + esc(adviserName()) + '.') + ' Please keep your reference.</p></div></div>'
     + '<div class="done-ref"><span>Your reference</span><b>' + esc(ref) + '</b></div>'
     + (isCallback ? '' : journey(1))
+    + (!isCallback && FF.list && FF.list.length ? '<h2 style="font-size:18px;margin:6px 0 4px">Your copy of the forms</h2><p class="fine" style="margin:0 0 10px">Filled in from your answers. ' + (CFG.live ? 'A copy is also on its way to ' + esc(S.email || 'your e-mail') + '. ' : '') + 'They are not signed yet: ' + (S.sign === 'In person with my advisor' ? 'you sign them with your advisor.' : 'they come to you by DocuSign for your digital signature.') + '</p>' + formsList(FF.list, true) : '')
     + '<h2 style="font-size:18px;margin:6px 0 12px">What happens next</h2><ol class="steps-list">' + steps.map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>'
     + '<div class="note" style="margin-top:20px">' + ico('i-chat') + '<div>Questions in the meantime? <a href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent('Hi HELP 868. My life application reference is ' + ref + '.') + '" target="_blank" rel="noopener">Message HELP 868 on WhatsApp</a> or call (868) 226-6461.</div></div>';
   if (preview) h += '<div class="note warn" style="margin-top:20px">' + ico('i-info') + '<div><b>Preview mode.</b> Nothing was sent. On the live site this is what the team would receive:</div></div><div class="payload">' + esc(JSON.stringify(body, function(k, v){ return k === 'data' && typeof v === 'string' ? '[file, ' + Math.round(v.length * 0.75 / 1024) + ' KB]' : v; }, 2)) + '</div>';
