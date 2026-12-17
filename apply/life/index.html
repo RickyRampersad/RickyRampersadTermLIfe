@@ -374,6 +374,7 @@ footer,.foot{font-size:12px}
   .step{animation:slidein .28s cubic-bezier(.2,.7,.2,1)}
   @keyframes slidein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 }
+
 /* v6: shorter application, merged pages, summary graphics */
 .qsub{font-size:16px;font-weight:600;color:var(--ink);margin:26px 0 10px;padding-top:20px;border-top:1px solid #eef1f4;letter-spacing:0}
 .qhead+.qsub{border-top:0;padding-top:0;margin-top:6px}
@@ -455,6 +456,372 @@ details.more[open]{padding-bottom:4px}
 .vtl-i p{margin:3px 0 0;font-size:14px;color:var(--mute);line-height:1.5}
 @media (max-width:640px){.gl-top{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.gl-top div{padding:10px}.gl-top b{font-size:17px}.gl-checks{grid-template-columns:1fr}.hrow{padding:12px}.seg{margin-left:36px}.resume{flex-wrap:wrap}}
 @media (prefers-reduced-motion:reduce){.vtl-i,.gl-val-bar i{animation:none}}
+
+/* v7: calm one-column layout, one insights card per page, navy + gold + teal */
+:root{--ink:#0a3350;--ink2:#0d3f5e;--teal2:#00728d;--teal:#0e93b0;--gold:#d9a93a;--gold2:#b9892a;--goldsoft:#fbf4e3;--ground:#f4f6f9;--line:#e2e7ed;--ok:#17785a}
+body{background:var(--ground)}
+.top{border-bottom:3px solid var(--gold)}
+.top-tel{display:inline-flex;align-items:center;gap:6px}
+.top-tel svg{width:16px;height:16px}
+.wrap>div:first-child{display:flex;flex-direction:column}
+.bigbar{order:0;background:none;border:0;box-shadow:none;padding:0 2px;margin:0 0 8px;border-radius:0}
+.bigbar-top{display:flex;justify-content:space-between;align-items:baseline;margin:0}
+#progT{font:600 15px/1.3 "Inter Tight",Inter,sans-serif;color:var(--ink)}
+#progP{font-size:13px;font-weight:600;color:var(--mute)}
+.bigbar .progress-track{display:none}
+.stepper{order:1;display:flex;gap:5px;background:none;border:0;border-radius:0;padding:0;margin:0 0 18px;overflow:visible}
+.stepper i{flex:1;height:6px;border-radius:3px;background:#dfe5eb;overflow:hidden;display:block}
+.stepper i b{display:block;height:100%;background:var(--teal2);border-radius:3px;transition:width .4s ease}
+.stepper i.ok b{background:var(--teal2)}
+.wrap>div:first-child>.card{order:2}
+.card{border:1px solid var(--line);box-shadow:0 1px 2px rgba(10,51,80,.04),0 10px 30px rgba(10,51,80,.05);padding:32px 34px}
+.qicon,.eyebrow{display:none}
+.qhead{margin-bottom:22px}
+.qhead h1{font-size:24px;line-height:1.25}
+.qhead p{color:var(--mute);margin-top:6px}
+/* main action: gold */
+.btn-p{background:var(--gold);color:var(--ink);box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.btn-p:hover{background:#e3b64b}
+.btn-p[disabled]{background:#e8e5dc;color:#8b9298;box-shadow:none}
+.btn-g svg{width:18px;height:18px}
+.nav{margin-top:30px}
+.nav .btn-p{margin-left:auto;min-width:150px;justify-content:center}
+.nav-prem{display:none}
+.chip.sug:not([aria-pressed="true"]){border-color:var(--gold)}
+.chip .tag,.bar .tag{color:var(--gold2)}
+.chip[aria-pressed="true"] .tag{color:#f3d58f}
+.opt[aria-pressed="true"],.bar[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink);background:#f7fafc}
+.opt-ic{background:#eef4f7;color:var(--teal2)}
+/* start page */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0 4px}
+.stats div{background:#f7f9fb;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stats b{display:block;font:700 26px/1.1 "Inter Tight",sans-serif;color:var(--ink)}
+.stats span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.3}
+details.more .ready{margin:4px 0 12px}
+/* small guidance line */
+.hint1{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:10px 14px;background:var(--goldsoft);border-radius:8px;font-size:14.5px;color:var(--ink)}
+.hint1 svg{width:18px;height:18px;flex:none;color:var(--gold2);margin-top:2px}
+.chart-cap{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 8px}
+.bar i{background:linear-gradient(90deg,var(--teal2),var(--teal))}
+/* insights card */
+.ins{margin-top:24px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#f7fafc,#fff 70%);padding:16px 18px 14px}
+.ins-h{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--teal2);margin-bottom:12px}
+.ins-h svg{width:16px;height:16px}
+.ins-sub{font-size:13px;font-weight:600;color:var(--ink);margin:16px 0 8px}
+.ins .tl,.ins .yrs,.ins .cmp{border:0;background:none;padding:0;margin:14px 0 4px}
+.ins .tl:first-of-type{margin-top:0}
+.ins .cmp{margin-top:0}
+.ins-l{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid #e9eef2;display:grid;gap:10px}
+.ins-l:first-child{border-top:0;padding-top:0;margin-top:0}
+.ins-h+.ins-l{border-top:0;padding-top:0;margin-top:0}
+.ins-l li{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;font-size:14px;line-height:1.5;color:var(--ink)}
+.ins-l li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px;background:var(--teal2)}
+.ins-l li.best::before{background:var(--ok)}
+.ins-l li.warn::before{background:var(--gold2)}
+.ins-l li.info::before{background:#8aa3b5}
+.ins-l li>span{flex:1 1 220px}
+.ins-l .chip{min-height:36px;padding:6px 12px;font-size:13.5px;margin-left:18px}
+.kpis{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}
+.kpis>div{background:#fff;border:1px solid #e6ebf0;border-radius:10px;padding:12px 14px}
+.kpis span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.kpis b{display:block;font:700 20px/1.2 "Inter Tight",sans-serif;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums}
+.kpis .kpi-main{background:var(--ink);border-color:var(--ink)}
+.kpis .kpi-main span,.kpis .kpi-main em{color:#c9d7e2}
+.kpis .kpi-main b{color:#fff;font-size:26px}
+.kpis em{display:block;font-style:normal;font-size:12.5px;margin-top:2px}
+.yrs-g i.on{background:var(--teal2)}
+/* review */
+.review{display:grid;gap:8px}
+details.rv{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+details.rv>summary{list-style:none;cursor:pointer}
+details.rv>summary::-webkit-details-marker{display:none}
+details.rv .rv-h{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff;color:var(--ink);font-weight:600}
+details.rv .rv-h span{flex:1}
+details.rv .rv-h em{display:block;font-style:normal;font-weight:500;font-size:12.5px;color:var(--mute)}
+details.rv .rv-h::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .2s}
+details.rv[open] .rv-h::after{transform:rotate(-135deg);margin-bottom:-4px}
+details.rv .rv-h button{background:none;border:0;color:var(--teal2);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:4px 6px}
+details.rv dl{margin:0;padding:4px 14px 12px;border-top:1px solid #eef1f4}
+.rv.ff .rv-h{background:#fff;color:var(--ink)}
+/* side panel: progress, premium and insights */
+.side-prog{display:flex}
+.ring circle:nth-child(2){stroke:var(--teal2)}
+.plan-h{background:var(--ink);border-bottom:3px solid var(--gold)}
+.side-ins{padding:12px 16px 4px;border-bottom:1px solid #eef1f4}
+.side-ins-h{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--teal2);margin-bottom:6px}
+.side-ins div{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:5px 0}
+.side-ins span{color:var(--mute)}
+.side-ins b{color:var(--ink);font-weight:600;text-align:right}
+/* phones: one column, slim header, a fixed action bar with the premium */
+@media (max-width:920px){
+  .nav{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(10,51,80,.08);padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:10px}
+  .nav:not(:has(.btn)){display:none}
+  .nav .hint{display:none}
+  .nav-prem{display:block;line-height:1.15}
+  .nav-prem b{display:block;font:700 18px/1.1 "Inter Tight",sans-serif;color:var(--ink)}
+  .nav-prem span{font-size:12px;color:var(--mute)}
+  .nav .btn-p{min-width:0;flex:0 1 auto;padding:12px 20px}
+  .nav .btn-g{padding:10px 8px}
+  .mbar{display:none!important}
+  #failbox{margin-bottom:8px}
+}
+@media (max-width:560px){
+  .top-in{padding:10px 14px}
+  .brand{font-size:15px}
+  .brand small{display:none}
+  .brand svg{width:28px;height:28px}
+  .top-tel{font-size:13px;padding:6px 10px}
+  .top-tel .tt-n{display:none}
+  .wrap{padding:16px 12px 120px}
+  .card{padding:22px 16px;border-radius:12px}
+  .qhead{margin-bottom:18px}
+  .qhead h1{font-size:21px}
+  .qhead p{font-size:14px}
+  .nav .btn-g span{display:none}
+  .stats{gap:6px}.stats div{padding:10px}.stats b{font-size:22px}.stats span{font-size:11.5px}
+  .ins{padding:14px 14px 12px;margin-left:-4px;margin-right:-4px}
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpis .kpi-main{grid-column:1/-1}
+  .bar{grid-template-columns:86px 1fr 84px}
+}
+
+/* v8: lifestyle steppers, gauges and health summary */
+.fq{margin-top:14px}
+.fq>label.f{display:block;font-weight:600;color:var(--ink);font-size:15px;margin-bottom:8px}
+.steps{display:grid;gap:8px}
+.stp{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;transition:border-color .2s,box-shadow .2s}
+.stp.on{border-color:var(--teal2);box-shadow:0 0 0 1px var(--teal2) inset}
+.stp>i{flex:none;width:10px;height:34px;border-radius:5px}
+.stp-t{flex:1;min-width:0}
+.stp-t b{display:block;color:var(--ink);font-size:14.5px}
+.stp-t span{display:block;color:var(--mute);font-size:12.5px;margin-top:1px}
+.stp-c{display:flex;align-items:center;gap:6px;flex:none}
+.stp-c output{min-width:28px;text-align:center;font-weight:700;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.stp-b{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--teal2);background:#fff;color:var(--teal2);font-size:20px;font-weight:600;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.stp-b:hover:not(:disabled){background:#eef6f8}
+.stp-b:disabled{border-color:var(--line);color:#b8c4cf;cursor:default}
+.stp-b.stp-5{width:auto;border-radius:20px;padding:0 10px;font-size:13.5px}
+.fu-h{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);font-size:14px}
+.fu-h svg{width:18px;height:18px;color:var(--gold2)}
+.gauge{border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;background:#fff;margin-top:14px}
+.ins .gauge{margin-top:0}
+.gauge-t{font-size:14px;color:var(--ink);margin-bottom:10px}
+.gauge-b{position:relative;display:flex;height:14px;border-radius:7px;background:#eef2f6;overflow:visible}
+.gauge-b i{display:block;height:100%;transition:width .45s ease}
+.gauge-b i:first-child{border-radius:7px 0 0 7px}
+.gauge-b i:last-of-type{border-radius:0 7px 7px 0}
+.gauge-b u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.55;transform:translateX(-1px)}
+.gauge-b em{position:absolute;top:-6px;width:4px;height:26px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px #fff;transform:translateX(-2px);transition:left .45s ease}
+.gauge-s{position:relative;height:16px;margin-top:6px;font-size:11.5px;color:var(--mute)}
+.gauge-s span{position:absolute;transform:translateX(-50%)}
+.gauge-s span:first-child{transform:none}
+.gauge-s span:last-child{transform:translateX(-100%)}
+.gauge-l{display:flex;margin-top:6px;font-size:11.5px;color:var(--mute)}
+.gauge-l span{text-align:center}
+.gauge-n{margin:8px 0 0;font-size:12.5px;color:var(--mute)}
+.legend{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.legend li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
+.legend li i{flex:none;width:10px;height:10px;border-radius:3px}
+.legend li span{flex:1}
+.legend li b{font-variant-numeric:tabular-nums}
+.snap{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.snap>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;border-left:4px solid var(--ok)}
+.snap>div.look{border-left-color:var(--gold)}
+.snap span{display:block;font-size:12px;color:var(--mute)}
+.snap b{display:block;font-size:18px;color:var(--ink);margin:2px 0}
+.snap em{display:block;font-style:normal;font-size:11.5px;color:var(--ok);font-weight:600}
+.snap .look em{color:var(--gold2)}
+@media (prefers-reduced-motion:reduce){.gauge-b i,.gauge-b em,.stp{transition:none}}
+
+/* v9: why we ask, common questions, underwriter on WhatsApp, motion */
+.why{margin:6px 0 4px}
+.why summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--teal2);padding:2px 0;user-select:none}
+.why summary::-webkit-details-marker{display:none}
+.why summary svg{width:14px;height:14px}
+.why summary::after{content:'';width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.why[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
+.why p{margin:6px 0 2px;padding:9px 12px;border-left:3px solid var(--gold);background:#fbf8ef;border-radius:0 8px 8px 0;font-size:13px;color:var(--ink);line-height:1.5}
+.hrow-q .why{margin-top:4px}
+.qsub-ok{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;margin-left:8px;vertical-align:-3px}
+.qsub-ok svg{width:12px;height:12px}
+.meter{display:flex;align-items:center;gap:12px;margin:2px 0 14px;font-size:13px;color:var(--mute)}
+.meter-b{flex:1;height:8px;border-radius:4px;background:#eef2f6;overflow:hidden}
+.meter-b i{display:block;height:100%;background:linear-gradient(90deg,var(--teal2),#0e93b0);border-radius:4px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.meter span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.meter span svg{width:14px;height:14px;color:var(--ok)}
+.meter b{color:var(--ink);font-variant-numeric:tabular-nums}
+.gauge-f{position:absolute;inset:0;display:flex;border-radius:7px;overflow:hidden}
+.gauge-f i{border-radius:0!important;transition:width .55s cubic-bezier(.2,.8,.2,1)}
+.gauge-b em{transition:left .6s cubic-bezier(.2,.8,.2,1)}
+.nxt{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.nxt li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff;font-size:13.5px;color:var(--ink)}
+.nxt li svg{flex:none;width:16px;height:16px;color:var(--teal2);margin-top:2px}
+.nxt li b{display:block}
+.nxt li span{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.faq{margin-top:22px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px 14px 4px}
+.faq-h{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);font-size:14px;margin-bottom:4px}
+.faq-h svg{width:18px;height:18px;color:var(--gold2)}
+.faq details{border-top:1px solid #eef2f6}
+.faq details:first-of-type{border-top:0}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:10px;padding:11px 0;font-size:14px;font-weight:600;color:var(--ink)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';flex:none;color:var(--teal2);font-weight:700;font-size:18px;line-height:1;transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{margin:0 0 12px;font-size:13.5px;color:#41525f;line-height:1.5}
+.uw-ask{display:flex;align-items:center;gap:12px;margin-top:12px;border:1px solid #cfe5ee;background:#f7fbfc;border-radius:14px;padding:12px 14px;text-decoration:none;color:inherit}
+.uw-ask:hover{border-color:var(--teal2)}
+.uw-ic{flex:none;width:40px;height:40px;border-radius:50%;background:#1faa59;color:#fff;display:flex;align-items:center;justify-content:center}
+.uw-ic svg{width:22px;height:22px}
+.uw-ask b{display:block;color:var(--ink);font-size:14.5px}
+.uw-ask em{display:block;font-style:normal;color:var(--mute);font-size:13px;margin-top:2px}
+.uw-fab{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;align-items:center;gap:8px;background:#1faa59;color:#fff;text-decoration:none;border-radius:28px;padding:10px 16px 10px 12px;font-size:14px;font-weight:600;box-shadow:0 6px 18px rgba(10,51,80,.22)}
+.uw-fab svg{width:22px;height:22px}
+.step:has(.uw-fab){padding-bottom:64px}
+@media (max-width:420px){.uw-fab span{display:none}.uw-fab{padding:12px}}
+.stp-b,.chip{transition:transform .12s ease,background .2s,border-color .2s,box-shadow .2s}
+.stp-b:active:not(:disabled),.chip:active{transform:scale(.95)}
+@media (prefers-reduced-motion:no-preference){
+  .step.same,.step.same .fu,.step.same .guide,.step.same .bar i,.step.same .cmp-r i,.step.same .tl-fill,.step.same .yrs-g i.on,.step.same .road li,.step.same .ready-c,.step.same .snap>div,.step.same .nxt li{animation:none}
+  .step.same .in{animation:fade .35s ease both}
+  .step.same .qsub-ok.in{animation:popin .45s cubic-bezier(.2,.8,.3,1.5) both}
+  @keyframes popin{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+  .stp-c output.bump{animation:bump .34s ease}
+  @keyframes bump{40%{transform:scale(1.4);color:var(--teal2)}}
+  .chip.just{animation:press .3s ease}
+  @keyframes press{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:none}}
+  .snap>div,.nxt li{animation:fade .45s ease both}
+  .snap>div:nth-child(2),.nxt li:nth-child(2){animation-delay:.07s}
+  .snap>div:nth-child(3),.nxt li:nth-child(3){animation-delay:.14s}
+  .snap>div:nth-child(4),.nxt li:nth-child(4){animation-delay:.21s}
+  .nxt li:nth-child(n+5){animation-delay:.28s}
+  .why[open] p,.faq details[open] p{animation:fade .25s ease}
+  .uw-fab{animation:fabin .5s cubic-bezier(.2,.8,.2,1) .4s both}
+  .step.same .uw-fab{animation:none}
+  @keyframes fabin{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}
+}
+@media (prefers-reduced-motion:reduce){.gauge-f i,.meter-b i,.gauge-b em{transition:none}}
+/* Underwriting desk */
+button.uw-ask{width:100%;text-align:left;font:inherit;cursor:pointer}
+.desk-fab{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;align-items:center;gap:8px;border:0;cursor:pointer;background:var(--ink);color:#fff;border-radius:28px;padding:11px 18px 11px 14px;font:600 14.5px/1 inherit;font-family:inherit;box-shadow:0 8px 22px rgba(10,51,80,.28)}
+.desk-fab svg{width:20px;height:20px;color:#e8c46a}
+.desk-fab[aria-expanded="true"]{display:none}
+.desk{position:fixed;z-index:70;right:18px;bottom:18px;width:380px;max-width:calc(100vw - 24px);height:min(600px,calc(100vh - 36px));display:none;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 48px rgba(10,51,80,.28);overflow:hidden}
+.desk.on{display:flex}
+.desk-h{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--ink);color:#fff}
+.desk-h b{display:block;font-size:15.5px}
+.desk-h span{display:block;font-size:12.5px;opacity:.8}
+.desk-av{flex:none;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.12);display:flex!important;align-items:center;justify-content:center;opacity:1!important}
+.desk-av svg{width:20px;height:20px;color:#e8c46a}
+.desk-x{margin-left:auto;background:none;border:0;color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:4px 6px;opacity:.85}
+.desk-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f6f8fa}
+.dm{max-width:88%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.5}
+.dm b{display:block;font-size:11.5px;color:var(--teal2);margin-bottom:3px;letter-spacing:.02em}
+.dm.bot{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px;color:var(--ink)}
+.dm.me{align-self:flex-end;background:var(--teal2);color:#fff;border-bottom-right-radius:4px}
+.dm a{color:var(--teal2);font-weight:600}
+.dsug{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:2px}
+.dsug .chip{text-align:left;font-size:13.5px;min-height:0;padding:8px 12px;white-space:normal}
+.desk-f{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:#fff}
+.desk-f .in{flex:1;min-height:44px;margin:0}
+.desk-f .btn{min-height:44px;width:48px;padding:0;display:flex;align-items:center;justify-content:center}
+.desk-f .btn svg{width:18px;height:18px}
+.desk-wa{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:13.5px;font-weight:600;background:#f3faf6}
+.desk-wa svg{flex:none;width:20px;height:20px;color:#1f7a4d}
+.desk-n{margin:0;padding:6px 14px 10px;font-size:11.5px;color:var(--mute);background:#f3faf6}
+.desk-nudge{position:fixed;right:18px;bottom:76px;z-index:59;max-width:260px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-size:13.5px;color:var(--ink);box-shadow:0 8px 22px rgba(10,51,80,.18)}
+body{padding-bottom:72px}
+@media (max-width:560px){
+  .desk{right:0;left:0;bottom:0;width:auto;max-width:none;height:min(82vh,640px);border-radius:18px 18px 0 0}
+  .desk-fab{right:14px;bottom:14px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .desk.on{animation:deskin .32s cubic-bezier(.2,.8,.2,1)}
+  @keyframes deskin{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  .dm.new{animation:fade .3s ease both}
+  .dm.bot.new{animation-delay:.18s}
+  .desk-fab{animation:fabin .5s cubic-bezier(.2,.8,.2,1) .6s both}
+  .desk-nudge{animation:fabin .4s ease both}
+}
+/* v9: keep the desk button clear of the phone action bar */
+@media (max-width:920px){
+  body:has(.nav .btn) .desk-fab{bottom:calc(80px + env(safe-area-inset-bottom))}
+  body:has(.nav .btn) .desk-nudge{bottom:calc(134px + env(safe-area-inset-bottom))}
+  .wrap{padding-bottom:170px}
+}
+@media (max-width:560px){
+  .desk-fab{padding:9px 14px 9px 11px;font-size:13.5px}
+  .wrap{padding-bottom:170px}
+}
+
+/* v10: full financial review */
+.froad{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.froad li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);background:#f4f8fa;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.froad li span{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.fm-w{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.fm-w:focus-within{border-color:var(--teal2);box-shadow:0 0 0 3px rgba(0,114,141,.15)}
+.fm-w span{padding:0 0 0 12px;color:var(--mute);font-weight:600}
+.fm-w .in{border:0;box-shadow:none;flex:1;min-width:0}
+.fm-w .in:focus{box-shadow:none}
+.fm-h{font-size:12px;color:var(--mute);margin-top:4px}
+.fhow{color:var(--teal2)}
+.fl-l{font-size:13px;font-weight:600;color:var(--ink);margin:10px 0 6px}
+.fcard{border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;margin:12px 0;background:#fbfdfe;animation:finUp .35s ease both}
+.fcard-h{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal2);font-weight:700;margin-bottom:6px}
+.fcard .field{margin:8px 0}
+.fpair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fgrid{display:grid;gap:4px;margin:10px 0}
+.frow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:8px}
+.frow .field{margin:6px 0 0}
+.frow .chips{margin:0 0 2px;flex-wrap:nowrap}
+.frow .chip{padding:8px 12px;min-height:40px}
+.fneed{margin:4px 0}
+.fin-live{margin-top:18px}
+.fin-e{color:var(--mute);font-size:14px;margin:6px 0}
+.fin-s{font-size:14px;color:var(--ink);margin:10px 0 0}
+.fin-w{font-size:14px;margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--gold);background:#fdf8ec;border-radius:0 8px 8px 0}
+.fin-q{font-size:15px;margin:12px 0 0;padding:12px 14px;border-radius:10px;background:var(--ink);color:#fff}
+.fin-q b{color:#f3d58a}
+.fin-n{font-size:12.5px;color:var(--mute);margin:10px 0 0}
+.fin-sub{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal2);font-weight:700;margin:14px 0 6px}
+.fbars{display:grid;gap:8px;margin-top:8px}
+.fbar{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;gap:10px;align-items:center;font-size:13px}
+.fbar-l{color:var(--ink)}
+.fbar-t{height:12px;border-radius:6px;background:#eef2f6;overflow:hidden}
+.fbar-t i{display:block;height:100%;border-radius:6px;background:var(--teal2);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.fbar.neg .fbar-t i{background:#c9a24a}
+.fbar.pos .fbar-t i{background:var(--ok)}
+.fbar b{font-variant-numeric:tabular-nums;min-width:80px;text-align:right}
+.ftiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.ftile{border-radius:10px;padding:10px 12px;border:1px solid var(--line);border-top:4px solid var(--mute);background:#fff;animation:finUp .35s ease both}
+.ftile span{display:block;font-size:12px;color:var(--mute)}
+.ftile b{display:block;font-size:20px;color:var(--ink);margin:2px 0}
+.ftile em{display:block;font-style:normal;font-size:11.5px;color:var(--mute)}
+.ftile.good{border-top-color:var(--ok)}
+.ftile.warn{border-top-color:var(--gold)}
+.ftile.bad{border-top-color:#b4473a}
+.frows{margin:6px 0 0}
+.frows>div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.frows dt{color:var(--mute)}
+.frows dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.frows dd small{color:var(--mute);margin-left:4px}
+.frows .tot{border-bottom:0;border-top:2px solid var(--ink);font-weight:600}
+.rai{margin-top:12px;border:1px solid #cfe3ea;background:#f2f9fb;border-radius:10px;padding:10px 12px}
+.rai-h{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal2);font-weight:700}
+.rai ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.rai li{margin:4px 0}
+.rai em{display:block;font-style:normal;color:var(--ok)}
+.fchk{list-style:none;padding:0;margin:4px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12.5px;color:var(--mute)}
+.fchk li:before{content:"\25CB";margin-right:6px}
+.fchk li.ok{color:var(--ink)}
+.fchk li.ok:before{content:"\2713";color:var(--ok)}
+.fin-b{font-size:13.5px;margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#f4f8fa;border-left:3px solid var(--mute)}
+.fin-b.good{border-left-color:var(--ok)}
+.fin-b.warn{border-left-color:var(--gold)}
+.fin-b.bad{border-left-color:#b4473a}
+@media (max-width:560px){.fpair{grid-template-columns:1fr}.fbar{grid-template-columns:1fr auto;}.fbar-t{grid-column:1/-1;grid-row:2}.fchk{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.fcard,.ftile{animation:none}.fbar-t i{transition:none}}
+@keyframes finUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
 </style>
 </head>
 <body>
@@ -472,6 +839,8 @@ details.more[open]{padding-bottom:4px}
   <symbol id="i-building" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5l8-2v18M12 8h8v13M8 8v.01M8 12v.01M8 16v.01M16 12v.01M16 16v.01M2 21h20"/></symbol>
   <symbol id="i-child" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="6" r="3"/><path d="M8 21l1-7-3-3M16 21l-1-7 3-3M9 11h6"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4.1A8.5 8.5 0 1 1 8 19.7z"/><path d="M9.2 8.3c-.4 3.4 3 6.9 6.5 6.6l.9-1.5-1.9-1-1 .8a5 5 0 0 1-2.6-2.6l.8-1-1-1.9z"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M8 12h2l1-2 2 4 1-2h2"/></symbol>
   <symbol id="i-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></symbol>
@@ -486,7 +855,7 @@ details.more[open]{padding-bottom:4px}
       <svg width="34" height="34" viewBox="0 0 88 88" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16b3d3"/><stop offset="1" stop-color="#00728d"/></linearGradient></defs><path d="M44 9L73 21.5V41C73 60.5 60.5 72 44 78.5C27.5 72 15 60.5 15 41V21.5Z" fill="url(#sg)"/><path d="M30 44L39.5 53.5L58 32.5" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>Ricky Rampersad Branch<small>Guardian Life of the Caribbean</small></span>
     </a>
-    <a class="top-tel" href="tel:+18684357868">HELP 868 (868) 435-7868</a>
+    <a class="top-tel" href="tel:+18684357868"><svg aria-hidden="true"><use href="#i-phone"/></svg><span>HELP 868</span><span class="tt-n">&nbsp;(868) 435-7868</span></a>
   </div>
 </header>
 <div class="agent-bar hidden" id="agentBar">Advisor mode. The client answers every health question personally; you key their answers.</div>
@@ -550,12 +919,12 @@ var HQ = [
   ['h_tests','In the last 5 years, have you had tests, scans or a hospital stay, other than routine checks with normal results?'],
   ['h_meds','Are you taking any medicine prescribed by a doctor?'],
   ['h_advised','Has a doctor advised a test, treatment or operation that you have not had yet?'],
-  ['h_alc','Do you usually have more than 21 alcoholic drinks a week?'],
-  ['h_drugs','In the last 5 years, have you used drugs not prescribed to you?'],
+  ['h_alc','Do you have more than 14 drinks a week (7 for women), or 5 or more at one time (4 for women) at least monthly, or have you had advice, treatment or a test result linked to drinking?'],
+  ['h_drugs','In the last 5 years, have you used any drugs that were not prescribed for you?'],
   ['h_risk','Do you take part in hazardous sports, or fly other than as a passenger?'],
   ['h_travel','In the next 12 months, do you plan to live or travel for more than 3 months outside the Caribbean, North America or Europe?'],
   ['h_preg','Are you pregnant, or have you had a breast or gynaecological condition?', function(){ return S.sex === 'Female'; }],
-  ['h_family','Has a parent, brother or sister had heart disease, a stroke, cancer or diabetes before age 60?', function(){ return S.ci === 'Yes, include a quote'; }]
+  ['h_family','Has a parent, brother or sister had heart disease, a stroke, cancer or diabetes before age 60?']
 ];
 var HQ3 = [
   ['e_other','Do you have other life or critical illness cover in force, or applied for, with any company?'],
@@ -570,16 +939,29 @@ var TREAT = { k:'treat', l:'What treatment have you had? Tap all that apply.', t
 var NOW = { k:'now', l:'How is it now?', t:'chips', o:['Fully recovered','Under control','Still being treated','Waiting for tests or results'] };
 var DOC = { k:'doc', l:'Doctor or clinic who treated you', t:'text', ph:'For example, Dr Singh, Chaguanas', opt:true };
 var MORE = { k:'more', l:'Anything else Guardian should know?', t:'area', ph:'For example, the name and dose of any medicine', opt:true };
+function has(){ var a = [].slice.call(arguments); return function(f){ return (f.cond || []).some(function(c){ return a.some(function(x){ return c.toLowerCase().indexOf(x.toLowerCase()) >= 0; }); }); }; }
 function cond(o, l){ return { k:'cond', l: l || 'Which applies to you? Tap all that apply.', t:'multi', o:o.concat(['Other']) }; }
 var FU = {
-  h_bp:      [cond(['High blood pressure','Chest pain','Heart attack','Heart murmur or other heart condition','Stroke or mini-stroke']), WHEN, TREAT, NOW, DOC, MORE],
+  h_bp:      [cond(['High blood pressure','Chest pain','Heart attack','Heart murmur or other heart condition','Stroke or mini-stroke']),
+              { k:'bpread', l:'Your last blood pressure reading, if you know it', t:'chips', o:['Under 140/90','140/90 to 159/99','160/100 or higher','I do not know'], show:has('High blood pressure') },
+              { k:'bpmeds', l:'How many blood pressure medicines do you take?', t:'chips', o:['None','1','2','3 or more'], show:has('High blood pressure') },
+              { k:'proc', l:'Have you had a heart procedure, such as a stent or bypass?', t:'chips', o:['No','Yes, a stent','Yes, a bypass','Yes, another procedure'], show:has('Chest pain','Heart attack','Heart murmur') },
+              WHEN, TREAT, NOW, DOC, MORE],
   h_diab:    [cond(['Type 2 diabetes','Type 1 diabetes','Pre-diabetes','Diabetes in pregnancy','Thyroid condition']),
-              { k:'hba', l:'Your last HbA1c (sugar) result, if you know it', t:'chips', o:['Under 7','7 to 8','Over 8','I do not know'], show:function(f){ return (f.cond||[]).some(function(c){ return /diabetes/i.test(c); }); } }, WHEN, TREAT, NOW, DOC, MORE],
-  h_cancer:  [cond(['Cancer','A growth or tumour that was not cancer','A lump or cyst being checked']), WHEN, TREAT, NOW, DOC, MORE],
-  h_organ:   [cond(['Asthma','Other lung condition','Kidney condition','Liver condition, including fatty liver','Stomach or bowel condition']), WHEN, TREAT, NOW, DOC, MORE],
+              { k:'hba', l:'Your last HbA1c (sugar) result, if you know it', t:'chips', o:['Under 7','7 to 8','Over 8','I do not know'], show:function(f){ return (f.cond||[]).some(function(c){ return /diabetes/i.test(c); }); } },
+              { k:'insulin', l:'Do you use insulin?', t:'chips', o:['No','Yes'], show:has('diabetes') },
+              { k:'comp', l:'Has your diabetes affected any of these? Tap all that apply.', t:'multi', o:['Eyes','Kidneys','Nerves or feet','Heart','None of these'], show:has('diabetes') }, WHEN, TREAT, NOW, DOC, MORE],
+  h_cancer:  [cond(['Cancer','A growth or tumour that was not cancer','A lump or cyst being checked']),
+              { k:'site', l:'Where in the body was it? Tap all that apply.', t:'multi', o:['Breast','Prostate','Skin','Bowel','Cervix or womb','Blood or lymph nodes','Other'], show:function(f){ return (f.cond || []).indexOf('Cancer') >= 0; } },
+              { k:'spread', l:'Did it spread beyond where it started?', t:'chips', o:['No','Yes','Not sure'], show:function(f){ return (f.cond || []).indexOf('Cancer') >= 0; } }, WHEN, TREAT, NOW, DOC, MORE],
+  h_organ:   [cond(['Asthma','Other lung condition','Kidney condition','Liver condition, including fatty liver','Stomach or bowel condition']),
+              { k:'asth', l:'In the last 2 years, have you needed steroid tablets or a hospital visit for asthma?', t:'chips', o:['No','Yes'], show:has('Asthma') },
+              { k:'liveralc', l:'Was the liver condition linked to alcohol?', t:'chips', o:['No','Yes','Not sure'], show:has('Liver') }, WHEN, TREAT, NOW, DOC, MORE],
   h_mental:  [cond(['Anxiety','Depression','Bipolar disorder','ADHD']), WHEN,
+              { k:'hosp', l:'Have you ever been admitted to hospital for it?', t:'chips', o:['No','Yes'] },
               { k:'off', l:'Have you had to take time off work for it?', t:'chips', o:['No','Under 2 weeks','2 weeks or more'] }, TREAT, NOW, DOC, MORE],
-  h_nerve:   [cond(['Epilepsy or seizures','Migraine','Back or neck condition','Arthritis or joint condition','Nerve or muscle condition']), WHEN, TREAT, NOW, DOC, MORE],
+  h_nerve:   [cond(['Epilepsy or seizures','Migraine','Back or neck condition','Arthritis or joint condition','Nerve or muscle condition']),
+              { k:'seiz', l:'When was your last seizure?', t:'chips', o:['In the last 12 months','1 to 2 years ago','More than 2 years ago'], show:has('Epilepsy') }, WHEN, TREAT, NOW, DOC, MORE],
   h_hiv:     [cond(['HIV','Hepatitis B','Hepatitis C','Another infection']), WHEN, TREAT, NOW, DOC, MORE],
   h_tests:   [cond(['Blood test','Scan or X-ray','Heart test (ECG)','Hospital stay','Operation'], 'Which did you have? Tap all that apply.'),
               { k:'why', l:'What was it for?', t:'text', ph:'For example, chest pain or a check on my knee' }, WHEN,
@@ -590,13 +972,12 @@ var FU = {
   h_advised: [cond(['A test','A scan','An operation','A treatment','A specialist visit'], 'What has been advised? Tap all that apply.'),
               { k:'why', l:'What is it for?', t:'text', ph:'For example, a knee operation' },
               { k:'booked', l:'Is it booked?', t:'chips', o:['Yes, it is booked','Not yet'] }, DOC],
-  h_alc:     [{ k:'qty', l:'About how many drinks a week?', t:'chips', o:['22 to 35','36 to 50','More than 50'] },
-              { k:'cut', l:'Has a doctor ever advised you to cut down?', t:'chips', o:['No','Yes'] }],
-  h_drugs:   [cond(['Cannabis','Cocaine'], 'Which? Tap all that apply.'),
+  h_drugs:   [cond(['Cannabis','Cocaine','Ecstasy or other pills'], 'Which? Tap all that apply.'),
               { k:'often', l:'How often?', t:'chips', o:['Once or twice','Now and then','Regularly'] },
               { k:'last', l:'When did you last use it?', t:'chips', o:['In the last 12 months','1 to 5 years ago'] }],
   h_risk:    [cond(['Scuba diving','Motor racing','Skydiving or parachuting','Mountain climbing','Flying as a pilot'], 'Which? Tap all that apply.'),
-              { k:'often', l:'How often?', t:'chips', o:['A few times a year','Monthly','Weekly or more'] }],
+              { k:'often', l:'How often?', t:'chips', o:['A few times a year','Monthly','Weekly or more'] },
+              { k:'acc', l:'Have you had an accident or injury doing it?', t:'chips', o:['No','Yes'] }],
   h_travel:  [{ k:'where', l:'Where are you going?', t:'text', ph:'Country' },
               { k:'long', l:'For how long?', t:'chips', o:['3 to 6 months','6 to 12 months','More than 12 months'] },
               { k:'why', l:'What for?', t:'chips', o:['Work','Study','Family','Holiday'] }],
@@ -629,8 +1010,8 @@ function fuOk(key){
 function fuHtml(key){
   if (S[key] !== 'Yes' || !FU[key]) return '';
   S.fu = S.fu || {}; var f = S.fu[key] = S.fu[key] || {};
-  return '<div class="fu"><div class="fu-h">' + ico('i-doc') + 'A few details for Guardian\'s underwriter</div>' + fuItems(key).map(function(q){
-    var h = '<div class="field"><label class="f">' + esc(q.l) + (q.opt ? ' <span class="optl">(optional)</span>' : '') + '</label>';
+  return '<div class="fu" data-in="fu-' + key + '"><div class="fu-h">' + ico('i-doc') + 'Just a few details for the underwriter</div>' + fuItems(key).map(function(q){
+    var h = '<div class="field" data-in="fu-' + key + '-' + q.k + '"><label class="f">' + esc(q.l) + (q.opt ? ' <span class="optl">(optional)</span>' : '') + '</label>' + whyBox('fu.' + q.k);
     if (q.t === 'chips' || q.t === 'multi') {
       h += '<div class="chips">' + q.o.map(function(o){
         var on = q.t === 'multi' ? (f[q.k] || []).indexOf(o) >= 0 : f[q.k] === o;
@@ -646,6 +1027,7 @@ function fuHtml(key){
   }).join('') + '</div>';
 }
 function fuText(key){
+  if (key === 'h_alc') return alcText();
   var f = (S.fu && S.fu[key]) || {};
   return fuItems(key).map(function(q){
     var v = f[q.k]; if (q.t === 'multi') v = (v || []).map(function(x){ return x === 'Other' ? (f[q.k + '_o'] || 'Other') : x; }).join(', ');
@@ -707,9 +1089,10 @@ function donut(parts, centre, sub){
     + '<text x="21" y="20.5" text-anchor="middle" class="dn-c">' + esc(centre) + '</text><text x="21" y="25.5" text-anchor="middle" class="dn-s">' + esc(sub || '') + '</text></svg>'
     + '<ul class="legend">' + parts.map(function(p){ return '<li><i style="background:' + p.c + '"></i><span>' + esc(p.l) + '</span><b>' + esc(p.t) + '</b></li>'; }).join('') + '</ul></div>';
 }
+function incMonthly(){ if (fullRev()) { var m = finCalc().incClient; if (m > 0) return m; } var inc = null; INCOME.forEach(function(i){ if (i.k === S.income) inc = i; }); return inc ? inc.mid : null; }
 function yearsOfIncome(){
-  var inc = null; INCOME.forEach(function(i){ if (i.k === S.income) inc = i; }); if (!inc || !S.cover) return '';
-  var yrs = S.cover / (inc.mid * 12), n = Math.min(20, Math.round(yrs)), h = '';
+  var im = incMonthly(); if (!im || !S.cover) return '';
+  var yrs = S.cover / (im * 12), n = Math.min(20, Math.round(yrs)), h = '';
   for (var i = 0; i < 20; i++) h += '<i class="' + (i < n ? 'on' : '') + '"></i>';
   return '<div class="yrs"><div class="yrs-t">' + money(S.cover) + ' would replace about <b>' + (yrs < 1 ? 'less than a year' : Math.round(yrs) + ' year' + (Math.round(yrs) === 1 ? '' : 's')) + '</b> of your income</div><div class="yrs-g">' + h + '</div><div class="yrs-l"><span>0</span><span>10 years</span><span>20 years</span></div></div>';
 }
@@ -764,6 +1147,7 @@ function plan(code){ for (var i=0;i<PLANS.length;i++) if (PLANS[i].code === code
 function planLabel(code){ var p = plan(code); return p ? p.label : ''; }
 function suggestPlan(a){ if (a == null) return null; if (a <= 54 && planOk(PLANS[0], a)) return 'FCT651'; if (planOk(PLANS[2], a)) return 'FCT701'; return 'FCT101'; }
 function suggestCover(){
+  if (fullRev()) { var fc = finCalc(); if (fc.sugCover > 0) { for (var ci = 0; ci < COVERS.length; ci++) if (COVERS[ci] >= fc.sugCover) return COVERS[ci]; return COVERS[COVERS.length - 1]; } }
   var inc = null; INCOME.forEach(function(i){ if (i.k === S.income) inc = i; }); if (!inc) return null;
   var target = inc.mid * 120, best = COVERS[0];
   COVERS.forEach(function(c){ if (Math.abs(c - target) < Math.abs(best - target)) best = c; });
@@ -833,15 +1217,15 @@ function priceCard(){
 }
 
 /* ---------- guidance: roadmap, what to have ready, and the smart guide ---------- */
-var SEC_MIN = { cover:1, you:2, ben:1, health:1, med:1, pay:1, review:1 };
+var SEC_MIN = { fin:6, cover:1, you:2, ben:1, health:1, med:1, pay:1, review:1 };
 function roadmap(){
-  var tot = 0; Object.keys(SEC_MIN).forEach(function(k){ tot += SEC_MIN[k]; });
+  finSecs(); var tot = 0; SECS.slice(1).forEach(function(s){ tot += SEC_MIN[s.id] || 0; });
   return '<div class="sub-h">Your application, start to finish: about ' + tot + ' minutes</div><ol class="road">'
     + SECS.slice(1).map(function(s, i){ return '<li style="animation-delay:' + (i * 45) + 'ms"><span class="road-n">' + (i + 1) + '</span>' + ico(s.i) + '<b>' + s.t + '</b><em>' + SEC_MIN[s.id] + ' min</em></li>'; }).join('') + '</ol>';
 }
 function readyList(){
   var L = [['i-doc','Your ID','National ID, driver\'s permit or passport. A phone photo is fine.'],['i-pin','Proof of address','A utility bill or bank statement from the last 3 months.'],['i-bank','Your bank\'s name','Only the name. You never type an account or card number here.'],['i-team','Your beneficiaries','Their full names, and whether any is under 18.']];
-  return '<div class="sub-h">Have these ready</div><div class="ready">' + L.map(function(x){ return '<div class="ready-c">' + ico(x[0]) + '<div><b>' + x[1] + '</b><span>' + x[2] + '</span></div></div>'; }).join('') + '</div>';
+  return '<div class="ready">' + L.map(function(x){ return '<div class="ready-c">' + ico(x[0]) + '<div><b>' + x[1] + '</b><span>' + x[2] + '</span></div></div>'; }).join('') + '</div>';
 }
 function reqFor(cover){
   var a = age(); if (a == null || !cover) return [];
@@ -860,11 +1244,15 @@ function guide(q){
     if (pd != null && pd >= pm) t.push(['warn', money(down) + ' would cost you ' + money(pd, true) + ' a month, so ' + money(S.cover) + ' is the better buy.']);
     var rq = reqFor(S.cover), rd = down ? reqFor(down) : null;
     if (rd && rq.length > rd.length) t.push(['info', 'At ' + money(S.cover) + ', Guardian normally asks for ' + rq.length + ' medical item' + (rq.length > 1 ? 's' : '') + '. At ' + money(down) + ' it is ' + (rd.length ? rd.length : 'none') + '. Fewer medicals usually means a faster decision.', down]);
-    var sc = suggestCover(); if (sc && S.cover < sc / 2) t.push(['warn', 'This is under half the usual guide of ten times your yearly income (' + money(sc) + ').']);
+    var sc = suggestCover(); if (sc && S.cover < sc / 2) t.push(['warn', fullRev() ? 'This is under half of what your financial review suggests (' + money(sc) + ').' : 'This is under half the usual guide of ten times your yearly income (' + money(sc) + ').']);
   }
   if (id === 'plan' && S.plan && a != null) { var p = plan(S.plan), end = p.end || a + p.yrs; if (end < 60 && a < 45) t.push(['info', 'Your cover would end at ' + end + ', before most people retire. Cover to 65 keeps your family protected through your working years.']); }
   if (id === 'extras' && S.ci !== 'Yes, include a quote') t.push(['info', 'Critical illness cover pays while you are alive, to help with income and treatment costs. A quote commits you to nothing.']);
   if (id === 'tcia') t.push(['best', 'We recommend Yes. Without it, you have no cover until Guardian accepts your application.']);
+  if (id === 'habits' && S.smoke === 'Yes' && premium('month') != null) { var sv = S.smoke; S.smoke = 'No'; var pn = premium('month'); S.smoke = sv; if (pn != null && pn < premium('month')) t.push(['up', 'Non-smoker rates for this cover are ' + money(pn, true) + ' a month, ' + money(premium('month') - pn, true) + ' less. They need 12 months free of tobacco and nicotine.']); }
+  if (id === 'habits' && alcDeep()) t.push(['info', 'Thank you for the detail. Guardian\'s underwriter looks at how much and how often, and full answers now can save you a follow-up call.']);
+  if (id === 'habits' && alcOk() && tobOk() && driveOk() && !alcFlag() && S.smoke !== 'Yes' && S.drive === 'No') t.push(['best', 'Nothing in your lifestyle answers needs more detail.']);
+  if (id === 'hstart' && bmi() != null && wtOk() && S.wtChange === 'Yes, I lost weight' && S.wtWhy !== 'Diet or exercise') t.push(['info', 'Guardian may ask your doctor about the weight loss. Naming your doctor on the next pages speeds this up.']);
   if (id === 'hstart') t.push(['info', 'A Yes answer does not mean you will be declined. Most Yes answers only need a few details, which we ask straight after.']);
   if ((id === 'bennow' || id === 'bens') && (S.marital === 'Married' || S.marital === 'Common law') && S.benNow === 'Name them now' && !S.ben.some(function(x){ return x.rel === 'Spouse or partner'; })) t.push(['info', 'You told us you are ' + S.marital.toLowerCase() + '. Many people name their spouse or partner; it is your choice.']);
   if (id === 'bens' && S.ben.some(function(x){ return x.minor === 'Yes'; })) t.push(['info', 'For a child under 18, naming a trustee now means the money can be paid without delay.']);
@@ -884,6 +1272,47 @@ function guideHtml(q){
   var t = guide(q); if (!t.length) return '';
   return '<div class="guide" aria-live="polite"><div class="guide-h">' + ico('i-bulb') + 'Smart guide</div>' + t.map(function(x){
     return '<div class="guide-r ' + x[0] + '"><span>' + x[1] + '</span>' + (x[2] && x[2] !== S.cover ? '<button type="button" class="chip" data-k="cover" data-v="' + x[2] + '" data-num="1" data-stay="1">Switch to ' + short(x[2]) + '</button>' : '') + '</div>'; }).join('') + '</div>';
+}
+
+/* v7: one insights card per page: the page's chart and the smart guide's advice together. */
+function insHtml(q){
+  var c = q.ins ? q.ins() : '', t = guide(q);
+  if (!c && !t.length) return '';
+  return '<section class="ins" aria-live="polite"><div class="ins-h">' + ico('i-bulb') + '<span>Insights for you</span></div>' + c
+    + (t.length ? '<ul class="ins-l">' + t.map(function(x){ return '<li class="' + x[0] + '"><span>' + x[1] + '</span>' + (x[2] && x[2] !== S.cover ? '<button type="button" class="chip" data-k="cover" data-v="' + x[2] + '" data-num="1" data-stay="1">Switch to ' + short(x[2]) + '</button>' : '') + '</li>'; }).join('') + '</ul>' : '') + '</section>';
+}
+function navPrem(){
+  var f = S.freq || 'month', p = premium(f);
+  return p != null ? '<div class="nav-prem"><b>' + money(p, true) + '</b><span>' + freqPer(f) + '</span></div>' : '';
+}
+function kpis(){
+  var an = premium('annual'), m = premium('month'); if (an == null) return '';
+  return '<div class="kpis"><div class="kpi-main"><span>Monthly premium</span><b class="kpi-prem">' + money(m, true) + '</b><em>' + money(S.cover) + ' cover, ' + esc(planLabel(S.plan).toLowerCase()) + '</em></div>'
+    + '<div><span>A day</span><b>' + money(an / 365, true) + '</b></div><div><span>Cover per $1 a year</span><b>' + money(Math.round(S.cover / an)) + '</b></div></div>';
+}
+/* Term chart: each plan as a bar sized by its monthly premium for the same cover; tapping a bar picks it. */
+function rateForPlan(code, cover){
+  var a = age(); if (a == null || !S.sex || !S.smoke || !cover) return null;
+  var r = D.rates[code]; if (!r) return null;
+  var arr = r[(S.sex === 'Female' ? 'F' : 'M') + (S.smoke === 'Yes' ? 'S' : 'N')]; arr = arr && arr[String(band(cover))];
+  var v = arr && arr[a - 15]; return v == null ? null : v;
+}
+function termChart(sp){
+  var a = age(), cv = S.cover || suggestCover() || 500000;
+  var vals = PLANS.filter(function(p){ return planOk(p, a); }).map(function(p){ var r = rateForPlan(p.code, cv); return { p:p, m: r == null ? null : Math.round((r * cv / 1000 + CFG.fee) * CFG.mf.month * 100) / 100 }; });
+  var max = Math.max.apply(null, vals.map(function(x){ return x.m || 0; })) || 1;
+  return '<div class="chart-cap">Monthly premium for ' + money(cv) + ' of cover</div><div class="chart" role="group" aria-label="Cover terms and monthly premiums">' + vals.map(function(x){
+    return '<button type="button" class="bar" aria-pressed="' + (S.plan === x.p.code) + '" data-k="plan" data-v="' + x.p.code + '" data-stay="1"><b>' + esc(x.p.label) + (sp === x.p.code ? '<span class="tag">Suggested</span>' : '') + '</b><i style="width:' + (x.m ? Math.max(6, x.m / max * 100) : 0) + '%"></i><em>' + (x.m != null ? money(x.m, true) : 'Ask us') + '</em></button>';
+  }).join('') + '</div>';
+}
+function sideIns(){
+  var an = premium('annual'), a = age(), p = plan(S.plan), r = requirements(), out = [];
+  if (a != null && p) { var end = p.end || a + p.yrs; out.push(['Years covered', (end - a) + ' (to age ' + end + ')']); }
+  if (an != null) { out.push(['Cost a day', money(an / 365, true)]); out.push(['Cover per $1 a year', money(Math.round(S.cover / an))]); }
+  var im = incMonthly();
+  if (im && S.cover) { var yrs = S.cover / (im * 12); out.push(['Income replaced', yrs < 1 ? 'Under a year' : Math.round(yrs) + ' years']); }
+  if (!out.length) return '';
+  return '<div class="side-ins"><div class="side-ins-h">Insights</div>' + out.map(function(x){ return '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>';
 }
 
 /* ---------- the questions, one per screen ---------- */
@@ -908,7 +1337,7 @@ function ynList(keys, textOf, group, inline){
   var open = keys.filter(function(k){ return !S[k]; }).length, anyYes = keys.some(function(k){ return S[k] === 'Yes'; });
   return '<button type="button" class="none-btn" data-none="' + group + '"' + (open ? '' : ' aria-pressed="' + !anyYes + '"') + '>' + ico('i-check') + '<span><b>' + (anyYes ? 'None of the others apply to me' : 'None of these apply to me') + '</b><em>' + (open ? 'Answers No to the ' + open + ' question' + (open > 1 ? 's' : '') + ' not yet answered' : 'All ' + keys.length + ' answered') + '</em></span></button>'
     + '<div class="hlist">' + keys.map(function(k, n){
-      return '<div class="hrow' + (S[k] === 'Yes' ? ' yes' : S[k] === 'No' ? ' no' : '') + '"><div class="hrow-q"><span class="hrow-n">' + (n + 1) + '</span><div>' + (textOf(k)[0] ? '<b>' + esc(textOf(k)[0]) + '</b>' : '') + '<span>' + esc(textOf(k)[1]) + '</span></div></div>'
+      return '<div class="hrow' + (S[k] === 'Yes' ? ' yes' : S[k] === 'No' ? ' no' : '') + '"><div class="hrow-q"><span class="hrow-n">' + (n + 1) + '</span><div>' + (textOf(k)[0] ? '<b>' + esc(textOf(k)[0]) + '</b>' : '') + '<span>' + esc(textOf(k)[1]) + '</span>' + whyBox(k) + '</div></div>'
         + '<div class="seg">' + ['No','Yes'].map(function(v){ return '<button type="button" class="chip" aria-pressed="' + (S[k] === v) + '" data-k="' + k + '" data-v="' + v + '" data-stay="1">' + v + '</button>'; }).join('') + '</div>'
         + (inline && S[k] === 'Yes' ? '<div class="hrow-fu">' + inline(k) + '</div>' : '') + '</div>';
     }).join('') + '</div>';
@@ -922,9 +1351,8 @@ add({ id:'how', sec:'start', i:'i-web', t:function(){ return 'Apply for life cov
     + opt('how','Online','i-web','Answer online, here','Short pages, mostly taps, and your premium as you go. About eight minutes.')
     + '<a class="opt" href="' + WA_URL + '" target="_blank" rel="noopener"><span class="opt-ic">' + ico('i-chat') + '</span><span><b>Answer on WhatsApp</b><span class="d">Opens WhatsApp with "Start" ready to send to HELP 868, (868) 435-7868. Our assistant asks the same questions in the chat.</span></span></a>'
     + '<a class="opt" href="tel:+18684357868"><span class="opt-ic">' + ico('i-phone') + '</span><span><b>Speak with an advisor first</b><span class="d">Call HELP 868 on (868) 435-7868.</span></span></a></div>'
-    + roadmap() + readyList()
-    + '<div class="sub-h">After you send it</div>' + journey(0)
-    + '<p class="fine">Nothing is signed on this page. You never type a card or bank account number here.</p>'; },
+    + '<div class="stats"><div><b>8</b><span>minutes</span></div><div><b>7</b><span>short steps</span></div><div><b>0</b><span>card or account numbers</span></div></div>'
+    + '<details class="more"><summary>What to have ready</summary>' + readyList() + '</details>'; },
   ok:function(){ return S.how === 'Online'; } });
 keep({ id:'with', sec:'start', i:'i-team', t:function(){ return 'Who would you like to apply with?'; },
   body:function(){ return '<div class="opts big">' + opt('withWho','Direct','i-team','Apply direct with Ricky Rampersad and his team','Your application goes straight to the Branch Manager and his team, Branch 26000.')
@@ -934,7 +1362,7 @@ keep({ id:'with', sec:'start', i:'i-team', t:function(){ return 'Who would you l
 keep({ id:'advice', sec:'start', i:'i-bulb', t:function(){ return 'What kind of advice would you like?'; },
   why:'A full review looks at your whole family and finances. Product advice only keeps to this life cover.',
   body:function(){ return chips('advice', ['Product advice only','A full financial review'], { sug:'Product advice only', big:true })
-    + (S.advice === 'A full financial review' ? note('Your advisor will take you through a full fact find. You can carry on here either way.') : ''); },
+    + (S.advice === 'A full financial review' ? note(AG('Next, we go through your finances together, the same review our advisors use. About 6 minutes, and you can leave any figure blank.', 'The full factfind360 review follows: income, dependants, existing cover, cash flow, assets and liabilities, needs, retirement, goals and ratios.')) : ''); },
   ok:function(){ return !!S.advice; } });
 keep({ id:'owner', sec:'start', i:'i-doc', t:function(){ return 'Who will own the policy?'; }, why:'The owner pays the premiums and makes decisions about the policy.',
   body:function(){ return '<div class="opts big">' + opt('owner','Me','i-user','Me','') + opt('owner','Someone else','i-team','Someone else','For example, a parent or spouse who will pay.') + opt('owner','A company','i-building','A company','Key person or business cover.') + '</div>'; },
@@ -981,22 +1409,392 @@ keep({ id:'sex', sec:'cover', i:'i-user', t:function(){ return 'Are you female o
 keep({ id:'smoke', sec:'cover', i:'i-info', t:function(){ return 'Have you used tobacco or nicotine in the last 12 months?'; },
   why:'Cigarettes, cigars, vaping, and nicotine patches or gum all count. Guardian checks this, and a wrong answer can stop a claim being paid.',
   body:function(){ return bigYN('smoke'); }, ok:function(){ return !!S.smoke; } });
+/* ---------- v10: full financial review, modelled on factfind360 ----------
+   Same questions and the same calculations as factfind360's fact find
+   (sections 3 to 9: income, dependants, existing cover, cash flow, assets and
+   liabilities, needs analysis, retirement, goals, financial ratios).
+   The client sees plain questions and gentle insights; the advisor (?agent=1)
+   sees exact-figure checks, the formulas, RAI prompts and the full ratio set. */
+function fullRev(){ return S.advice === 'A full financial review'; }
+function AG(c, a){ return CFG.agent ? a : c; }
+function fn(v){ var x = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(x) ? x : 0; }
+function fset(k){ return S[k] != null && String(S[k]).trim() !== ''; }
+function fAgeOf(d){ if (!d) return null; var t = new Date(d); if (isNaN(t)) return null; var a = Math.floor((Date.now() - t.getTime()) / (365.25 * 864e5)); return a >= 0 && a < 120 ? a : null; }
+function fDmy(d){ if (!d) return ''; var p = String(d).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+function fMoney(n){ return (n < 0 ? '-' : '') + '$' + Math.round(Math.abs(n)).toLocaleString('en-US'); }
+function famScope(){ return S.f_scope === 'Me and my family' || S.marital === 'Married' || S.marital === 'Common law'; }
+function hasSpouse(){ return S.marital === 'Married' || S.marital === 'Common law'; }
+var F_MODEX = { 'Monthly':12, 'Quarterly':4, 'Semi-Annual':2, 'Annual':1 };
+var F_COS = ['Guardian Life','Sagicor','Maritime','Tatil Life','Beacon','Pan-American (PALIG)','CLICO','NLIC','Republic Bank','Scotia Insurance','Foreign insurer','Other'];
+var F_TYPES = ['Term life','Whole life','Group life (employer)','Critical illness','Mortgage protection','Investment-linked','Other'];
+var F_OIT = ['Rental property','Business / Self-employment','Partnership / Director draw','Investments / Dividends','Pension / Annuity','Commission / Freelance','Other'];
+var F_ASSETS = [['house','House'],['cars','Cars'],['otherProp','Other properties'],['cashBank','Cash in bank'],['mutualFund','Mutual funds'],['investments','Investments'],['otherA','Other']];
+var F_DEBTS = [['mortgage','Mortgage loan'],['bankLoan','Bank loan'],['creditUnion','Credit union loan'],['creditCard','Credit card'],['debtOther','Other']];
+var F_EDU = {
+  'Local (GATE-funded)': { perYear:35000, years:3, note:'GATE covers most local UWI and UTT tuition for nationals. This covers fees, books, transport and living support.' },
+  'Local (self-financing)': { perYear:70000, years:3, note:'A self-financed local degree: tuition of about $20,000 a year plus fees, books and living.' },
+  'Study abroad': { perYear:320000, years:4, note:'Overseas tuition and living, typically $250,000 to $450,000 a year in the US, UK or Canada.' }
+};
+var F_GOALS = [
+  { v:'Family protection', pull:'ins', tf:'At soonest' }, { v:'Mortgage protection', pull:'mortgage', tf:'At soonest' },
+  { v:'Education fund for children', pull:'edu', tf:'6+ yrs' }, { v:'Retirement / pension', pull:'ret', tf:'6+ yrs' },
+  { v:'Critical illness cover', tf:'At soonest' }, { v:'Income protection / disability', tf:'At soonest' },
+  { v:'Health insurance', tf:'At soonest' }, { v:'Funeral / final expenses', pull:'last', tf:'At soonest' },
+  { v:'Emergency fund', tf:'0-3 yrs' }, { v:'Buy a home', tf:'3-5 yrs' }, { v:'Investment / wealth building', tf:'6+ yrs' },
+  { v:'Pay off debt early', pull:'debt', tf:'0-3 yrs' }, { v:'Estate planning / legacy', tf:'6+ yrs' }
+];
+var F_TF = ['At soonest','0-3 yrs','3-5 yrs','6+ yrs'];
+/* factfind360's RAI income deep-dive: what to ask about each other income, and the protection it points to (advisor view only). */
+var F_PLAY = {
+  'Rental property': ['Is the rental property mortgaged, and who would manage it if the client were gone?', 'Mortgage protection on the rental loan and income replacement for the rent.'],
+  'Business / Self-employment': ['How long would the business keep paying the family if the client could not work? Are there business loans or guarantees in the client\'s name?', 'Key person or business debt cover, plus personal income protection.'],
+  'Partnership / Director draw': ['What happens to the client\'s share at death? Is there a buy-sell agreement?', 'Buy-sell protection funded by life cover, so the family is bought out at fair value.'],
+  'Investments / Dividends': ['Does the family live on these returns, or are they reinvested?', 'Life cover keeps the capital intact so the family keeps the income.'],
+  'Pension / Annuity': ['Does the pension continue to the spouse, or stop at death?', 'If it stops at death, a survivor income plan replaces it.'],
+  'Commission / Freelance': ['What realistic monthly average does the family rely on? Is there any disability or health cover?', 'Personal income protection and health cover: freelancers have no employer safety net.'],
+  'Other': ['Would this income continue if the client were gone?', 'Protect whatever the family depends on.']
+};
+
+/* ---------- the calculations (same as factfind360's calc() and computeIntelligence()) ---------- */
+function finCalc(){
+  var c = { oi:[] }, a = age(), married = hasSpouse();
+  var oiN = fn(S.f_oiN);
+  c.incMain = fn(S.f_inc);
+  var oi = 0, vul = 0;
+  for (var i = 1; i <= oiN; i++) {
+    var amt = fn(S['f_oi' + i + 'a']), cont = S['f_oi' + i + 'c'] || '', lost = cont === 'No, stops' ? amt : cont === 'Partly' ? amt * 0.5 : 0;
+    oi += amt; vul += lost; c.oi.push({ t:S['f_oi' + i + 't'] || 'Other', amt:amt, cont:cont, lost:lost });
+  }
+  c.oiTot = oi; c.vul = vul;
+  c.incClient = c.incMain + oi;
+  c.spInc = famScope() && married ? fn(S.f_spInc) : 0;
+  c.hhInc = c.incClient + c.spInc;
+  c.exp = fn(S.f_exp); c.surplus = c.hhInc - c.exp;
+  /* existing cover */
+  var pN = fn(S.f_polN); c.cover = 0; c.coverClient = 0; c.coverSpouse = 0; c.annPrem = 0; c.pols = [];
+  for (var j = 1; j <= pN; j++) {
+    var sum = fn(S['f_p' + j + 's']), who = S['f_p' + j + 'w'] || 'Me', pr = fn(S['f_p' + j + 'p']), md = S['f_p' + j + 'm'] || 'Monthly';
+    c.cover += sum; if (who === 'Spouse') c.coverSpouse += sum; else if (who === 'Joint') { c.coverClient += sum / 2; c.coverSpouse += sum / 2; } else c.coverClient += sum;
+    c.annPrem += pr * (F_MODEX[md] || 12);
+    c.pols.push({ co:S['f_p' + j + 'c'] || '', type:S['f_p' + j + 't'] || '', who:who, sum:sum, prem:pr, mode:md, year:S['f_p' + j + 'y'] || '', st:S['f_p' + j + 'st'] || '' });
+  }
+  /* assets and liabilities */
+  c.incl = S.f_incl !== 'No';
+  c.assets = 0; c.sell = 0; c.debts = 0; c.debtMo = 0;
+  if (c.incl) {
+    F_ASSETS.forEach(function(r){ var v = fn(S['f_a_' + r[0]]); c.assets += v; if (S['f_ks_' + r[0]] === 'Sell') c.sell += v; });
+    F_DEBTS.forEach(function(r){ c.debts += fn(S['f_d_' + r[0]]); c.debtMo += fn(S['f_dm_' + r[0]]); });
+  }
+  c.liquid = c.incl ? fn(S.f_a_cashBank) + fn(S.f_a_mutualFund) + fn(S.f_a_investments) : 0;
+  /* children and education */
+  var kN = fn(S.f_kidN), yrsSupport = 15, anyKid = false; c.kids = []; c.edu = 0;
+  var tier = F_EDU[S.f_eduT];
+  for (var k = 1; k <= kN; k++) {
+    var ka = fAgeOf(S['f_k' + k + 'd']), proj = 0, toUni = Math.max(0, 18 - (ka == null ? 5 : ka));
+    if (tier) proj = Math.round(tier.perYear * tier.years * Math.pow(1.05, toUni));
+    c.edu += proj; c.kids.push({ name:S['f_k' + k + 'n'] || '', age:ka, toUni:toUni, proj:proj });
+    if (ka != null && ka < 21) { yrsSupport = anyKid ? Math.max(yrsSupport, Math.ceil(21 - ka)) : Math.ceil(21 - ka); anyKid = true; }
+  }
+  /* other dependants: human life value */
+  var dN = fn(S.f_depN); c.dep = 0; c.deps = [];
+  for (var d = 1; d <= dN; d++) {
+    var da = fn(S['f_dp' + d + 'a']), g = S['f_dp' + d + 'g'], le = g === 'Male' ? 75 : g === 'Female' ? 78 : 77, an = fn(S['f_dp' + d + 's']);
+    var yrs = da > 0 && da < le ? le - da : 10, hlv = an * yrs; c.dep += hlv;
+    c.deps.push({ rel:S['f_dp' + d + 'r'] || 'Dependant', age:da, g:g, annual:an, yrs:yrs, le:le, hlv:hlv });
+  }
+  c.prop = c.incl && S.f_propY === 'Yes' ? fn(S.f_propA) * 12 * 10 : 0;
+  /* suggestions, as factfind360's RAI chips */
+  var monthly = c.exp || c.incClient;
+  c.sInc = monthly * 12 * yrsSupport; c.sIncMo = monthly; c.sIncYrs = yrsSupport;
+  c.sSp = married ? Math.round(monthly * 0.5) * 12 * 10 : 0; c.sSpMo = Math.round(monthly * 0.5);
+  c.sLast = 75000;
+  var val = function(k, s){ return fset(k) ? fn(S[k]) : s; };
+  c.nInc = val('f_nInc', c.sInc); c.nEdu = val('f_nEdu', c.edu); c.nSp = val('f_nSp', c.sSp); c.nLast = val('f_nLast', c.sLast); c.nOth = fn(S.f_nOth);
+  c.need = c.debts + c.nInc + c.nEdu + c.nSp + c.nLast + c.nOth + c.dep + c.prop;
+  c.ins = c.need - c.cover - c.sell;
+  c.sugCover = c.ins > 0 ? Math.ceil(c.ins / 50000) * 50000 : 0;
+  /* retirement */
+  c.rYrs = fset('f_rYrs') ? Math.max(0, Math.min(40, Math.floor(fn(S.f_rYrs)))) : (a != null ? Math.max(0, Math.min(40, 65 - a)) : 20);
+  c.rInfl = fset('f_rInfl') ? fn(S.f_rInfl) : 3; c.rRoi = fset('f_rRoi') ? fn(S.f_rRoi) : 4.5; c.rPct = fset('f_rPct') ? fn(S.f_rPct) : 70;
+  c.rCur = c.incClient * 12; c.rFactor = Math.pow(1 + c.rInfl / 100, c.rYrs); c.rFut = c.rCur * c.rFactor; c.rReq = c.rFut * c.rPct / 100;
+  var roi = c.rRoi / 100, real = (1 + roi) / (1 + c.rInfl / 100) - 1, ry = 25;
+  var pv = function(x){ return Math.abs(real) < 1e-9 ? x * ry : x * (1 - Math.pow(1 + real, -ry)) / real; };
+  c.rDraw = S.f_rBasis === 'Spend the fund by age 90';
+  c.rLumpP = roi > 0 ? c.rReq / roi : 0; c.rLumpD = pv(c.rReq);
+  c.rLump = c.rDraw ? c.rLumpD : c.rLumpP; c.rLumpAlt = c.rDraw ? c.rLumpP : c.rLumpD; c.rReal = real;
+  var nisA = fn(S.f_rNis) * 12; c.rNisMo = fn(S.f_rNis);
+  c.rNis = nisA ? (c.rDraw ? pv(nisA) : (roi > 0 ? nisA / roi : 0)) : 0;
+  c.rGap = Math.max(0, c.rLump - c.liquid - c.rNis);
+  c.rReady = c.rLump > 0 ? Math.min(1, (c.liquid + c.rNis) / c.rLump) : 0;
+  /* financial ratios */
+  var hhA = c.hhInc * 12, expA = c.exp * 12, incA = c.incClient * 12;
+  c.fi = [];
+  var T = function(k, l, v, sub, b, tipC, tipA){ c.fi.push({ k:k, l:l, v:v, sub:sub, b:b, tc:tipC, ta:tipA }); };
+  var pct = function(x){ return Math.round(x * 100) + '%'; };
+  if (hhA > 0 && c.exp > 0) { var sr = (hhA - expA) / hhA, b1 = sr >= 0.2 ? 'good' : sr >= 0.05 ? 'warn' : 'bad';
+    T('sr', 'Surplus ratio', pct(sr), 'of income left after expenses, aim for 20% or more', b1,
+      b1 === 'good' ? 'You keep a healthy share of your income each month.' : 'Most of your income is already spoken for, so cover should be kept lean.',
+      b1 === 'bad' ? 'Surplus below 5%. Keep the recommendation lean and put protection before savings products.' : b1 === 'warn' ? 'Thin surplus. Term cover gives the most protection per dollar; revisit savings later.' : 'Healthy surplus. The client can fund protection and saving; consider pairing cover with an investment or annuity plan.'); }
+  if (hhA > 0 && c.debts > 0) { var dti = c.debts / hhA, b2 = dti <= 1 ? 'good' : dti <= 2 ? 'warn' : 'bad';
+    T('dti', 'Debt to income', dti.toFixed(1) + 'x', 'total debts against a year\'s income', b2,
+      b2 === 'good' ? 'Your debts are modest next to your income.' : 'Your debts are large next to your income, so clearing them would matter to your family.',
+      b2 === 'bad' ? 'Debt is ' + dti.toFixed(1) + 'x annual income. Debt liquidation cover is the first priority.' : b2 === 'warn' ? 'Moderate leverage. Check the debt line covers every balance and which loans are already insured.' : ''); }
+  if (c.assets > 0 && c.debts > 0) { var dta = c.debts / c.assets, b3 = dta <= 0.5 ? 'good' : dta <= 0.8 ? 'warn' : 'bad';
+    T('dta', 'Debt to assets', pct(dta), 'solvency check, lower is stronger', b3, '', ''); }
+  if (c.exp > 0) { var em = c.liquid / c.exp, b4 = em >= 3 ? 'good' : em >= 1 ? 'warn' : 'bad';
+    T('em', 'Emergency fund', em.toFixed(1) + ' months', 'savings against monthly expenses, aim for 3 to 6', b4,
+      b4 === 'good' ? 'You have a sound cushion for emergencies.' : 'Building a few months of savings alongside your cover would add a cushion.',
+      b4 === 'bad' ? 'Under 1 month of liquidity. Avoid single-premium or high-premium products; an emergency could force a lapse.' : b4 === 'warn' ? '1 to 3 months of liquidity. Build the emergency fund alongside cover.' : ''); }
+  if (c.need > 0) { var gp = 1 - Math.min(1, (c.cover + c.sell) / c.need), b5 = gp <= 0.2 ? 'good' : gp <= 0.6 ? 'warn' : 'bad';
+    T('gap', 'Cover gap', pct(gp), fMoney(Math.max(c.ins, 0)) + ' not yet covered', b5,
+      b5 === 'good' ? 'Your family is largely protected already.' : 'Part of what your family would need is not yet covered.',
+      b5 === 'bad' ? pct(gp) + ' of the need is uncovered. Ask: "If you had died last night, where would your family find ' + fMoney(Math.max(c.ins, 0)) + '?"' : ''); }
+  if (incA > 0) { var pm = c.cover / incA, b6 = pm >= 7 ? 'good' : pm >= 3 ? 'warn' : 'bad';
+    T('pm', 'Protection multiple', pm.toFixed(1) + 'x', 'cover against a year\'s income, guide 7 to 10x', b6, '',
+      b6 !== 'good' ? 'Cover is only ' + pm.toFixed(1) + 'x income (guide 7 to 10x). Show what the family loses for each year of income gone.' : ''); }
+  if (incA > 0 && c.annPrem > 0) { var isp = c.annPrem / incA, b7 = isp <= 0.1 ? 'good' : isp <= 0.15 ? 'warn' : 'bad';
+    T('isp', 'Insurance spend', pct(isp), fMoney(c.annPrem) + ' a year in premiums today', b7, '',
+      b7 === 'bad' ? 'Existing premiums already take ' + pct(isp) + ' of income (guide 6 to 10%). Review the portfolio for overlap before adding cover.' : b7 === 'warn' ? 'Limited headroom. New cover should consolidate or clearly outperform what the client holds.' : ''); }
+  if (c.rLump > 0) { var b8 = c.rReady >= 0.6 ? 'good' : c.rReady >= 0.25 ? 'warn' : 'bad';
+    T('ret', 'Retirement readiness', pct(c.rReady), fMoney(c.rGap) + ' still to build', b8,
+      b8 === 'good' ? 'You are well on the way to your retirement goal.' : 'Starting sooner makes the retirement goal easier to reach.',
+      b8 !== 'good' ? 'Retirement is ' + pct(c.rReady) + ' funded. Each year of delay raises the contribution needed; show the inflation factor.' : ''); }
+  return c;
+}
+function finBurden(){
+  if (!fullRev()) return null;
+  var c = finCalc(), m = premium('month'); if (m == null || !c.hhInc) return null;
+  var s = c.surplus; if (s <= 0) return { b:'bad', t:AG('Your expenses use all of your income, so please talk this premium through with your advisor.', 'No monthly surplus to fund this premium. High lapse risk: reduce the cover or revisit the budget.') };
+  var r = m / s, b = r <= 0.35 ? 'good' : r <= 0.5 ? 'warn' : 'bad';
+  return { b:b, t:AG('This premium is ' + Math.round(r * 100) + '% of what you have left each month.' + (b === 'good' ? ' That leaves a comfortable margin.' : ' Your advisor can help you find a level that feels comfortable.'),
+    'Premium burden ' + Math.round(r * 100) + '% of the household surplus (' + fMoney(s) + ' a month). ' + (b === 'bad' ? 'Over half the surplus: high lapse risk, right-size the cover.' : b === 'warn' ? 'Manageable but thin; watch affordability.' : 'Comfortable.')) };
+}
+/* Review completeness for the advisor, in the spirit of factfind360's needs analysis quality score. */
+function finScore(){
+  var c = finCalc(), s = 0, parts = [];
+  var add = function(ok, l){ if (ok) s += 12.5; parts.push([ok, l]); };
+  add(c.incMain > 0 && c.exp > 0, 'Income and expenses');
+  add(fset('f_polN'), 'Existing cover reviewed');
+  add(S.f_incl === 'No' ? fset('f_inclWhy') : F_ASSETS.some(function(r){ return S['f_ks_' + r[0]]; }), 'Assets walked through, keep or sell');
+  add([c.debts, c.nInc, c.nEdu, c.nSp, c.nLast].filter(function(x){ return x > 0; }).length >= 2, 'At least two needs quantified');
+  add(c.rCur > 0 && c.rYrs > 0, 'Retirement analysed');
+  add((S.f_goals || []).length > 0, 'Goals recorded');
+  add(fset('f_kidN') && fset('f_depN'), 'Dependants captured');
+  add(fset('f_budA') && !!S.f_budBig, 'Budget agreed');
+  return { s:Math.round(s), parts:parts };
+}
+
+/* ---------- building blocks ---------- */
+function fIn(key, label, ph, o){ o = o || {};
+  return '<div class="field fm' + (o.cls ? ' ' + o.cls : '') + '"><label class="f" for="f-' + key + '">' + label + '</label><div class="fm-w' + (o.plain ? ' plain' : '') + '">' + (o.plain ? '' : '<span>$</span>')
+    + '<input class="in" id="f-' + key + '" data-in="' + key + '" data-fl="1" type="text" inputmode="' + (o.plain ? 'numeric' : 'decimal') + '" autocomplete="off" value="' + esc(S[key] == null ? '' : S[key]) + '" placeholder="' + esc(ph || '') + '"></div>'
+    + (o.hint ? '<div class="fm-h">' + o.hint + '</div>' : '') + '</div>'; }
+function fTxt(key, label, ph){ return '<div class="field"><label class="f" for="f-' + key + '">' + label + '</label><input class="in" id="f-' + key + '" data-in="' + key + '" type="text" autocomplete="off" value="' + esc(S[key] || '') + '" placeholder="' + esc(ph || '') + '"></div>'; }
+function fDate(key, label){ return '<div class="field"><label class="f" for="f-' + key + '">' + label + '</label><input class="in" id="f-' + key + '" data-in="' + key + '" data-fl="1" type="date" max="' + new Date().toISOString().slice(0, 10) + '" value="' + esc(S[key] || '') + '"></div>'; }
+function fSel(key, label, list){ return '<div class="field"><label class="f" for="f-' + key + '">' + label + '</label><select class="in" id="f-' + key + '" data-sel="' + key + '"><option value="">Choose</option>' + list.map(function(v){ return '<option' + (S[key] === v ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select></div>'; }
+function fCh(key, list, o){ o = o || {}; o.stay = true; return chips(key, list, o); }
+function fLbl(t){ return '<div class="fl-l">' + t + '</div>'; }
+function fCard(title, inner){ return '<div class="fcard"><div class="fcard-h">' + title + '</div>' + inner + '</div>'; }
+function fLive(id){ return '<section class="ins fin-live" aria-live="polite" data-flo="' + id + '">' + (FLO[id] ? FLO[id]() : '') + '</section>'; }
+function fHead(t){ return '<div class="ins-h">' + ico('i-bulb') + '<span>' + t + '</span></div>'; }
+function fRai(list){ if (!CFG.agent || !list.length) return ''; return '<div class="rai"><div class="rai-h">RAI prompts for the advisor</div><ul>' + list.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul></div>'; }
+function fBars(rows, max){ max = max || Math.max.apply(null, rows.map(function(r){ return Math.abs(r[1]); }).concat([1]));
+  return '<div class="fbars">' + rows.map(function(r){ return '<div class="fbar' + (r[2] ? ' ' + r[2] : '') + '"><span class="fbar-l">' + r[0] + '</span><span class="fbar-t"><i style="width:' + Math.max(1.5, Math.min(100, Math.abs(r[1]) / max * 100)) + '%"></i></span><b>' + fMoney(r[1]) + '</b></div>'; }).join('') + '</div>'; }
+function fTiles(list){ return '<div class="ftiles">' + list.map(function(t){ return '<div class="ftile ' + t.b + '"><span>' + t.l + '</span><b>' + t.v + '</b><em>' + t.sub + '</em></div>'; }).join('') + '</div>'; }
+function fRows(rows){ return '<dl class="frows">' + rows.map(function(r){ return '<div' + (r[2] ? ' class="' + r[2] + '"' : '') + '><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>'; }
+function countCh(key, max, zero){ var l = [{ v:'0', label:zero || 'None' }]; for (var i = 1; i <= max; i++) l.push({ v:String(i), label:String(i) }); return fCh(key, l); }
+
+/* ---------- live panels (update as figures are typed) ---------- */
+var FLO = {
+  income:function(){ var c = finCalc(); if (!c.hhInc) return fHead(AG('Your income at a glance', 'Income picture')) + '<p class="fin-e">Enter ' + AG('your', 'the client\'s') + ' monthly income to see the picture.</p>';
+    var rows = [[AG('Your main income', 'Main income'), c.incMain]]; c.oi.forEach(function(o){ if (o.amt) rows.push([o.t.split(' /')[0], o.amt, o.lost ? 'neg' : '']); }); if (c.spInc) rows.push([AG('Your spouse or partner', 'Spouse or partner'), c.spInc]);
+    return fHead(AG('Your income at a glance', 'Income picture')) + fBars(rows) + '<p class="fin-s">Household income <b>' + fMoney(c.hhInc) + '</b> a month, ' + fMoney(c.hhInc * 12) + ' a year.</p>'
+      + (c.vul > 0 ? '<p class="fin-w">' + AG('About ' + fMoney(c.vul) + ' a month of this would stop or shrink if you were not here. We include it in what your family would need.', 'RAI protection insight: ' + fMoney(c.vul) + ' a month (' + fMoney(c.vul * 12) + ' a year) stops or shrinks if the client is gone. Over 10 years that is ' + fMoney(c.vul * 120) + '.') + '</p>' : '')
+      + fRai(c.oi.filter(function(o){ return o.t; }).map(function(o){ var p = F_PLAY[o.t] || F_PLAY.Other; return '<b>' + esc(o.t) + ':</b> ' + p[0] + ' <em>Opportunity: ' + p[1] + '</em>'; })); },
+  family:function(){ var c = finCalc(), h = fHead(AG('What we worked out', 'Dependants analysis')), any = false;
+    if (c.kids.length) { any = true; h += '<div class="fin-sub">Education</div>' + (F_EDU[S.f_eduT] ? fRows(c.kids.map(function(k, i){ return [esc(k.name || 'Child ' + (i + 1)) + (k.age != null ? ', age ' + k.age : ''), fMoney(k.proj) + ' <small>in ' + k.toUni + ' yrs</small>']; }).concat([['Total education need', '<b>' + fMoney(c.edu) + '</b>', 'tot']])) + '<p class="fin-n">' + F_EDU[S.f_eduT].note + ' Costs rise about 5% a year to when each child turns 18.</p>' : '<p class="fin-e">Choose the type of education to see the projected cost.</p>'); }
+    if (c.deps.length) { any = true; h += '<div class="fin-sub">' + AG('Others you support', 'Human life value of dependants') + '</div>' + fRows(c.deps.map(function(d){ return [esc(d.rel) + (d.age ? ', age ' + d.age : ''), d.annual ? fMoney(d.annual) + ' x ' + d.yrs + ' yrs = <b>' + fMoney(d.hlv) + '</b>' : 'Add the yearly support']; }))
+      + (CFG.agent ? '<p class="fin-n">Yearly support x years to life expectancy (Trinidad and Tobago: male 75, female 78).</p>' : ''); }
+    return any ? h : h + '<p class="fin-e">' + AG('Add your children or others you support to see what their needs come to.', 'No dependants entered yet.') + '</p>'; },
+  cover:function(){ var c = finCalc(), inc = c.incClient * 12, pm = inc ? c.cover / inc : 0;
+    return fHead(AG('Your cover today', 'Portfolio summary')) + tiles([['i-shield', fMoney(c.cover), 'life cover in force'], ['i-card', fMoney(c.annPrem), 'premiums a year'], ['i-bank', inc ? pm.toFixed(1) + 'x' : '-', 'times yearly income']])
+      + (inc ? '<p class="fin-s">' + AG('A common guide is 7 to 10 times your yearly income.', 'Industry guide: 7 to 10x income. Joint cover counts half to each life: client ' + fMoney(c.coverClient) + ', spouse ' + fMoney(c.coverSpouse) + '.') + '</p>' : ''); },
+  cash:function(){ var c = finCalc(); if (!c.hhInc || !c.exp) return fHead(AG('Your monthly picture', 'Cash flow')) + '<p class="fin-e">Enter monthly expenses to see the surplus.</p>';
+    var sr = (c.hhInc - c.exp) / c.hhInc;
+    return fHead(AG('Your monthly picture', 'Cash flow')) + fBars([['Income', c.hhInc], ['Expenses', c.exp], [c.surplus >= 0 ? 'Left over' : 'Shortfall', c.surplus, c.surplus >= 0 ? 'pos' : 'neg']], c.hhInc)
+      + '<p class="fin-s">' + (c.surplus >= 0 ? 'Surplus ratio <b>' + Math.round(sr * 100) + '%</b>' + AG(', a healthy level is 20% or more.', ' (good at 20% or more, thin under 5%).') : AG('Expenses are higher than income at the moment.', 'Negative cash flow: any premium is at high risk of lapsing.')) + '</p>'; },
+  assets:function(){ var c = finCalc(); if (!c.incl) return fHead('Assets') + '<p class="fin-e">Not included in the analysis.</p>';
+    return fHead(AG('What you own', 'Assets')) + tiles([['i-bank', fMoney(c.assets), 'total assets'], ['i-check', fMoney(c.sell), 'could be sold for your family'], ['i-card', fMoney(c.liquid), 'savings and investments']])
+      + '<p class="fin-s">' + AG('Only assets marked Sell reduce the cover your family would need.', 'Only assets marked S (sell) count as cash from assets in the needs analysis. Cash, mutual funds and investments also count as retirement savings.') + '</p>'; },
+  debts:function(){ var c = finCalc(); if (!c.incl) return '';
+    return fHead(AG('What you owe', 'Liabilities')) + tiles([['i-card', fMoney(c.debts), 'total owed'], ['i-cal', fMoney(c.debtMo), 'repayments a month'], ['i-bank', fMoney(c.assets - c.debts), 'net worth']])
+      + '<p class="fin-s">' + AG('Every balance here is included in what your family would need, so debts are never left to them.', 'Total debts flow into Debt liquidation in the needs analysis.') + '</p>'; },
+  needs:function(){ var c = finCalc(), mx = Math.max(c.need, 1);
+    return fHead(AG('What your family would need', 'Needs analysis')) + fBars([['Total need', c.need], ['Less cover you have', -c.cover, 'neg'], ['Less assets to sell', -c.sell, 'neg'], ['Cover still needed', Math.max(c.ins, 0), 'pos']], mx)
+      + (c.ins > 0 ? '<p class="fin-q">' + AG('If something happened to you, your family would be about <b>' + fMoney(c.ins) + '</b> short.', 'Tell the client: "If you had died last night, where would your spouse and your children find <b>' + fMoney(c.ins) + '</b>?"') + '</p>'
+        + '<p class="fin-s">' + AG('Cover of about <b>' + fMoney(c.sugCover) + '</b> would close this gap.', 'RAI suggested cover: <b>' + fMoney(c.sugCover) + '</b> (insurance need rounded up to the next $50,000).') + '</p>' : '<p class="fin-s">' + AG('Your cover and assets already meet the needs entered.', 'No shortfall on the figures entered.') + '</p>'); },
+  ret:function(){ var c = finCalc();
+    if (!c.rCur) return fHead('Retirement') + '<p class="fin-e">Enter your income first.</p>';
+    var rows = [['Current yearly income', fMoney(c.rCur)], ['Inflation factor', c.rFactor.toFixed(4) + ' <small>' + c.rInfl + '% for ' + c.rYrs + ' yrs</small>'], ['Future earnings at retirement', fMoney(c.rFut)], ['Yearly income needed (' + c.rPct + '%)', fMoney(c.rReq)],
+      ['Lump sum needed', '<b>' + fMoney(c.rLump) + '</b>'], ['Less savings and investments', fMoney(c.liquid)]];
+    if (c.rNis) rows.push(['Less NIS pension (' + fMoney(c.rNisMo) + ' a month)', fMoney(c.rNis)]);
+    rows.push(['Retirement fund gap', '<b>' + fMoney(c.rGap) + '</b>', 'tot']);
+    var pc = Math.round(c.rReady * 100);
+    return fHead(AG('Your retirement picture', 'Retirement and income continuity')) + '<div class="gauge" data-in="rg"><div class="gauge-t">' + AG('You are about', 'Retirement readiness:') + ' <b>' + pc + '%</b> ' + AG('of the way there', 'funded') + '</div><div class="gauge-b"><i style="width:' + Math.max(1, pc) + '%;background:var(--teal2)"></i><i style="width:' + (100 - Math.max(1, pc)) + '%;background:#eef2f6"></i></div></div>'
+      + fRows(rows) + (CFG.agent ? '<p class="fin-n">' + (c.rDraw ? 'Fund drawn down to age 90 (25 years) at a real return of ' + (c.rReal * 100).toFixed(1) + '%. If capital were preserved: ' + fMoney(c.rLumpAlt) + '.' : 'Capital preserved: income from returns only (yearly need / ' + c.rRoi + '%). If drawn down to age 90: ' + fMoney(c.rLumpAlt) + '.') + ' The NIS pension is counted as the lump sum it replaces, on the same basis.</p>' : ''); },
+  goals:function(){ var g = S.f_goals || []; if (!g.length) return '';
+    var c = finCalc(); return fHead(AG('Your goals', 'Goals summary')) + fBars(g.map(function(v, i){ return [esc(v), fn(goalVal(i, c))]; })); },
+  ins:function(){ return finInsights(); }
+};
+function goalPull(v, c){ var G = F_GOALS.filter(function(x){ return x.v === v; })[0]; if (!G || !G.pull) return 0;
+  return { ins:Math.max(c.ins, 0), mortgage:fn(S.f_d_mortgage), edu:c.nEdu, ret:c.rGap, last:c.nLast, debt:c.debts }[G.pull] || 0; }
+function goalKey(v){ for (var i = 0; i < F_GOALS.length; i++) if (F_GOALS[i].v === v) return 'f_g' + i; return 'f_gx'; }
+function goalVal(i, c){ var v = (S.f_goals || [])[i], k = goalKey(v) + 'v'; return fset(k) ? fn(S[k]) : goalPull(v, c); }
+function finLive(){ [].forEach.call(document.querySelectorAll('[data-flo]'), function(el){ var f = FLO[el.getAttribute('data-flo')]; if (f) el.innerHTML = f(); }); }
+function finInsights(){
+  var c = finCalc(), list = CFG.agent ? c.fi : c.fi.filter(function(t){ return ['sr','em','gap','ret','pm'].indexOf(t.k) >= 0; });
+  var h = fHead(AG('Your financial review at a glance', 'RAI financial intelligence'));
+  if (!list.length) return h + '<p class="fin-e">Add your figures on the earlier pages to see the review.</p>';
+  h += fTiles(list);
+  var tips = list.map(function(t){ return [t.b, CFG.agent ? t.ta : t.tc]; }).filter(function(x){ return x[1]; });
+  if (c.ins > 0) tips.unshift(['best', AG('Our suggestion: cover of about <b>' + fMoney(c.sugCover) + '</b> would protect your family fully. We use this on the next pages.', 'Anchor the recommendation at <b>' + fMoney(c.sugCover) + '</b>: the computed shortfall is ' + fMoney(c.ins) + '. The cover page now suggests the nearest Flexi Term amount.')]);
+  if (tips.length) h += '<ul class="ins-l">' + tips.map(function(x){ return '<li class="' + (x[0] === 'bad' ? 'warn' : x[0] === 'good' || x[0] === 'best' ? 'best' : x[0] === 'warn' ? 'warn' : 'info') + '"><span>' + x[1] + '</span></li>'; }).join('') + '</ul>';
+  if (CFG.agent) { var sc = finScore(); h += '<div class="fin-sub">Review completeness: <b>' + sc.s + ' of 100</b></div><ul class="fchk">' + sc.parts.map(function(p){ return '<li class="' + (p[0] ? 'ok' : '') + '">' + p[1] + '</li>'; }).join('') + '</ul>'
+    + '<p class="fin-n">After it is sent, the client approves the fact find, then the direct manager reviews and signs off, as in factfind360.</p>'; }
+  else h += '<p class="fin-n">These are guides from the figures you gave. Your advisor will go through them with you before anything is recommended.</p>';
+  return h;
+}
+
+/* ---------- the screens ---------- */
+function finOk(){ return true; }
+add({ id:'f_start', sec:'fin', i:'i-bank', show:fullRev, t:function(){ return AG('Your full financial review', 'Full financial review'); },
+  why:AG('The same review our advisors use: your income, family, cover, savings and plans, with the sums done for you. About 6 minutes.', 'factfind360\'s fact find, keyed with the client. Exact figures give the best analysis.'),
+  body:function(){
+    return '<ol class="froad">' + ['Income','Family','Cover you have','Monthly budget','Assets and debts','Needs and retirement','Goals and insights'].map(function(s, i){ return '<li><span>' + (i + 1) + '</span>' + s + '</li>'; }).join('') + '</ol>'
+      + qsub(AG('Who should the review cover?', 'Scope of the fact find')) + fCh('f_scope', ['Just me','Me and my family'], { big:true })
+      + qsub(AG('Your date of birth', 'Client\'s date of birth')) + OLD.dob.body()
+      + qsub(AG('Your marital status', 'Client\'s marital status')) + fCh('marital', ['Single','Married','Common law','Divorced','Widowed'])
+      + note(AG('Your figures stay on this device until you send. Not sure of a figure? Leave it blank and your advisor will go through it with you.', 'Advisor view: income and expenses are required, and the formulas and RAI prompts are shown. The client receives the fact find to approve, then the direct manager signs off.')); },
+  ok:function(){ return !!S.f_scope && !!S.marital && OLD.dob.ok(); } });
+add({ id:'f_income', sec:'fin', i:'i-bank', show:fullRev, t:function(){ return AG('Your income', 'Income'); },
+  why:AG('This sets how much your family would need to replace.', 'Employment income plus every other source, and whether each would continue if the client were gone.'),
+  body:function(){ var h = fIn('f_inc', AG('Your monthly income from work, before deductions', 'Client\'s gross monthly income'), 'For example 12,000');
+    h += qsub(AG('Any other income?', 'Other sources of income')) + countCh('f_oiN', 3);
+    for (var i = 1; i <= fn(S.f_oiN); i++) h += fCard('Other income ' + i, fSel('f_oi' + i + 't', 'Type', F_OIT) + fIn('f_oi' + i + 'a', 'Amount a month', '') + fLbl(AG('Would it continue if you were not here?', 'Continues if the client is gone?')) + fCh('f_oi' + i + 'c', ['Yes, fully','Partly','No, stops']));
+    if (famScope() && hasSpouse()) h += qsub(AG('Your spouse or partner\'s income', 'Spouse\'s monthly income')) + fIn('f_spInc', 'Monthly income', AG('Leave blank if none', ''));
+    return h + fLive('income'); },
+  ok:function(){ if (!(fn(S.f_inc) > 0) || !fset('f_oiN')) return false;
+    for (var i = 1; i <= fn(S.f_oiN); i++) if (!S['f_oi' + i + 't'] || !S['f_oi' + i + 'c'] || (CFG.agent && !(fn(S['f_oi' + i + 'a']) > 0))) return false; return true; } });
+add({ id:'f_family', sec:'fin', i:'i-team', show:fullRev, t:function(){ return AG('The people who rely on you', 'Spouse and dependants'); },
+  why:AG('So the review can plan for their needs, such as school fees and support.', 'Ages drive the income-replacement years and the education projection.'),
+  body:function(){ var h = '';
+    if (hasSpouse()) h += fCard(AG('Your spouse or partner', 'Spouse'), fTxt('f_spN', 'Full name', AG('Optional', '')) + fDate('f_spD', 'Date of birth') + fLbl('Gender') + fCh('f_spG', ['Female','Male']) + fLbl('Employment') + fCh('f_spE', ['Full-time','Part-time','Self-employed','Not working']));
+    h += qsub(AG('Children who depend on you', 'Children')) + countCh('f_kidN', 3);
+    for (var k = 1; k <= fn(S.f_kidN); k++) h += fCard('Child ' + k, fTxt('f_k' + k + 'n', 'First name', AG('Optional', '')) + fDate('f_k' + k + 'd', 'Date of birth') + fLbl('Gender') + fCh('f_k' + k + 'g', ['Female','Male']));
+    if (fn(S.f_kidN) > 0) h += qsub(AG('What kind of education would you like to plan for?', 'Education plan')) + fCh('f_eduT', Object.keys(F_EDU).concat(['Not planning for this']));
+    h += qsub(AG('Anyone else you support, such as a parent?', 'Other dependants')) + countCh('f_depN', 2);
+    for (var d = 1; d <= fn(S.f_depN); d++) h += fCard('Dependant ' + d, fLbl('Relationship') + fCh('f_dp' + d + 'r', ['Parent','Grandparent','Sibling','Other relative','Other']) + fIn('f_dp' + d + 'a', 'Age', '', { plain:true }) + fLbl('Gender') + fCh('f_dp' + d + 'g', ['Female','Male']) + fIn('f_dp' + d + 's', 'Support you give a year', ''));
+    return h + fLive('family'); },
+  ok:function(){ if (!fset('f_kidN') || !fset('f_depN')) return false; if (fn(S.f_kidN) > 0 && !S.f_eduT) return false;
+    for (var k = 1; k <= fn(S.f_kidN); k++) if (CFG.agent && !S['f_k' + k + 'd']) return false;
+    for (var d = 1; d <= fn(S.f_depN); d++) if (!S['f_dp' + d + 'r']) return false; return true; } });
+add({ id:'f_have', sec:'fin', i:'i-shield', show:fullRev, t:function(){ return AG('Life cover you already have', 'Existing insurance portfolio'); },
+  why:AG('Include cover through your job. It counts towards what your family would receive.', 'Every policy in force or lapsed, including group life. Present coverage is deducted from the need.'),
+  body:function(){ var h = qsub(AG('How many policies do you have?', 'Number of policies')) + countCh('f_polN', 4);
+    for (var j = 1; j <= fn(S.f_polN); j++) h += fCard('Policy ' + j, fSel('f_p' + j + 'c', 'Company', F_COS) + fSel('f_p' + j + 't', 'Type of plan', F_TYPES) + fLbl('Whose life') + fCh('f_p' + j + 'w', ['Me','Spouse','Joint'])
+      + fIn('f_p' + j + 's', 'Sum assured', '') + fIn('f_p' + j + 'p', 'Premium', AG('0 if your employer pays', '0 if employer-paid')) + fLbl('Paid') + fCh('f_p' + j + 'm', ['Monthly','Quarterly','Semi-Annual','Annual'])
+      + fIn('f_p' + j + 'y', 'Year it started', AG('Optional', 'yyyy'), { plain:true }) + fLbl('Status') + fCh('f_p' + j + 'st', ['Active','Lapsed','Paid-Up','Surrendered']));
+    return h + (fn(S.f_polN) ? fLive('cover') : ''); },
+  ok:function(){ if (!fset('f_polN')) return false; for (var j = 1; j <= fn(S.f_polN); j++) { if (!(fn(S['f_p' + j + 's']) > 0)) return false; if (CFG.agent && (!S['f_p' + j + 'st'] || !S['f_p' + j + 'c'])) return false; } return true; } });
+add({ id:'f_cash', sec:'fin', i:'i-card', show:fullRev, t:function(){ return AG('Your monthly budget', 'Cash flow and budget'); },
+  why:AG('So any recommendation is one you can comfortably afford.', 'Affordability: surplus, the 12-month outlook and the budget the client sets aside.'),
+  body:function(){ return fIn('f_exp', AG('Household expenses a month, including loan payments', 'Total household monthly expenses'), 'For example 9,000')
+      + qsub(AG('Do you expect your income or expenses to change much in the next 12 months?', 'Significant change expected in the next 12 months?')) + fCh('f_chg', ['No','Yes'])
+      + (S.f_chg === 'Yes' ? fTxt('f_chgWhy', 'What is changing?', 'For example a new loan or an inheritance') : '')
+      + qsub(AG('How much would you like to set aside a year for your plans?', 'Budget set aside (annual)')) + fIn('f_budA', 'Yearly amount', AG('Optional', ''))
+      + fLbl('Where will it come from?') + fCh('f_budS', ['Salary','Savings','Business income','Other'])
+      + fLbl(AG('Is this a large share of your savings or surplus?', 'Substantial portion of assets or surplus?')) + fCh('f_budBig', ['No','Yes'])
+      + (S.f_budBig === 'Yes' ? note('If the budget is a large share of what you have, it may be hard to keep paying the premiums later. Your advisor will talk this through.', true) : '')
+      + fLive('cash'); },
+  ok:function(){ return fn(S.f_exp) > 0 && !!S.f_chg && (!CFG.agent || (!!S.f_budBig && fset('f_budA'))); } });
+add({ id:'f_assets', sec:'fin', i:'i-bank', show:fullRev, t:function(){ return AG('What you own', 'Assets'); },
+  why:AG('Mark anything your family could sell. It reduces the cover they would need.', 'K = keep, S = sell. Only S assets count as cash from assets.'),
+  body:function(){ var h = qsub(AG('Include your assets and debts in the review?', 'Take assets and liabilities into the needs analysis?')) + fCh('f_incl', ['Yes','No']);
+    if (S.f_incl === 'No') return h + fTxt('f_inclWhy', 'Reason', 'For example, prefer not to say');
+    if (S.f_incl !== 'Yes') return h;
+    h += '<div class="fgrid">' + F_ASSETS.map(function(r){ return '<div class="frow">' + fIn('f_a_' + r[0], r[1], '') + fCh('f_ks_' + r[0], [{ v:'Keep', label:'Keep' }, { v:'Sell', label:'Sell' }]) + '</div>'; }).join('') + '</div>';
+    h += qsub(AG('Does any property earn you income?', 'Income from the home or property?')) + fCh('f_propY', ['No','Yes']);
+    if (S.f_propY === 'Yes') h += fIn('f_propA', 'Monthly property income', '');
+    return h + fLive('assets'); },
+  ok:function(){ if (S.f_incl === 'No') return !CFG.agent || fset('f_inclWhy'); if (S.f_incl !== 'Yes') return false;
+    if (CFG.agent) for (var i = 0; i < F_ASSETS.length; i++) if (fn(S['f_a_' + F_ASSETS[i][0]]) > 0 && !S['f_ks_' + F_ASSETS[i][0]]) return false; return true; } });
+add({ id:'f_debts', sec:'fin', i:'i-card', show:function(){ return fullRev() && S.f_incl === 'Yes'; }, t:function(){ return AG('What you owe', 'Liabilities'); },
+  why:AG('So your cover can clear your debts and they never pass to your family.', 'Balances flow into debt liquidation. Note which loans already carry insurance.'),
+  body:function(){ return F_DEBTS.map(function(r){ return fCard(r[1], '<div class="fpair">' + fIn('f_d_' + r[0], 'Balance', '') + fIn('f_dm_' + r[0], 'A month', '') + '</div>' + (fn(S['f_d_' + r[0]]) > 0 ? fLbl('Is it insured?') + fCh('f_di_' + r[0], ['Yes','No']) : '')); }).join('') + fLive('debts'); },
+  ok:finOk });
+add({ id:'f_needs', sec:'fin', i:'i-shield', show:fullRev, t:function(){ return AG('What your family would need', 'Needs analysis'); },
+  why:AG('We have worked these out from your answers. Change any figure that does not look right.', 'Auto-calculated insurance gap. Suggestions follow factfind360\'s RAI method; type over any figure, or 0 to leave it out.'),
+  body:function(){ var c = finCalc();
+    var row = function(k, l, sug, how){ return '<div class="fneed">' + fIn(k, l, fMoney(sug).replace('$', ''), { hint:(fset(k) ? AG('Your figure. Clear it to use our suggestion of ', 'Overridden. RAI suggestion: ') + fMoney(sug) : AG('Our suggestion: ', 'RAI: ') + fMoney(sug)) + (how ? ' <span class="fhow">' + how + '</span>' : '') }) + '</div>'; };
+    return fRows([[AG('Debts to clear', 'Debt liquidation (from liabilities)'), fMoney(c.debts)]])
+      + row('f_nInc', AG('Income for your family', 'Income replacement'), c.sInc, AG(fMoney(c.sIncMo) + ' a month for ' + c.sIncYrs + ' years', fMoney(c.sIncMo) + '/mo x 12 x ' + c.sIncYrs + ' yrs (youngest child to 21, else 15)'))
+      + (c.kids.length ? row('f_nEdu', 'Education funding', c.edu, AG('from the education plan', 'projected education total')) : '')
+      + (hasSpouse() ? row('f_nSp', AG('Support for your spouse or partner', 'Family / spouse support'), c.sSp, AG('half of monthly costs for 10 years', fMoney(c.sSpMo) + '/mo x 12 x 10 yrs')) : '')
+      + row('f_nLast', AG('Final expenses', 'Last expenses'), c.sLast, AG('a typical funeral and final medical costs', 'typical T&T funeral and final medical'))
+      + fIn('f_nOth', AG('Anything else', 'Other'), AG('Optional', ''))
+      + (c.dep || c.prop ? fRows([].concat(c.dep ? [[AG('Support for others you look after', 'Dependants\' human life value'), fMoney(c.dep)]] : []).concat(c.prop ? [[AG('Property income to replace', 'Property income cover (10 yrs)'), fMoney(c.prop)]] : [])) : '')
+      + fLive('needs'); },
+  ok:finOk });
+add({ id:'f_ret', sec:'fin', i:'i-cal', show:fullRev, t:function(){ return AG('Planning for retirement', 'Retirement and income continuity'); },
+  why:AG('Will your income last? Tap the options that suit you; we have filled in common choices.', 'Will the income last? Longevity and inflation analysis.'),
+  body:function(){ var c = finCalc();
+    return fLbl(AG('Income you would like in retirement, as a share of today\'s', '% of income at retirement')) + fCh('f_rPct', ['60','65','70','75','80'].map(function(v){ return { v:v, label:v + '%' }; }), { sug:fset('f_rPct') ? null : '70' })
+      + fIn('f_rYrs', AG('Years until you retire', 'Years to retirement'), String(c.rYrs), { plain:true, hint:AG('We assumed retirement at 65.', 'Default: to age 65.') })
+      + fLbl('Inflation a year') + fCh('f_rInfl', ['2','3','4','5','6'].map(function(v){ return { v:v, label:v + '%' }; }), { sug:fset('f_rInfl') ? null : '3' })
+      + fLbl(AG('Return you expect on savings', 'Average rate of return on investment')) + fCh('f_rRoi', ['3','4','4.5','5','6'].map(function(v){ return { v:v, label:v + '%' }; }), { sug:fset('f_rRoi') ? null : '4.5' })
+      + fIn('f_rNis', AG('Your expected NIS pension a month', 'NIS pension estimate (monthly)'), AG('Optional', ''))
+      + fLbl(AG('How should the fund be used?', 'Lump sum basis')) + fCh('f_rBasis', ['Live off the returns','Spend the fund by age 90'], { sug:S.f_rBasis ? null : 'Live off the returns' })
+      + fLive('ret'); },
+  ok:finOk });
+add({ id:'f_goals', sec:'fin', i:'i-check', show:fullRev, t:function(){ return AG('Your goals', 'Future needs and goals'); },
+  why:AG('Tap up to four that matter to you. We fill in values from your review where we can.', 'Up to four, in priority order. Values pull from the analysis where one applies.'),
+  body:function(){ var g = S.f_goals || [], c = finCalc();
+    var h = '<div class="chips">' + F_GOALS.map(function(x){ var on = g.indexOf(x.v) >= 0; return '<button type="button" class="chip" aria-pressed="' + on + '" data-mk="f_goals" data-v="' + esc(x.v) + '"' + (!on && g.length >= 4 ? ' disabled' : '') + '>' + esc(x.v) + '</button>'; }).join('') + '</div>';
+    g.forEach(function(v, i){ var G = F_GOALS.filter(function(x){ return x.v === v; })[0] || {}, pulled = goalPull(v, c), k = goalKey(v);
+      h += fCard((i + 1) + '. ' + esc(v), fIn(k + 'v', 'Value', pulled ? fMoney(pulled).replace('$', '') : '', { hint:pulled && !fset(k + 'v') ? AG('From your review', 'Pulled from the analysis') : '' })
+        + fLbl('When') + fCh(k + 't', F_TF, { sug:S[k + 't'] ? null : G.tf }) + (CFG.agent ? fTxt(k + 'd', 'Description', 'For example, university for both children') : '')); });
+    return h + fLive('goals'); },
+  ok:function(){ var g = S.f_goals || []; if (CFG.agent && !g.length) return false; for (var i = 0; i < g.length; i++) if (!S[goalKey(g[i]) + 't']) return false; return true; } });
+add({ id:'f_ins', sec:'fin', i:'i-bulb', show:fullRev, t:function(){ return AG('Your review at a glance', 'Financial intelligence'); },
+  why:AG('A summary of your finances from the figures you gave.', 'factfind360\'s ratio engine. Bands: green good, gold watch, red act.'),
+  body:function(){ return fLive('ins'); }, ok:finOk });
+
+/* the review gets its own step on the progress bar only when it is chosen */
+function finSecs(){
+  var at = -1; SECS.forEach(function(x, i){ if (x.id === 'fin') at = i; });
+  if (fullRev() && at < 0) SECS.splice(1, 0, { id:'fin', t:'Your finances', i:'i-bank' });
+  if (!fullRev() && at >= 0) SECS.splice(at, 1);
+  if (fullRev()) { var m = fn(S.f_inc) + finCalc().oiTot; if (m > 0) S.income = m <= 7500 ? INCOME[0].k : m <= 15000 ? INCOME[1].k : m <= 30000 ? INCOME[2].k : INCOME[3].k; }
+}
+
 add({ id:'about', sec:'cover', i:'i-cal', t:function(){ return 'A few details that set your premium'; }, why:'Online applications are for ages 18 to 74.',
   body:function(){ return qsub('Your date of birth') + OLD.dob.body() + qsub('Are you female or male?') + OLD.sex.body() + qsub(OLD.smoke.t()) + qwhy(OLD.smoke.why) + OLD.smoke.body(); },
   ok:function(){ return OLD.dob.ok() && !!S.sex && !!S.smoke; } });
-add({ id:'income', sec:'cover', i:'i-bank', t:function(){ return 'About how much do you earn a month?'; }, why:'We use this only to suggest a cover amount.',
+add({ id:'income', sec:'cover', i:'i-bank', show:function(){ return !fullRev(); }, t:function(){ return 'About how much do you earn a month?'; }, why:'We use this only to suggest a cover amount.',
   body:function(){ return chips('income', INCOME.map(function(i){ return i.k; }), { big:true }); }, ok:function(){ return !!S.income; } });
 add({ id:'plan', sec:'cover', i:'i-cal', t:function(){ return 'How long would you like cover for?'; }, why:'Most people choose cover that lasts until their children are grown or their mortgage is paid.',
   body:function(){
     var a = age(), sp = suggestPlan(a);
-    return chips('plan', PLANS.filter(function(p){ return planOk(p, a); }).map(function(p){ return { label:p.label, v:p.code }; }), { sug:sp, big:true, stay:true })
-      + (S.plan ? timeline() : (sp ? sug('Cover ' + planLabel(sp).toLowerCase() + ' protects your working years, when your family relies on your income most.') : '')); },
+    return termChart(sp); },
+  ins:function(){ return S.plan ? timeline() : ''; },
   ok:function(){ return !!S.plan && planOk(plan(S.plan), age()); } });
 add({ id:'cover', sec:'cover', i:'i-shield', t:function(){ return 'How much cover would you like?'; },
   why:'This is the amount Guardian pays your beneficiaries. Each bar shows the monthly premium for that amount.',
   body:function(){
     var sc = suggestCover();
-    return (sc ? sug('A common guide is about ten times your yearly income. For you that is about ' + money(sc) + '.') : '') + coverChart(sc) + (S.cover ? yearsOfIncome() + priceCard() : ''); },
+    var fc = fullRev() ? finCalc() : null;
+    return (fc && fc.sugCover > 0 ? '<p class="hint1">' + ico('i-bulb') + '<span>' + AG('Your financial review shows your family would need about <b>' + money(fc.ins) + '</b> more cover. We suggest <b>' + money(sc) + '</b>.', 'Needs analysis shortfall ' + money(fc.ins) + '; RAI suggested ' + money(fc.sugCover) + ', nearest Flexi Term amount <b>' + money(sc) + '</b>.') + '</span></p>' : sc ? '<p class="hint1">' + ico('i-bulb') + '<span>A common guide is about ten times your yearly income: about <b>' + money(sc) + '</b> for you.</span></p>' : '') + coverChart(sc); },
+  ins:function(){ var bd = finBurden(); return S.cover && premium('annual') != null ? kpis() + yearsOfIncome() + (bd ? '<p class="fin-b ' + bd.b + '">' + bd.t + '</p>' : '') : ''; },
   ok:function(){ return !!S.cover && premium('annual') != null; } });
 keep({ id:'ci', sec:'cover', i:'i-heart', t:function(){ return 'Would you like a quote for critical illness cover too?'; },
   why:'It pays a lump sum if you are diagnosed with a serious illness such as a heart attack, stroke or cancer. Your advisor prices it with you.',
@@ -1085,7 +1883,7 @@ add({ id:'bennow', sec:'ben', i:'i-team', t:OLD.bennow.t, why:OLD.bennow.why,
   ok:function(){ return !!S.benNow && (S.benNow !== 'Name them now' || OLD.bens.ok()); } });
 keep({ id:'hhow', sec:'health', i:'i-heart', t:function(){ return 'How would you like to answer the health questions?'; },
   why:'Guardian bases its decision on these answers. Either way they are kept confidential and used only for this application.',
-  body:function(){ return tiles([['i-heart', String(healthKeys().length), 'Yes or No questions'], ['i-cal', '3 minutes', 'about how long it takes'], ['i-lock', 'Private', 'seen only by your advisor and Guardian']])
+  body:function(){ return tiles([['i-heart', String(listKeys().length), 'Yes or No questions'], ['i-cal', '3 minutes', 'about how long it takes'], ['i-lock', 'Private', 'seen only by your advisor and Guardian']])
     + chips('hHow', ['Answer them now','Answer them with my advisor'], { sug:'Answer them now', big:true })
     + (S.hHow === 'Answer them with my advisor' ? note('Your advisor goes through the health questions with you by phone or in person before you sign.') : ''); },
   ok:function(){ return !!S.hHow; } });
@@ -1101,18 +1899,230 @@ keep({ id:'hw', sec:'health', i:'i-user', show:answeringNow, t:function(){ retur
   ok:function(){ return !!S.height && !!S.weight; } });
 add({ id:'hstart', sec:'health', i:'i-heart', t:OLD.hhow.t, why:OLD.hhow.why,
   body:function(){ return OLD.hhow.body() + (S.hHow === 'Answer them now' ? qsub('Before you start') + qwhy(OLD.self.why) + OLD.self.body()
-    + (S.self === true ? qsub('Your height and weight') + OLD.hw.body() : '') : ''); },
-  ok:function(){ return !!S.hHow && (S.hHow !== 'Answer them now' || (S.self === true && !!S.height && !!S.weight)); } });
+    + (S.self === true ? qsub('Your height and weight') + whyBox('bmi') + OLD.hw.body() + bmiGauge()
+      + (S.height && S.weight ? fq('Has your weight changed by more than 10 lb in the last 12 months?', chips('wtChange', ['No','Yes, I gained weight','Yes, I lost weight'], { stay:true }), 'wtChange')
+      + (S.wtChange === 'Yes, I lost weight' ? fq('What helped the weight come off?', chips('wtWhy', ['Diet or exercise','Illness or treatment','Not sure'], { stay:true })) : '') : '') : '') : '') + (S.hHow === 'Answer them now' ? uwAsk('the health questions') : ''); },
+  ok:function(){ return !!S.hHow && (S.hHow !== 'Answer them now' || (S.self === true && !!S.height && !!S.weight && wtOk())); } });
+
+/* ---------- v8: lifestyle, body measurements and points for the underwriter ---------- */
+var DRINKS = [
+  { k:'beer', l:'Beer or stout', u:'Bottles or cans a week', sd:1 },
+  { k:'wine', l:'Wine', u:'Glasses a week', sd:1 },
+  { k:'spirit', l:'Rum, whisky, vodka or gin', u:'Shots or tots a week', sd:1 },
+  { k:'mixed', l:'Mixed drink or cocktail', u:'Each counts as 1.5 drinks', sd:1.5 },
+  { k:'other', l:'Other alcoholic drink', u:'Drinks a week', sd:1 }
+];
+var DRINK_C = { beer:'#0a3350', wine:'#00728d', spirit:'#0e93b0', mixed:'#d9a93a', other:'#8aa3b5' };
+var TOB = ['Cigarettes','Cigars','Pipe','Vape or e-cigarette','Nicotine gum, patch or pouch','Hookah'];
+function alcN(k){ return (S.alcN && S.alcN[k]) || 0; }
+function alcTotal(){ if (S.alcHow !== 'Most weeks') return 0; return Math.round(DRINKS.reduce(function(a, d){ return a + alcN(d.k) * d.sd; }, 0)); }
+function alcDrinker(){ return S.alcHow === 'Most weeks' || S.alcHow === 'Only on special occasions'; }
+function alcLim(){ return S.sex === 'Female' ? 7 : 14; }
+function alcSess(){ return S.sex === 'Female' ? 4 : 5; }
+function alcLow(){ return S.sex === 'Female' ? 5 : 9; }
+function alcWho(){ return S.sex === 'Female' ? 'women' : 'men'; }
+function alcBingeReg(){ return alcDrinker() && (S.alcBinge === 'Monthly' || S.alcBinge === 'Weekly or more'); }
+function alcBingeSome(){ return alcDrinker() && S.alcBinge === 'Less than once a month' && alcTotal() >= alcLow(); }
+function alcDeep(){ return (S.alcHow === 'Most weeks' && (alcTotal() > alcLim() || S.alcDays === 'Every day')) || alcBingeReg() || alcBingeSome(); }
+function alcFlag(){ return alcTotal() > alcLim() || alcBingeReg() || alcBingeSome() || (alcDeep() && (S.alcCut === 'Yes' || (S.alcTx && S.alcTx !== 'No') || S.alcLiver === 'Yes')) || (S.alcHow === 'I do not drink' && S.alcPast === 'Yes'); }
+function alcOk(){
+  if (!S.alcHow) return false;
+  if (S.alcHow === 'I do not drink') return !!S.alcPast && (S.alcPast !== 'Yes' || !!S.alcPastWhen);
+  if (S.alcHow === 'Most weeks' && (!alcTotal() || !S.alcDays)) return false;
+  if (!S.alcBinge) return false;
+  if (alcDeep() && (!S.alcCut || !S.alcTx || !S.alcLiver)) return false;
+  return true;
+}
+function alcText(){
+  if (!S.alcHow) return '';
+  if (S.alcHow === 'I do not drink') return 'Does not drink' + (S.alcPast === 'Yes' ? '; stopped on medical advice or for a health reason, ' + (S.alcPastWhen || '').toLowerCase() : '');
+  var t = [S.alcHow === 'Most weeks' ? 'About ' + alcTotal() + ' drinks a week (' + DRINKS.filter(function(d){ return alcN(d.k); }).map(function(d){ return alcN(d.k) + ' ' + d.l.toLowerCase(); }).join(', ') + ')' + (S.alcDays ? (S.alcDays === 'Every day' ? ', every day' : ', on ' + S.alcDays + ' a week') : '') : 'Only on special occasions'];
+  if (S.alcBinge) t.push(alcSess() + ' or more at one time: ' + S.alcBinge.toLowerCase());
+  if (alcDeep()) { if (S.alcCut) t.push('advised to cut down: ' + S.alcCut); if (S.alcTx) t.push('treatment or support: ' + S.alcTx); if (S.alcLiver) t.push('abnormal liver test: ' + S.alcLiver); }
+  return t.join('; ');
+}
+function tobOk(){ if (S.smoke === 'Yes') return !!(S.tobWhat && S.tobWhat.length) && ((S.tobWhat || []).indexOf('Cigarettes') < 0 || !!S.tobQty) && !!S.tobYrs; return !!S.tobEver; }
+function tobText(){ if (S.smoke === 'Yes') return (S.tobWhat || []).join(', ') + ((S.tobWhat || []).indexOf('Cigarettes') >= 0 && S.tobQty ? '; ' + S.tobQty + ' cigarettes a day' : '') + (S.tobYrs ? '; for ' + S.tobYrs.toLowerCase() + ' years' : ''); return S.tobEver || ''; }
+function driveOk(){ return !!S.drive && (S.drive !== 'Yes' || (!!(S.driveWhat && S.driveWhat.length) && !!S.driveWhen)); }
+function driveText(){ return S.drive === 'Yes' ? (S.driveWhat || []).join(', ') + ', ' + (S.driveWhen || '').toLowerCase() : (S.drive || ''); }
+function bmi(){ var h = /(\d)' (\d+)/.exec(S.height || ''), w = parseInt(S.weight, 10); if (!h || !w) return null; var inch = +h[1] * 12 + +h[2]; return Math.round(703 * w / (inch * inch) * 10) / 10; }
+function bmiBand(b){ return b < 18.5 ? 'below the healthy range' : b < 25 ? 'in the healthy range' : b < 30 ? 'just above the healthy range' : 'above the healthy range'; }
+function wtOk(){ return !!S.wtChange && (S.wtChange !== 'Yes, I lost weight' || !!S.wtWhy); }
+function fq(t, h, k){ return '<div class="field fq"' + (k ? ' data-in="q-' + k + '"' : '') + '><label class="f">' + t + '</label>' + (k ? whyBox(k) : '') + h + '</div>'; }
+var WOPEN = {};
+var WHY = {
+  alc:'Alcohol affects the liver, heart and blood pressure, and the chance of accidents. We ask about the usual week and about bigger nights out, because underwriters look at both.',
+  alcDays:'The same amount spread over a few days is treated differently from drinking every day, so this helps place your answer fairly.',
+  alcBinge:'A heavy session is 5 or more drinks at one time for men, or 4 or more for women. Underwriters look at the pattern, not only the weekly total.',
+  alcDeep:'These are the next questions an underwriter would ask. Answering them here can save you a separate questionnaire or call later.',
+  alcPast:'Stopping for a health reason is useful background for the underwriter. Stopping by choice needs nothing more.',
+  tob:'Guardian has lower rates for non-smokers. They need 12 months free of all tobacco and nicotine, including vapes and pouches.',
+  drive:'Driving charges can point to a higher chance of accidents, so every insurer asks this. Most people simply answer No.',
+  bmi:'Height and weight together give your BMI, which links to blood pressure, diabetes and heart health. It is one part of the picture, never the whole.',
+  wtChange:'Weight lost through diet or exercise is good news. An unplanned change can be worth a quick look, so the underwriter asks.',
+  h_bp:'Heart and circulation are the first things an underwriter looks at. A few details, such as your last reading, often mean no extra report is needed.',
+  h_diab:'For diabetes, how well it is controlled matters more than the diagnosis. Your HbA1c result shows this best.',
+  h_cancer:'The type, where it was and how long ago treatment ended are what the underwriter looks at. A lump that was checked and cleared is worth mentioning too.',
+  h_organ:'These conditions range from very mild to serious. A few taps let the underwriter place yours correctly, without guessing.',
+  h_mental:'This is asked of everyone and handled privately. The underwriter looks at how recent it was and how it is now, not the fact that you had help.',
+  h_nerve:'This covers many everyday conditions, such as back pain or migraine. The details show whether it affects your health long term.',
+  h_hiv:'Treatment has changed the outlook for these conditions, so Guardian looks at the details rather than the name alone.',
+  h_tests:'Recent tests show what doctors were checking. Routine checks with normal results do not count here.',
+  h_meds:'Your medicines tell the underwriter what is treated and how well it is controlled, which is often good news.',
+  h_advised:'A test or treatment still to come can change the picture, so Guardian may wait for the result before deciding.',
+  h_drugs:'Every insurer asks this. An honest answer now protects your family\'s claim later.',
+  h_risk:'Some sports and flying carry extra accident risk. Guardian may simply ask a few questions about your experience.',
+  h_travel:'Long stays in some countries change the health and safety risks the policy covers.',
+  h_preg:'Timing matters here, so Guardian may look again after the birth for some decisions.',
+  h_family:'Some conditions run in families. Guardian looks at this together with your own health, and it rarely changes a decision on its own.',
+  h_doctor:'Guardian may ask your doctor for a short report. Naming them now saves a phone call and some time.',
+  e_other:'Guardian looks at all your life cover together, across every company, before deciding how much it can offer.',
+  e_replace:'There are rules to make sure you are never left without cover while one policy replaces another.',
+  e_declined:'An earlier decision helps Guardian understand your history, so it does not need to ask twice.',
+  e_us:'US tax law (FATCA) asks every insurer to identify US persons. One extra form covers it.',
+  'fu.bpread':'A reading under 140/90 shows good control, which can mean fewer extra tests.',
+  'fu.hba':'HbA1c is your average sugar level over three months, the main measure of how well diabetes is controlled.',
+  'fu.insulin':'Insulin is common and well understood. It helps the underwriter know which guide to use.',
+  'fu.spread':'Whether it spread is the main point the underwriter uses for any past cancer.',
+  'fu.seiz':'Time since the last seizure is what matters most here.',
+  'fu.hosp':'This helps the underwriter tell a mild episode from a more serious one.',
+  'fu.doc':'Naming the doctor lets Guardian ask for a report directly, which saves you time.'
+};
+function whyBox(k){ var t = WHY[k]; if (!t) return ''; return '<details class="why" data-why="' + esc(k) + '"' + (WOPEN[k] ? ' open' : '') + '><summary>' + ico('i-info') + '<span>Why we ask</span></summary><p>' + t + '</p></details>'; }
+document.addEventListener('toggle', function(e){ var d = e.target; if (d && d.getAttribute && d.getAttribute('data-why')) WOPEN[d.getAttribute('data-why')] = d.open; }, true);
+function qsubOk(t, ok, id){ return '<h2 class="qsub">' + t + (ok ? '<span class="qsub-ok" data-in="ok-' + id + '" title="Done">' + ico('i-check') + '</span>' : '') + '</h2>'; }
+var UW_WA = '18684357868';
+var FAQ = [
+  ['What counts as one drink?','A bottle of beer or stout, a glass of wine, or a single shot of rum or another spirit. A mixed drink often holds more than one shot, so we count it as one and a half.'],
+  ['Does a Yes answer mean I will be declined?','No. Many Yes answers only need a few details. Guardian\'s underwriter looks at the whole picture before deciding anything.'],
+  ['My condition is well controlled. Do I still say Yes?','Yes, and then tap Under control. It shows the underwriter you are managing it well, which counts in your favour.'],
+  ['Who sees my answers?','Only our team at the Ricky Rampersad Branch and Guardian\'s underwriter, and only for your application.'],
+  ['Will I need a medical?','It depends mainly on your age and cover amount, and sometimes on your answers. The Medicals step shows what Guardian normally asks for.'],
+  ['Does vaping count as smoking?','Yes. Non-smoker rates need 12 months free of all tobacco and nicotine, including vapes, pouches and nicotine gum.'],
+  ['I stopped smoking recently. Which rates apply?','Smoker rates apply until you reach 12 months free of tobacco and nicotine. Your advisor can tell you whether a review is possible after that.'],
+  ['What if I am not sure of an answer?','Answer as best you can and add a note, or ask our team on WhatsApp. It is always better to mention something than to leave it out.'],
+  ['Why do the answers need to be complete?','Guardian relies on them when a claim is made. A full answer now protects your family\'s claim later.'],
+  ['Can I stop and finish later?','Yes. Your answers stay on this device for 7 days, and you pick up where you left off.']
+];
+function faqHtml(){ return '<div class="faq" data-in="faq"><div class="faq-h">' + ico('i-bulb') + '<span>Common questions</span></div>' + FAQ.map(function(x, i){ var k = 'faq.' + i; return '<details data-why="' + k + '"' + (WOPEN[k] ? ' open' : '') + '><summary>' + esc(x[0]) + '</summary><p>' + x[1] + '</p></details>'; }).join('') + '</div>'; }
+function uwAsk(topic){
+  return '<button type="button" class="uw-ask" data-desk="open"><span class="uw-ic">' + ico('i-chat') + '</span><span><b>Not sure how to answer?</b><em>Ask the Underwriting desk. Most answers come in seconds, and our team is a tap away on WhatsApp.</em></span></button>';
+}
+function mchips(key, list){ var v = S[key] || []; return '<div class="chips" role="group">' + list.map(function(o){ return '<button type="button" class="chip" aria-pressed="' + (v.indexOf(o) >= 0) + '" data-mk="' + key + '" data-v="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>'; }
+function stepper(){
+  return '<div class="steps">' + DRINKS.map(function(d){ var n = alcN(d.k);
+    return '<div class="stp' + (n ? ' on' : '') + '"><i style="background:' + DRINK_C[d.k] + '"></i><div class="stp-t"><b>' + esc(d.l) + '</b><span>' + d.u + '</span></div><div class="stp-c">'
+      + '<button type="button" class="stp-b" data-dq="' + d.k + '" data-dd="-1" aria-label="One fewer"' + (n ? '' : ' disabled') + '>&minus;</button><output aria-live="polite" data-bump="' + d.k + '">' + n + '</output>'
+      + '<button type="button" class="stp-b" data-dq="' + d.k + '" data-dd="1" aria-label="One more">+</button><button type="button" class="stp-b stp-5" data-dq="' + d.k + '" data-dd="5" aria-label="Five more">+5</button></div></div>'; }).join('') + '</div>';
+}
+function gaugeScale(marks, max){ return '<div class="gauge-s">' + marks.map(function(m){ return '<span style="left:' + (m / max * 100) + '%">' + m + '</span>'; }).join('') + '</div>'; }
+function drinkChart(){
+  var t = alcTotal(); if (S.alcHow !== 'Most weeks' || !t) return '';
+  var lim = alcLim(), max = Math.max(lim * 2.5, Math.ceil(t / 7) * 7), parts = DRINKS.filter(function(d){ return alcN(d.k); }), zp = lim / max * 100;
+  var msg = t <= lim ? 'within the guide of ' + lim + ' a week for ' + alcWho() : t <= lim * 1.5 ? 'a little above the guide of ' + lim + ' a week for ' + alcWho() : 'above the guide of ' + lim + ' a week for ' + alcWho();
+  return '<div class="gauge" data-in="dchart"><div class="gauge-t">About <b data-cnt="alcT">' + t + '</b> drinks a week, ' + msg + '</div>'
+    + '<div class="gauge-b" style="background:linear-gradient(90deg,#e3f1ee 0,#e3f1ee ' + zp + '%,#fbf0d9 ' + zp + '%,#fbf0d9 100%)"><span class="gauge-f">' + DRINKS.map(function(d){ return '<i data-anim="d-' + d.k + '" data-from0="1" style="width:' + (alcN(d.k) * d.sd / max * 100) + '%;background:' + DRINK_C[d.k] + '"></i>'; }).join('') + '</span><u style="left:' + zp + '%"></u></div>'
+    + gaugeScale([0, lim, max], max)
+    + '<ul class="legend">' + parts.map(function(d){ return '<li><i style="background:' + DRINK_C[d.k] + '"></i><span>' + esc(d.l) + '</span><b>' + alcN(d.k) + '</b></li>'; }).join('') + '</ul>'
+    + '<p class="gauge-n">The guide line follows the heavy-drinking limits used in medical research. It is a guide for this page, not a Guardian rule.</p></div>';
+}
+function bmiGauge(){
+  var b = bmi(); if (b == null) return '';
+  var lo = 15, hi = 40, pos = Math.max(1, Math.min(99, (b - lo) / (hi - lo) * 100));
+  var seg = [[15,18.5,'#8aa3b5','Below'],[18.5,25,'#17785a','Healthy'],[25,30,'#d9a93a','Just above'],[30,40,'#b9892a','Above']];
+  return '<div class="gauge bmi" data-in="bmi"><div class="gauge-t">Your BMI is <b data-cnt="bmi">' + b + '</b>, ' + bmiBand(b) + '</div><div class="gauge-b">' + seg.map(function(x){ return '<i style="width:' + ((x[1] - x[0]) / (hi - lo) * 100) + '%;background:' + x[2] + '"></i>'; }).join('') + '<em data-anim="bmi-em" style="left:' + pos + '%"></em></div>'
+    + '<div class="gauge-l">' + seg.map(function(x){ return '<span style="width:' + ((x[1] - x[0]) / (hi - lo) * 100) + '%">' + x[3] + '</span>'; }).join('') + '</div>'
+    + '<p class="gauge-n">Guardian looks at height and weight together with your other answers. BMI does not decide your cover on its own.</p></div>';
+}
+function listKeys(){ return healthKeys().filter(function(k){ return k !== 'h_alc'; }); }
+function syncAlc(){ if (S.alcHow) S.h_alc = alcFlag() ? 'Yes' : 'No'; }
+function uwNotes(){
+  if (!answeringNow()) return [];
+  var n = [], b = bmi(), t = alcTotal();
+  if (b != null && (b < 18.5 || b >= 30)) n.push('BMI ' + b + ' (' + S.height + ', ' + S.weight + ')');
+  if (S.wtChange === 'Yes, I lost weight') n.push('Lost over 10 lb in 12 months' + (S.wtWhy ? ', ' + S.wtWhy.toLowerCase() : ''));
+  if (t > alcLim()) n.push('Alcohol about ' + t + ' drinks a week (page guide ' + alcLim() + ' for ' + alcWho() + ')');
+  if (alcBingeReg()) n.push(alcSess() + ' or more drinks at one time, ' + S.alcBinge.toLowerCase());
+  if (alcBingeSome()) n.push(alcSess() + ' or more at one time less than monthly, with about ' + t + ' drinks a week');
+  if (alcDeep() && S.alcCut === 'Yes') n.push('Advised to cut down on alcohol');
+  if (alcDeep() && S.alcTx && S.alcTx !== 'No') n.push('Alcohol treatment or support: ' + S.alcTx.toLowerCase());
+  if (alcDeep() && S.alcLiver === 'Yes') n.push('Abnormal liver test');
+  if (S.alcHow === 'I do not drink' && S.alcPast === 'Yes') n.push('Stopped drinking on medical advice, ' + (S.alcPastWhen || '').toLowerCase());
+  if (S.smoke === 'Yes') n.push('Tobacco or nicotine: ' + tobText());
+  if (S.drive === 'Yes') n.push('Driving charge or licence suspended: ' + driveText());
+  listKeys().forEach(function(k){ if (S[k] === 'Yes') n.push(healthRow(k)[0] + (fuText(k) ? ' (' + fuText(k) + ')' : '')); });
+  if (S.d_terminal === 'Yes, or I am not sure') n.push('Risk of death within 12 months: yes or not sure');
+  var na = nextAsks(); if (na.length) n.push('Guardian may ask for: ' + na.map(function(x){ return x[0].toLowerCase(); }).join('; '));
+  return n;
+}
+function nextAsks(){
+  if (!answeringNow()) return [];
+  var a = [], doc = false, f = function(k){ return (S.fu && S.fu[k]) || {}; }, cl = function(k){ return (f(k).cond || []).join(' ').toLowerCase(); }, b = bmi();
+  if (alcDeep() || alcTotal() > alcLim()) a.push(['A liver blood test', 'It shows how the liver handles alcohol. Underwriters give these results the most weight.']);
+  if (alcDeep() && (S.alcCut === 'Yes' || (S.alcTx && S.alcTx !== 'No') || S.alcLiver === 'Yes')) { a.push(['A short alcohol questionnaire', 'A few more questions about drinking history.']); doc = true; }
+  if (S.drive === 'Yes') doc = true;
+  if (S.smoke === 'Yes') a.push(['A nicotine test, if a medical is needed', 'A simple blood or urine check that confirms smoker rates.']);
+  if (S.h_bp === 'Yes') { a.push(['Your recent blood pressure readings', f('h_bp').bpread && f('h_bp').bpread !== 'I do not know' ? 'You have given your last reading, which helps.' : 'If you have a recent reading, keep it handy.']); doc = true; }
+  if (S.h_diab === 'Yes' && /diabetes/.test(cl('h_diab'))) { a.push(['Your latest HbA1c result', 'It shows how well diabetes has been controlled.']); doc = true; }
+  if (S.h_cancer === 'Yes') { a.push(['A report from your specialist', 'It covers the type, the treatment and your follow-up checks.']); doc = true; }
+  ['h_organ','h_mental','h_nerve','h_hiv','h_tests','h_advised','h_preg','h_meds'].forEach(function(k){ if (S[k] === 'Yes') doc = true; });
+  if (S.wtChange === 'Yes, I lost weight' && S.wtWhy !== 'Diet or exercise') doc = true;
+  if (b != null && (b >= 35 || b < 18)) a.push(['A short health check', 'Height, weight and blood pressure, taken by a nurse.']);
+  if (S.h_risk === 'Yes') a.push(['A short sports or flying questionnaire', 'It covers how often you take part and your experience.']);
+  if (S.h_travel === 'Yes') a.push(['A short travel questionnaire', 'It covers where you will be and for how long.']);
+  if (doc) a.unshift(['A report from your doctor', 'Guardian requests it for you. Naming your doctor on this page saves time.']);
+  return a;
+}
+function nextAsksHtml(){
+  if (!answeringNow()) return '';
+  var a = nextAsks();
+  return '<div class="ins-sub">What Guardian may ask for next</div>' + (a.length ? '<ul class="nxt">' + a.map(function(x){ return '<li>' + ico('i-doc') + '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div></li>'; }).join('') + '</ul><p class="gauge-n">Guardian\'s underwriter decides what is needed. This is a guide from your answers, so nothing here is a decision.</p>'
+    : '<p class="gauge-n">Nothing extra from your health answers. Any medicals depend only on your age and cover amount.</p>');
+}
+function healthSnap(){
+  if (!answeringNow()) return '';
+  var b = bmi(), t = alcTotal(), yes = listKeys().filter(function(k){ return S[k] === 'Yes'; }).length;
+  var rows = [
+    ['BMI', b != null ? String(b) : '-', b != null && b >= 18.5 && b < 30],
+    ['Alcohol', S.alcHow === 'Most weeks' ? t + ' a week' : S.alcHow === 'I do not drink' ? 'None' : 'Occasional', !alcFlag()],
+    ['Tobacco', S.smoke === 'Yes' ? 'Yes' : 'No', S.smoke !== 'Yes'],
+    ['Health Yes answers', String(yes), !yes]
+  ];
+  return '<div class="ins-sub">Your health summary</div><div class="snap">' + rows.map(function(r){ return '<div class="' + (r[2] ? 'ok' : 'look') + '"><span>' + r[0] + '</span><b>' + esc(r[1]) + '</b><em>' + (r[2] ? 'Nothing more needed' : 'Underwriter reviews') + '</em></div>'; }).join('') + '</div>';
+}
+add({ id:'habits', sec:'health', i:'i-heart', show:answeringNow, t:function(){ return 'A little about your lifestyle'; },
+  why:'A few quick taps. We only ask more where it helps, so Guardian\'s underwriter has what it needs the first time.',
+  body:function(){
+    var alcDone = alcOk(), tobDone = tobOk(), drvDone = driveOk();
+    var h = qsubOk('Alcohol', alcDone, 'alc') + whyBox('alc') + chips('alcHow', ['I do not drink','Only on special occasions','Most weeks'], { stay:true });
+    if (S.alcHow === 'I do not drink') h += fq('Did you stop on a doctor\'s advice, or for a health reason?', chips('alcPast', ['No','Yes'], { stay:true }), 'alcPast') + (S.alcPast === 'Yes' ? fq('When did you stop?', chips('alcPastWhen', ['In the last 5 years','More than 5 years ago'], { stay:true })) : '');
+    if (S.alcHow === 'Most weeks') h += fq('What do you enjoy in a usual week? Tap + for each drink.', stepper()) + fq('On how many days a week?', chips('alcDays', ['1 or 2 days','3 or 4 days','5 or 6 days','Every day'], { stay:true }), 'alcDays') + drinkChart();
+    if (alcDrinker()) h += fq('In the last 12 months, how often have you had ' + alcSess() + ' or more drinks at one time?', chips('alcBinge', ['Never','Less than once a month','Monthly','Weekly or more'], { stay:true }), 'alcBinge');
+    if (alcDeep()) h += '<div class="fu" data-in="alcdeep"><div class="fu-h">' + ico('i-doc') + 'Three quick ones for the underwriter</div>' + whyBox('alcDeep')
+      + fq('Has a doctor, or anyone else, suggested you cut down?', chips('alcCut', ['No','Yes'], { stay:true }))
+      + fq('Have you ever had treatment, counselling or support for drinking?', chips('alcTx', ['No','Yes, in the last 5 years','Yes, more than 5 years ago'], { stay:true }))
+      + fq('Has a liver blood test ever come back outside the normal range?', chips('alcLiver', ['No','Yes','Not sure'], { stay:true })) + '</div>';
+    h += qsubOk('Tobacco and nicotine', tobDone, 'tob') + whyBox('tob');
+    if (S.smoke === 'Yes') h += fq('What do you use? Tap all that apply.', mchips('tobWhat', TOB))
+      + ((S.tobWhat || []).indexOf('Cigarettes') >= 0 ? fq('About how many cigarettes a day?', chips('tobQty', ['1 to 10','11 to 20','More than 20'], { stay:true })) : '')
+      + fq('For how many years?', chips('tobYrs', ['Under 5','5 to 15','Over 15'], { stay:true }));
+    else h += fq('Have you ever used tobacco or nicotine?', chips('tobEver', ['Never','Yes, I stopped 1 to 5 years ago','Yes, I stopped over 5 years ago'], { stay:true }));
+    h += qsubOk('Driving', drvDone, 'drv') + fq('In the last 5 years, have you been charged with driving under the influence or dangerous driving, or had your licence suspended?', chips('drive', ['No','Yes'], { stay:true }), 'drive');
+    if (S.drive === 'Yes') h += fq('Which? Tap all that apply.', mchips('driveWhat', ['Driving under the influence','Dangerous driving','Licence suspended or taken away'])) + fq('When?', chips('driveWhen', ['In the last 12 months','1 to 5 years ago'], { stay:true }));
+    return h + uwAsk('the lifestyle questions'); },
+  ok:function(){ return alcOk() && tobOk() && driveOk(); } });
+function hMeter(keys){ var n = keys.filter(function(k){ return !!S[k]; }).length, all = keys.length || 1;
+  return '<div class="meter"><div class="meter-b"><i data-anim="hm" style="width:' + Math.round(n / all * 100) + '%"></i></div><span>' + (n === all ? ico('i-check') + 'All answered' : '<b data-cnt="hm">' + n + '</b> of ' + all + ' answered') + '</span></div>'; }
 function hqText(k){ var q = HQ.filter(function(x){ return x[0] === k; })[0]; return [HSHORT[k] || '', q ? q[1] : k]; }
 add({ id:'hcheck', sec:'health', i:'i-heart', show:answeringNow, t:function(){ return 'Do any of these apply to you?'; },
-  why:'Read each one. If none apply, one tap answers No to all of them. Tap Yes only where one applies; a Yes does not mean you cannot be covered, and we ask a few details next.',
-  body:function(){ var yes = healthKeys().filter(function(k){ return S[k] === 'Yes'; });
-    return ynList(healthKeys(), hqText, 'h') + (yes.length ? note('Next we ask a few details about your ' + (yes.length === 1 ? 'Yes answer' : yes.length + ' Yes answers') + ' for Guardian\'s underwriter.') : ''); },
-  ok:function(){ return healthKeys().every(function(k){ return !!S[k]; }); } });
+  why:'If none apply, one tap answers No to all of them. A Yes is common and does not mean you cannot be covered. Your answers go only to our team and Guardian\'s underwriter.',
+  body:function(){ var yes = listKeys().filter(function(k){ return S[k] === 'Yes'; });
+    return hMeter(listKeys()) + ynList(listKeys(), hqText, 'h') + uwAsk('one of the health questions') + (yes.length ? note('Next we ask a few details about your ' + (yes.length === 1 ? 'Yes answer' : yes.length + ' Yes answers') + ' for Guardian\'s underwriter.') : ''); },
+  ok:function(){ return listKeys().every(function(k){ return !!S[k]; }); } });
 HQ.forEach(function(x, n){
-  add({ id:x[0], sec:'health', i:'i-heart', show:function(){ return answeringNow() && (!x[2] || x[2]()) && S[x[0]] === 'Yes'; },
+  add({ id:x[0], sec:'health', i:'i-heart', show:function(){ return x[0] !== 'h_alc' && answeringNow() && (!x[2] || x[2]()) && S[x[0]] === 'Yes'; },
     t:function(){ return 'About your Yes: ' + esc((HSHORT[x[0]] || 'this question').toLowerCase()); }, why: esc(x[1]),
-    body:function(){ return ynStay(x[0]) + fuHtml(x[0]); },
+    body:function(){ return ynStay(x[0]) + whyBox(x[0]) + fuHtml(x[0]) + uwAsk('a health question'); },
     ok:function(){ return !!S[x[0]] && fuOk(x[0]); } });
 });
 keep({ id:'doctor', sec:'health', i:'i-user', show:answeringNow, t:function(){ return 'Do you have a regular doctor?'; }, why:'Guardian may ask your doctor for a report.',
@@ -1121,7 +2131,8 @@ keep({ id:'terminal', sec:'health', i:'i-info', show:function(){ return !!S.hHow
   body:function(){ return chips('d_terminal', ['No','Yes, or I am not sure'], { big:true }) + (S.d_terminal === 'Yes, or I am not sure' ? note('Thank you for telling us. Please carry on. Your advisor will call you before anything is signed, to talk through what may suit you.') : ''); },
   ok:function(){ return !!S.d_terminal; } });
 add({ id:'hmore', sec:'health', i:'i-user', show:function(){ return !!S.hHow; }, t:function(){ return answeringNow() ? 'Two more questions' : OLD.terminal.t(); },
-  body:function(){ return (answeringNow() ? qsub(OLD.doctor.t()) + qwhy(OLD.doctor.why) + ynStay('h_doctor') + fuHtml('h_doctor') + qsub(OLD.terminal.t()) : '') + OLD.terminal.body(); },
+  ins:function(){ return healthSnap() + nextAsksHtml(); },
+  body:function(){ return (answeringNow() ? qsub(OLD.doctor.t()) + whyBox('h_doctor') + ynStay('h_doctor') + fuHtml('h_doctor') + qsub(OLD.terminal.t()) : '') + OLD.terminal.body() + (answeringNow() ? uwAsk('the health questions') : ''); },
   ok:function(){ return (!answeringNow() || (!!S.h_doctor && fuOk('h_doctor'))) && !!S.d_terminal; } });
 function e3Text(k){ var q = HQ3.filter(function(x){ return x[0] === k; })[0]; return ['', q ? q[1] : k]; }
 add({ id:'ecc', sec:'health', i:'i-doc', show:function(){ return !!S.hHow; }, t:function(){ return 'Your other insurance and tax status'; },
@@ -1134,7 +2145,7 @@ keep({ id:'other', sec:'med', i:'i-doc', t:function(){ return 'Have you applied 
 keep({ id:'reqs', sec:'med', i:'i-doc', t:function(){ return requirements().length ? 'What Guardian will normally ask for' : 'Good news: no medical expected'; },
   why:'Based on Guardian\'s medical schedule for your age and total cover. Guardian pays for these.',
   body:function(){ var r = requirements();
-    return (r.length ? '<div class="reqgrid">' + r.map(function(k){ return '<div class="reqc">' + ico(k === 'PMAR' ? 'i-doc' : k === 'Medical' || k === 'Paramedical' ? 'i-user' : 'i-heart') + '<span>' + esc(REQ_NAMES[k]) + '</span></div>'; }).join('') + '</div>' : '') + '<div class="sub-h">Where you are</div>' + journey(0) + (r.length ? ''
+    return (r.length ? '<div class="reqgrid">' + r.map(function(k){ return '<div class="reqc">' + ico(k === 'PMAR' ? 'i-doc' : k === 'Medical' || k === 'Paramedical' ? 'i-user' : 'i-heart') + '<span>' + esc(REQ_NAMES[k]) + '</span></div>'; }).join('') + '</div>' : '') + (r.length ? ''
       + (r.some(function(k){ return /BLPR/.test(k); }) ? note('Fasting blood tests are usually done first thing in the morning. Please have nothing but water for 8 to 10 hours before.') : '')
       : note('At your age and cover amount, Guardian does not normally ask for a medical. Guardian may still ask for something after reading your answers.')); },
   ok:function(){ return true; } });
@@ -1161,8 +2172,8 @@ add({ id:'tcia', sec:'med', i:'i-shield', t:function(){ return 'Would you like t
   body:function(){ return chips('tcia', ['Yes, please','No, thank you'], { sug:'Yes, please', big:true }); }, ok:function(){ return !!S.tcia; } });
 
 add({ id:'freq', sec:'pay', i:'i-cal', t:function(){ return 'How often would you like to pay?'; },
-  body:function(){ return chips('freq', FREQ.map(function(x){ return { label: x.label + ': ' + money(premium(x.k), true), v: x.k }; }), { sug:'annual', big:true, stay:true }) + freqBars() + '<div class="sub-h">Where your yearly premium goes</div>' + premiumSplit()
-    + (S.freq !== 'annual' ? sug('Paying yearly costs ' + money(premium('month') * 12 - premium('annual'), true) + ' less over the year than paying monthly.') : ''); },
+  body:function(){ return chips('freq', FREQ.map(function(x){ return { label: x.label + ': ' + money(premium(x.k), true), v: x.k }; }), { sug:'annual', big:true, stay:true }); },
+  ins:function(){ return freqBars() + '<div class="ins-sub">Where your yearly premium goes</div>' + premiumSplit(); },
   ok:function(){ return !!S.freq; } });
 keep({ id:'payby', sec:'pay', i:'i-card', t:function(){ return 'Which way would you like to pay?'; },
   why:'You give your card or account number only on Guardian\'s signed payment form, never on this page.',
@@ -1195,8 +2206,9 @@ add({ id:'paym', sec:'pay', i:'i-card', t:OLD.payby.t, why:OLD.payby.why,
   ok:function(){ return !!S.payBy && (S.payBy === 'Direct debit' ? !!S.bank && !!S.acct && !!S.drawDate : S.payBy === 'Credit card' ? !!S.cardType && !!S.drawDate : OLD.employer.ok()); } });
 add({ id:'review', sec:'review', i:'i-check', t:function(){ return first() ? 'Nearly done, ' + esc(first()) : 'Nearly done'; }, why:'Check your answers. Tap Edit to change anything.',
   body:function(){ var p = plan(S.plan), a = age(), r = requirements();
-    return glance() + '<div class="sub-h">Your answers</div><div class="review">' + sections().map(function(s){
-      return '<div class="rv"><div class="rv-h"><span>' + s[1] + '</span><button type="button" data-goto="' + s[3] + '">Edit</button></div><dl>' + s[2].filter(function(r){ return r[1]; }).map(function(r){ return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></div>';
+    return glance() + '<div class="sub-h">Your answers, by section</div><div class="review">' + sections().map(function(s){
+      var rows = s[2].filter(function(r){ return r[1]; });
+      return '<details class="rv"><summary class="rv-h"><span>' + s[1] + '<em>' + rows.length + ' answer' + (rows.length === 1 ? '' : 's') + '</em></span><button type="button" data-goto="' + s[3] + '">Edit</button></summary><dl>' + rows.map(function(r){ return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></details>';
     }).join('') + '</div>'; },
   ok:function(){ return true; } });
 keep({ id:'sign', sec:'review', i:'i-doc', t:function(){ return 'How would you like to sign Guardian\'s application?'; }, why:'Your advisor prepares the full application and declaration from your answers.',
@@ -1264,7 +2276,7 @@ function homeAddr(){ return [S.addr1, S.addr2, S.town === 'Somewhere else' ? S.t
 function premTxt(){ var p = premium(S.freq || 'month'); return p != null ? Number(p).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 }) : ''; }
 function freqLabel(){ var f = FREQ.filter(function(x){ return x.k === (S.freq || 'month'); })[0]; return f ? f.label : ''; }
 function yesHealth(){ return answeringNow() ? healthKeys().filter(function(k){ return S[k] === 'Yes'; }) : []; }
-var HSHORT = { h_bp:'Heart or blood pressure', h_diab:'Diabetes or thyroid', h_cancer:'Cancer, tumour or lump', h_organ:'Lung, kidney, liver or digestive', h_mental:'Mental health', h_nerve:'Brain, nerve, back or joint', h_hiv:'HIV, hepatitis or STI', h_tests:'Tests, scans or hospital stay', h_meds:'Prescribed medicine', h_advised:'Advised test or treatment', h_alc:'Alcohol over 21 drinks a week', h_drugs:'Drugs not prescribed', h_risk:'Hazardous sport or flying', h_travel:'Travel or living abroad', h_preg:'Pregnancy, breast or gynaecological', h_family:'Family history before age 60' };
+var HSHORT = { h_bp:'Heart or blood pressure', h_diab:'Diabetes or thyroid', h_cancer:'Cancer, tumour or lump', h_organ:'Lung, kidney, liver or digestive', h_mental:'Mental health', h_nerve:'Brain, nerve, back or joint', h_hiv:'HIV, hepatitis or STI', h_tests:'Tests, scans or hospital stay', h_meds:'Prescribed medicine', h_advised:'Advised test or treatment', h_alc:'Alcohol', h_drugs:'Drugs not prescribed', h_risk:'Hazardous sport or flying', h_travel:'Travel or living abroad', h_preg:'Pregnancy, breast or gynaecological', h_family:'Family history before age 60' };
 function healthRow(k){
   var f = (S.fu && S.fu[k]) || {};
   var cond = (f.cond || []).map(function(c){ return c === 'Other' ? (f.cond_o || 'Other') : c; }).join(', ');
@@ -1349,7 +2361,38 @@ function fillFactFind(L, pdf, font){
   put(1, 104, 140.2, S.email, 9.5, 225); put(1, 441, 139.6, S.mobile, 9.5, 130);
   var emp = { 'Employed':160.8, 'Self-employed':289.7 }[S.employ];
   if (emp) box(1, emp, 186); else if (S.employ) { box(1, 373.2, 186); put(1, 420, 195, S.employ, 9, 150); }
-  put(1, 133, 208.6, S.income ? S.income + ' a month' : '', 9.5, 280);
+  var FC = fullRev() ? finCalc() : null, nm = function(v){ return v ? Math.round(v).toLocaleString('en-US') : ''; };
+  put(1, 133, 208.6, FC && FC.incMain ? '$' + nm(FC.incMain) + ' a month' : S.income ? S.income + ' a month' : '', 9.5, 280);
+  if (FC) {
+    FC.oi.forEach(function(o, i){ put(1, 146, 278 + i * 22, nm(o.amt), 9, 190); put(1, 352, 278 + i * 22, o.t + ({ 'Yes, fully':', continues at death', 'Partly':', partly continues at death', 'No, stops':', stops at death' }[o.cont] || ''), 8.5, 215); });
+    var fam = []; if (hasSpouse() && (S.f_spN || S.f_spD)) fam.push([S.f_spN || 'Spouse', S.f_spD, S.f_spG, S.f_spE]);
+    for (var ki = 1; ki <= fn(S.f_kidN) && fam.length < 4; ki++) fam.push([S['f_k' + ki + 'n'] || 'Child ' + ki, S['f_k' + ki + 'd'], S['f_k' + ki + 'g'], '']);
+    var gy = [420.8, 443.3, 465.4, 487.9];
+    fam.forEach(function(m, i){ put(1, 80, 430 + i * 22.3, m[0], 8.5, 74); put(1, 160, 430 + i * 22.3, fDmy(m[1]), 8.5, 66); put(1, 320, 430 + i * 22.3, m[3], 8.5, 100);
+      if (m[2] === 'Male') box(1, 243.3, gy[i]); else if (m[2] === 'Female') box(1, 289.4, gy[i]); });
+    FC.pols.slice(0, 5).forEach(function(p, i){ var y = 596 + i * 22;
+      put(1, 40, y, p.co, 8.5, 100); put(1, 148, y, p.type + (p.who !== 'Me' ? ' (' + p.who.toLowerCase() + ')' : '') + (p.st && p.st !== 'Active' ? ', ' + p.st.toLowerCase() : ''), 8.5, 136);
+      put(1, 292, y, nm(p.sum), 8.5, 136); put(1, 436, y, nm(p.prem), 8.5, 84); put(1, 528, y, p.mode, 8, 50); });
+    /* page 3: cash flow, budget, assets and liabilities */
+    put(2, 268, 92, nm(FC.hhInc)); put(2, 268, 111, nm(FC.exp)); put(2, 268, 132, (FC.surplus < 0 ? '-' : '') + nm(Math.abs(FC.surplus)));
+    if (S.f_chg === 'No') box(2, 90, 194); else if (S.f_chg === 'Yes') { box(2, 164.5, 194.5); put(2, 124, 224, S.f_chgWhy, 9, 450); }
+    if (fset('f_budA')) put(2, 156, 284, nm(fn(S.f_budA)), 9.5, 150); if (S.f_budS) put(2, 418, 284, S.f_budS, 9.5, 155);
+    if (S.f_budBig === 'No') box(2, 415.7, 308.8); else if (S.f_budBig === 'Yes') box(2, 488.9, 309.8);
+    if (S.f_incl === 'No') { box(2, 87, 418); put(2, 224, 425, S.f_inclWhy, 9, 370); }
+    else if (S.f_incl === 'Yes') { box(2, 87.7, 462.4);
+      F_ASSETS.forEach(function(a, i){ var v = fn(S['f_a_' + a[0]]); if (v) put(2, 192, 513 + i * 15, nm(v) + (S['f_ks_' + a[0]] ? '   ' + S['f_ks_' + a[0]].charAt(0) : ''), 9); });
+      put(2, 192, 618, nm(FC.assets), 9.5);
+      F_DEBTS.forEach(function(d, i){ var v = fn(S['f_d_' + d[0]]); if (v) put(2, 192, 665 + i * 15, nm(v), 9); });
+      put(2, 192, 739, nm(FC.debts), 9.5); }
+    /* page 4: needs analysis, retirement, goals */
+    put(3, 199, 66, nm(FC.debts)); put(3, 199, 81, nm(FC.nInc)); put(3, 199, 96, nm(FC.nEdu)); put(3, 199, 111, nm(FC.nSp));
+    put(3, 199, 126, nm(FC.nOth + FC.dep + FC.prop)); put(3, 41, 141, 'Last expenses', 9); put(3, 199, 141, nm(FC.nLast));
+    put(3, 201, 181, nm(FC.need)); put(3, 201, 198, nm(FC.cover)); put(3, 201, 215, nm(FC.sell)); put(3, 201, 232, (FC.ins < 0 ? '-' : '') + nm(Math.abs(FC.ins)));
+    if (FC.rCur) { put(3, 261, 317, nm(FC.rCur)); put(3, 261, 332, FC.rPct + '%'); put(3, 261, 347, String(FC.rYrs)); put(3, 261, 362, FC.rFactor.toFixed(4));
+      put(3, 261, 377, nm(FC.rFut)); put(3, 261, 392, FC.rRoi + '%'); put(3, 261, 406, nm(FC.rLump)); put(3, 261, 421, nm(FC.liquid + FC.rNis)); put(3, 261, 436, nm(FC.rGap)); }
+    (S.f_goals || []).slice(0, 6).forEach(function(g, i){ var k = goalKey(g), y = 539 + i * 15;
+      put(3, 40, y, g, 8.5, 142); put(3, 189, y, S[k + 'd'] || '', 8.5, 185); put(3, 382, y, nm(goalVal(i, FC)), 8.5, 100); put(3, 491, y, S[k + 't'] || '', 8.5, 85); });
+  }
   put(1, 133, 223.6, (S.employ === 'Employed' || S.employ === 'Self-employed') ? S.occupation : '', 9.5, 280);
   /* page 4: medical conditions, from the client's own Yes answers */
   var yes = yesHealth(), rows = yes.slice(0, 4).map(healthRow);
@@ -1437,11 +2480,12 @@ function factFindHtml(){
     ['Client\'s choice', S.advice === 'A full financial review' ? 'I agree to disclose the information requested in this form' : 'I wish to receive information relevant to a specific product or need only'],
     ['Advisor', isDirect() ? 'Ricky Rampersad, agent ' + CFG.agentCode : (S.advName || '')],
     ['Full name', fullName()], ['Date of birth', dobDmy()], ['Marital status', S.marital], ['E-mail', S.email], ['Contact number', S.mobile],
-    ['Employment status', S.employ], ['Monthly income', S.income], ['Current occupation', (S.employ === 'Employed' || S.employ === 'Self-employed') ? S.occupation : ''],
+    ['Employment status', S.employ], ['Monthly income', fullRev() && finCalc().incClient ? fMoney(finCalc().incClient) : S.income], ['Current occupation', (S.employ === 'Employed' || S.employ === 'Self-employed') ? S.occupation : ''],
     ['Medical conditions', answeringNow() ? (yes.length ? yes.map(function(k){ return healthRow(k)[0]; }).join('; ') : 'None') : 'To go through with your advisor'],
     ['Option selected', 'Guardian Flexi Term ' + (p ? p.label.toLowerCase() : '') + ', ' + money(S.cover || 0) + ', ' + money(premium(S.freq || 'month') || 0, true) + ' ' + freqPer(S.freq || 'month')],
     ['Replaces existing cover', S.e_replace]
   ];
+  if (fullRev()) { var fc = finCalc(); rows.splice(10, 0, ['Household surplus', fMoney(fc.surplus) + ' a month'], ['Existing life cover', fMoney(fc.cover)], ['Total needs', fMoney(fc.need)], ['Insurance need', fMoney(fc.ins)], ['Retirement gap', fMoney(fc.rGap)], ['Goals', (S.f_goals || []).join('; ')]); }
   return '<div class="rv ff"><div class="rv-h"><span>Confidential Fact Find</span><span class="ff-v">Guardian, version 3.0</span></div><dl>'
     + rows.filter(function(r){ return r[1]; }).map(function(r){ return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></div>';
 }
@@ -1476,9 +2520,11 @@ function visible(){ return Q.filter(function(q){ if (q.show && !q.show()) return
 
 /* ---------- review data and payload ---------- */
 function sections(){
+  syncAlc();
   var a = age(), f = S.freq || 'month', out = [];
   out.push(['start','Your advisor',[['Applying with', isDirect() ? 'Ricky Rampersad and team (direct), Branch 26000' : 'My own advisor: ' + (S.advName||'')],['Advice', S.advice]],'with']);
-  out.push(['cover','Your cover',[['Plan','Guardian Flexi Term, ' + planLabel(S.plan).toLowerCase()],['Cover amount', money(S.cover||0)],['Premium', premium(f) != null ? money(premium(f), true) + ' ' + freqPer(f) : ''],['Date of birth', S.dobD + ' ' + MONTHS[S.dobM] + ' ' + S.dobY + ' (age ' + a + ')'],['Sex', S.sex],['Tobacco or nicotine, last 12 months', S.smoke],['Monthly income', S.income],['Critical illness quote', S.ci],['Accidental death quote', S.adb]],'about']);
+  if (fullRev()) out.push(['fin','Full financial review', finRows(), 'f_start']);
+  out.push(['cover','Your cover',[['Plan','Guardian Flexi Term, ' + planLabel(S.plan).toLowerCase()],['Cover amount', money(S.cover||0)],['Premium', premium(f) != null ? money(premium(f), true) + ' ' + freqPer(f) : ''],['Date of birth', S.dobD + ' ' + MONTHS[S.dobM] + ' ' + S.dobY + ' (age ' + a + ')'],['Sex', S.sex],['Tobacco or nicotine, last 12 months', S.smoke],['Monthly income', fullRev() && finCalc().incClient ? fMoney(finCalc().incClient) : S.income],['Critical illness quote', S.ci],['Accidental death quote', S.adb]],'about']);
   out.push(['you','About you',[['Name',(S.first||'') + ' ' + (S.last||'')],['Mobile', S.mobile],['E-mail', S.email],['Home address', [S.addr1, S.addr2, S.town === 'Somewhere else' ? S.townOther : S.town].filter(function(x){ return (x||'').trim(); }).join(', ')],['Region', region()],['Postal code', S.postal],['Mailing address', S.mailSame === 'No, use a different address' ? S.mailAddr : 'Same as home'],['Marital status', S.marital],['Employment', S.employ + (S.occupation && (S.employ === 'Employed' || S.employ === 'Self-employed') ? ', ' + S.occupation : '')],['ID', S.idType],['Documents', S.docsLater ? 'Client will send on WhatsApp' : DOCKINDS.filter(function(d){ return DOCS[d.k]; }).map(function(d){ return d.t; }).join(', ')]],'contact']);
   var br = S.benNow === 'Name them now' ? S.ben.map(function(b, i){ return ['Beneficiary ' + (i+1), b.name + ' (' + b.rel + (b.minor === 'Yes' ? ', under 18' + (b.trustee ? ', trustee ' + b.trustee : '') : '') + ')']; }) : [['Beneficiaries','Decide with my advisor']];
   if (S.ben.length > 1 && S.benNow === 'Name them now') br.push(['Shares', S.benShare]);
@@ -1486,7 +2532,7 @@ function sections(){
   var hr = [['Health questions', S.hHow]];
   if (answeringNow()) {
     var yes = healthKeys().filter(function(k){ return S[k] === 'Yes'; });
-    hr.push(['Answered by the person insured','Yes'],['Height and weight', S.height + ', ' + S.weight],['Questions answered Yes', yes.length ? String(yes.length) : 'None']);
+    hr.push(['Answered by the person insured','Yes'],['Height and weight', S.height + ', ' + S.weight + (bmi() != null ? ' (BMI ' + bmi() + ')' : '')],['Weight change, last 12 months', (S.wtChange || '') + (S.wtChange === 'Yes, I lost weight' && S.wtWhy ? ', ' + S.wtWhy.toLowerCase() : '')],['Alcohol', alcText()],['Tobacco and nicotine', tobText()],['Driving, last 5 years', driveText()],['Questions answered Yes', yes.length ? String(yes.length) : 'None']);
     yes.forEach(function(k){ var q = HQ.filter(function(x){ return x[0] === k; })[0]; hr.push([q[1].replace(/\?$/,''), 'Yes. ' + fuText(k)]); });
     hr.push(['Regular doctor', S.h_doctor + (S.h_doctor === 'Yes' ? '. ' + fuText('h_doctor') : '')]);
   }
@@ -1502,11 +2548,40 @@ function sections(){
   out.push(['pay','Paying', pr, 'freq']);
   return out;
 }
+function finRows(){
+  var c = finCalc(), r = [], M = fMoney;
+  r.push(['Scope', S.f_scope], ['Monthly income from work', c.incMain ? M(c.incMain) : '']);
+  c.oi.forEach(function(o, i){ r.push(['Other income ' + (i + 1), o.t + ', ' + M(o.amt) + ' a month, continues if client is gone: ' + (o.cont || 'not said')]); });
+  if (c.vul) r.push(['Income that stops or shrinks at death', M(c.vul) + ' a month']);
+  if (c.spInc) r.push(['Spouse income', M(c.spInc) + ' a month']);
+  r.push(['Household income', M(c.hhInc) + ' a month'], ['Household expenses', c.exp ? M(c.exp) + ' a month' : ''], ['Surplus', M(c.surplus) + ' a month']);
+  r.push(['Change expected in 12 months', S.f_chg + (S.f_chg === 'Yes' && S.f_chgWhy ? ': ' + S.f_chgWhy : '')]);
+  if (fset('f_budA')) r.push(['Budget set aside', M(fn(S.f_budA)) + ' a year' + (S.f_budS ? ', from ' + S.f_budS.toLowerCase() : '') + (S.f_budBig ? '; substantial share: ' + S.f_budBig : '')]);
+  if (hasSpouse() && (S.f_spN || S.f_spD)) r.push(['Spouse', [S.f_spN, fDmy(S.f_spD), S.f_spG, S.f_spE].filter(Boolean).join(', ')]);
+  c.kids.forEach(function(k, i){ r.push(['Child ' + (i + 1), [k.name, fDmy(S['f_k' + (i + 1) + 'd']), S['f_k' + (i + 1) + 'g']].filter(Boolean).join(', ') + (k.proj ? '; education ' + M(k.proj) : '')]); });
+  if (c.kids.length) r.push(['Education plan', S.f_eduT]);
+  c.deps.forEach(function(d, i){ r.push(['Other dependant ' + (i + 1), d.rel + (d.age ? ', age ' + d.age : '') + (d.g ? ', ' + d.g : '') + ', ' + M(d.annual) + ' a year; value ' + M(d.hlv)]); });
+  c.pols.forEach(function(p, i){ r.push(['Existing policy ' + (i + 1), [p.co, p.type, p.who, M(p.sum), p.prem ? M(p.prem) + ' ' + p.mode.toLowerCase() : 'no premium', p.year, p.st].filter(Boolean).join(', ')]); });
+  if (fset('f_polN')) r.push(['Existing cover in force', M(c.cover) + '; ' + M(c.annPrem) + ' a year in premiums']);
+  if (c.incl) { F_ASSETS.forEach(function(a){ var v = fn(S['f_a_' + a[0]]); if (v) r.push([a[1], M(v) + (S['f_ks_' + a[0]] ? ' (' + S['f_ks_' + a[0]].toLowerCase() + ')' : '')]); });
+    F_DEBTS.forEach(function(d){ var v = fn(S['f_d_' + d[0]]); if (v) r.push([d[1], M(v) + (fn(S['f_dm_' + d[0]]) ? ', ' + M(fn(S['f_dm_' + d[0]])) + ' a month' : '') + (S['f_di_' + d[0]] ? ', insured: ' + S['f_di_' + d[0]] : '')]); });
+    if (c.prop) r.push(['Property income', M(fn(S.f_propA)) + ' a month']); }
+  else r.push(['Assets and liabilities', 'Not included' + (S.f_inclWhy ? ': ' + S.f_inclWhy : '')]);
+  r.push(['Need: debts', M(c.debts)], ['Need: income replacement', M(c.nInc)], ['Need: education', M(c.nEdu)], ['Need: spouse support', M(c.nSp)], ['Need: last expenses', M(c.nLast)]);
+  if (c.dep) r.push(['Need: dependants', M(c.dep)]); if (c.prop) r.push(['Need: property income', M(c.prop)]); if (c.nOth) r.push(['Need: other', M(c.nOth)]);
+  r.push(['Total need', M(c.need)], ['Less existing cover', M(c.cover)], ['Less assets to sell', M(c.sell)], ['Insurance need', M(c.ins)], ['Suggested cover', c.sugCover ? M(c.sugCover) : 'None']);
+  r.push(['Retirement', c.rPct + '% of income in ' + c.rYrs + ' years, inflation ' + c.rInfl + '%, return ' + c.rRoi + '%, ' + (c.rDraw ? 'drawn down to 90' : 'capital kept')], ['Retirement lump sum', M(c.rLump)], ['Savings and NIS counted', M(c.liquid + c.rNis)], ['Retirement gap', M(c.rGap)]);
+  (S.f_goals || []).forEach(function(g, i){ var k = goalKey(g); r.push(['Goal ' + (i + 1), g + ', ' + M(goalVal(i, c)) + ', ' + (S[k + 't'] || '') + (S[k + 'd'] ? ', ' + S[k + 'd'] : '')]); });
+  c.fi.forEach(function(t){ r.push(['Ratio: ' + t.l, t.v + ' (' + (t.b === 'good' ? 'good' : t.b === 'warn' ? 'watch' : 'act') + ')']); });
+  if (CFG.agent) r.push(['Review completeness', finScore().s + ' of 100']);
+  return r;
+}
 function payload(){
   var fields = [];
   sections().forEach(function(s){ s[2].forEach(function(r){ if (r[1]) fields.push({ k: s[0] + '_' + r[0].toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40), section: s[1], label: r[0], value: String(r[1]) }); }); });
   fields.unshift({ k:'insured', section:'Your advisor', label:'Person insured', value:S.insured }, { k:'owner', section:'Your advisor', label:'Policy owner', value:S.owner });
   if (answeringNow()) HQ.forEach(function(x){ if (!x[2] || x[2]()) fields.push({ k:x[0], section:'Health answers', label:x[1], value:S[x[0]] }); });
+  if (answeringNow()) fields.push({ k:'uw_notes', section:'For the team', label:'Points for the underwriter', value: uwNotes().length ? uwNotes().join('; ') : 'None from the answers' });
   fields.push({ k:'sign', section:'Next steps', label:'Signing', value:S.sign });
   if ((S.notes || '').trim()) fields.push({ k:'notes', section:'Next steps', label:'Note for the advisor', value:S.notes.trim() });
   fields.push({ k:'keyed_by', section:'For the team', label:'Keyed by', value: CFG.agent ? 'Advisor, with the client answering' : 'The client, online' });
@@ -1540,17 +2615,51 @@ var cur = 0;
   if (RESUMED && S.docsLater !== true) for (var j = 0; j < v.length; j++) if (v[j].id === 'docs') { if (cur > j) { cur = j; DOCS_AGAIN = true; } break; } })();
 function resumeHtml(){ return RESUMED ? '<div class="resume">' + ico('i-check') + '<div><b>Welcome back.</b> Your answers were kept on this device, so you can carry on where you left off.' + (DOCS_AGAIN ? ' Please add your ID and proof of address again; documents are never kept on the device.' : '') + '</div><button type="button" class="btn-o" data-reset="1">Start again</button></div>' : ''; }
 function render(){
+  syncAlc(); finSecs();
   var v = visible(); if (cur >= v.length) cur = v.length - 1;
   var q = v[cur]; S.at = q.id;
   var ok = !!q.ok(), isLast = !!q.send;
   var label = q.send === 'app' ? (CFG.live ? 'Send my application' : 'Send (preview)') : q.send === 'callback' ? (CFG.live ? 'Ask the team to call me' : 'Ask the team to call me (preview)') : 'Continue';
-  document.getElementById('stage').innerHTML = '<div class="step">' + resumeHtml()
-    + '<div class="qhead"><div class="qicon">' + ico(q.i) + '</div><div><div class="eyebrow">' + secLabel(q) + '</div><h1 tabindex="-1">' + q.t() + '</h1>' + (q.why ? '<p>' + q.why + '</p>' : '') + '</div></div>'
-    + q.body() + guideHtml(q)
-    + '<div class="nav">' + (cur > 0 ? '<button type="button" class="btn btn-g" data-back="1">Back</button>' : '')
+  var st = document.getElementById('stage'), same = LASTQ === q.id, pre = same ? animPre(st) : null;
+  st.innerHTML = '<div class="step' + (same ? ' same' : '') + '">' + resumeHtml()
+    + '<div class="qhead"><div><h1 tabindex="-1">' + q.t() + '</h1>' + (q.why ? '<p>' + q.why + '</p>' : '') + '</div></div>'
+    + q.body() + insHtml(q)
+    + '<div class="nav">' + (cur > 0 ? '<button type="button" class="btn btn-g" data-back="1" aria-label="Back">' + ico('i-back') + '<span>Back</span></button>' : '')
+    + navPrem()
     + (q.id === 'how' && !S.how ? '' : '<button type="button" class="btn btn-p" data-next="1"' + (ok ? '' : ' disabled') + '>' + label + '</button>')
     + '<span class="hint" id="hint"></span></div></div>';
-  progress(v); side(); save();
+  LASTQ = q.id;
+  if (same) animPost(st, pre);
+  if (JUST) { [].forEach.call(st.querySelectorAll('button'), function(x){ if (sig(x) === JUST) x.classList.add('just'); }); JUST = null; }
+  if (BUMP) { var bo = st.querySelector('[data-bump="' + BUMP + '"]'); if (bo && !REDUCE) bo.classList.add('bump'); BUMP = null; }
+  progress(v); side(); save(); if (DESK) { deskNudge(q); if (DESK.open) deskDraw(false); }
+}
+var LASTQ = null, JUST = null, BUMP = null;
+function sig(el){ var t = ['k','fu','fk','mk','dq','dd','v','none','self'].map(function(a){ return el.getAttribute('data-' + a) || ''; }).join('|'); return /[^|]/.test(t) ? t : null; }
+function animPre(st){
+  var m = { a:{}, c:{}, n:{} };
+  [].forEach.call(st.querySelectorAll('[data-anim]'), function(el){ m.a[el.getAttribute('data-anim')] = { w: el.style.width, l: el.style.left }; });
+  [].forEach.call(st.querySelectorAll('[data-cnt]'), function(el){ m.c[el.getAttribute('data-cnt')] = el.textContent; });
+  [].forEach.call(st.querySelectorAll('[data-in]'), function(el){ m.n[el.getAttribute('data-in')] = 1; });
+  return m;
+}
+function animPost(st, m){
+  [].forEach.call(st.querySelectorAll('[data-in]'), function(el){ if (!m.n[el.getAttribute('data-in')]) el.classList.add('in'); });
+  if (REDUCE) return;
+  var mv = [];
+  [].forEach.call(st.querySelectorAll('[data-anim]'), function(el){
+    var o = m.a[el.getAttribute('data-anim')], nw = el.style.width, nl = el.style.left;
+    if (!o) { if (!el.hasAttribute('data-from0')) return; o = { w: nw ? '0%' : '', l: nl ? '0%' : '' }; }
+    if (o.w === nw && o.l === nl) return;
+    el.style.transition = 'none'; if (nw) el.style.width = o.w || '0%'; if (nl) el.style.left = o.l || '0%'; mv.push([el, nw, nl]);
+  });
+  if (mv.length) { void st.offsetWidth; mv.forEach(function(x){ x[0].style.transition = ''; if (x[1]) x[0].style.width = x[1]; if (x[2]) x[0].style.left = x[2]; }); }
+  [].forEach.call(st.querySelectorAll('[data-cnt]'), function(el){ var a = parseFloat(m.c[el.getAttribute('data-cnt')]), b = parseFloat(el.textContent); if (!isNaN(a) && !isNaN(b) && a !== b) countNum(el, a, b); });
+}
+function countNum(el, a, b){
+  var d = String(b).indexOf('.') >= 0 ? 1 : 0, t0 = null, fin = el.textContent;
+  function s(ts){ if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / 450), e = 1 - Math.pow(1 - k, 3); el.textContent = (a + (b - a) * e).toFixed(d); if (k < 1) requestAnimationFrame(s); else el.textContent = fin; }
+  requestAnimationFrame(s);
 }
 /* Progress counts whole sections, so it only ever moves forward as questions appear. */
 var PCT = 0;
@@ -1563,10 +2672,11 @@ function pctFor(v, n){
 function progress(v){
   var q = v[cur], si = secIdx(q), pct = PCT = pctFor(v, cur), inSec = v.filter(function(x){ return x.sec === q.sec; });
   document.getElementById('progFill').style.width = pct + '%';
-  document.getElementById('progT').textContent = (si === 0 ? 'Getting started' : 'Section ' + si + ' of ' + (SECS.length - 1) + ', ' + SECS[si].t) + ': question ' + (inSec.indexOf(q) + 1) + ' of ' + inSec.length;
-  document.getElementById('progP').textContent = pct + '% complete';
-  var secs = (S.owner && S.insured && !routeOk()) ? SECS.slice(0, 1) : SECS;
-  document.getElementById('stepper').innerHTML = secs.map(function(s, i){ return '<div class="' + (i === si ? 'on' : i < si ? 'ok' : '') + '">' + ico(i < si ? 'i-check' : s.i) + '<span>' + s.t + '</span></div>'; }).join('');
+  var cb = S.owner && S.insured && !routeOk();
+  document.getElementById('progT').textContent = si === 0 ? 'Getting started' : SECS[si].t;
+  document.getElementById('progP').textContent = si === 0 || cb ? (cb ? 'Call back' : (SECS.length - 1) + ' short steps') : 'Step ' + si + ' of ' + (SECS.length - 1);
+  var part = inSec.length ? (inSec.indexOf(q) + 1) / (inSec.length + 1) : 0;
+  document.getElementById('stepper').innerHTML = cb ? '' : SECS.slice(1).map(function(s, i){ var n = i + 1; return '<i class="' + (n < si ? 'ok' : n === si ? 'on' : '') + '" title="' + s.t + '"><b style="width:' + (n < si ? 100 : n === si ? Math.round(part * 100) : 0) + '%"></b></i>'; }).join('');
 }
 function side(){
   var f = S.freq || 'month', p = premium(f), per = freqPer(f), a = age();
@@ -1574,12 +2684,13 @@ function side(){
   var rows = [['Plan', S.plan ? 'Flexi Term, ' + planLabel(S.plan).toLowerCase() : 'Not chosen'],['Cover', S.cover ? money(S.cover) : 'Not chosen'],['Age', a != null ? a : '-'],['Tobacco', S.smoke || '-']];
   if (S.otherCover) rows.push(['Medicals', requirements().length ? requirements().length + ' item' + (requirements().length > 1 ? 's' : '') : 'None expected']);
   var pct = PCT;
-  document.getElementById('side').innerHTML = '<div class="side-prog">' + ring(pct) + '<div><b>' + pct + '% complete</b><span>Kept on this device for 7 days. <button type="button" class="linkb" data-reset="1">Clear my answers</button></span></div></div><div class="plan"><div class="plan-h"><div class="k">Your premium</div><div class="v">' + (p != null ? money(p, true) : '--') + '</div><div class="s">' + (p != null ? per + ', indicative' : 'Shown once you choose your cover') + '</div></div>'
+  document.getElementById('side').innerHTML = '<div class="side-prog">' + ring(pct) + '<div><b>' + pct + '% complete</b><span>' + esc(document.getElementById('progP').textContent) + '</span></div></div><div class="plan"><div class="plan-h"><div class="k">Your premium</div><div class="v">' + (p != null ? money(p, true) : '--') + '</div><div class="s">' + (p != null ? per + ', indicative' : 'Shown once you choose your cover') + '</div></div>'
+    + sideIns()
     + '<dl>' + rows.map(function(r){ return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>'
     + '<div class="adv"><div class="av">' + esc(initials) + '</div><div><b>' + esc(adviserName()) + '</b><br>' + (isDirect() ? 'Branch Manager, Branch 26000' : 'Your Guardian advisor') + '</div></div></div><p class="keepnote">' + ico('i-lock') + '<span>Your answers are kept on this device for 7 days so you can finish later. <button type="button" class="linkb" data-reset="1">Clear my answers</button></span></p>';
   var pv = document.querySelector('#side .plan-h .v'); if (p != null) { countUp(pv, lastPrem, p); lastPrem = p; } else lastPrem = null;
   var mb = document.getElementById('mbar');
-  if (p != null) { mb.classList.add('on'); mb.innerHTML = '<div><div class="k">Your premium, ' + per + '</div><div class="v">' + money(p, true) + '</div></div><div style="margin-left:auto;font-size:13px;color:#5b6b78;text-align:right">' + money(S.cover) + ' cover<br>' + esc(planLabel(S.plan)) + '</div>'; }
+  if (false) { mb.classList.add('on'); mb.innerHTML = '<div><div class="k">Your premium, ' + per + '</div><div class="v">' + money(p, true) + '</div></div><div style="margin-left:auto;font-size:13px;color:#5b6b78;text-align:right">' + money(S.cover) + ' cover<br>' + esc(planLabel(S.plan)) + '</div>'; }
   else mb.classList.remove('on');
 }
 var lastPrem = null;
@@ -1607,8 +2718,11 @@ document.addEventListener('click', function(e){
   var rb = e.target.closest && e.target.closest('[data-reset]');
   if (rb) { clearSaved(); S = { ben:[{}] }; Object.keys(DOCS).forEach(function(k){ delete DOCS[k]; }); RESUMED = false; DOCS_AGAIN = false; FF.key = null; cur = 0; render(); window.scrollTo(0, 0); return; }
   var b = e.target.closest('button'); if (!b || !b.closest('#stage')) return;
+  JUST = sig(b); if (b.dataset.dq) BUMP = b.dataset.dq;
   if (b.dataset.set) { var so = JSON.parse(b.dataset.set); Object.keys(so).forEach(function(k){ S[k] = so[k]; }); render(); autoNext(); return; }
-  if (b.dataset.none) { (b.dataset.none === 'h' ? healthKeys() : HQ3.map(function(x){ return x[0]; })).forEach(function(k){ if (!S[k]) S[k] = 'No'; }); render(); autoNext(); return; }
+  if (b.dataset.none) { (b.dataset.none === 'h' ? listKeys() : HQ3.map(function(x){ return x[0]; })).forEach(function(k){ if (!S[k]) S[k] = 'No'; }); render(); autoNext(); return; }
+  if (b.dataset.dq) { S.alcN = S.alcN || {}; S.alcN[b.dataset.dq] = Math.max(0, Math.min(99, alcN(b.dataset.dq) + Number(b.dataset.dd))); render(); return; }
+  if (b.dataset.mk) { var ar = (S[b.dataset.mk] || []).slice(), ix2 = ar.indexOf(b.dataset.v); if (ix2 >= 0) ar.splice(ix2, 1); else ar.push(b.dataset.v); S[b.dataset.mk] = ar; render(); return; }
   if (b.dataset.k) {
     S[b.dataset.k] = b.dataset.num ? Number(b.dataset.v) : b.dataset.v;
     if (b.dataset.k === 'town' || b.dataset.k === 'otherCover') S.provider = null;
@@ -1652,7 +2766,7 @@ document.addEventListener('change', function(e){
 });
 document.addEventListener('input', function(e){
   var t = e.target;
-  if (t.dataset && t.dataset.in) { S[t.dataset.in] = t.value; refreshNav(); }
+  if (t.dataset && t.dataset.in) { S[t.dataset.in] = t.value; if (t.dataset.fl) { finSecs(); finLive(); } refreshNav(); }
   if (t.dataset && t.dataset.ben != null && t.dataset.bk) { S.ben[+t.dataset.ben][t.dataset.bk] = t.value; refreshNav(); }
   if (t.dataset && t.dataset.fu && t.dataset.fk) { S.fu = S.fu || {}; (S.fu[t.dataset.fu] = S.fu[t.dataset.fu] || {})[t.dataset.fk] = t.value; refreshNav(); }
 });
@@ -1710,11 +2824,120 @@ function done(body, ref, preview, isCallback){
   document.getElementById('stage').innerHTML = h + '</div>';
   document.getElementById('progFill').style.width = '100%';
   document.getElementById('progT').textContent = 'Sent';
-  document.getElementById('progP').textContent = '100% complete';
-  document.getElementById('stepper').innerHTML = SECS.map(function(s){ return '<div class="ok">' + ico('i-check') + '<span>' + s.t + '</span></div>'; }).join('');
+  document.getElementById('progP').textContent = 'All ' + (SECS.length - 1) + ' steps done';
+  document.getElementById('stepper').innerHTML = SECS.slice(1).map(function(s){ return '<i class="ok" title="' + s.t + '"><b style="width:100%"></b></i>'; }).join('');
   window.scrollTo(0, 0);
 }
 
+/* ---------- v9: Underwriting desk, fixed answers that run on this device; nothing typed here is stored or sent ---------- */
+var KB = [
+  { id:'drink1', q:'What counts as one drink?', a:'A bottle of beer or stout, a glass of wine, or a single shot of rum or another spirit. A mixed drink or cocktail often holds more than one shot, so we count it as one and a half.', k:['count','one drink','standard','beer','wine','shot','rum','cocktail','mixed','stout','tot'] },
+  { id:'drinkwhy', q:'Why do you ask how much I drink?', a:'Alcohol affects the liver, heart and blood pressure, and the chance of accidents, so every life insurer asks. We ask about a usual week and about bigger nights out, because the underwriter looks at both.', k:['why','alcohol','drink','drinking'] },
+  { id:'heavy', q:'What is a heavy session?', a:'Having 5 or more drinks at one time for men, or 4 or more for women. It is a common pattern at limes and parties, and the underwriter simply wants to know how often.', k:['heavy','session','binge','party','lime','fete','night out'] },
+  { id:'occas', q:'I only drink at parties and holidays. What do I tap?', a:'Tap Only on special occasions. We then ask how often, if ever, you have 5 or more at one time (4 for women). That is all.', k:['occasion','occasionally','holiday','party','christmas','carnival','social','sometimes'] },
+  { id:'drinkprem', q:'Will my drinking change my premium?', a:'Guardian\'s underwriter decides. Within the guide there is usually nothing more to answer. Above it, Guardian may ask a few more questions or a liver blood test before deciding.', k:['premium','price','cost','rating','extra','drinking','alcohol','load'] },
+  { id:'guide', q:'Where does the drinks guide come from?', a:'It follows the heavy-drinking limits used in medical research: more than 14 drinks a week for men, or more than 7 for women. It is a guide for this page, not a Guardian rule.', k:['guide','limit','14','7','threshold','where'] },
+  { id:'vape', q:'Does vaping count as smoking?', a:'Yes. Non-smoker rates need 12 months free of all tobacco and nicotine, including vapes, pouches, hookah and nicotine gum.', k:['vape','vaping','e-cigarette','pouch','hookah','gum','patch','nicotine','juul'] },
+  { id:'quit', q:'I stopped smoking recently. Which rates apply?', a:'Smoker rates apply until you reach 12 months free of tobacco and nicotine. Your advisor can tell you whether a review is possible after that.', k:['quit','stopped','stop','recently','ex-smoker','former'] },
+  { id:'cigar', q:'I only have the odd cigar. Am I a smoker?', a:'Any tobacco or nicotine in the last 12 months counts, even an occasional cigar. Answer Yes and tap Cigars, and the underwriter sees it is occasional.', k:['cigar','occasional','odd','social smoker','sometimes smoke'] },
+  { id:'smokewhy', q:'Why are smoker rates higher?', a:'Smoking raises the risk of heart disease, cancer and lung conditions, so Guardian prices smokers and non-smokers separately.', k:['smoker','rate','higher','why','smoking','tobacco'] },
+  { id:'yes', q:'Does a Yes answer mean I will be declined?', a:'No. Many Yes answers only need a few details. Guardian\'s underwriter looks at the whole picture before deciding anything.', k:['decline','declined','yes','reject','refuse','turned down','affect'] },
+  { id:'ctrl', q:'My condition is well controlled. Do I still say Yes?', a:'Yes, and then tap Under control. It shows the underwriter you are managing it well, which counts in your favour.', k:['controlled','control','managed','stable','fine now','better','still'] },
+  { id:'unsure', q:'What if I am not sure whether something counts?', a:'Answer as best you can and add a short note, or ask our team on WhatsApp. It is always better to mention something than to leave it out.', k:['not sure','unsure','counts','does it count','should i mention','mention'] },
+  { id:'routine', q:'Do I need to list routine check-ups?', a:'No. Routine checks with normal results do not count. Only tests, scans or hospital stays for a reason, or with a result that needed follow-up.', k:['routine','check-up','checkup','annual','physical','normal'] },
+  { id:'minor', q:'Do I mention something minor that fully healed?', a:'If it fully healed and needed no ongoing treatment, such as flu or a healed fracture, it usually fits none of these questions. If you are unsure, add a note. It never hurts.', k:['minor','healed','flu','cold','fracture','broken','broke','arm','leg','injury','sprain','long ago','old','surgery years','appendix'] },
+  { id:'forgot', q:'What if I remember something after I send?', a:'Message HELP 868 or tell your advisor as soon as you can. It can be added before Guardian makes a decision.', k:['forgot','forget','remember','after','sent','change after','missed'] },
+  { id:'docname', q:'Why do you need my doctor\'s name?', a:'Guardian may ask your doctor for a short report. Naming them now saves a phone call and some time.', k:['doctor','name','gp','physician','clinic','why doctor'] },
+  { id:'aps', q:'What is a doctor\'s report?', a:'Guardian writes to your doctor for a short summary of your health. You do not need to collect anything yourself.', k:['report','aps','doctor report','medical report','records'] },
+  { id:'hba', q:'What is HbA1c?', a:'It is a blood test that shows your average sugar level over about three months. It is the main measure of how well diabetes is controlled. Under 7 is the usual target.', k:['hba1c','a1c','sugar','diabetes','glucose'] },
+  { id:'bp', q:'What blood pressure reading is good?', a:'Under 140/90 is the usual target. If you know your last reading, tap it. If not, tap I do not know. That is fine.', k:['blood pressure','pressure','bp','reading','hypertension','140'] },
+  { id:'family', q:'Why do you ask about my family?', a:'Some conditions run in families. Guardian looks at this together with your own health, and it rarely changes a decision on its own.', k:['family','parent','parents','mother','father','mom','mum','dad','brother','sister','sibling','history','hereditary','runs in','diabetes','heart','cancer','stroke'] },
+  { id:'famunk', q:'I do not know my family\'s health history. What do I do?', a:'Answer with what you know. If you are not aware of any of these conditions before age 60, tap No.', k:['do not know','dont know','unknown','adopted','not aware','family'] },
+  { id:'bmihi', q:'My BMI is high. Is that a problem?', a:'BMI is one part of the picture. Guardian looks at it with your blood pressure and other answers. At higher BMIs it may ask for a short health check with a nurse.', k:['bmi','weight','overweight','heavy','obese','high bmi'] },
+  { id:'wt', q:'Why do you ask about weight changes?', a:'Weight lost through diet or exercise is good news. An unplanned change can be worth a quick look, so the underwriter asks.', k:['weight change','lost weight','gained','weight loss','diet'] },
+  { id:'mental', q:'Will anxiety or depression count against me?', a:'This is asked of everyone and handled privately. The underwriter looks at how recent it was and how you are now, not the fact that you had help.', k:['anxiety','depression','mental','stress','counselling','therapy','therapist'] },
+  { id:'vit', q:'Do vitamins or supplements count as medicine?', a:'No. Only medicines a doctor prescribed for you. Vitamins, supplements and medicines bought over the counter do not count.', k:['vitamin','supplement','over the counter','panadol','herbal','otc'] },
+  { id:'pill', q:'Does the contraceptive pill count?', a:'It is a prescribed medicine, so tap Yes and name it. It is very common and simply part of the record.', k:['contraceptive','pill','birth control','contraception'] },
+  { id:'cann', q:'I tried cannabis years ago. Do I say Yes?', a:'The question covers the last 5 years. If it was longer ago than that, tap No.', k:['cannabis','marijuana','weed','ganja','tried','drugs','cocaine'] },
+  { id:'sport', q:'Does the gym or running count as a hazardous sport?', a:'No. Only sports such as scuba diving, motor racing, skydiving, mountain climbing, or flying as a pilot.', k:['gym','running','football','cricket','sport','exercise','hazardous','diving','racing'] },
+  { id:'trav', q:'Do holidays abroad count?', a:'No. Only plans to live or travel for more than 3 months outside the Caribbean, North America or Europe.', k:['holiday','vacation','travel','abroad','trip','overseas'] },
+  { id:'med', q:'Will I need a medical?', a:'It depends mainly on your age and cover amount, and sometimes on your answers. The Medicals step shows what Guardian normally asks for, and our team books it for you.', k:['medical','exam','blood test','urine','nurse','test','examination'] },
+  { id:'who', q:'Who sees my answers?', a:'Only our team at the Ricky Rampersad Branch and Guardian\'s underwriter, and only for your application.', k:['who','see','privacy','private','confidential','share','safe'] },
+  { id:'safe', q:'Is my information safe?', a:'Your answers stay on this device until you send them, then go to our team over a secure connection. You can clear them at any time from the panel on this page.', k:['safe','secure','security','data','information','stored','store'] },
+  { id:'time', q:'How long does a decision take?', a:'It depends on what Guardian asks for. With no medicals it is usually quicker. Our team keeps you updated on WhatsApp.', k:['how long','decision','time','when','wait','approve','approval','days'] },
+  { id:'later', q:'Can I stop and finish later?', a:'Yes. Your answers stay on this device for 7 days, and you pick up where you left off.', k:['later','finish','save','continue','come back','pause'] },
+  { id:'sign', q:'Do I need to sign anything?', a:'Yes. Our team prepares Guardian\'s forms from your answers and sends them to you for digital signing with DocuSign.', k:['sign','signature','docusign','forms','paper'] },
+  { id:'back', q:'Can I change an answer?', a:'Yes. Tap Back to any page before you send, and change what you need.', k:['change','edit','wrong','mistake','back','correct'] },
+  { id:'full', q:'Why must my answers be complete?', a:'Guardian relies on them when a claim is made. A full answer now protects your family\'s claim later.', k:['complete','honest','non-disclosure','claim','why answer','leave out'] }
+];
+var DESK_SUG = {
+  habits:['drink1','heavy','occas','drinkprem','vape','quit'], hstart:['bmihi','wt','unsure','who'],
+  hcheck:['yes','ctrl','unsure','routine','minor','vit'], hmore:['docname','aps','med','time'],
+  h_bp:['bp','ctrl','aps'], h_diab:['hba','ctrl','aps'], h_mental:['mental','who','ctrl'], h_meds:['vit','pill','ctrl'],
+  h_family:['family','famunk'], h_drugs:['cann','who'], h_risk:['sport'], h_travel:['trav'], h_tests:['routine','minor'],
+  _:['yes','who','med','later','time']
+};
+var DESK = { open:false, log:[], asked:{}, nudged:false };
+function kb(id){ return KB.filter(function(x){ return x.id === id; })[0]; }
+function deskSugs(){ var at = (visible()[cur] || {}).id, ids = DESK_SUG[at] || (/^h_/.test(at) ? ['ctrl','unsure','aps'] : DESK_SUG._);
+  var more = ['yes','unsure','who','med','time','full','later']; ids = ids.concat(more).filter(function(x, i, a){ return a.indexOf(x) === i && !DESK.asked[x]; }); return ids.slice(0, 4); }
+function deskFind(t){
+  var txt = ' ' + t.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ') + ' ', best = null, bs = 0;
+  var words = txt.split(' ').filter(function(w){ return w.length > 3; });
+  KB.forEach(function(x){ var sc = 0;
+    x.k.forEach(function(kw){ if (txt.indexOf(' ' + kw) >= 0) sc += kw.indexOf(' ') > 0 ? 3 : 2; });
+    var ql = x.q.toLowerCase(); words.forEach(function(w){ if (ql.indexOf(w) >= 0) sc += 1; });
+    if (sc > bs) { bs = sc; best = x; } });
+  return bs >= 2 ? best : null;
+}
+function deskWa(){ return 'https://wa.me/' + UW_WA + '?text=' + encodeURIComponent('Hi, I have a question for the underwriting team about my life application.'); }
+function deskDraw(anim){
+  var p = document.getElementById('desk'); if (!p) return;
+  p.classList.toggle('on', DESK.open); document.body.classList.toggle('desk-on', DESK.open);
+  var fab = document.getElementById('deskFab'); if (fab) fab.setAttribute('aria-expanded', String(DESK.open));
+  if (!DESK.open) return;
+  var log = document.getElementById('deskLog');
+  log.innerHTML = '<div class="dm bot"><b>Underwriting desk</b>Hello. Happy to help with any question on this page. Tap one below, or type your own.</div>'
+    + DESK.log.map(function(m, i){ return '<div class="dm ' + m.w + (anim && i >= DESK.log.length - 2 ? ' new' : '') + '">' + (m.w === 'bot' ? '<b>Underwriting desk</b>' : '') + m.h + '</div>'; }).join('')
+    + '<div class="dsug">' + deskSugs().map(function(id){ return '<button type="button" class="chip" data-dq-id="' + id + '">' + esc(kb(id).q) + '</button>'; }).join('') + '</div>';
+  log.scrollTop = log.scrollHeight;
+}
+function deskAsk(id, typed){
+  var x = id ? kb(id) : deskFind(typed);
+  DESK.log.push({ w:'me', h: esc(id ? kb(id).q : typed) });
+  if (x) { DESK.asked[x.id] = 1; DESK.log.push({ w:'bot', h: esc(x.a) }); }
+  else DESK.log.push({ w:'bot', h:'I do not have a set answer for that one, but our team can help. <a href="' + deskWa() + '" target="_blank" rel="noopener">Message them on WhatsApp</a>.' });
+  deskDraw(true);
+}
+function deskInit(){
+  if (document.getElementById('desk')) return;
+  var fab = document.createElement('button'); fab.type = 'button'; fab.id = 'deskFab'; fab.className = 'desk-fab'; fab.setAttribute('data-desk', 'toggle'); fab.setAttribute('aria-expanded', 'false');
+  fab.innerHTML = ico('i-chat') + '<span>Underwriting desk</span>';
+  var p = document.createElement('aside'); p.id = 'desk'; p.className = 'desk'; p.setAttribute('aria-label', 'Underwriting desk');
+  p.innerHTML = '<div class="desk-h"><span class="desk-av">' + ico('i-shield') + '</span><div><b>Underwriting desk</b><span>Ricky Rampersad Branch, Guardian Life</span></div><button type="button" class="desk-x" data-desk="close" aria-label="Close">&times;</button></div>'
+    + '<div class="desk-log" id="deskLog" aria-live="polite"></div>'
+    + '<form class="desk-f" id="deskForm"><input class="in" id="deskIn" autocomplete="off" placeholder="Type your question" aria-label="Your question"><button type="submit" class="btn btn-p" aria-label="Ask">' + ico('i-send') + '</button></form>'
+    + '<a class="desk-wa" href="' + deskWa() + '" target="_blank" rel="noopener">' + ico('i-wa') + '<span>Prefer a person? Message our team on WhatsApp</span></a>'
+    + '<p class="desk-n">General guidance only. Guardian\'s underwriter makes every decision. What you type here stays on this device.</p>';
+  document.body.appendChild(p); document.body.appendChild(fab);
+  document.getElementById('deskForm').addEventListener('submit', function(e){ e.preventDefault(); var i = document.getElementById('deskIn'), v = (i.value || '').trim(); if (!v) return; i.value = ''; deskAsk(null, v); });
+  document.addEventListener('click', function(e){
+    var t = e.target.closest && e.target.closest('[data-desk],[data-dq-id]'); if (!t) return;
+    e.stopPropagation(); e.preventDefault();
+    if (t.getAttribute('data-dq-id')) { deskAsk(t.getAttribute('data-dq-id')); return; }
+    var a = t.getAttribute('data-desk'); DESK.open = a === 'close' ? false : a === 'open' ? true : !DESK.open; deskDraw(false);
+    if (DESK.open) { var nb = document.getElementById('deskNudge'); if (nb) nb.remove(); }
+  }, true);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && DESK.open) { DESK.open = false; deskDraw(false); } });
+}
+function deskNudge(q){
+  if (DESK.nudged || DESK.open || !q || q.sec !== 'health') return;
+  DESK.nudged = true;
+  var n = document.createElement('div'); n.id = 'deskNudge'; n.className = 'desk-nudge'; n.textContent = 'Questions about the health pages? The Underwriting desk can help.';
+  document.body.appendChild(n); setTimeout(function(){ if (n.parentNode) n.remove(); }, 7000);
+}
+
+deskInit();
 render();
 })();
 </script>
