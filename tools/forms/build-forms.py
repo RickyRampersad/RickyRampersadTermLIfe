@@ -42,6 +42,7 @@ ICONS = {
   'shield':   '<path d="M12 3.5 20 7v5c0 5-3.4 8-8 9.5C7.4 20 4 17 4 12V7l8-3.5Z"/><path d="M8.8 12.2 11 14.4l4.2-4.6"/>',
   'building': '<path d="M4 20V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15"/><path d="M14 9h5a1 1 0 0 1 1 1v10"/><path d="M3 20h18M7.5 8h3M7.5 12h3M7.5 16h3M17 13h0M17 16.5h0"/>',
   'doc':      '<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-4-4Z"/><path d="M14 3v4h4M9 12.5h6M9 16h6"/>',
+  'ticket':   '<path d="M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v3Z"/><path d="M14 5v14" stroke-dasharray="2 2"/>',
   'bolt':     '<path d="M13.5 3 5.5 13.5h5L10 21l8.5-10.5h-5L13.5 3Z"/>',
   'clock':    '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   'lock':     '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
@@ -239,7 +240,9 @@ def page(f, common):
             'Your request is with the branch team, and your reference is below. '
             'Keep it — quote it whenever you call us about this.'),
     }
-    for extra in ('finish_url', 'finish_label', 'done_extra'):
+    if f.get('pdf'):
+        cfg['pdf'] = f['pdf']
+    for extra in ('finish_url', 'finish_label', 'done_extra', 'pdf_ok'):
         if f.get(extra):
             cfg[extra] = f[extra]
 
@@ -329,7 +332,7 @@ def page(f, common):
 </footer>
 
 <script>window.RRB_FORM = {cfg};</script>
-<script src="/forms/form.js" defer></script>
+{pdfjs}<script src="/forms/form.js" defer></script>
 
 <!-- rrb-views -->
 <script>
@@ -343,6 +346,8 @@ def page(f, common):
         title=esc(f['title']), desc=esc(f['lede'])[:155], eyebrow=esc(f['eyebrow']),
         lede=esc(f['lede']), mins=esc(f['mins']), line=esc(f['line']), note=note,
         key=key, body=body, cta=esc(f['cta']),
+        pdfjs=('<script src="/motor-quote/vendor/pdf-lib-1.17.1.min.js" defer></script>\n'
+               '<script src="/forms/%s-pdf.js" defer></script>\n' % key) if f.get('pdf') else '',
         tel=TEL, telh=TEL_H, support=SUPPORT, stage=stage(secs), asks=asks,
         phone_ic=ic('phone'), clock_ic=ic('clock'), lock_ic=ic('lock'),
         line_ic=ic(f['icon']), arrow_ic=ic('arrow'),

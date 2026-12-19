@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Personal Assistant — Apps Script, Salesforce, AI — Ricky Rampersad Branch</title>
-<meta name="description" content="Ricky Rampersad is hiring a personal assistant: an automation and systems seat in a Trinidad insurance branch that writes its own software: 101,000 lines of Google Apps Script across 36 files, 44 scheduled triggers, 261 Salesforce fields and the Claude API in production. You would own and extend it. Contract title is Administrative Assistant; the work is automation, workflow and process. One seat, Chaguanas, Trinidad.">
+<meta name="description" content="Ricky Rampersad is hiring a Personal Assistant: an automation and systems seat in a Trinidad insurance branch that writes its own software: 101,000 lines of Google Apps Script across 36 files, 44 scheduled triggers, 261 Salesforce fields and the Claude API in production. You would own and extend it. Contract title is Administrative Assistant; the work is automation, workflow and process. One seat, Chaguanas, Trinidad.">
 <link rel="canonical" href="https://rickyrampersadbranch.com/buildwithus/">
 <link rel="icon" type="image/svg+xml" href="/site-icon.svg">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
@@ -13,14 +13,14 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ricky Rampersad Branch">
 <meta property="og:title" content="You have the ideas. We have the tools.">
-<meta property="og:description" content="Ricky Rampersad is hiring a personal assistant to keep the branch’s own systems running: Salesforce, Apps Script, Microsoft 365, HELP 868 and Claude. The tools are paid for, you use them every day, and they go on your CV.">
+<meta property="og:description" content="Ricky Rampersad is hiring a Personal Assistant to keep the branch’s own systems running: Salesforce, Apps Script, Microsoft 365, HELP 868 and Claude. The tools are paid for, you use them every day, and they go on your CV.">
 <meta property="og:url" content="https://rickyrampersadbranch.com/buildwithus/">
 <meta property="og:image" content="https://rickyrampersadbranch.com/buildwithus/film-w.jpg">
 <meta property="og:image:width" content="1920">
 <meta property="og:image:height" content="1080">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="You have the ideas. We have the tools.">
-<meta name="twitter:description" content="Ricky Rampersad is hiring a personal assistant to keep the branch’s own systems running. Everyone calls him to fix it; this seat fixes it. The tools are paid for, and they go on your CV.">
+<meta name="twitter:description" content="Ricky Rampersad is hiring a Personal Assistant to keep the branch’s own systems running. Everyone calls him to fix it; this seat fixes it. The tools are paid for, and they go on your CV.">
 <meta name="twitter:image" content="https://rickyrampersadbranch.com/buildwithus/film-w.jpg">
 <meta name="geo.region" content="TT-CTT">
 <meta name="geo.placename" content="Chaguanas, Trinidad and Tobago">
@@ -464,22 +464,22 @@ input[type=file]:focus{border-color:var(--a);outline:2px solid var(--a-tint2);ou
   font:600 var(--f--2)/1 var(--display);margin-top:.15rem}
 
 /* ── faq ── */
-details{background:var(--card);border:1px solid var(--line);border-radius:var(--r-s);
+details:not(.story){background:var(--card);border:1px solid var(--line);border-radius:var(--r-s);
   padding:var(--sp-s) var(--sp-m);margin-bottom:.7rem}
-details[open]{box-shadow:var(--e1)}
+details:not(.story)[open]{box-shadow:var(--e1)}
 /* min-height, because the computed line box lands at 23px — one pixel under
    WCAG 2.2 2.5.8's floor, which is exactly the kind of miss only a measured
    check finds. */
-summary{cursor:pointer;font:600 var(--f-0)/1.4 var(--display);color:var(--ink);list-style:none;
+details:not(.story)>summary{cursor:pointer;font:600 var(--f-0)/1.4 var(--display);color:var(--ink);list-style:none;
   display:flex;justify-content:space-between;gap:var(--sp-s);align-items:flex-start;
   min-height:28px;padding-block:.15rem}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"";flex:none;width:12px;height:12px;margin-top:.45rem;
+details:not(.story)>summary::after{content:"";flex:none;width:12px;height:12px;margin-top:.45rem;
   border-right:2px solid var(--a);border-bottom:2px solid var(--a);rotate:45deg;
   transition:rotate .2s var(--ease)}
-details[open] summary::after{rotate:225deg}
-details p{margin:var(--sp-s) 0 0;font-size:var(--f--1)}
-details p:last-child{margin-bottom:.3rem}
+details:not(.story)[open]>summary::after{rotate:225deg}
+details:not(.story) p{margin:var(--sp-s) 0 0;font-size:var(--f--1)}
+details:not(.story) p:last-child{margin-bottom:.3rem}
 
 /* ── footer ── */
 footer{background:var(--d0);color:var(--dT3);padding-block:var(--sp-l);border-top:1px solid var(--d2)}
@@ -625,6 +625,86 @@ footer .ic{width:16px;height:16px}
 .wfull{width:100%;justify-content:center}
 .mfoot{color:var(--muted)}
 
+
+/* ── In short (6 Dec 2026): applicants were confused about what the job is, so the
+   page opens on one plain box before the long story. Classes are qs- to stay clear
+   of every other rule on the page. ── */
+.qs{padding-block:var(--sp-l) var(--sp-m);background:var(--bg)}
+.qs-box{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--e2);
+  padding:clamp(1.1rem,3vw,2rem);display:grid;gap:var(--sp-m)}
+.qs-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.5rem 1rem}
+.qs-k{font:600 .78rem/1.2 var(--text);letter-spacing:.08em;text-transform:uppercase;color:var(--a)}
+.qs h2{font:700 clamp(1.45rem,1.2rem + 1.2vw,2.1rem)/1.15 var(--display);color:var(--ink);margin:.25rem 0 0;text-wrap:balance}
+.qs-other{font:500 .95rem/1.4 var(--text);color:var(--a)}
+.qs-other:hover{color:var(--aD)}
+.qs-grid{display:grid;gap:var(--sp-m);grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.qs-col{min-width:0}
+.qs-box::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#0e93b0,#00728d,#0a3350)}
+.qs-col{padding:1rem 1.1rem;border-radius:var(--r-s);background:var(--bg)}
+.qs-col h3{display:flex;align-items:center;gap:.5rem;font:700 1.02rem/1.3 var(--display);color:var(--ink);margin:0 0 .5rem}
+.qs-col h3::before{content:"";flex:none;width:.6rem;height:.6rem;border-radius:50%;background:var(--a)}
+.qs-col ul,.qs-col ol{margin:0;padding-left:1.15rem;display:grid;gap:.3rem;color:var(--body);font-size:1rem;line-height:1.5}
+.qs-col p{margin:0;color:var(--body);font-size:1rem;line-height:1.5}
+.qs-cta{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.qs-need{margin:0;padding:.9rem 1.1rem;border-radius:var(--r-s);border-left:4px solid var(--a);background:var(--bg);color:var(--body);font-size:1rem;line-height:1.5}
+.qs-need strong{color:var(--ink)}
+.qs-cta small{color:var(--muted);font-size:.9rem}
+
+/* ── the test (6 Dec 2026): five first-morning situations, pick one each.
+   Replaced the spot-the-faults form, which applicants found hard to follow. ── */
+.tqs{display:grid;gap:var(--sp-m);margin-top:var(--sp-l);max-width:52rem}
+.tq{margin:0;border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:clamp(1rem,2.5vw,1.5rem);min-width:0;box-shadow:var(--e1)}
+.tq legend{float:left;width:100%;padding:0;margin:0 0 .9rem;display:flex;gap:.7rem;align-items:flex-start;font:600 1.08rem/1.45 var(--text);color:var(--ink)}
+.tq legend+*{clear:both}
+.tqn{flex:none;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--a);color:#fff;font:700 .95rem/1 var(--display)}
+.tqo{display:grid;gap:.5rem}
+.tqc{display:flex;gap:.7rem;align-items:flex-start;padding:.75rem .9rem;border:1px solid var(--line-strong);border-radius:var(--r-s);cursor:pointer;min-height:48px;line-height:1.45;color:var(--body)}
+.tqc input{position:absolute;opacity:0;pointer-events:none}
+.tqc b{flex:none;display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;border:2px solid var(--line-strong);font:700 .8rem/1 var(--text);color:var(--muted)}
+.tqc:hover{border-color:var(--a)}
+.tqc:has(input:focus-visible){outline:3px solid var(--a);outline-offset:2px}
+.tqc:has(input:checked){border-color:var(--a);background:var(--a-tint)}
+.tqc:has(input:checked) b{background:var(--a);border-color:var(--a);color:#fff}
+.tqw{display:grid;gap:.35rem;margin-top:.8rem;font-size:.95rem;color:var(--muted)}
+.tqw input{font:inherit;font-size:max(16px,1rem);color:var(--body);padding:.65rem .8rem;border:1px solid var(--line-strong);border-radius:var(--r-s);background:var(--bg);min-height:44px;width:100%}
+.tqend{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:center}
+.tqcount{margin:0;font:600 1rem/1.3 var(--text);color:var(--ink)}
+.tqprog{flex:1 1 14rem;display:grid;gap:.4rem}
+.tqbar{display:block;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.tqbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#0e93b0,var(--a));transform-origin:left;scale:0 1;transition:scale .45s var(--ease)}
+
+/* ── Restructured 6 Dec 2026: the summary, a step guide, the test and the form
+   come first; the long story is folded into one "full story" panel. ── */
+.steps{position:sticky;top:var(--tbh,64px);z-index:40;background:rgba(250,249,242,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.steps .wrap{display:flex;align-items:center;gap:.4rem;min-height:3.4rem;overflow-x:auto;scrollbar-width:none}
+.steps .wrap::-webkit-scrollbar{display:none}
+.stp{flex:none;display:inline-flex;align-items:center;gap:.5rem;padding:.45rem .8rem .45rem .45rem;border-radius:999px;text-decoration:none;color:var(--muted);font:600 .92rem/1 var(--text);border:1.5px solid transparent;transition:background .25s,color .25s,border-color .25s}
+.stp b{display:grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--bg2);color:var(--muted);font:700 .85rem/1 var(--display);transition:background .25s,color .25s}
+.stp.on{color:var(--ink);border-color:var(--a);background:var(--card)}
+.stp.on b,.stp.done b{background:var(--a);color:#fff}
+.stp.done{color:var(--ink)}
+.stp-line{flex:1 1 1.2rem;min-width:1rem;max-width:4rem;height:2px;border-radius:2px;background:var(--line);position:relative;overflow:hidden}
+.stp-line i{position:absolute;inset:0;background:var(--a);transform-origin:left;scale:0 1;transition:scale .4s var(--ease)}
+.stp-line.done i{scale:1 1}
+@media (max-width:40rem){.stx,.stp-more{display:none}.stp{padding-right:.6rem;font-size:.88rem}.steps .wrap{justify-content:space-between}}
+.stp-more{margin-left:auto;flex:none;color:var(--a);font:600 .9rem/1 var(--text);text-decoration:none;padding:.5rem .2rem}
+.story{border-top:1px solid var(--line)}
+.story>summary{list-style:none;cursor:pointer;background:var(--ink);color:#fff;padding-block:clamp(1.6rem,4vw,2.6rem)}
+.story>summary::-webkit-details-marker{display:none}
+.story>summary .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
+.story-k{display:block;font:600 .8rem/1.2 var(--text);letter-spacing:.09em;text-transform:uppercase;color:#9fd8e6}
+.story-t{display:block;font:700 clamp(1.4rem,1.1rem + 1.4vw,2.1rem)/1.15 var(--display);margin:.35rem 0 .3rem;color:#fff}
+.story-s{display:block;color:#cfe2ec;max-width:40rem}
+.story-go{display:inline-flex;align-items:center;gap:.5rem;padding:.8rem 1.2rem;border-radius:.8rem;background:#fff;color:var(--ink);font:600 1rem/1 var(--text);flex:none}
+.story-go i{display:inline-block;width:.6rem;height:.6rem;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;rotate:45deg;translate:0 -2px;transition:rotate .3s var(--ease)}
+.story[open] .story-go i{rotate:225deg;translate:0 2px}
+.story[open] .story-go span::after{content:" (close)"}
+@media (prefers-reduced-motion:no-preference){
+  .story>summary:hover .story-go{translate:0 -2px}
+  .story-go{transition:translate .25s var(--ease)}
+  .story[open]>summary~*{animation:storyIn .5s var(--ease) both}
+  @keyframes storyIn{from{opacity:0;translate:0 14px}}
+}
 </style>
 </head>
 <body>
@@ -654,16 +734,181 @@ footer .ic{width:16px;height:16px}
 <header class="topbar" id="top">
   <div class="wrap">
     <a class="brand" href="/"><span class="mark"><img src="/site-mark.svg" alt=""></span><span class="bn">Ricky Rampersad Branch</span></a>
-    <nav class="topnav" aria-label="This page">
-      <a href="#real">The seat</a>
-      <a href="#stack">The stack</a>
-      <a href="#code">Our code</a>
-      <a href="#slim">Your first job</a>
-      <a href="#fix">The test</a>
-    </nav>
-    <a class="btn btn-1" href="#apply" style="margin-left:auto">Apply <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    <a class="btn btn-1" href="https://wa.me/18684357868?text=Hi%20HELP%20868.%20JOBS%3A%20I%20would%20like%20to%20apply%20for%20the%20Personal%20Assistant%20job." style="margin-left:auto">Apply on WhatsApp <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></a>
   </div>
 </header>
+<!-- ══════════════════ IN SHORT ══════════════════ -->
+<section class="qs" id="inshort" aria-labelledby="qsh">
+  <div class="wrap">
+    <div class="qs-box">
+      <div class="qs-top">
+        <div><span class="qs-k">The job in short</span>
+        <h2 id="qsh">Personal Assistant to the Branch Manager, Chaguanas</h2></div>
+        <a class="qs-other" href="/jobs/">Looking for a different job? See all three &rarr;</a>
+      </div>
+      <div class="qs-grid">
+        <div class="qs-col"><h3>What you do</h3><ul>
+          <li>Run the Branch Manager&rsquo;s office: diary, inbox, documents, follow-ups.</li>
+          <li>Keep the branch&rsquo;s systems working: Salesforce, spreadsheets, forms and the WhatsApp line.</li>
+          <li>Make the admin faster by building better tools. We train you.</li></ul></div>
+        <div class="qs-col"><h3>Who it suits</h3><ul>
+          <li>You have done real office or admin work.</li>
+          <li>You have built something yourself: a spreadsheet, a form, an automation.</li>
+          <li>You finish what you start. No programming degree needed.</li></ul></div>
+        <div class="qs-col"><h3>Pay and place</h3><ul>
+          <li>A salaried, full-time job in the branch, not commission.</li>
+          <li>Competitive pay, set by what you can show.</li>
+          <li>Exams and certifications paid.</li></ul></div>
+        <div class="qs-col"><h3>How to apply</h3><ol>
+          <li>Tap Apply on WhatsApp and answer a few short questions.</li>
+          <li>No WhatsApp? Leave your name and number in the short form on this page. No CV is needed until you are shortlisted.</li>
+          <li>A 20-minute call with Mr Rampersad.</li></ol></div>
+      </div>
+      <p class="qs-need"><strong>Before you apply.</strong> Our clients see us where they are: at home, at work, and after an accident or a hospital stay. A driver&rsquo;s licence and a vehicle make that possible. This is a customer-service job, not an 8-to-4 one: our clients call about their health and motor cover at any hour, and you take those calls and look after their conversations on WhatsApp.</p>
+      <div class="qs-cta"><a class="btn btn-1" href="https://wa.me/18684357868?text=Hi%20HELP%20868.%20JOBS%3A%20I%20would%20like%20to%20apply%20for%20the%20Personal%20Assistant%20job.">Apply on WhatsApp <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></a><a class="btn btn-2" href="#apply">No WhatsApp? Leave your details</a><a class="btn btn-2" href="#real">Read more about the job</a>
+        <small>Confidential. Read by Mr Rampersad alone.</small></div>
+    </div>
+  </div>
+</section>
+<nav class="steps" aria-label="Your steps">
+  <div class="wrap">
+    <a class="stp" href="#inshort"><b>1</b>The job</a><span class="stp-line" aria-hidden="true"><i></i></span>
+    <a class="stp" href="#fix"><b>2</b>The test<span class="stx"> &middot; 3 min</span></a><span class="stp-line" aria-hidden="true"><i></i></span>
+    <a class="stp" href="#apply"><b>3</b>Apply<span class="stx"> &middot; WhatsApp, 10 min</span></a>
+    <a class="stp-more" href="#story">Full story</a>
+  </div>
+</nav>
+<section id="fix" class="fixsec" aria-labelledby="fixh">
+  <div class="wrap">
+    <div class="rv">
+      <span class="eyebrow">The test &middot; five questions &middot; about three minutes</span>
+      <h2 id="fixh" data-words>Your first morning at the branch. <em>What do you do?</em></h2>
+      <p class="lede">Five things that really happen here. For each one, <strong>pick what you would do first</strong>. There are no trick questions, and you can add a line on why. This is a preview of the work, not part of your application. Use it to decide whether the seat suits you.</p>
+    </div>
+    <form class="tqs" id="tqs" novalidate onsubmit="return false">
+      <fieldset class="tq" data-q="client">
+        <legend><span class="tqn">1</span>8:15 a.m. A client e-mails, upset. They paid their premium, but got a letter saying it is overdue. Mr Rampersad is in a meeting until 11.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_client" value="A"><b>A</b><span>Look up the payment, then reply with what you found and when it will be put right.</span></label>
+          <label class="tqc"><input type="radio" name="tq_client" value="B"><b>B</b><span>Reply kindly that Mr Rampersad is in a meeting until 11 and will call them himself as soon as he is out.</span></label>
+          <label class="tqc"><input type="radio" name="tq_client" value="C"><b>C</b><span>Forward the e-mail to the client’s agent to handle.</span></label>
+          <label class="tqc"><input type="radio" name="tq_client" value="D"><b>D</b><span>Tell them the letter goes out automatically and they can ignore it.</span></label>
+        </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="client" autocomplete="off"></label>
+      </fieldset>
+      <fieldset class="tq" data-q="gmail">
+        <legend><span class="tqn">2</span>An agent asks you to send a client’s policy details to his personal Gmail, because he is out of the office.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_gmail" value="A"><b>A</b><span>Send it: he is the client’s agent and he needs it today to help them.</span></label>
+          <label class="tqc"><input type="radio" name="tq_gmail" value="B"><b>B</b><span>Send only the policy number and nothing else.</span></label>
+          <label class="tqc"><input type="radio" name="tq_gmail" value="C"><b>C</b><span>Send it to his work e-mail instead, never a personal one.</span></label>
+          <label class="tqc"><input type="radio" name="tq_gmail" value="D"><b>D</b><span>Leave it until Mr Rampersad is free and can decide.</span></label>
+        </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="gmail" autocomplete="off"></label>
+      </fieldset>
+      <fieldset class="tq" data-q="two">
+        <legend><span class="tqn">3</span>Two urgent things at once. Mr Rampersad needs a report by 10:00, and Sales Support needs a document for the 12 noon mail bag.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_two" value="A"><b>A</b><span>Do whichever one came in first.</span></label>
+          <label class="tqc"><input type="radio" name="tq_two" value="B"><b>B</b><span>Ask the two of them to agree between themselves which comes first.</span></label>
+          <label class="tqc"><input type="radio" name="tq_two" value="C"><b>C</b><span>Work on both at the same time and get each one as far along as you possibly can before the deadlines.</span></label>
+          <label class="tqc"><input type="radio" name="tq_two" value="D"><b>D</b><span>Report first. Tell Sales Support the document will be ready by 11:30.</span></label>
+        </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="two" autocomplete="off"></label>
+      </fieldset>
+      <fieldset class="tq" data-q="late">
+        <legend><span class="tqn">4</span>It is 3:00 p.m. Something you promised for today is not going to be finished.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_late" value="A"><b>A</b><span>Finish it first thing tomorrow morning, before anything else; one day will not make much difference.</span></label>
+          <label class="tqc"><input type="radio" name="tq_late" value="B"><b>B</b><span>Pass it to a colleague who has less on today.</span></label>
+          <label class="tqc"><input type="radio" name="tq_late" value="C"><b>C</b><span>Tell the person now, give a new time, and keep to it.</span></label>
+          <label class="tqc"><input type="radio" name="tq_late" value="D"><b>D</b><span>Send what you have so far and say it is done.</span></label>
+        </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="late" autocomplete="off"></label>
+      </fieldset>
+      <fieldset class="tq" data-q="repeat">
+        <legend><span class="tqn">5</span>The same mistake turns up in the weekly report, every week.</legend>
+        <div class="tqo">
+          <label class="tqc"><input type="radio" name="tq_repeat" value="A"><b>A</b><span>Tell Mr Rampersad about it.</span></label>
+          <label class="tqc"><input type="radio" name="tq_repeat" value="B"><b>B</b><span>Correct it by hand each week before it goes out; it only takes about ten minutes and nobody sees it.</span></label>
+          <label class="tqc"><input type="radio" name="tq_repeat" value="C"><b>C</b><span>Leave it: it was there before you came.</span></label>
+          <label class="tqc"><input type="radio" name="tq_repeat" value="D"><b>D</b><span>Find out why it happens and fix the sheet so it cannot.</span></label>
+        </div>
+        <label class="tqw"><span>Why? One line is enough. <small>(optional)</small></span><input type="text" maxlength="200" data-why="repeat" autocomplete="off"></label>
+      </fieldset>
+      <div class="tqend">
+        <div class="tqprog"><span class="tqbar" aria-hidden="true"><i id="tqBar"></i></span><p class="tqcount" id="tqN" aria-live="polite">0 of 5 answered</p></div>
+        <a class="btn btn-1" href="#apply" id="tqGo">Apply for this seat</a>
+      </div>
+    </form>
+  </div>
+</section>
+<section id="apply">
+  <div class="wrap">
+    <div class="fgrid">
+      <div class="rv">
+        <span class="eyebrow">Apply</span>
+        <h2 data-words>Apply on WhatsApp. <em>Read by one person.</em></h2>
+        <p>Tap the button and the HELP 868 Hiring Desk takes you through a short screen, about ten minutes, mostly with answers you tap. It reaches Mr Rampersad and nobody else &mdash; not an inbox the branch shares. If you are employed today, that matters, and we treat it that way.</p>
+        <p style="margin:var(--sp-m) 0"><a class="btn btn-1" href="https://wa.me/18684357868?text=Hi%20HELP%20868.%20JOBS%3A%20I%20would%20like%20to%20apply%20for%20the%20Personal%20Assistant%20job.">Apply on WhatsApp <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></a></p>
+        <p class="small"><strong>No CV needed to apply.</strong> If you are shortlisted, Mr Rampersad will ask you for it.</p>
+        <ol class="steps">
+          <li>He reads it himself, within two working days.</li>
+          <li>If it reads like you, he asks for your CV and one thing you would fix here.</li>
+          <li>Then you meet him in person, and you get a straight answer either way.</li>
+        </ol>
+        <p class="small" style="margin-top:var(--sp-l)">Ricky Rampersad is making this hire himself, for his own branch in Chaguanas. Terms and pay are discussed when you meet.</p>
+      </div>
+      <div class="rv">
+        <form class="form" id="psf" novalidate autocomplete="on" style="background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--sp-m);box-shadow:var(--e2);display:grid;gap:var(--sp-m);margin-top:0">
+          <div class="fsec">
+            <h3>No WhatsApp? Leave your details and he will call you.</h3>
+            <p class="small" style="margin:0 0 var(--sp-s)">Applying for: <strong>Personal Assistant</strong></p>
+            <div class="grid">
+              <div class="two">
+                <div><label for="pName">Your name</label><input id="pName" name="name" type="text" autocomplete="name" required></div>
+                <div><label for="pPhone">Phone</label><input id="pPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
+              </div>
+              <div><label for="pMail">E-mail <small>&middot; for your receipt</small></label><input id="pMail" name="email" type="email" inputmode="email" autocomplete="email" required></div>
+              <fieldset><legend>Best time for a call</legend>
+                <div class="pills">
+                  <label><input type="radio" name="when" value="Morning" checked><span>Morning</span></label>
+                  <label><input type="radio" name="when" value="Afternoon"><span>Afternoon</span></label>
+                  <label><input type="radio" name="when" value="Evening"><span>Evening</span></label>
+                </div>
+              </fieldset>
+            </div>
+          </div>
+          <div class="hp" aria-hidden="true"><label for="pWeb" tabindex="-1">Website</label><input id="pWeb" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+          <p class="err" id="pErr" role="alert"></p>
+          <button class="btn btn-2" type="submit" id="pSend">Send my details <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <p class="fine">Read by the Branch Manager alone. One minute, and he calls you for the rest.</p>
+        </form>
+        <div class="done" id="pDone" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="alt" id="faq">
+  <div class="wrap">
+    <div class="rv"><span class="eyebrow">Fair questions</span><h2 data-words>What people ask us.</h2></div>
+    <div class="rv" style="margin-top:var(--sp-l);max-width:52rem">
+      <details><summary>I am not a developer. Am I wasting my time?</summary><p>No. Nobody in this branch was hired as a developer and none of us would pass a developer's interview. But you do need to arrive having written <em>something</em> &mdash; an Apps Script, a formula that got away from you, a Zap, a page, something you got an AI to help you finish. That is the bar: low enough for somebody entirely self-taught, high enough that you are building in your first month instead of watching. What cannot be taught is the instinct for a bad process, and that is what we are really reading for.</p></details>
+      <details><summary>I have never touched Apps Script, or Salesforce.</summary><p>Neither had anybody here. They are learnable in weeks if you have already written anything at all, and you would be learning them on real work with AI beside you rather than on a course. What we would ask at the interview is not whether you know them &mdash; it is what you have built with whatever you did have.</p></details>
+      <details><summary>Is this really a Personal Assistant's job, or a developer's job with a cheaper title?</summary><p>It is genuinely a Personal Assistant's job. There is real admin every day and it has to be right, because an agent cannot work and a client waits if it is not. The difference from every other admin job is that the second half of your time is spent making the first half smaller, and you are given the tools and the authority to do that. If you only want to build, this is the wrong seat.</p></details>
+      <details><summary>Why is your code public? Is that not a risk?</summary><p>The website is served straight from the repository, so the pages are public by necessity. Client data is the opposite &mdash; it never goes near the code, it lives in a private sheet behind per-client tokens, and the rule is written into the repository's own notes. Keeping those two things apart is one of the first disciplines you would learn.</p></details>
+      <details><summary>I am employed. Will my current employer find out?</summary><p>No. Your WhatsApp conversation and any form you send go to the Branch Manager alone, not to a shared branch inbox, and he is the only person who reads it. We take that seriously because we ask for the same discretion from practising advisors on our other recruiting page.</p></details>
+      <details><summary>What about pay?</summary><p>The Hiring Desk asks what you earn now, on an average month, and pay is discussed openly on the call. It is set by what you can show you have built and run, not by haggling, and you hear the figure before you decide anything. Certification fees are paid, and pay is reviewed at the end of a three-month probation against the 30, 60 and 90-day checkpoints on this page.</p></details>
+      <details><summary>Where is it, and are the hours fixed?</summary><p>The branch is in Chaguanas, Central Trinidad, and this is a seat in the branch &mdash; the admin is physical as well as digital. The office keeps the branch's working day, but our clients call about their health and motor cover at any hour, so this is a customer-service seat, not an 8-to-4 one. The specifics are part of the conversation.</p></details>
+      <details><summary>What if I do the GitHub issue and you say no?</summary><p>You will have read a real production codebase and written a clear technical issue about it, in public, with your name on it. That is a genuinely useful thing to have done either way, and we will tell you plainly why rather than leaving you guessing.</p></details>
+    </div>
+  </div>
+</section>
+
+<details class="story" id="story">
+  <summary><span class="wrap"><span><span class="story-k">Want to know more?</span><span class="story-t">The full story</span><span class="story-s">The tools you would use, what a week looks like, the team, pay and your first 90 days, and how we choose.</span></span><span class="story-go"><span>Read it</span><i aria-hidden="true"></i></span></span></summary>
+
+
 
 <!-- ══════════════════ HERO ══════════════════ -->
 <section class="hero" id="hero">
@@ -672,7 +917,7 @@ footer .ic{width:16px;height:16px}
     <div class="hgrid">
       <div class="hero-lead">
         <p class="vac"><i aria-hidden="true"></i>The Ricky Rampersad Branch is hiring &middot; one personal assistant &middot; Chaguanas</p>
-        <span class="eyebrow">Personal assistant to Ricky Rampersad &middot; Apps Script &middot; Salesforce &middot; AI in production</span>
+        <span class="eyebrow">Personal Assistant to Ricky Rampersad &middot; Apps Script &middot; Salesforce &middot; AI in production</span>
         <h1 data-words>A hundred thousand lines of Apps Script already run this branch. <em>Come and own them.</em></h1>
         <p class="hero-stack">Thirty-six server-side files. Forty-four scheduled triggers firing every working day. Two hundred and sixty-one Salesforce fields read and written. The Claude API drafting, marking and reading notes in production. <strong>Nobody maintains it full time. That is the job.</strong></p>
         <ul class="hstats" aria-label="Running in the branch today">
@@ -686,7 +931,7 @@ footer .ic{width:16px;height:16px}
         <div class="vwrap">
           <video id="fv" playsinline preload="metadata" poster="film-w.jpg"
                  controls controlslist="nodownload" aria-label="A minute and forty seconds on the seat, the platforms, the tools and what we stand for">
-            <source src="film-w.mp4" type="video/mp4">
+            <source src="film-w.mp4?v=whatsapp" type="video/mp4">
           </video>
         </div>
         <p class="vnote"><b>A minute and forty seconds.</b> The problem this seat solves, the platforms, the tools, and the one thing we are looking for. The words are on screen the whole way through, so it reads with the sound off. Every file name in it is a real file in the branch&rsquo;s backend; every figure is illustrative and no client appears.</p>
@@ -696,13 +941,13 @@ footer .ic{width:16px;height:16px}
         <p class="hsub"><strong>&ldquo;Everyone calls me to fix it.&rdquo;</strong> Right now, when a script stalls, a trigger stops or something is stuck on a server, the whole branch rings the Branch Manager. This seat is the person who keeps every system we have built up and running, so that call comes to you, and gets answered.</p>
         <p class="hsub"><strong>The next big thing:</strong> HELP 868, the branch&rsquo;s new WhatsApp line, connected to Claude and to Salesforce. It needs one dedicated person to make it brilliant.</p>
         <div class="ctas">
-          <a class="btn btn-1" href="#fix">Fix our form <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-1" href="#fix">Take the 3-minute test <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
           <a class="btn btn-2" href="#real">What the job actually is</a>
           <a class="btn btn-2" href="#cv">What goes on your CV</a>
         </div>
         <p class="hnote">
           <span><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>Chaguanas, Central Trinidad</span>
-          <span><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Read within 48 hours</span>
+          <span><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Read within two working days</span>
           <span><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Read by the Branch Manager alone</span>
         </p>
       </div>
@@ -740,132 +985,7 @@ footer .ic{width:16px;height:16px}
   </div>
 </section>
 
-<!-- ══════════════════ THE TEST IS THE AD ══════════════════
-     The interview for this seat has always been one question: find something
-     here that is clumsy, missing, or would save somebody an hour, and say how
-     you would fix it. So the page asks it on the way in, with a real branch
-     form, rather than describing it in a paragraph nobody reads.
 
-     Twelve things are wrong with the form below. The number is never shown
-     and the faults are never named on screen: the moment a candidate can see
-     the answers it stops being a judgement and becomes a puzzle hunt, and the
-     thing being measured is what they NOTICE, not what they can guess. The
-     explanations live in FIXES[] and travel to the Branch Manager only. -->
-<section id="fix" class="fixsec" aria-labelledby="fixh">
-  <div class="wrap">
-    <div class="rv">
-      <span class="eyebrow">No CV. No cover letter.</span>
-      <h2 id="fixh" data-words>This is the job you have now. <em>Fix it.</em></h2>
-      <p class="lede">Below is the kind of form a branch runs on &mdash; ours looked like this once. <strong>Tap anything that is wrong with it.</strong> You do not have to know how to fix it, and there is no list of right answers. We only want to see what you notice.</p>
-    </div>
-
-    <noscript><p class="fixns">This part needs a script to run, and your browser is blocking it. The application further down the page works without one &mdash; or write to us and say what you would have marked.</p></noscript>
-
-    <div class="fixgrid" id="fixgrid" hidden>
-      <!-- the sheet: a photocopied internal form, which is what makes the
-           person we want wince on sight -->
-      <div class="sheet" role="group" aria-label="A branch form with things wrong with it. Tap any part you think is wrong.">
-        <div class="shead">
-          <div><b>GL&nbsp;114</b> <span>Rev. 2014</span></div>
-          <div class="sttl">Petty Cash &amp; Document Transmittal Request</div>
-        </div>
-
-        <ol class="srows">
-          <li><span class="sn">1</span>
-            <span class="sl">Date</span>
-            <button type="button" class="spot" data-f="date" aria-pressed="false"><span class="rule"></span><em>e.g. 03/04/26</em></button>
-          </li>
-
-          <li><span class="sn">2</span>
-            <span class="sl">Client name</span>
-            <button type="button" class="spot" data-f="name3" aria-pressed="false"><span class="rule"></span></button>
-          </li>
-
-          <li><span class="sn">3</span>
-            <span class="sl">Policy No.</span>
-            <button type="button" class="spot" data-f="policy" aria-pressed="false"><span class="rule"></span><em>e.g. TTCPL0100001 or 100001</em></button>
-          </li>
-
-          <li><span class="sn">4</span>
-            <span class="sl">Department to receive</span>
-            <button type="button" class="spot" data-f="dept" aria-pressed="false"><span class="rule"></span></button>
-          </li>
-
-          <li><span class="sn">5</span>
-            <span class="sl">Document(s) enclosed</span>
-            <button type="button" class="spot" data-f="onefm" aria-pressed="false"><span class="rule"></span><em>one form per document</em></button>
-          </li>
-
-          <li><span class="sn">6</span>
-            <span class="sl">Amounts</span>
-            <button type="button" class="spot sums" data-f="total" aria-pressed="false">
-              <span class="sum"><i>Paid out</i> <b>$ 240.00</b></span>
-              <span class="sum"><i>Stamp duty</i> <b>$ 25.00</b></span>
-              <span class="sum"><i>Courier</i> <b>$ 60.00</b></span>
-              <span class="sum tot"><i>TOTAL &mdash; write in</i> <b>$ ________</b></span>
-            </button>
-          </li>
-
-          <li><span class="sn">7</span>
-            <span class="sl">Name of client <em>(as on policy)</em></span>
-            <button type="button" class="spot" data-f="name3b" aria-pressed="false"><span class="rule"></span></button>
-          </li>
-
-          <li><span class="sn">8</span>
-            <span class="sl">Reason</span>
-            <button type="button" class="spot tiny" data-f="reason" aria-pressed="false"><span class="rule"></span></button>
-          </li>
-
-          <li><span class="sn">9</span>
-            <span class="sl">Receipt attached?</span>
-            <button type="button" class="spot" data-f="receipt" aria-pressed="false"><b class="yn">YES</b> <span class="sl">/</span> <b class="yn">NO</b></button>
-          </li>
-
-          <li><span class="sn">10</span>
-            <span class="sl">Client</span>
-            <button type="button" class="spot" data-f="name3c" aria-pressed="false"><span class="rule"></span></button>
-          </li>
-
-          <li><span class="sn">11</span>
-            <span class="sl">Signature</span>
-            <button type="button" class="spot" data-f="print" aria-pressed="false"><span class="rule"></span><em>print, sign, scan and e-mail to the branch</em></button>
-          </li>
-        </ol>
-
-        <div class="sfoot">
-          <button type="button" class="spot line" data-f="mistake" aria-pressed="false">If you make a mistake, do not alter. Complete a new form.</button>
-          <button type="button" class="spot line" data-f="nocopy" aria-pressed="false">No copy of this form will be sent to you.</button>
-          <button type="button" class="spot office" data-f="office" aria-pressed="false">
-            <span class="ol">For office use only</span>
-            <span class="orow"><i>Received by</i><span class="rule"></span><i>Keyed by</i><span class="rule"></span><i>Batch</i><span class="rule"></span></span>
-          </button>
-        </div>
-      </div>
-
-      <!-- what they found -->
-      <aside class="marks" aria-live="polite">
-        <div class="mstick">
-          <p class="mcount"><b id="mN">Nothing marked yet</b><span id="mHint">Tap any part of the form.</span></p>
-          <ul class="mlist" id="mList"></ul>
-
-          <div class="melse">
-            <button type="button" class="btn btn-2 wfull" id="mElse">Something else about it is wrong</button>
-            <div id="mElseBox" hidden>
-              <label for="mElseT">What else?</label>
-              <textarea id="mElseT" rows="3" maxlength="400" placeholder="Anything the form does not even ask about."></textarea>
-            </div>
-          </div>
-
-          <button type="button" class="btn btn-1 wfull" id="mSend" hidden>
-            Send what I found <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg>
-          </button>
-          <p class="small mfoot" id="mFoot" hidden>It goes with your application, below. Mr Rampersad reads both.</p>
-        </div>
-      </aside>
-    </div>
-    <p id="mToast" role="status" aria-live="polite"></p>
-  </div>
-</section>
 
 
 
@@ -982,7 +1102,7 @@ footer .ic{width:16px;height:16px}
     <div class="rv">
       <span class="eyebrow">Proof, not adjectives</span>
       <h2 data-words>A job description tells you very little. <em>So here is the whole workshop.</em></h2>
-      <p class="lede">A good environment is easy to claim and hard to check, so here is ours to check. Everything this branch has built is out in the open &mdash; you can look through all of it, today, before you decide whether to spend fifteen minutes applying.</p>
+      <p class="lede">A good environment is easy to claim and hard to check, so here is ours to check. Everything this branch has built is out in the open &mdash; you can look through all of it, today, before you decide whether to spend ten minutes applying.</p>
       <p class="small" style="max-width:58ch">It lives on a site called GitHub, which is where people keep the things they build. <strong>You do not need an account and you do not need to understand all of it.</strong> Open it, scroll, and see whether this looks like somewhere you would want to be.</p>
     </div>
     <div class="rv" style="margin-top:var(--sp-l)">
@@ -1024,7 +1144,7 @@ footer .ic{width:16px;height:16px}
       <li class="gate rv">
         <h3>Nineteen forms that are still somebody else's</h3>
         <p>The branch moved almost everything onto its own pages &mdash; quotes, claims, renewals, the document log &mdash; but nineteen staff forms are still on an outside form builder. Petty cash. The fuel log. Licence renewals. The visitors book. They do not talk to anything, nothing is filed where the branch can read it, and no report comes out of them.</p>
-        <p><strong>Four of those forms are the administrator's own.</strong> You would rebuild them as branch pages that file to a sheet, e-mail who needs to know, and report themselves. There are five or six finished examples in the repository to copy the shape from &mdash; that is the point of building them all the same way.</p>
+        <p><strong>Four of those forms are the Personal Assistant's own.</strong> You would rebuild them as branch pages that file to a sheet, e-mail who needs to know, and report themselves. There are five or six finished examples in the repository to copy the shape from &mdash; that is the point of building them all the same way.</p>
       </li>
       <li class="gate rv">
         <h3>338 pages, and we cannot tell you which one is read most</h3>
@@ -1099,233 +1219,50 @@ footer .ic{width:16px;height:16px}
 </section>
 
 
+<!-- ══════════════════ PAY ══════════════════
+     6 December 2026, at the Branch Manager's word: no figure is printed.
+     The applicant states what they earn now (an average month, basic plus
+     allowances) and the figure is settled on the call. The 90-day targets
+     and the learning offer stay. -->
+<section id="pay">
+  <div class="wrap">
+    <div class="rv">
+      <span class="eyebrow">Pay, and how you grow</span>
+      <h2 data-words>Competitive pay, <em>set by what you can show.</em></h2>
+      <p class="lede">The Hiring Desk asks what you earn now, on an average month. Your pay here is set by what you can show you have built, and how much of the admin you already run without anybody checking &mdash; not by how hard you negotiate. You hear the figure on the call, before you have to decide anything.</p>
+    </div>
+    <ul class="cards">
+      <li class="card rv" style="--i:0"><h3><svg class="ic" aria-hidden="true"><use href="#i-rocket"/></svg>What we pay more for</h3><p>A tool other people use that you built yourself. Apps Script, a CRM or Salesforce work running in production. Years running a senior person&rsquo;s diary, inbox and admin without being chased. Bring the evidence; it is what we pay for.</p></li>
+      <li class="card rv" style="--i:1"><h3><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>What we pay for you to learn</h3><p>The fee for every certification you take on for this work, a Salesforce Administrator credential for example, on its first sitting, with study time in the week. The tools are already paid for: Apps Script, Salesforce, Microsoft 365, respond.io and Claude.</p></li>
+      <li class="card rv" style="--i:2"><h3><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>A review you can see coming</h3><p>Probation is three months. Your pay is reviewed at confirmation against the three checkpoints below, written into your offer letter. Benefits and allowances are set out in the offer too.</p></li>
+    </ul>
+    <ol class="gates">
+      <li class="gate rv"><h3>Day 30: learn it, and deliver something small</h3><p>Every system you need is open to you. Three named routines run by you, unaided. One small build delivered on the date you agreed. We keep a plain record of how many tasks were done by the date you set yourself.</p></li>
+      <li class="gate rv"><h3>Day 60: own a process</h3><p>You run one recurring process end to end, the weekly report for example. You ship one improvement, an automation or a template, and write down how it works. Nothing on your list sits for days without a note on it.</p></li>
+      <li class="gate rv"><h3>Day 90: on your own</h3><p>You meet the seat&rsquo;s standard measures. One build is documented well enough that somebody else could run it. Your first certification is booked. The Branch Manager and one colleague rate your follow-through.</p></li>
+    </ol>
+    <p class="small rv" style="margin-top:var(--sp-m);max-width:62ch"><strong>If you are employed today:</strong> your current manager is called only after an offer, and only with your written consent. Everything before that stays between you and Mr Rampersad.</p>
+  </div>
+</section>
+
 <!-- ══════════════════ THE TWO GATES ══════════════════ -->
 <section class="alt" id="how">
   <div class="wrap">
     <div class="rv">
       <span class="eyebrow">How we choose</span>
       <h2 data-words>Three gates. <em>None of them is a CV sift.</em></h2>
-      <p class="lede">We do care where you have worked and what you were paid &mdash; the form asks both, plainly, so that the conversation can be honest. But none of that decides it. What decides it is what you do when something is badly designed.</p>
+      <p class="lede">We do care where you have worked and what you were paid &mdash; the Hiring Desk asks both, plainly, so that the conversation can be honest. But none of that decides it. What decides it is what you do when something is badly designed.</p>
     </div>
     <ol class="gates">
-      <li class="gate rv"><h3>The form below &mdash; about fifteen minutes</h3><p>Where you have worked, what you changed there, what you are earning now, and three questions in your own words. It is longer than most application forms on purpose. <strong>If fifteen minutes is too long to spend on this, then it is honestly not the job</strong> &mdash; and we would both rather know that now.</p><p>Write it yourself, plainly. Four honest lines about a spreadsheet you built beats a polished paragraph that says nothing.</p></li>
-      <li class="gate rv"><h3>Then: one thing you would fix here</h3><p>You have already done the short version of this at the top of the page. If the form reads like you, we ask for the long one, and it is the whole interview. Look through what we have built, find something clumsy, missing, or that would save somebody an hour, and tell us about it &mdash; what is wrong, why it matters, and roughly how you would fix it.</p><p>A page, a form, a process on this very site. You do not have to write the fix and you do not have to be right. We are reading for whether you can walk into an unfamiliar system, find a real problem and explain it to somebody else. <strong>That is the job, so that is the test.</strong></p><p class="small" style="margin-top:.6rem"><strong>Send it however you like</strong> &mdash; an e-mail, a voice note, a page of writing. If you happen to use GitHub, you can post it there as an issue instead and we will see it. Most people do not, and it counts for nothing either way.</p></li>
-      <li class="gate rv"><h3>Then a conversation, and a decision</h3><p>Twenty minutes with the Branch Manager about what you found and what you wrote. Terms and pay are discussed there, openly, against the figures you gave us. If it is not right for either of us, we say so and that is the end of it, with no hard feelings.</p></li>
+      <li class="gate rv"><h3>Apply on WhatsApp &mdash; about ten minutes</h3><p>Tap Apply on WhatsApp and the Hiring Desk asks where you have worked, what you changed there, what you earn now, and the basics: a driver&rsquo;s licence and a vehicle for seeing clients where they are, and a customer-service day rather than an 8-to-4 one. Most answers are a tap. A few ask for an example in your own words.</p><p>Answer it yourself, plainly. Four honest lines about a spreadsheet you built beats a polished paragraph that says nothing. <strong>No CV is needed at this stage.</strong></p></li>
+      <li class="gate rv"><h3>Then: one thing you would fix here</h3><p>If you are shortlisted, we ask for your CV and for this, and it is the whole interview. Look through what we have built, find something clumsy, missing, or that would save somebody an hour, and tell us about it &mdash; what is wrong, why it matters, and roughly how you would fix it.</p><p>A page, a form, a process on this very site. You do not have to write the fix and you do not have to be right. We are reading for whether you can walk into an unfamiliar system, find a real problem and explain it to somebody else. <strong>That is the job, so that is the test.</strong></p><p class="small" style="margin-top:.6rem"><strong>Send it however you like</strong> &mdash; an e-mail, a voice note, a page of writing. If you happen to use GitHub, you can post it there as an issue instead and we will see it. Most people do not, and it counts for nothing either way.</p></li>
+      <li class="gate rv"><h3>Then a conversation, and a decision</h3><p>Twenty minutes with the Branch Manager about what you found and what you wrote. Terms and pay are discussed there, openly, against the figures you gave the Hiring Desk. If it is not right for either of us, we say so and that is the end of it, with no hard feelings.</p></li>
     </ol>
   </div>
 </section>
 
 <!-- ══════════════════ APPLY ══════════════════ -->
-<section id="apply">
-  <div class="wrap">
-    <div class="fgrid">
-      <div class="rv">
-        <span class="eyebrow">Apply</span>
-        <h2 data-words>Fifteen minutes. <em>Read by one person.</em></h2>
-        <p>Your name, your figures and your answers reach Mr Rampersad and nobody else &mdash; not an inbox the branch shares. If you are employed today, that matters, and we treat it that way.</p>
-        <p class="small">It is a long form and that is deliberate. We are filling one seat, not sorting a hundred CVs, so we would rather read fifteen minutes of your actual thinking than scan a page of job titles. <strong>Have your CV on this device</strong> as a PDF or Word file; it is asked for near the end. Before anything is sent, the form reads your answers back to you and points out anything worth a second look.</p>
-        <ol class="steps">
-          <li>He reads it himself, within 48 hours.</li>
-          <li>If it reads like you, he asks you for one thing you would fix here.</li>
-          <li>Then twenty minutes on the phone, and a straight answer either way.</li>
-        </ol>
-        <p class="small" style="margin-top:var(--sp-l)">Ricky Rampersad is making this hire himself, for his own branch in Chaguanas. Terms and pay are discussed on the call. Prefer to write instead? <a href="mailto:Ricky.Rampersad@myguardiangroup.com?subject=Build%20with%20us%20%E2%80%94%20the%20personal%20assistant%27s%20seat">E-mail him directly</a> or call <a href="tel:+18686785821">678-5821</a>.</p>
-      </div>
-      <div class="rv">
-        <form class="form" id="jf" novalidate autocomplete="on">
-          <div class="rail" id="rail" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="How much of the application is filled in">
-            <p class="rail-top" aria-hidden="true"><b id="railN">0 of 18 answered</b><span id="railS">about 15 minutes</span></p>
-            <div class="rail-bar"><i id="railI"></i></div>
-          </div>
 
-          <!-- 1 ─────────────────────────────────────────────── -->
-          <div class="fsec" data-sec>
-            <h3><b><i>1</i></b>You</h3>
-            <div class="grid">
-              <div class="two">
-                <div><label for="jName">Your name</label><input id="jName" name="name" type="text" autocomplete="name" required></div>
-                <div><label for="jPhone">Phone</label><input id="jPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
-              </div>
-              <div class="two">
-                <div><label for="jMail">E-mail</label><input id="jMail" name="email" type="email" inputmode="email" autocomplete="email" required></div>
-                <div><label for="jTown">Where do you live? <small>&middot; town or area</small></label><input id="jTown" name="town" type="text" autocomplete="address-level2" required placeholder="the branch is in Chaguanas"></div>
-              </div>
-              <fieldset><legend>Getting to Chaguanas</legend>
-                <div class="pills">
-                  <label><input type="radio" name="travel" value="I drive, own vehicle" required><span>I drive</span></label>
-                  <label><input type="radio" name="travel" value="Public transport"><span>Public transport</span></label>
-                  <label><input type="radio" name="travel" value="Dropped, or within walking distance"><span>Dropped or walking</span></label>
-                  <label><input type="radio" name="travel" value="Would need to work it out"><span>Would work it out</span></label>
-                </div>
-              </fieldset>
-            </div>
-          </div>
-
-          <!-- 2 ─────────────────────────────────────────────── -->
-          <div class="fsec" data-sec>
-            <h3><b><i>2</i></b>Where you have worked</h3>
-            <p class="hint">Two jobs is plenty. We are reading the third box, not the first two.</p>
-            <div class="grid">
-              <fieldset><legend>How long have you been working?</legend>
-                <div class="pills">
-                  <label><input type="radio" name="exp" value="Under 2 years" required><span>Under 2 years</span></label>
-                  <label><input type="radio" name="exp" value="2 to 5 years"><span>2&ndash;5 years</span></label>
-                  <label><input type="radio" name="exp" value="5 to 10 years"><span>5&ndash;10 years</span></label>
-                  <label><input type="radio" name="exp" value="Over 10 years"><span>Over 10 years</span></label>
-                </div>
-              </fieldset>
-              <div class="two">
-                <div><label for="e1c">Your current or most recent employer</label><input id="e1c" name="emp_co" type="text" autocomplete="organization" required></div>
-                <div><label for="e1r">Your role there</label><input id="e1r" name="emp_role" type="text" autocomplete="organization-title" required></div>
-              </div>
-              <div><label for="e1d">From and to <small>&middot; e.g. March 2023 &ndash; now</small></label><input id="e1d" name="emp_dates" type="text" required></div>
-              <div>
-                <label for="e1w">What is different there because you worked there?</label>
-                <textarea id="e1w" name="emp_changed" maxlength="500" rows="3" required placeholder="Not your duties — anybody can list duties. One thing that was not the same after you arrived."></textarea>
-                <p class="cc"><span>This is the box that matters most in this section.</span><span><b data-cc="e1w">0</b>/500</span></p>
-              </div>
-              <div class="two">
-                <div><label for="e2c">The employer before that <small>&middot; optional</small></label><input id="e2c" name="emp2_co" type="text"></div>
-                <div><label for="e2r">Your role there <small>&middot; optional</small></label><input id="e2r" name="emp2_role" type="text"></div>
-              </div>
-              <div><label for="jEdu">Highest qualification or training <small>&middot; in plain words, whatever it is</small></label><input id="jEdu" name="edu" type="text" required placeholder="CXC, a diploma, a short course, self-taught — all fine"></div>
-            </div>
-          </div>
-
-          <!-- 3 ─────────────────────────────────────────────── -->
-          <div class="fsec" data-sec>
-            <h3><b><i>3</i></b>Pay, honestly, both ways</h3>
-            <p class="hint">We ask so that the conversation is straight and nobody's time is wasted. You can decline either one and it is not held against you.</p>
-            <div class="grid">
-              <div class="two">
-                <div>
-                  <label for="payNow">What you earn now <small>&middot; monthly, TT$</small></label>
-                  <select id="payNow" name="pay_now" required>
-                    <option value="">Choose&hellip;</option>
-                    <option>Under $4,000</option><option>$4,000 &ndash; $6,000</option>
-                    <option>$6,000 &ndash; $8,000</option><option>$8,000 &ndash; $10,000</option>
-                    <option>$10,000 &ndash; $14,000</option><option>Over $14,000</option>
-                    <option>Not working at the moment</option><option>Prefer not to say</option>
-                  </select>
-                </div>
-                <div>
-                  <label for="payWant">What you are looking for <small>&middot; monthly, TT$</small></label>
-                  <select id="payWant" name="pay_want" required>
-                    <option value="">Choose&hellip;</option>
-                    <option>Under $4,000</option><option>$4,000 &ndash; $6,000</option>
-                    <option>$6,000 &ndash; $8,000</option><option>$8,000 &ndash; $10,000</option>
-                    <option>$10,000 &ndash; $14,000</option><option>Over $14,000</option>
-                    <option>Open — tell me what the job is worth</option><option>Prefer not to say</option>
-                  </select>
-                </div>
-              </div>
-              <fieldset><legend>If we agreed, when could you start?</legend>
-                <div class="pills">
-                  <label><input type="radio" name="start" value="Immediately" required><span>Immediately</span></label>
-                  <label><input type="radio" name="start" value="Two weeks' notice"><span>Two weeks</span></label>
-                  <label><input type="radio" name="start" value="One month's notice"><span>One month</span></label>
-                  <label><input type="radio" name="start" value="Longer than a month"><span>Longer</span></label>
-                </div>
-              </fieldset>
-            </div>
-          </div>
-
-          <!-- 4 ─────────────────────────────────────────────── -->
-          <div class="fsec" data-sec>
-            <h3><b><i>4</i></b>What you can already do</h3>
-            <p class="hint">Tick anything you have genuinely used, even badly, even once. <strong>Ticking nothing is a real answer</strong> and it does not rule you out &mdash; it only tells us where to start you.</p>
-            <div class="grid">
-              <div class="tools" id="tools">
-                <label><input type="checkbox" name="tool" value="Excel or Sheets formulas"><span>Excel or Sheets formulas</span></label>
-                <label><input type="checkbox" name="tool" value="Pivot tables"><span>Pivot tables</span></label>
-                <label><input type="checkbox" name="tool" value="Google Forms"><span>Google Forms</span></label>
-                <label><input type="checkbox" name="tool" value="Mail merge"><span>Mail merge</span></label>
-                <label><input type="checkbox" name="tool" value="Canva or design"><span>Canva or design</span></label>
-                <label><input type="checkbox" name="tool" value="A CRM (Salesforce or another)"><span>A CRM, any CRM</span></label>
-                <label><input type="checkbox" name="tool" value="WhatsApp Business"><span>WhatsApp Business</span></label>
-                <label><input type="checkbox" name="tool" value="Zapier, Make or Power Automate"><span>Zapier or Make</span></label>
-                <label><input type="checkbox" name="tool" value="AI tools (ChatGPT, Claude, Copilot)"><span>AI tools</span></label>
-                <label><input type="checkbox" name="tool" value="Built a website or a page"><span>Built a page or site</span></label>
-                <label><input type="checkbox" name="tool" value="Google Apps Script"><span>Google Apps Script</span></label>
-                <label><input type="checkbox" name="tool" value="Written code of any kind"><span>Written code, any kind</span></label>
-                <label><input type="checkbox" name="tool" value="None of these yet"><span>None of these yet</span></label>
-              </div>
-              <div><label for="jSelf">Something you taught yourself <small>&middot; it does not have to be work</small></label><input id="jSelf" name="self_taught" type="text" placeholder="optional, but we do read it"></div>
-            </div>
-          </div>
-
-          <!-- 5 ─────────────────────────────────────────────── -->
-          <div class="fsec" data-sec>
-            <h3><b><i>5</i></b>In your own words</h3>
-            <p class="hint">These three decide it. Take your time on them and write them yourself.</p>
-            <div class="grid">
-              <div>
-                <label for="w1">One thing you built or set up that nobody asked you to <small>&middot; what was annoying, what you made, who used it</small></label>
-                <textarea id="w1" name="w_built" maxlength="700" rows="4" required></textarea>
-                <p class="cc"><span>Plain words. A spreadsheet counts.</span><span><b data-cc="w1">0</b>/700</span></p>
-              </div>
-              <div>
-                <label for="w2">The slim-down <small>&middot; pick either job from <a href="#slim">Two real jobs</a> above</small></label>
-                <textarea id="w2" name="w_slim" maxlength="700" rows="4" required placeholder="How would you make it take half the time? You are not expected to know our systems — we want to see how you think about it."></textarea>
-                <p class="cc"><span>How you'd approach it, not a finished plan.</span><span><b data-cc="w2">0</b>/700</span></p>
-              </div>
-              <div>
-                <label for="w3">What do you want on your CV in two years that is not there now?</label>
-                <textarea id="w3" name="w_cv" maxlength="400" rows="3" required></textarea>
-                <p class="cc"><span>Be specific. &ldquo;Growth&rdquo; tells us nothing.</span><span><b data-cc="w3">0</b>/400</span></p>
-              </div>
-            </div>
-          </div>
-
-          <!-- 6 ─────────────────────────────────────────────── -->
-          <!-- The CV, added 19 Nov 2026: until then this form took none, and
-               two people sent theirs by e-mail instead. Asked for at the end,
-               never first, because the answers above matter more. A phone
-               often has no CV on it, so "I will e-mail it" is a real answer:
-               the gate accepts either, and the review asks once. -->
-          <div class="fsec" data-sec>
-            <h3><b><i>6</i></b>Your CV</h3>
-            <p class="hint">PDF or Word, up to 6 MB. It goes to Mr Rampersad with your answers and nowhere else.</p>
-            <div class="grid">
-              <div>
-                <label for="jCv">Attach your CV</label>
-                <input id="jCv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-                <p class="cc"><span id="jCvNote">Nothing attached yet.</span><span></span></p>
-              </div>
-              <label class="later"><input type="checkbox" name="cv_later" id="jCvLater" value="yes"><span>It is not on this device. I will e-mail it to <b>support@rickyrampersadbranch.com</b> quoting the reference I am given.</span></label>
-            </div>
-          </div>
-
-          <!-- 7 ─────────────────────────────────────────────── -->
-          <div class="fsec" data-sec>
-            <h3><b><i>7</i></b>Last things</h3>
-            <div class="grid">
-              <div class="two">
-                <div><label for="jLink">A link to anything you made <small>&middot; optional</small></label><input id="jLink" name="link" type="url" inputmode="url" placeholder="https://"></div>
-                <div><label for="jGh">GitHub username <small>&middot; optional, and almost nobody has one</small></label><input id="jGh" name="gh" type="text" autocomplete="off"></div>
-              </div>
-              <fieldset><legend>Best time for a call</legend>
-                <div class="pills">
-                  <label><input type="radio" name="when" value="Morning" checked><span>Morning</span></label>
-                  <label><input type="radio" name="when" value="Afternoon"><span>Afternoon</span></label>
-                  <label><input type="radio" name="when" value="Evening"><span>Evening</span></label>
-                </div>
-              </fieldset>
-              <div><label for="jHeard">Where did you see this? <small>&middot; optional</small></label><input id="jHeard" name="heard" type="text" placeholder="LinkedIn, WhatsApp, someone told me…"></div>
-            </div>
-          </div>
-
-          <div class="hp" aria-hidden="true"><label for="jWeb" tabindex="-1">Website</label><input id="jWeb" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-          <p class="err" id="jErr" role="alert"></p>
-          <div class="review" id="jRev" hidden tabindex="-1" aria-labelledby="jRevH"></div>
-          <button class="btn btn-1" type="submit" id="jSend">Send it to Mr Rampersad <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-          <p class="fine">Read by the Branch Manager alone. Nothing is sent to anyone else, and nothing reaches your current employer. Your pay answers are used for the conversation and nothing else.</p>
-        </form>
-        <div class="done" id="jDone" role="status" aria-live="polite"></div>
-      </div>
-    </div>
-  </div>
-</section>
 
 <!-- ══════════════════ THE OTHER DOOR ══════════════════ -->
 <section class="dark" id="agents">
@@ -1339,27 +1276,16 @@ footer .ic{width:16px;height:16px}
         <a class="btn btn-1" href="/careers/">The advisor path <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         <a class="btn btn-2" href="/careers/#quiz">Their 60-second test</a>
       </div>
-      <p class="small" style="color:var(--dT3);margin-top:var(--sp-m)">And if you cannot decide which you are, say so in the form above. It is a fair thing not to know, and he will tell you straight which door he thinks is yours.</p>
+      <p class="small" style="color:var(--dT3);margin-top:var(--sp-m)">And if you cannot decide which you are, say so when you apply. It is a fair thing not to know, and he will tell you straight which door he thinks is yours.</p>
     </div>
   </div>
 </section>
 
 <!-- ══════════════════ FAQ ══════════════════ -->
-<section class="alt" id="faq">
-  <div class="wrap">
-    <div class="rv"><span class="eyebrow">Fair questions</span><h2 data-words>What people ask us.</h2></div>
-    <div class="rv" style="margin-top:var(--sp-l);max-width:52rem">
-      <details><summary>I am not a developer. Am I wasting my time?</summary><p>No. Nobody in this branch was hired as a developer and none of us would pass a developer's interview. But you do need to arrive having written <em>something</em> &mdash; an Apps Script, a formula that got away from you, a Zap, a page, something you got an AI to help you finish. That is the bar: low enough for somebody entirely self-taught, high enough that you are building in your first month instead of watching. What cannot be taught is the instinct for a bad process, and that is what we are really reading for.</p></details>
-      <details><summary>I have never touched Apps Script, or Salesforce.</summary><p>Neither had anybody here. They are learnable in weeks if you have already written anything at all, and you would be learning them on real work with AI beside you rather than on a course. What we would ask at the interview is not whether you know them &mdash; it is what you have built with whatever you did have.</p></details>
-      <details><summary>Is this really a personal assistant's job, or a developer's job with a cheaper title?</summary><p>It is genuinely a personal assistant's job. There is real admin every day and it has to be right, because an agent cannot work and a client waits if it is not. The difference from every other admin job is that the second half of your time is spent making the first half smaller, and you are given the tools and the authority to do that. If you only want to build, this is the wrong seat.</p></details>
-      <details><summary>Why is your code public? Is that not a risk?</summary><p>The website is served straight from the repository, so the pages are public by necessity. Client data is the opposite &mdash; it never goes near the code, it lives in a private sheet behind per-client tokens, and the rule is written into the repository's own notes. Keeping those two things apart is one of the first disciplines you would learn.</p></details>
-      <details><summary>I am employed. Will my current employer find out?</summary><p>No. The form goes to the Branch Manager's own address, not to a shared branch inbox, and he is the only person who reads it. We take that seriously because we ask for the same discretion from practising advisors on our other recruiting page.</p></details>
-      <details><summary>What about pay?</summary><p>Discussed openly on the call, once we both know the job is the right one. We will not print a figure here and we will not haggle at the end &mdash; you will hear it plainly before you ever have to decide anything.</p></details>
-      <details><summary>Where is it, and are the hours fixed?</summary><p>The branch is in Chaguanas, Central Trinidad, and this is a seat in the branch &mdash; the admin is physical as well as digital. Hours are the branch's working day; the specifics are part of the conversation.</p></details>
-      <details><summary>What if I do the GitHub issue and you say no?</summary><p>You will have read a real production codebase and written a clear technical issue about it, in public, with your name on it. That is a genuinely useful thing to have done either way, and we will tell you plainly why rather than leaving you guessing.</p></details>
-    </div>
-  </div>
-</section>
+
+
+
+</details>
 
 <footer>
   <div class="wrap">
@@ -1367,12 +1293,12 @@ footer .ic{width:16px;height:16px}
     <span style="display:flex;flex-wrap:wrap;gap:0 1.25rem">
       <a href="https://github.com/RickyRampersad/RickyRampersadTermLIfe" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-git"/></svg>Our code</a>
       <a href="mailto:Ricky.Rampersad@myguardiangroup.com"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Ricky.Rampersad@myguardiangroup.com</a>
-      <a href="tel:+18686785821"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>678-5821</a>
+      <a href="https://wa.me/18684357868"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>HELP 868 on WhatsApp</a>
     </span>
   </div>
 </footer>
 
-<div class="sticky"><a class="btn btn-1" href="#apply">Apply &mdash; 15 minutes</a></div>
+<div class="sticky"><a class="btn btn-1" href="https://wa.me/18684357868?text=Hi%20HELP%20868.%20JOBS%3A%20I%20would%20like%20to%20apply%20for%20the%20Personal%20Assistant%20job.">Apply on WhatsApp</a></div>
 
 <script>
 (function(){
@@ -1488,506 +1414,95 @@ footer .ic{width:16px;height:16px}
     ta.addEventListener('input',up); up();
   });
 
-/* ── the form that is the interview ─────────────────────────────────────
-     Twelve faults are planted in the sheet. `where` is what the candidate is
-     told they marked — the PLACE, never the fault, because naming the fault
-     turns a judgement into a quiz with the answers printed. `why` is the
-     branch's own note and goes only to the Branch Manager, in the e-mail. */
+/* ── the test: five first-morning situations ──────────────────────────
+     6 December 2026. Each answer is a pick, A to D, plus an optional line on
+     why. No answer is marked right on the page: the picks and the reasons go
+     to the Branch Manager with the application. window.__rrbFix keeps the old
+     name because the application reads it. */
   (function(){
-    var FIXES={
-      date:   {where:'The date field',
-               why:'No format. 03/04/26 is two different dates depending on who is reading it.'},
-      name3:  {where:'Client name (line 2)',
-               why:'The client is asked for three times on one form (2, 7, 10).'},
-      name3b: {where:'Name of client (line 7)',
-               why:'The second of three times the same client is asked for.'},
-      name3c: {where:'Client (line 10)',
-               why:'The third of three times the same client is asked for.'},
-      policy: {where:'The policy number',
-               why:'Two different formats in its own example, and nothing checks either.'},
-      dept:   {where:'Department to receive',
-               why:'Free text. The branch had 25 departments typed about 90 ways before this was a list.'},
-      onefm:  {where:'Documents enclosed',
-               why:'One form per document. Six documents is six forms, six signatures, six scans.'},
-      total:  {where:'The amounts',
-               why:'The total is added up by hand and nothing checks it against the three lines above.'},
-      reason: {where:'The reason box',
-               why:'A line and a half to explain a payment, so nobody explains it.'},
-      receipt:{where:'Receipt attached? YES / NO',
-               why:'Asks whether a receipt is attached instead of taking the receipt.'},
-      print:  {where:'The signature line',
-               why:'Print, sign, scan, e-mail. A form that is digital until the one step that matters.'},
-      mistake:{where:'"Complete a new form"',
-               why:'A correction means starting again, so people overwrite it in pen instead.'},
-      nocopy: {where:'"No copy will be sent to you"',
-               why:'The person who filled it in has no record that they did.'},
-      office: {where:'The office-use block',
-               why:'"Office use only" on a sheet anybody can type into. It is not a control, it is a hope.'}
-    };
-    var TOTAL=12;  /* distinct faults; the three name fields count once */
-  
-    var grid=document.getElementById('fixgrid'); if(!grid) return;
-    grid.hidden=false;
-  
-    var listEl=document.getElementById('mList'), nEl=document.getElementById('mN'),
-        hintEl=document.getElementById('mHint'), sendBtn=document.getElementById('mSend'),
-        footEl=document.getElementById('mFoot'), elseBtn=document.getElementById('mElse'),
-        elseBox=document.getElementById('mElseBox'), elseT=document.getElementById('mElseT');
-    var spots=[].slice.call(grid.querySelectorAll('.spot'));
-    var toast=document.getElementById('mToast'), toastT=0;
-    function say(msg){
-      if(!toast)return;
-      toast.textContent=msg; toast.classList.add('on');
-      clearTimeout(toastT); toastT=setTimeout(function(){toast.classList.remove('on')},1700);
-    }
-    var order=[], notes={};
-  
-    function save(){
-      try{
-        sessionStorage.setItem('rrbFixFound',order.join(','));
-        sessionStorage.setItem('rrbFixNotes',JSON.stringify(notes));
-        sessionStorage.setItem('rrbFixElse',elseT?elseT.value:'');
-      }catch(x){}
-    }
-    function load(){
-      try{
-        var f=sessionStorage.getItem('rrbFixFound');
-        if(f)order=f.split(',').filter(Boolean);
-        var n=sessionStorage.getItem('rrbFixNotes'); if(n)notes=JSON.parse(n)||{};
-        var e=sessionStorage.getItem('rrbFixElse'); if(e&&elseT){elseT.value=e;elseBox.hidden=false}
-      }catch(x){}
-    }
-  
-    /* The three client-name fields are one fault. Marking any of them is the
-       insight; marking all three is not three times the insight. */
-    function distinct(keys){
-      var seen={},n=0;
-      keys.forEach(function(k){
-        var g=(k==='name3'||k==='name3b'||k==='name3c')?'name':k;
-        if(!seen[g]){seen[g]=1;n++}
-      });
-      return n;
-    }
-  
-    function draw(){
-      spots.forEach(function(s){
-        var i=order.indexOf(s.dataset.f);
-        s.setAttribute('aria-pressed',i>=0?'true':'false');
-        if(i>=0)s.dataset.n=String(i+1); else s.removeAttribute('data-n');
-      });
-      listEl.innerHTML='';
-      order.forEach(function(k,i){
-        var f=FIXES[k]||{where:k};
-        var li=document.createElement('li');
-        var t=document.createElement('div'); t.className='mt';
-        var b=document.createElement('b'); b.textContent=(i+1)+'. '+f.where;
-        var x=document.createElement('button'); x.type='button'; x.className='mx';
-        x.textContent='remove'; x.setAttribute('aria-label','Remove the mark on '+f.where);
-        x.addEventListener('click',function(){
-          order=order.filter(function(j){return j!==k}); delete notes[k]; draw(); save();
-        });
-        t.appendChild(b); t.appendChild(x); li.appendChild(t);
-        var ta=document.createElement('textarea'); ta.rows=2; ta.maxLength=300;
-        ta.placeholder='What is wrong with it? (optional)';
-        ta.value=notes[k]||'';
-        ta.setAttribute('aria-label','What is wrong with '+f.where);
-        ta.addEventListener('input',function(){notes[k]=ta.value;save()});
-        li.appendChild(ta);
-        listEl.appendChild(li);
-      });
-  
-      var n=distinct(order);
-      if(!n){ nEl.textContent='Nothing marked yet'; hintEl.textContent='Tap any part of the form.'; }
-      else {
-        nEl.textContent='You have marked '+n+(n===1?' thing':' things');
-        /* never "n of 12": the count of what is there is the answer sheet */
-        hintEl.textContent=n<3?'Keep going. There is more than that.'
-              :n<6?'Good. Most people stop about here.'
-              :'That is more than most. Send it.';
-      }
-      var any=order.length>0||(elseT&&elseT.value.trim());
-      sendBtn.hidden=!any; footEl.hidden=!any;
-    }
-  
-    spots.forEach(function(s){
-      s.addEventListener('click',function(){
-        var k=s.dataset.f, i=order.indexOf(k), had=distinct(order);
-        if(i>=0)order.splice(i,1); else order.push(k);
-        draw(); save();
-        var n=distinct(order);
-        say(i>=0 ? 'Unmarked' : (n>had ? 'Marked \u2014 '+n+(n===1?' thing':' things')
-                                       : 'Already marked on another line'));
-      });
-    });
-  
-    if(elseBtn)elseBtn.addEventListener('click',function(){
-      elseBox.hidden=!elseBox.hidden;
-      if(!elseBox.hidden&&elseT)elseT.focus();
-    });
-    if(elseT)elseT.addEventListener('input',function(){save();draw()});
-  
-    sendBtn.addEventListener('click',function(){
-      save();
-      var ap=document.getElementById('apply');
-      if(ap)ap.scrollIntoView({behavior:(window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'),block:'start'});
-    });
-  
-    /* what the Branch Manager reads: what they found, in their order, with the
-       branch's own note on each so he does not have to hold twelve faults in
-       his head, and anything they found that was never planted. */
+    var SHORT={"client": "Upset client, payment showing overdue", "gmail": "Agent wants client details to his Gmail", "two": "Two urgent jobs at once", "late": "A promise for today will not be met", "repeat": "The same mistake every week"};
+    var OPTS={"client": ["Look up the payment, then reply with what you found and when it will be put right.", "Reply kindly that Mr Rampersad is in a meeting until 11 and will call them himself as soon as he is out.", "Forward the e-mail to the client’s agent to handle.", "Tell them the letter goes out automatically and they can ignore it."], "gmail": ["Send it: he is the client’s agent and he needs it today to help them.", "Send only the policy number and nothing else.", "Send it to his work e-mail instead, never a personal one.", "Leave it until Mr Rampersad is free and can decide."], "two": ["Do whichever one came in first.", "Ask the two of them to agree between themselves which comes first.", "Work on both at the same time and get each one as far along as you possibly can before the deadlines.", "Report first. Tell Sales Support the document will be ready by 11:30."], "late": ["Finish it first thing tomorrow morning, before anything else; one day will not make much difference.", "Pass it to a colleague who has less on today.", "Tell the person now, give a new time, and keep to it.", "Send what you have so far and say it is done."], "repeat": ["Tell Mr Rampersad about it.", "Correct it by hand each week before it goes out; it only takes about ten minutes and nobody sees it.", "Leave it: it was there before you came.", "Find out why it happens and fix the sheet so it cannot."]};
+    var KEYS=Object.keys(SHORT), TOTAL=KEYS.length, KEY='rrbTray';
+    var box=document.getElementById('tqs'); if(!box) return;
+    var nEl=document.getElementById('tqN');
+    function pick(k){var r=box.querySelector('input[name="tq_'+k+'"]:checked');return r?r.value:''}
+    function why(k){var w=box.querySelector('[data-why="'+k+'"]');return w?w.value.trim():''}
+    function count(){return KEYS.filter(function(k){return pick(k)}).length}
+    function save(){try{var o={};KEYS.forEach(function(k){o[k]=[pick(k),why(k)]});sessionStorage.setItem(KEY,JSON.stringify(o))}catch(x){}}
+    function load(){try{var o=JSON.parse(sessionStorage.getItem(KEY)||'{}');KEYS.forEach(function(k){var v=o[k]||[];
+      if(v[0]){var r=box.querySelector('input[name="tq_'+k+'"][value="'+v[0]+'"]');if(r)r.checked=true}
+      if(v[1]){var w=box.querySelector('[data-why="'+k+'"]');if(w)w.value=v[1]}})}catch(x){}}
+    function draw(){var n=count();nEl.textContent=n+' of '+TOTAL+' answered'+(n===TOTAL?'. Thank you.':'');var bar=document.getElementById('tqBar');if(bar)bar.style.scale=(n/TOTAL)+' 1'}
+    box.addEventListener('change',function(){save();draw()});
+    box.addEventListener('input',save);
     window.__rrbFix=function(){
-      var found=order.map(function(k){
-        var f=FIXES[k]||{where:k,why:''};
-        return f.where+(notes[k]?' — "'+notes[k].trim()+'"':'')+'  ['+f.why+']';
+      var found=[],missed=[];
+      KEYS.forEach(function(k,i){
+        var p=pick(k);
+        if(!p){missed.push(SHORT[k]);return}
+        var w=why(k);
+        found.push((i+1)+'. '+SHORT[k]+': '+p+', "'+OPTS[k]['ABCD'.indexOf(p)]+'"'+(w?' Why: "'+w+'"':''));
       });
-      var missed=Object.keys(FIXES).filter(function(k){
-        return order.indexOf(k)<0 && k!=='name3b' && k!=='name3c';
-      }).map(function(k){return FIXES[k].where});
-      return {
-        n:distinct(order), total:TOTAL,
-        found:found.join('\n'),
-        missed:missed.join('; '),
-        other:(elseT&&elseT.value.trim())||''
-      };
+      return {n:found.length,total:TOTAL,found:found.join('\n'),missed:missed.join('; '),other:''};
     };
-  
     load(); draw();
   })();
 
-  /* ════════════════════ the form ════════════════════
-     Posts q.quote to the Service Questionnaire deployment with form key
-     'admin', the same road every branch form takes. text/plain, so Apps
-     Script never gets a CORS preflight it cannot answer. If the backend does
-     not answer inside 12 seconds the reference is still shown and the mail
-     app opens with the same answers — nothing is lost to a bad minute of
-     signal. */
-  (function(){
-    var API='https://script.google.com/macros/s/AKfycbxyyMDTSrkJsA1uy5l_iXrNfvjc6XIZ2Eyb-qH03Rm1eBpVoi3WgRtt603brdlFavhz-w/exec';
-    var TO='Ricky.Rampersad@myguardiangroup.com';
-    var f=d.getElementById('jf'), done=d.getElementById('jDone'),
-        err=d.getElementById('jErr'), btn=d.getElementById('jSend'),
-        rev=d.getElementById('jRev'), cvIn=d.getElementById('jCv'),
-        cvNote=d.getElementById('jCvNote'), cvLater=d.getElementById('jCvLater');
-    if(!f)return;
-    var MAXB=6*1024*1024, OKEXT=/\.(pdf|docx?)$/i;
-    function hasCv(){return !!(cvIn&&cvIn.files&&cvIn.files.length)}
-    /* The upload only works once the backend can keep the file. Until its
-       ping says cv:1, the page asks for the CV by e-mail instead: from 19 to
-       26 Nov 2026 every CV attached here was thrown away by a backend that
-       did not know about it, and applicants were told so only after sending.
-       A ping that does not answer leaves the upload as it is. */
-    var CVMODE='upload';
-    function cvEmailMode(){
-      if(CVMODE==='email'||!cvIn)return;
-      CVMODE='email';
-      try{cvIn.value=''}catch(e){}
-      var box=cvIn.closest('div'); if(box)box.hidden=true;
-      if(cvLater){cvLater.checked=true; var lab=cvLater.closest('label'); if(lab)lab.hidden=true}
-      var sec=cvIn.closest('[data-sec]'), hint=sec&&sec.querySelector('.hint');
-      if(hint)hint.innerHTML='<b>Send your CV by e-mail, not here.</b> Once you press Send you will get a reference. E-mail your CV (PDF or Word) to <b>support@rickyrampersadbranch.com</b> with that reference in the subject, and it joins your answers. Only Mr Rampersad reads it.';
-      tick();
-    }
-    try{
-      var pc=('AbortController' in window)?new AbortController():null,
-          pt=setTimeout(function(){if(pc)pc.abort()},8000);
-      fetch(API+'?action=q.ping',{signal:pc?pc.signal:undefined})
-        .then(function(r){return r.json()})
-        .then(function(x){clearTimeout(pt);if(x&&x.ok&&x.cv!==1)cvEmailMode()})
-        .catch(function(){clearTimeout(pt)});
-    }catch(e){}
-    if(cvIn)cvIn.addEventListener('change',function(){
-      var fl=cvIn.files&&cvIn.files[0];
-      if(!fl){cvNote.textContent='Nothing attached yet.';return}
-      if(!OKEXT.test(fl.name)){cvNote.textContent='That is not a PDF or a Word document. Try again.';cvIn.value='';tick();return}
-      if(fl.size>MAXB){cvNote.textContent='That file is over 6 MB. A smaller copy, please.';cvIn.value='';tick();return}
-      cvNote.textContent=fl.name+' \u2014 '+(fl.size/1048576).toFixed(1)+' MB, ready to go.';
-      if(cvLater)cvLater.checked=false;
-    });
-    function readCv(){
-      return new Promise(function(res){
-        var fl=cvIn&&cvIn.files&&cvIn.files[0];
-        if(!fl)return res(null);
-        var r=new FileReader();
-        r.onload=function(){res({name:fl.name,type:fl.type||(/\.pdf$/i.test(fl.name)?'application/pdf':/\.docx$/i.test(fl.name)?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/msword'),data:String(r.result||'')})};
-        r.onerror=function(){res(null)};
-        r.readAsDataURL(fl);
-      });
-    }
-    /* An unchecked radio group answers NOTHING. Without the type test the
-       fallback returns the first radio in the group, so a question nobody
-       touched reads as answered: the rail opened at "4 of 18", the gate let
-       the form through, and the first option was filed as the candidate's own
-       answer. A fabricated answer is worse than a blank one. */
-    function val(n){
-      var ch=f.querySelector('[name="'+n+'"]:checked');
-      if(ch)return String(ch.value||'').trim();
-      var el=f.querySelector('[name="'+n+'"]');
-      if(!el||el.type==='radio'||el.type==='checkbox')return '';
-      return String(el.value||'').trim();
-    }
-    function localRef(){var t=new Date(),p=function(n){return(n<10?'0':'')+n};
-      return 'QB-'+String(t.getFullYear()).slice(2)+p(t.getMonth()+1)+p(t.getDate())+'-'+p(t.getHours())+p(t.getMinutes())}
-    function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-    function show(ref,sent,first,when,cvState){
-      f.style.display='none';
-      done.innerHTML='<span class="eyebrow">Sent</span><h3>Thank you, '+esc(first)+'. It is with Mr Rampersad.</h3>'
-        +'<div class="ref" aria-label="'+esc(ref)+'" title="'+esc(ref)+'">'+esc(ref)+'</div>'
-        +'<p>He reads it himself, within 48 hours. If it reads like you, he will ask you for one thing you would fix here &mdash; so you may as well '
-        +'<a href="https://github.com/RickyRampersad/RickyRampersadTermLIfe" target="_blank" rel="noopener">start looking through what we have built</a> now, '
-        +'and have your answer ready. Keep the reference if you need to reach him: <a href="tel:+18686785821">678-5821</a>.</p>'
-        +(sent&&cvState==='ok'?'<p class="small">Your CV went with it.</p>':'')
-        +(sent&&cvState==='lost'?'<p class="warn">Your answers are filed, but the CV did not come through. Please e-mail it to <b>support@rickyrampersadbranch.com</b> quoting '+esc(ref)+'.</p>':'')
-        +(sent&&cvState==='later'?'<p class="warn"><b>One last step: your CV.</b> E-mail it to <a href="mailto:support@rickyrampersadbranch.com?subject='+encodeURIComponent(ref+' CV')+'">support@rickyrampersadbranch.com</a> with <b>'+esc(ref)+'</b> in the subject, so it lands with your answers.</p>':'')
-        +(sent?'':'<p class="warn">We could not reach our system just now, so your mail app has opened with the same answers addressed to him. Press send there, and attach your CV to that e-mail.</p>');
-      done.classList.add('on');
-      done.scrollIntoView({behavior:noMotion.matches?'auto':'smooth',block:'center'});
-    }
-    function mailRoad(body,ref){
-      var t='BUILD WITH US — THE PERSONAL ASSISTANT\'S SEAT\nReference: '+ref+'\n\n'
-        +'Name: '+body.core.name+'\nPhone: '+body.core.phone+'\nE-mail: '+body.core.email+'\n\n';
-      body.fields.forEach(function(x){if(x.value)t+=x.label+':\n'+x.value+'\n\n'});
-      t+='(Please attach your CV to this e-mail.)\n';
-      location.href='mailto:'+TO+'?subject='+encodeURIComponent('Build with us — '+ref)+'&body='+encodeURIComponent(t);
-    }
-    /* ── the progress rail: moves on input, never on scroll, and a section
-          ticks only when everything it needs is really filled in ── */
-    var REQ=['name','phone','email','town','travel','exp','emp_co','emp_role','emp_dates',
-             'emp_changed','edu','pay_now','pay_want','start','w_built','w_slim','w_cv','cv','when'];
-    var rail=d.getElementById('rail'), railN=d.getElementById('railN'),
-        railI=d.getElementById('railI'), railS=d.getElementById('railS');
-    /* reads MIN and FMT, so the rail can never say "ready to send" about an
-       answer the gate is going to refuse. That disagreement was the bug. */
-    function filled(n){
-      if(n==='cv')return hasCv()||!!(cvLater&&cvLater.checked);
-      var v=val(n);
-      return MIN[n]?v.length>=MIN[n]:FMT[n]?FMT[n].test(v):!!v}
-    function tick(){
-      var n=0; REQ.forEach(function(k){if(filled(k))n++});
-      var pc=Math.round(n/REQ.length*100);
-      if(railI)railI.style.width=pc+'%';
-      if(railN)railN.textContent=n+' of '+REQ.length+' answered';
-      if(rail){rail.setAttribute('aria-valuenow',String(pc));rail.classList.toggle('full',n===REQ.length)}
-      if(railS)railS.textContent=n===REQ.length?'ready to send':n>REQ.length/2?'nearly there':'about 15 minutes';
-      /* A section with nothing required would otherwise never tick, which
-         reads as broken rather than optional — so it ticks once everything
-         required is in AND the person has actually answered something in it. */
-      [].slice.call(f.querySelectorAll('[data-sec]')).forEach(function(s){
-        var need=[].slice.call(s.querySelectorAll('[required]'))
-          .map(function(e){return e.name}).filter(function(v,i,a){return a.indexOf(v)===i});
-        var any=[].slice.call(s.querySelectorAll('input,select,textarea')).some(function(e){
-          return (e.type==='checkbox'||e.type==='radio') ? e.checked
-               : e.type==='file' ? !!(e.files&&e.files.length) : String(e.value||'').trim()!=='';
-        });
-        s.classList.toggle('secok',need.every(filled)&&any);
-      });
-    }
-    f.addEventListener('input',tick); f.addEventListener('change',tick); tick();
-
-    f.addEventListener('submit',function(e){
-      e.preventDefault();
-      var name=val('name'), phone=val('phone'), email=val('email');
-
-      /* Every check names the field it is about, in the order the questions
-         are asked, so whatever refuses the form can always be scrolled to.
-         Before this the gate returned a sentence and the scroll asked the
-         RAIL which field was empty — and for a too-short answer, a letter in
-         the phone or a malformed e-mail the rail had no complaint, so the
-         page refused and did not move. See MIN at the top of this script.
-
-         A length rule says what is wrong rather than repeating the question:
-         somebody who has just written a line reads the question again as the
-         page being broken. */
-      function tooShort(n,ask){
-        var v=val(n), m=MIN[n];
-        if(v.length>=m)return '';
-        return v?'Just a little more on this one — about '+m+' characters, and you have '+v.length+'.':ask;
-      }
-      var checks=[
-        ['name',  !name?'We need your name.':''],
-        ['phone', !FMT.phone.test(phone)?'We need a phone number he can call.':''],
-        ['email', !FMT.email.test(email)?'That e-mail address does not look right.':''],
-        ['town',  !val('town')?'Which town or area do you live in?':''],
-        ['travel',!val('travel')?'How would you get to Chaguanas?':''],
-        ['exp',   !val('exp')?'How long have you been working?':''],
-        ['emp_co',  !val('emp_co')?'Who do you work for now, or last?':''],
-        ['emp_role',!val('emp_role')?'What is, or was, your role there?':''],
-        ['emp_dates',!val('emp_dates')?'Roughly when were you there?':''],
-        ['emp_changed',tooShort('emp_changed','What is different at that job because you were there? One honest line.')],
-        ['edu',   !val('edu')?'Your highest qualification or training — whatever it is.':''],
-        ['pay_now', !val('pay_now')?'What you earn now. "Prefer not to say" is a real option.':''],
-        ['pay_want',!val('pay_want')?'What you are looking for. "Open" is a real option.':''],
-        ['start', !val('start')?'When could you start?':''],
-        ['w_built',tooShort('w_built','Tell us about one thing you built — a few honest lines is plenty, but we do need them.')],
-        ['w_slim', tooShort('w_slim','The slim-down answer is the one he reads most carefully. A few lines.')],
-        ['w_cv',   tooShort('w_cv','What do you want on your CV in two years?')],
-        ['cv',     !filled('cv')?'Attach your CV, PDF or Word up to 6 MB, or tick that you will e-mail it.':'']
-      ];
-      var bad='', badField='';
-      for(var ci=0;ci<checks.length;ci++){
-        if(checks[ci][1]){badField=checks[ci][0];bad=checks[ci][1];break}
-      }
-      err.textContent=bad; err.classList.toggle('on',!!bad);
-      if(bad){
-        var first=(badField==='cv')?cvIn:f.querySelector('[name="'+badField+'"]');
-        if(first){
-          var sec=first.closest('[data-sec]')||first;
-          sec.scrollIntoView({behavior:noMotion.matches?'auto':'smooth',block:'center'});
-          setTimeout(function(){try{first.focus({preventScroll:true})}catch(x){first.focus()}},noMotion.matches?0:320);
-        }
-        return;
-      }
-      /* The read-back. Everything above is a gate; this is a second pair of
-         eyes, and it never refuses. It runs once: if it finds anything worth
-         a look it says so, with a button to each, and "Send it as it is"
-         sends. A second press of the main button sends without asking again.
-         It is written against what the applicants of 16-19 Nov 2026 did:
-         all nine scrolled past the form at the top, several put an e-mail
-         address in the GitHub box, and the strongest answers named a tool, a
-         person and a result while the weakest named none. */
-      if(!f.dataset.reviewed){
-        var tips=review();
-        if(tips.items.length){drawReview(tips);return}
-      }
-      sendIt();
-    });
-
-    function words(n){return val(n).split(/\s+/).filter(Boolean).length}
-    /* a specific answer names something concrete: a number, a tool, a
-       system, a person or a result. "I organised things" names none. */
-    var CONCRETE=/\b(\d[\d,.]*%?|excel|sheets?|google|forms?|apps script|script|code|salesforce|crm|zapier|power automate|make\.com|chatgpt|claude|copilot|ai|website|database|system|template|report|dashboard|teams|sharepoint|quickbooks|payroll|manager|director|client|customer|staff|team|saved|reduced|cut|hours?|days?|weeks?|minutes?|automat\w*)\b/i;
-    function thin(n,minWords){var v=val(n);return v&&(words(n)<minWords||!CONCRETE.test(v))}
-    function review(){
-      var fx=(typeof window.__rrbFix==='function')?window.__rrbFix():{n:0,total:12};
-      var items=[], good=[];
-      if(!fx.n)items.push({k:'fix',t:'<b>You have not marked the form at the top of the page.</b> It is the first thing Mr Rampersad reads: spot what is wrong with a real branch form. About two minutes.',b:'Take me there'});
-      else good.push('you found '+fx.n+' of '+fx.total+' on the form');
-      if(thin('w_built',25))items.push({k:'w_built',t:'<b>"One thing you built"</b> reads short or general. Name the tool, who used it, and what changed because of it.',b:'Add to it'});
-      if(thin('w_slim',25))items.push({k:'w_slim',t:'<b>The slim-down answer</b> is the one he reads most carefully. A first step you would actually take, in one or two lines, makes it yours.',b:'Add to it'});
-      if(thin('emp_changed',15))items.push({k:'emp_changed',t:'<b>"What is different there because of you"</b> could use one concrete result: something faster, fewer errors, a process that now exists.',b:'Add to it'});
-      var w3=val('w_cv');
-      if(/^(to )?(grow|growth|experience|more experience|success|be successful|improve)\b/i.test(w3)||words('w_cv')<6)
-        items.push({k:'w_cv',t:'<b>Your two-year CV line</b> is general. A skill, a qualification or a result you want to be able to name is stronger.',b:'Sharpen it'});
-      var gh=val('gh');
-      if(gh&&(/@|\s/.test(gh)))items.push({k:'gh',t:'<b>The GitHub box has an e-mail address in it.</b> It is only for a GitHub username, and it is optional. Most people leave it empty.',b:'Clear it',act:'cleargh'});
-      var link=val('link');
-      if(link&&!/^https?:\/\//i.test(link))items.push({k:'link',t:'<b>Your link</b> needs to start with https:// to open.',b:'Fix it',act:'fixlink'});
-      var tools=f.querySelectorAll('[name="tool"]:checked').length;
-      if(!tools)items.push({k:'tool',t:'<b>No tools ticked.</b> That is a real answer, but if you have used Excel, Google Forms or WhatsApp Business even once, tick it.',b:'Look again'});
-      else good.push(tools+' tool'+(tools===1?'':'s')+' ticked');
-      if(CVMODE!=='email'&&!hasCv()&&cvLater&&cvLater.checked)items.push({k:'cv',t:'<b>You will e-mail your CV.</b> If it is on this device after all, attaching it now saves you a step.',b:'Attach it'});
-      else if(hasCv())good.push('CV attached');
-      return {items:items,good:good,fx:fx};
-    }
-    var shown=[];
-    function drawReview(tips){
-      shown=tips.items.map(function(x){return x.k});
-      var first=val('name').split(' ')[0]||'';
-      rev.innerHTML='<h4 id="jRevH">Before it goes'+(first?', '+esc(first):'')+': '+tips.items.length+' thing'+(tips.items.length===1?'':'s')+' worth a second look</h4>'
-        +(tips.good.length?'<p class="good">\u2713 '+esc(tips.good.join(' \u00b7 '))+'</p>':'')
-        +'<ul>'+tips.items.map(function(x,i){return '<li><span>'+x.t+'</span><button type="button" data-i="'+i+'">'+esc(x.b)+'</button></li>'}).join('')+'</ul>'
-        +'<p class="fine">None of these stop you sending. They are what a careful reader would notice first.</p>'
-        +'<div class="acts"><button type="button" class="btn btn-1" data-send>Send it as it is</button></div>';
-      rev.hidden=false; f.dataset.reviewed='1';
-      err.textContent=''; err.classList.remove('on');
-      rev.scrollIntoView({behavior:noMotion.matches?'auto':'smooth',block:'center'});
-      setTimeout(function(){try{rev.focus({preventScroll:true})}catch(x){}},noMotion.matches?0:320);
-      [].slice.call(rev.querySelectorAll('button[data-i]')).forEach(function(b){
-        b.addEventListener('click',function(){go(tips.items[+b.getAttribute('data-i')],b)});
-      });
-      rev.querySelector('[data-send]').addEventListener('click',function(){rev.hidden=true;sendIt()});
-    }
-    function go(x,b){
-      if(x.act==='cleargh'){var g=f.querySelector('[name="gh"]');g.value='';b.closest('li').remove();tick();return}
-      if(x.act==='fixlink'){var l=f.querySelector('[name="link"]');l.value='https://'+l.value.replace(/^\/+/,'');b.closest('li').remove();return}
-      var el=x.k==='fix'?d.getElementById('fix'):x.k==='cv'?cvIn:x.k==='tool'?f.querySelector('[name="tool"]'):f.querySelector('[name="'+x.k+'"]');
-      if(!el)return;
-      (x.k==='fix'?el:(el.closest('[data-sec]')||el)).scrollIntoView({behavior:noMotion.matches?'auto':'smooth',block:x.k==='fix'?'start':'center'});
-      if(x.k!=='fix')setTimeout(function(){try{el.focus({preventScroll:true})}catch(y){el.focus()}},noMotion.matches?0:320);
-    }
-
-    function sendIt(){
-      var name=val('name'), phone=val('phone'), email=val('email');
-      if(f.dataset.sending)return;
-      f.dataset.sending='1'; var was=btn.innerHTML; btn.disabled=true; btn.textContent='Sending…';
-      var w1=val('w_built'), w2=val('w_slim'), w3=val('w_cv');
-      var when=val('when'), gh=val('gh'), link=val('link');
-      var tools=[].slice.call(f.querySelectorAll('[name="tool"]:checked')).map(function(x){return x.value}).join(', ');
-      /* what they marked on the form at the top of the page. It travels
-         whether or not they pressed "send what I found": the marks are the
-         application, and a person who scrolled past the button has still
-         told us what they noticed. */
-      /* which post brought them: every link we share carries ?from=<tag> (24 Nov 2026) */
-      var SRCW={'ig':'Instagram post','ig-story':'Instagram Story','fb':'Facebook post','fb-ad':'Facebook or Instagram boosted ad','li':'LinkedIn post','li-job':'LinkedIn job listing','li-dm':'A private LinkedIn message from Mr Rampersad','wa':'WhatsApp Status, shared by our team','group':'A Facebook job group','ref':'Referred by someone in the branch','uni':'A university or college careers office','tt':'TikTok'};
-      var from=String((new URLSearchParams(location.search)).get('from')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24);
-      var src=SRCW[from]||(from?'Tagged “'+from+'”':'Direct, or not tagged');
-      var fx=(typeof window.__rrbFix==='function')?window.__rrbFix():{n:0,total:12,found:'',missed:'',other:''};
-      var score=fx.n?(fx.n+' of '+fx.total+' found'):'did not mark the form';
-      var body={action:'q.quote',form:'admin',code:'QB',line:'Build with us',
-        title:'Personal assistant',
-        core:{name:name,email:email,phone:phone,reach:'call',when:when,agent:'',
-              notes:w1,website:val('website')},
-        fields:[
-          {section:'The form',k:'src',label:'Came from',value:src},
-          {section:'The form',k:'score',label:'What they found on the form',value:score},
-          {section:'The form',k:'fix_found',label:'In the order they found them',value:fx.found},
-          {section:'The form',k:'fix_other',label:'Something else they saw',value:fx.other},
-          {section:'The form',k:'fix_missed',label:'What they walked past',value:fx.missed},
-          {section:'Them',k:'town',label:'Where they live',value:val('town')},
-          {section:'Them',k:'travel',label:'Getting to Chaguanas',value:val('travel')},
-          {section:'Them',k:'when_talk',label:'Best time for a call',value:when},
-          {section:'Where they have worked',k:'exp',label:'Years working',value:val('exp')},
-          {section:'Where they have worked',k:'emp_co',label:'Current or most recent employer',value:val('emp_co')},
-          {section:'Where they have worked',k:'emp_role',label:'Role there',value:val('emp_role')},
-          {section:'Where they have worked',k:'emp_dates',label:'From and to',value:val('emp_dates')},
-          {section:'Where they have worked',k:'emp_changed',label:'What is different there because of them',value:val('emp_changed')},
-          {section:'Where they have worked',k:'emp2_co',label:'Employer before that',value:val('emp2_co')},
-          {section:'Where they have worked',k:'emp2_role',label:'Role there',value:val('emp2_role')},
-          {section:'Where they have worked',k:'edu',label:'Highest qualification or training',value:val('edu')},
-          {section:'Pay',k:'pay_now',label:'Earning now (monthly, TT$)',value:val('pay_now')},
-          {section:'Pay',k:'pay_want',label:'Looking for (monthly, TT$)',value:val('pay_want')},
-          {section:'Pay',k:'start',label:'Could start',value:val('start')},
-          {section:'What they can do',k:'tools',label:'Tools they have used',value:tools},
-          {section:'What they can do',k:'self_taught',label:'Something they taught themselves',value:val('self_taught')},
-          {section:'In their own words',k:'w_built',label:'One thing they built that nobody asked for',value:w1},
-          {section:'In their own words',k:'w_slim',label:'The slim-down: how they would halve it',value:w2},
-          {section:'In their own words',k:'w_cv',label:'What they want on their CV in two years',value:w3},
-          {section:'Last things',k:'link',label:'A link to something they made',value:link},
-          {section:'Last things',k:'gh',label:'GitHub username',value:gh},
-          {section:'Last things',k:'heard',label:'Where they saw it',value:val('heard')},
-          {section:'Last things',k:'cv_later',label:'CV',value:(!hasCv()&&cvLater&&cvLater.checked)?'Not attached: they will e-mail it quoting the reference':''},
-          {section:'The form',k:'review',label:'Sent after the read-back with',value:(shown.length?shown.map(function(k){return {fix:'the form not marked',w_built:'a short "one thing you built"',w_slim:'a short slim-down answer',emp_changed:'a short "what is different"',w_cv:'a general two-year line',gh:'an e-mail in the GitHub box',link:'a link with no https',tool:'no tools ticked',cv:'the CV to follow by e-mail'}[k]||k}).filter(function(k){return k}).join('; '):'')}
-        ],
-        page:location.pathname+(from?'?from='+from:''),
-        ref_from:from,
-        at:new Date().toISOString()};
-      var ref='', sent=false, first=name.split(' ')[0], cvBack=false;
-      readCv().then(function(cv){
-        body.cv=cv;
-        function finish(){f.dataset.sending='';btn.disabled=false;btn.innerHTML=was;
-          if(!ref)ref=localRef();
-          show(ref,sent,first,when,cv?(cvBack?'ok':'lost'):(cvLater&&cvLater.checked?'later':''));
-          if(!sent)setTimeout(function(){mailRoad(body,ref)},60)}
-        /* a CV adds up to 8 MB of text to the post, so it gets longer */
-        var ac=('AbortController' in window)?new AbortController():null,
-            to=setTimeout(function(){if(ac)ac.abort()},cv?40000:12000);
-        fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-          body:JSON.stringify(body),signal:ac?ac.signal:undefined})
-          .then(function(r){return r.json().catch(function(){return{}})})
-          .then(function(x){sent=!!(x&&x.ok!==false&&x.ref);ref=(x&&x.ref)||'';cvBack=!!(x&&x.cv)})
-          .catch(function(){sent=false})
-          .then(function(){clearTimeout(to);finish()});
-      });
-    }
-    /* Enter moves on rather than sending: on a form this long a stray Enter
-       halfway down is a submission nobody meant. */
-    f.addEventListener('keydown',function(e){
-      if(e.key!=='Enter'||e.target.tagName==='TEXTAREA'||e.target.type==='submit')return;
-      e.preventDefault();
-      var fs=[].slice.call(f.querySelectorAll('input:not([type=radio]):not([tabindex="-1"]),textarea')),
-          k=fs.indexOf(e.target);
-      if(k>-1&&fs[k+1])fs[k+1].focus(); else btn.focus();
-    });
-  })();
+  /* ══ the short backup form, 13 December 2026 ══
+     Ricky chose WhatsApp as the front door, a short backup form for anyone
+     without it, and the CV only from shortlisted applicants. Same road as
+     before: q.quote, form key 'admin', so Quotes.gs needs no paste. The
+     backend still requires an e-mail address, which is why it is asked. */
+  var API='https://script.google.com/macros/s/AKfycbxyyMDTSrkJsA1uy5l_iXrNfvjc6XIZ2Eyb-qH03Rm1eBpVoi3WgRtt603brdlFavhz-w/exec';
+  var TO='Ricky.Rampersad@myguardiangroup.com';
+  var f=d.getElementById('psf'), done=d.getElementById('pDone'), err=d.getElementById('pErr'), btn=d.getElementById('pSend');
+  if(!f)return;
+  var FMT2={phone:/^[+\d][\d\s().-]{6,}$/,email:/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/};
+  function val(n){var ch=f.querySelector('[name="'+n+'"]:checked');if(ch)return String(ch.value||'').trim();
+    var el=f.querySelector('[name="'+n+'"]');if(!el||el.type==='radio')return '';return String(el.value||'').trim()}
+  function esc(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function localRef(){var t=new Date(),p=function(n){return(n<10?'0':'')+n};
+    return 'QB-'+String(t.getFullYear()).slice(2)+p(t.getMonth()+1)+p(t.getDate())+'-'+p(t.getHours())+p(t.getMinutes())}
+  function show(ref,sent,first,body){
+    f.style.display='none';
+    done.innerHTML='<span class="eyebrow">Sent</span><h3>Thank you, '+esc(first)+'. Mr Rampersad has your details.</h3>'
+      +'<div class="ref" aria-label="'+esc(ref)+'">'+esc(ref)+'</div>'
+      +'<p>He reads every application himself, within two working days, and calls you in the '+esc(body.core.when.toLowerCase())+' if it is a fit. No CV is needed now; he will ask for it if you are shortlisted.</p>'
+      +(!sent?'<p class="warn">We could not reach our system just now, so your mail app has opened with the same details addressed to him. Press send there.</p>':'');
+    done.classList.add('on');
+    done.scrollIntoView({behavior:noMotion.matches?'auto':'smooth',block:'center'});
+  }
+  function mailRoad(body,ref){
+    var t='PERSONAL ASSISTANT (short form)\nReference: '+ref+'\n\nName: '+body.core.name+'\nPhone: '+body.core.phone+'\nE-mail: '+body.core.email+'\nBest time for a call: '+body.core.when+'\n';
+    location.href='mailto:'+TO+'?subject='+encodeURIComponent('Personal Assistant — '+ref)+'&body='+encodeURIComponent(t);
+  }
+  f.addEventListener('submit',function(e){
+    e.preventDefault(); err.textContent='';
+    var name=val('name'), phone=val('phone'), email=val('email'), bad=null;
+    if(!name)bad=['pName','Please give your name.'];
+    else if(!FMT2.phone.test(phone))bad=['pPhone','Please give a phone number we can call.'];
+    else if(!FMT2.email.test(email))bad=['pMail','Please check your e-mail address.'];
+    if(bad){err.textContent=bad[1];var el=d.getElementById(bad[0]);try{el.focus()}catch(x){}return}
+    if(f.dataset.sending)return;
+    f.dataset.sending='1'; var was=btn.innerHTML; btn.disabled=true; btn.textContent='Sending…';
+    var from=String((new URLSearchParams(location.search)).get('from')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24);
+    var body={action:'q.quote',form:'admin',code:'QB',line:'Build with us',title:'Personal Assistant',
+      core:{name:name,email:email,phone:phone,reach:'call',when:val('when'),agent:'',notes:'',website:val('website')},
+      fields:[
+        {section:'At a glance',k:'src',label:'Came from',value:from?'Tagged “'+from+'”':'Direct, or not tagged'},
+        {section:'At a glance',k:'score',label:'Route',value:'Short backup form (no WhatsApp). Call to screen; ask for the CV if shortlisted.'},
+        {section:'Them',k:'when_talk',label:'Best time for a call',value:val('when')}
+      ],
+      page:location.pathname+(from?'?from='+from:''),ref_from:from,at:new Date().toISOString()};
+    var ref='', sent=false, first=name.split(' ')[0];
+    var ac=('AbortController' in window)?new AbortController():null, to=setTimeout(function(){if(ac)ac.abort()},20000);
+    fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ac?ac.signal:undefined})
+      .then(function(r){return r.json().catch(function(){return{}})})
+      .then(function(x){sent=!!(x&&x.ok!==false&&x.ref);ref=(x&&x.ref)||''})
+      .catch(function(){sent=false})
+      .then(function(){clearTimeout(to);f.dataset.sending='';btn.disabled=false;btn.innerHTML=was;
+        if(!ref)ref=localRef(); show(ref,sent,first,body); if(!sent)setTimeout(function(){mailRoad(body,ref)},60)});
+  });
 })();
 </script>
 
@@ -1996,6 +1511,35 @@ footer .ic{width:16px;height:16px}
 (function(){var u='https://script.google.com/macros/s/AKfycbzL03on4sbwsbXd26RvV3cR_OxzGxf2058IJhMiQsMTA74bslyS_HXsmhCEeiSoho4F/exec';if(u.indexOf('http')!==0)return;try{
 (new Image()).src=u+'?p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent((document.referrer||'').slice(0,200))+'&z='+Date.now();
 }catch(e){}})();
+</script>
+
+<script>
+/* the step guide and the folded story (6 Dec 2026) */
+(function(){
+  var d=document, tb=d.querySelector('.topbar');
+  function tbh(){if(tb)d.documentElement.style.setProperty('--tbh',tb.offsetHeight+'px')}
+  tbh(); addEventListener('resize',tbh);
+  var story=d.getElementById('story');
+  function openFor(hash){
+    if(!story||!hash||hash.length<2)return;
+    var el; try{el=d.querySelector(hash)}catch(e){return}
+    if(el&&story.contains(el)&&el!==story&&!story.open){story.open=true;setTimeout(function(){el.scrollIntoView({block:'start'})},30)}
+  }
+  d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)openFor(a.getAttribute('href'))});
+  addEventListener('hashchange',function(){openFor(location.hash)});
+  openFor(location.hash);
+  var steps=[].slice.call(d.querySelectorAll('.stp')), lines=[].slice.call(d.querySelectorAll('.stp-line'));
+  var targets=steps.map(function(s){return d.querySelector(s.getAttribute('href'))});
+  function mark(){
+    var y=(tb?tb.offsetHeight:64)+80, idx=0;
+    targets.forEach(function(t,i){if(t&&t.getBoundingClientRect().top<=y+120)idx=i});
+    if(story&&story.getBoundingClientRect().top<y)idx=targets.length-1;
+    steps.forEach(function(s,i){s.classList.toggle('on',i===idx);s.classList.toggle('done',i<idx);if(i===idx)s.setAttribute('aria-current','step');else s.removeAttribute('aria-current')});
+    lines.forEach(function(l,i){l.classList.toggle('done',i<idx)});
+  }
+  var tick=false; addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(function(){tick=false;mark()})}},{passive:true});
+  mark();
+})();
 </script>
 </body>
 </html>

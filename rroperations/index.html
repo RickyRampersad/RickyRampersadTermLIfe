@@ -517,7 +517,7 @@
   $('lockForm').addEventListener('submit', function (e) {
     e.preventDefault(); $('lockErr').textContent = ''; $('lockBtn').disabled = true; $('lockBtn').textContent = 'Signing in…';
     api('lb.login', { agentNo: $('no').value.trim(), code: $('pw').value })
-      .then(function (s) { store.set(s); $('pw').value = ''; show(s); })
+      .then(function (s) { store.set(s); $('pw').value = ''; if (afterSignIn()) return; show(s); })
       .catch(function (err) { $('lockErr').textContent = /fetch/i.test(err.message) ? 'Could not reach the branch. Check your connection.' : err.message; })
       .then(function () { $('lockBtn').disabled = false; $('lockBtn').textContent = 'Sign in'; });
   });
@@ -528,7 +528,7 @@
   $('codeForm').addEventListener('submit', function (e) {
     e.preventDefault(); $('codeErr').textContent = ''; $('codeBtn').disabled = true; $('codeBtn').textContent = 'Signing in…';
     api('login', { code: $('code').value.trim() })
-      .then(function (s) { store.set(s); $('code').value = ''; show(s); })
+      .then(function (s) { store.set(s); $('code').value = ''; if (afterSignIn()) return; show(s); })
       .catch(function (err) { $('codeErr').textContent = /fetch/i.test(err.message) ? 'Could not reach the branch. Check your connection.' : err.message; })
       .then(function () { $('codeBtn').disabled = false; $('codeBtn').textContent = 'Sign in'; });
   });
@@ -537,6 +537,12 @@
     store.del(); $('home').hidden = true; $('lock').hidden = false; $('no').value = ''; $('pw').value = ''; $('code').value = ''; $('codeForm').hidden = true; $('lockForm').hidden = false;
   });
 
+  /* 10 Dec 2026: My day sends an ended sign-in here with ?next=myday; once signed in, straight back to My day. */
+  function afterSignIn() {
+    var n = ''; try { n = new URLSearchParams(location.search).get('next') || ''; } catch (e) {}
+    if (n === 'myday') { location.replace('/myworkday/?app=1'); return true; }
+    return false;
+  }
   /* A saved sign-in opens at once, then is checked. */
   var s = store.get();
   if (s && s.token) {

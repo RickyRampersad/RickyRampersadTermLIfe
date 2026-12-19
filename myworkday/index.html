@@ -1294,7 +1294,21 @@
     $("asat").textContent = (cached ? "As at " : "Updated ") + (m.at || "") + (cached ? " · updating…" : "");
   }
 
+  // 10 Dec 2026, Prem 5:54am: "Keep getting this message since 5:30am. Cannot log in to start my day." The branch app's
+  // sign-in lasts 12 hours, so yesterday's had ended, and My day kept sending it: "Try again" could never work. Now an
+  // ended app sign-in is dropped from this device; the e-mail's link is used if this device has one, and otherwise the
+  // page sends them to sign in again, which brings them back to My day.
+  function appEnded(msg) {
+    if (!OPS || !/sign-in has ended/i.test(String(msg || ""))) return false;
+    try { localStorage.removeItem("rrb-ops-session"); } catch (e) {}
+    var last = store.get("wd_link");
+    if (last && last.p && last.k) { OPS = ""; P = last.p; K = last.k; WHO = P + (AS ? "_as_" + AS : ""); load(); return true; }
+    notice('Your branch app sign-in ended overnight (it lasts 12 hours). <a href="/rroperations/?next=myday"><b>Sign in again</b></a> with your agent number and password, then tap <b>My day</b>.', true);
+    $("of").textContent = "Sign in again"; $("main").innerHTML = '<div class="card"><a class="btn go" href="/rroperations/?next=myday">Sign in again</a></div>';
+    return true;
+  }
   function fail(msg) {
+    if (appEnded(msg)) return;
     if (M) { notice(esc(msg) + ' <a href="#" id="again">Try again</a>', true); $("asat").textContent = "As at " + (M.at || ""); }
     else {
       // 28 Oct 2026: Azariah, 8:04, "Still trying to get into my day": the day would not open, so she could not check in, and the
@@ -1390,7 +1404,7 @@
     fetch(TRACKER, { method: "POST", body: body, redirect: "follow" })
       .then(function (r) { return r.json(); })
       .then(function (m) {
-        if (!m || !m.ok) { b.disabled = false; b.textContent = "Check in and start my day"; toast((m && m.error) || "That did not record. Try again."); return; }
+        if (!m || !m.ok) { if (appEnded(m && m.error)) return; b.disabled = false; b.textContent = "Check in and start my day"; toast((m && m.error) || "That did not record. Try again."); return; }
         store.set("wd_day_" + WHO, { day: m.day, m: m }); draw(m, false);
         toast(m.checkedIn && m.checkedIn.first === false ? "You were already in at " + m.checkedIn.at : "Checked in at " + (m.checkedIn ? m.checkedIn.at : m.at) + ". Have a good day.");
       })

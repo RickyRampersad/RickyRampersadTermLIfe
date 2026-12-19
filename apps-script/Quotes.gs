@@ -71,7 +71,22 @@ var QUOTE = {
     'critical-illness': { code: 'QC', line: 'Critical illness',  title: 'Critical illness quote' },
     'key-person':       { code: 'QK', line: 'Key person',        title: 'Key person protection quote' },
     'oas':              { code: 'QO', line: 'OAS enrolment',     title: 'OAS enrolment' },
+    /* Event insurance (10 Dec 2026): Guardian General's own Public Liability
+       Event / Short Term Coverage Request Form, filled in on the client's
+       device and attached to the team's e-mail (pdf: true) and to the
+       client's copy. The page sends it as body.pdf. */
+    'event':            { code: 'QE', line: 'Event insurance',   title: 'Event insurance request', pdf: true },
     'xpress-life':      { code: 'QX', line: 'Xpress Life',       title: 'Xpress Life application' },
+    /* /apply/life/ (Dec 2026): Guardian Flexi Term application, one question
+       per screen, with the indicative premium. A Yes to a health question
+       brings its follow-up details (condition, when, treatment, status,
+       doctor). The full residential address is asked so the team can key it.
+       docs: true lets the page send photos or PDFs of the client's ID (proof
+       of age) and proof of address; they are saved to the private Drive folder
+       QUOTE.DOCS keeps, and only the links go on the row and in the e-mail.
+       No card or account number is ever asked for. Also files the "team will
+       call you" enquiries (someone else owns or is insured). */
+    'life':             { code: 'QL', line: 'Life application',  title: 'Life cover application', docs: true, forms: true },
     /* The careers page's booking: a confidential conversation with the Branch
        Manager. It goes to him alone, never to the sales support inbox, because
        the person asking may be contracted elsewhere today. */
@@ -114,6 +129,44 @@ var QUOTE = {
       .getProperty('QUOTE_CV_FOLDER') || '').trim(); }
   },
 
+  /* Client documents (ID, proof of address) for a form whose def carries
+     docs:true. Saved to the folder in the QUOTE_DOCS_FOLDER property; if it
+     is not set, the script makes a private folder in its owner's Drive the
+     first time and remembers it. Files stay private to the owner: nothing is
+     shared, and only links go on the row and in the team e-mail. */
+  DOCS: {
+    MAX_FILES: 4,
+    MAX_BYTES: 5 * 1024 * 1024,
+    TYPES: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'image/heif': 'heif', 'application/pdf': 'pdf' },
+    KINDS: { 'id-front': 'ID (front)', 'id-back': 'ID (back)', 'address': 'Proof of address', 'other': 'Other document' },
+    FOLDER_NAME: 'Life applications - client documents',
+    FOLDER: function () {
+      var props = PropertiesService.getScriptProperties();
+      var id = (props.getProperty('QUOTE_DOCS_FOLDER') || '').trim();
+      if (id) return id;
+      var f = DriveApp.createFolder(QUOTE.DOCS.FOLDER_NAME);
+      props.setProperty('QUOTE_DOCS_FOLDER', f.getId());
+      return f.getId();
+    }
+  },
+
+  /* Guardian's own forms, filled in on the client's device from their
+     answers (16 Dec 2026), for a form whose def carries forms:true. The
+     support team checks them and sends them to the client by DocuSign, so
+     they are attached to the team's e-mail, and the client gets a copy of
+     the ones they will sign. Card and account numbers are never on them:
+     the client adds those in DocuSign. Saved to the same private folder as
+     the client's documents. */
+  FILLED: {
+    MAX_FILES: 8,
+    MAX_BYTES: 3 * 1024 * 1024,
+    KINDS: { factfind: 'Confidential Fact Find V3.0', decl: 'Guardian Declaration 1', fatca: 'FATCA and CRS self-certification',
+             obm: 'Online Banking Mandate', otc: 'Credit card authorisation (first premium)', answers: 'Application answers',
+             specimen: 'Guardian Flexi Term specimen contract' },
+    ORDER: ['factfind', 'decl', 'fatca', 'obm', 'otc', 'answers', 'specimen'],
+    CLIENT: ['factfind', 'decl', 'fatca', 'obm', 'otc', 'specimen']
+  },
+
   /* The line of the summary column, per form: the two or three answers a
      person needs to see without opening the row. */
   SUMMARY: {
@@ -122,7 +175,9 @@ var QUOTE = {
     'critical-illness': ['for_whom', 'life_dob', 'life_smoke', 'sum_want'],
     'key-person':       ['biz_name', 'kp_count', 'kp_role', 'kp_why', 'sum_want'],
     'oas':              ['emp_name', 'contrib', 'pay_how'],
+    'event':            ['ev_type', 'ev_venue', 'ev_start', 'ev_guests', 'ev_limit'],
     'xpress-life':      ['for_whom', 'life_dob', 'life_smoke', 'sum_want', 'how_finish'],
+    'life':             ['cover_plan', 'cover_cover_amount', 'cover_premium', 'pay_method', 'owner', 'insured'],
     'careers':          ['who', 'when_talk', 'note'],
     /* The score first, because it is the one thing that says whether to read
        the rest now or later; then where they are, and the thing they built. */
@@ -153,6 +208,9 @@ var QUOTE = {
     apply: ['The branch opens your file under this reference straight away.',
             'A licensed agent calls you at the time you chose.',
             'Five health questions, no medical exam, and the cover is issued.'],
+    lifeapply: ['Your advisor checks your answers, your documents and Guardian\'s forms, filled in from your answers and attached here, the same working day.',
+            'Our support team sends Guardian\'s forms to you by DocuSign for your digital signature. You add your card or account number there, never by e-mail.',
+            'Guardian reviews it, any medical is booked for you, and your policy documents follow once you are accepted.'],
     join:  ['Mr Rampersad reads it himself, within two working days. Your name and your figures reach nobody else.',
             'If it reads like you, he asks you for one thing: something here you would fix, and how.',
             'Then twenty minutes on the phone — terms and pay openly — and a straight answer either way.'],
@@ -166,11 +224,14 @@ var QUOTE = {
 
   KIND: {
     'motor': 'quote', 'property': 'quote', 'critical-illness': 'quote',
-    'key-person': 'quote', 'oas': 'enrol', 'xpress-life': 'apply', 'careers': 'talk',
+    'key-person': 'quote', 'event': 'quote', 'oas': 'enrol', 'xpress-life': 'apply', 'life': 'lifeapply', 'careers': 'talk',
     'admin': 'join', 'underwriter': 'join', 'interview': 'prep'
   },
 
   BRANCH_TEL: '(868) 226-6461',
+  /* Ricky, 16 Dec 2026: life applicants are given HELP 868, not his own number. */
+  HELP_TEL: 'HELP 868, (868) 435-7868',
+  HELP_TEL_LINK: 'tel:+18684357868',
   HEADERS: ['When', 'Ref', 'Form', 'Line', 'Status', 'Assigned to', 'Name', 'E-mail',
             'Phone', 'Reach', 'Best time', 'Agent named', 'Summary', 'Answers', 'Page', 'Note',
             /* Every answer exactly as it was typed, as JSON, for the hiring board
@@ -273,6 +334,16 @@ function quoteSubmit_(body) {
   /* The CV, for the one form that takes one. In its own try and BEFORE the
      row is written: a file that will not save must never lose the
      application, so the row records what happened either way. */
+  /* The filled Guardian General form, for the one form that sends it. Kept
+     as a Blob for the two e-mails; a file that is not a real PDF or is over
+     the cap is dropped and the row says so — the answers are on the row and
+     in the e-mail either way. */
+  var pdf = null;
+  if (def.pdf && body && body.pdf) {
+    try { pdf = quoteFormPdf_(ref, body.pdf, name); row['Note'] = 'Form PDF attached'; }
+    catch (e) { quoteLog_(ref, 'pdf-failed', e); row['Note'] = 'Form PDF did not attach (' + String(e.message || e).slice(0, 80) + ') - fill the form from the answers.'; }
+  }
+
   var cv = null;
   if (def.cv && body && body.cv) {
     try { cv = quoteSaveCv_(ref, body.cv, name); }
@@ -281,20 +352,59 @@ function quoteSubmit_(body) {
                 : 'CV did not attach (' + ((cv && cv.error) || 'unknown') + ') — ask them to e-mail it.';
   }
 
+  /* Client documents, for a form that takes them. Same rule as the CV: a
+     file that will not save never loses the application; the row says so. */
+  var docs = null;
+  if (def.docs && body && body.docs && Object.prototype.toString.call(body.docs).match(/Array/) && body.docs.length) {
+    docs = quoteSaveDocs_(ref, body.docs, name);
+    var bits = docs.map(function (d) { return d.url ? d.label + ': ' + d.url : d.label + ' did not save (' + d.error + ')'; });
+    row['Note'] = (row['Note'] ? row['Note'] + ' | ' : '') + 'Documents: ' + bits.join(' | ');
+  }
+
+  /* Guardian's forms, filled in on the client's device. Same rule again:
+     a form that will not save never loses the application; the row and the
+     team e-mail say what is missing so it can be filled from the answers. */
+  var filled = null;
+  if (def.forms && body && body.forms && Object.prototype.toString.call(body.forms).match(/Array/) && body.forms.length) {
+    filled = quoteSaveForms_(ref, body.forms, name);
+    var ok = filled.filter(function (f) { return f.url; }).length;
+    row['Note'] = (row['Note'] ? row['Note'] + ' | ' : '') + 'Guardian forms: ' + ok + ' of ' + filled.length + ' filled'
+      + filled.filter(function (f) { return !f.url; }).map(function (f) { return ' | ' + f.label + ' did not save (' + f.error + ')'; }).join('');
+  } else if (def.forms && body && body.forms_expected) {
+    filled = [];
+    row['Note'] = (row['Note'] ? row['Note'] + ' | ' : '') + 'Guardian forms: none came with it - fill them from the answers.';
+  }
+
   quoteAppend_(sh, row);
 
   /* Both e-mails are in their own try. A mail that will not send must
      never lose the row that is already filed. */
   var told = { team: false, client: false };
-  try { quoteTeamMail_(ref, def, row, answers, now, cv); told.team = true; }
+  try { quoteTeamMail_(ref, def, row, answers, now, cv, pdf, docs, filled); told.team = true; }
   catch (e) { quoteLog_(ref, 'team-mail-failed', e); }
-  try { quoteClientMail_(ref, def, form, row); told.client = true; }
+  try { quoteClientMail_(ref, def, form, row, pdf, filled); told.client = true; }
   catch (e) { quoteLog_(ref, 'client-mail-failed', e); }
 
   quoteLog_(ref, 'filed', def.line + ' · ' + (told.team ? 'team told' : 'TEAM NOT TOLD')
                         + ' · ' + (told.client ? 'client told' : 'CLIENT NOT TOLD'));
 
   return { ok: true, ref: ref, emailed: told.client, cv: !!(cv && cv.url) };
+}
+
+
+/* ============================ the filled form ============================ */
+
+/** The PDF the page built, as a Blob named by the reference. Strict: a real
+ *  PDF (the %PDF header), under 2 MB, or it throws and the caller drops it. */
+function quoteFormPdf_(ref, p, who) {
+  var b64 = String((p && p.data) || '');
+  if (!b64) throw new Error('empty file');
+  if (b64.length / 4 * 3 > 2 * 1024 * 1024) throw new Error('over 2 MB');
+  var bytes = Utilities.base64Decode(b64);
+  if (bytes.length < 100 || bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46)
+    throw new Error('not a PDF');
+  var safe = String(who || 'client').replace(/[^A-Za-z0-9 .-]/g, '').slice(0, 40).trim() || 'client';
+  return Utilities.newBlob(bytes, 'application/pdf', ref + ' - Event coverage request - ' + safe + '.pdf');
 }
 
 
@@ -331,6 +441,84 @@ function quoteSaveCv_(ref, cv, who) {
   var blob = Utilities.newBlob(bytes, type, ref + ' - ' + safe + '.' + ext);
   var file = DriveApp.getFolderById(folderId).createFile(blob);
   return { name: file.getName(), url: file.getUrl() };
+}
+
+
+/* ============================ client documents ============================ */
+
+/**
+ * Save the client's documents (ID, proof of address) to the private folder
+ * and give back one { label, name, url } or { label, error } per file. Each
+ * file is checked on its own: type, size, and that the bytes look like the
+ * type claimed. One bad file never stops the others.
+ */
+function quoteSaveDocs_(ref, list, who) {
+  var out = [], folder = null;
+  var safe = String(who || 'client').replace(/[^A-Za-z0-9 .-]/g, '').slice(0, 50).trim() || 'client';
+  list.slice(0, QUOTE.DOCS.MAX_FILES).forEach(function (d, i) {
+    var label = QUOTE.DOCS.KINDS[String((d && d.kind) || '')] || QUOTE.DOCS.KINDS.other;
+    try {
+      var type = String((d && d.type) || '').toLowerCase().split(';')[0];
+      var ext = QUOTE.DOCS.TYPES[type];
+      if (!ext) throw new Error('not a photo or PDF');
+      var b64 = String((d && d.data) || '');
+      var comma = b64.indexOf(',');
+      if (b64.slice(0, 5) === 'data:' && comma > -1) b64 = b64.slice(comma + 1);
+      if (!b64) throw new Error('empty file');
+      if (b64.length / 4 * 3 > QUOTE.DOCS.MAX_BYTES) throw new Error('over 5 MB');
+      var bytes = Utilities.base64Decode(b64);
+      if (bytes.length < 100 || bytes.length > QUOTE.DOCS.MAX_BYTES) throw new Error('wrong size');
+      var b0 = bytes[0] & 255, b1 = bytes[1] & 255;
+      var looks = ext === 'pdf' ? (b0 === 0x25 && b1 === 0x50)
+                : ext === 'jpg' ? (b0 === 0xFF && b1 === 0xD8)
+                : ext === 'png' ? (b0 === 0x89 && b1 === 0x50) : true;
+      if (!looks) throw new Error('file is not what it says');
+      if (!folder) folder = DriveApp.getFolderById(QUOTE.DOCS.FOLDER());
+      var file = folder.createFile(Utilities.newBlob(bytes, type, ref + ' - ' + safe + ' - ' + label + ' ' + (i + 1) + '.' + ext));
+      out.push({ label: label, name: file.getName(), url: file.getUrl() });
+    } catch (e) {
+      quoteLog_(ref, 'doc-failed', label + ': ' + e);
+      out.push({ label: label, error: String(e.message || e).slice(0, 80) });
+    }
+  });
+  return out;
+}
+
+
+/* ============================ Guardian's filled forms ============================ */
+
+/**
+ * Save the filled Guardian forms to the private folder and give back one
+ * { kind, label, name, url, blob } or { kind, label, error } per file, in
+ * QUOTE.FILLED.ORDER. Strict: a kind on the list, a real PDF (the %PDF
+ * header), under 3 MB, one of each kind. One bad file never stops the others.
+ */
+function quoteSaveForms_(ref, list, who) {
+  var out = [], seen = {}, folder = null;
+  var safe = String(who || 'client').replace(/[^A-Za-z0-9 .-]/g, '').slice(0, 50).trim() || 'client';
+  list.slice(0, QUOTE.FILLED.MAX_FILES).forEach(function (f) {
+    var kind = String((f && f.kind) || '');
+    var label = QUOTE.FILLED.KINDS[kind];
+    if (!label || seen[kind]) return;
+    seen[kind] = true;
+    try {
+      var b64 = String((f && f.data) || '');
+      if (!b64) throw new Error('empty file');
+      if (b64.length / 4 * 3 > QUOTE.FILLED.MAX_BYTES) throw new Error('over 3 MB');
+      var bytes = Utilities.base64Decode(b64);
+      if (bytes.length < 100 || bytes.length > QUOTE.FILLED.MAX_BYTES) throw new Error('wrong size');
+      if (bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) throw new Error('not a PDF');
+      var blob = Utilities.newBlob(bytes, 'application/pdf', ref + ' - ' + safe + ' - ' + label + '.pdf');
+      if (!folder) folder = DriveApp.getFolderById(QUOTE.DOCS.FOLDER());
+      var file = folder.createFile(blob);
+      out.push({ kind: kind, label: label, name: file.getName(), url: file.getUrl(), blob: blob });
+    } catch (e) {
+      quoteLog_(ref, 'form-failed', label + ': ' + e);
+      out.push({ kind: kind, label: label, error: String(e.message || e).slice(0, 80) });
+    }
+  });
+  out.sort(function (a, b) { return QUOTE.FILLED.ORDER.indexOf(a.kind) - QUOTE.FILLED.ORDER.indexOf(b.kind); });
+  return out;
 }
 
 
@@ -513,7 +701,7 @@ function quoteEsc_(s) {
  * Internal. Carries a client's name and contact details, so it says so
  * at the foot — the house rule for every internal e-mail that does.
  */
-function quoteTeamMail_(ref, def, row, answers, now, cv) {
+function quoteTeamMail_(ref, def, row, answers, now, cv, pdf, docs, filled) {
   var tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || 'America/Port_of_Spain';
   var when = Utilities.formatDate(now, tz, 'd MMM yyyy, h:mm a');
 
@@ -552,7 +740,17 @@ function quoteTeamMail_(ref, def, row, answers, now, cv) {
           : (cv && cv.error
              ? head('Their CV', 'did not attach (' + quoteEsc_(cv.error) + ') &mdash; ask them to e-mail it')
              : ''))
+    +     (docs && docs.length
+          ? docs.map(function (d) {
+              return '<tr><td style="padding:4px 16px 4px 0;font:400 14px/1.5 Arial,sans-serif;color:#5b6670">'
+                   + quoteEsc_(d.label) + '</td><td style="padding:4px 0;font:600 14px/1.5 Arial,sans-serif;color:#2b3b47">'
+                   + (d.url ? '<a href="' + quoteEsc_(d.url) + '" style="color:#00728d">' + quoteEsc_(d.name) + '</a>'
+                            : 'did not save (' + quoteEsc_(d.error) + ') &mdash; ask the client to send it on WhatsApp')
+                   + '</td></tr>';
+            }).join('')
+          : '')
     +   '</table>'
+    +   (filled ? quoteFormsBlock_(filled) : '')
     +   (row['Summary']
         ? '<div style="margin:18px 0;padding:12px 16px;background:#e8f3f6;border-left:4px solid #00728d;'
           + 'font:600 15px/1.5 Arial,sans-serif;color:#0d3f5e">' + quoteEsc_(row['Summary']) + '</div>' : '')
@@ -583,8 +781,28 @@ function quoteTeamMail_(ref, def, row, answers, now, cv) {
        not need any of them opened. */
     subject: 'New ' + def.line + ' request · ' + ref + ' · ' + row['Name']
            + (row['Summary'] ? ' · ' + quoteClean_(row['Summary'], 70) : ''),
-    htmlBody: h
+    htmlBody: h,
+    attachments: (pdf ? [pdf] : []).concat((filled || []).filter(function (f) { return f.blob; }).map(function (f) { return f.blob; }))
   });
+}
+
+/** The team e-mail's "Ready for DocuSign" box: which of Guardian's forms are
+ *  attached, and what the team does with them. */
+function quoteFormsBlock_(filled) {
+  var got = (filled || []).filter(function (f) { return f.blob; });
+  var bad = (filled || []).filter(function (f) { return !f.blob; });
+  var li = function (t) { return '<li style="margin:2px 0">' + t + '</li>'; };
+  return '<div style="margin:18px 0 0;padding:14px 16px;background:#f2f7f4;border:1px solid #cfe3d8;border-radius:10px;'
+    + 'font:400 14px/1.6 Arial,sans-serif;color:#1d4a39">'
+    + '<div style="font:700 13px/1.4 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px">Ready for DocuSign</div>'
+    + (got.length
+       ? 'Attached, filled in from the client\'s answers on Guardian\'s own forms:<ul style="margin:6px 0 8px 18px;padding:0">'
+         + got.map(function (f) { return li(quoteEsc_(f.label) + (f.kind === 'answers' ? ' (for keying Guardian\'s application; not for signing)' : f.kind === 'specimen' ? ' (for information; not for signing)' : '')); }).join('') + '</ul>'
+       : 'No filled forms came with this application. Please prepare Guardian\'s forms from the answers below.<br>')
+    + (bad.length ? 'Did not save: ' + bad.map(function (f) { return quoteEsc_(f.label) + ' (' + quoteEsc_(f.error) + ')'; }).join(', ') + '. Fill these from the answers.<br>' : '')
+    + 'Card and account numbers are blank on purpose: the client adds them in DocuSign. Please check each form, add the signature and date tabs, and send them to the client by DocuSign. '
+    + 'The client has been told the forms are coming for digital signature.'
+    + '</div>';
 }
 
 /**
@@ -593,10 +811,12 @@ function quoteTeamMail_(ref, def, row, answers, now, cv) {
  * set and adds the confidentiality footer — so this function never
  * duplicates either.
  */
-function quoteClientMail_(ref, def, form, row) {
+function quoteClientMail_(ref, def, form, row, pdf, filled) {
   var kind  = QUOTE.KIND[form] || 'quote';
   var steps = QUOTE.STEPS[kind] || QUOTE.STEPS.quote;
   var first = String(row['Name'] || '').split(' ')[0] || 'there';
+  var copies = (filled || []).filter(function (f) { return f.blob && QUOTE.FILLED.CLIENT.indexOf(f.kind) > -1; });
+  var files = (pdf ? [pdf] : []).concat(copies.map(function (f) { return f.blob; }));
 
   var li = steps.map(function (s, i) {
     return '<tr><td style="padding:6px 12px 6px 0;vertical-align:top">'
@@ -623,24 +843,33 @@ function quoteClientMail_(ref, def, form, row) {
     +     '<div style="font:700 11px/1.4 Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#005a70">Your reference</div>'
     +     '<div style="font:700 24px/1.3 Arial,sans-serif;color:#0d3f5e;letter-spacing:.02em">' + quoteEsc_(ref) + '</div>'
     +   '</div>'
+    +   (filled
+        ? '<div style="margin:0 0 20px;padding:14px 18px;background:#f2f7f4;border:1px solid #cfe3d8;border-radius:10px;'
+          + 'font:400 15px/1.6 Arial,sans-serif;color:#1d4a39"><b>Your forms are coming for digital signing.</b> '
+          + 'Our support team will send Guardian\'s ' + (copies.length ? 'forms' : 'application, declaration and payment form')
+          + ' to you by DocuSign for your digital signature. '
+          + (copies.length ? 'Your copy, filled in from your answers, is attached: '
+              + copies.map(function (f) { return quoteEsc_(f.label); }).join(', ') + '. ' : '')
+          + 'Nothing is signed yet. You add your card or account number only in DocuSign, never by e-mail.</div>'
+        : '')
     +   '<div style="font:700 13px/1.4 Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#00728d;margin-bottom:6px">What happens next</div>'
     +   '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse">' + li + '</table>'
     +   (row['Summary']
         ? '<p style="margin:20px 0 0;font:400 14px/1.6 Arial,sans-serif;color:#5b6670">'
           + 'What you told us: ' + quoteEsc_(row['Summary']) + '.</p>' : '')
     +   '<p style="margin:20px 0 0;font:400 15px/1.65 Arial,sans-serif;color:#2b3b47">'
-    +   'Need us sooner, or something has changed? Call the branch on '
-    +   '<a href="tel:+18682266461" style="color:#00728d;font-weight:600">' + QUOTE.BRANCH_TEL + '</a> '
+    +   'Need us sooner, or something has changed? Call ' + (form === 'life' ? '' : 'the branch on ')
+    +   '<a href="' + (form === 'life' ? QUOTE.HELP_TEL_LINK : 'tel:+18682266461') + '" style="color:#00728d;font-weight:600">' + (form === 'life' ? QUOTE.HELP_TEL : QUOTE.BRANCH_TEL) + '</a> '
     +   'or just reply to this e-mail.</p>'
     +   '<p style="margin:22px 0 0;font:400 15px/1.6 Arial,sans-serif;color:#2b3b47">'
     +   'Ricky Rampersad Branch<br><span style="color:#5b6670;font-size:14px">Guardian Life of the Caribbean</span></p>'
     + '</div></div></div>';
 
   if (typeof clientMail_ === 'function') {
-    clientMail_({ to: row['E-mail'], subject: def.title + ' — your reference ' + ref, htmlBody: h });
+    clientMail_({ to: row['E-mail'], subject: def.title + ' — your reference ' + ref, htmlBody: h, attachments: files });
   } else {
     svcMailSend_({ to: row['E-mail'], name: SVC.FROM_NAME, replyTo: SVC.SUPPORT_EMAIL,
-                        subject: def.title + ' — your reference ' + ref, htmlBody: h });
+                        subject: def.title + ' — your reference ' + ref, htmlBody: h, attachments: files });
   }
 }
 
