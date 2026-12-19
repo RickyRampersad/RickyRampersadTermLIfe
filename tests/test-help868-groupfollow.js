@@ -317,5 +317,11 @@ env.tSfQuery_ = sq0; env.help868Report_ = rp2;
   const got = env.help868GroupMail_('TT 7000000555');
   ok('thread: the branch\'s own internal report is never taken as the case thread', got.length === 1 && got[0].id === 'H1', JSON.stringify(got.map(x => x.id)));
   ok('thread: a head-office message the branch is copied on is a thread to reply to', [got[0].from].concat(got[0].to, got[0].cc).some(a => env.help868BranchAddr_(a)) && !env.help868BranchAddr_('uwsupport@guardian.example'), '');
-}
+
+  // 19 Dec 2026: the RR/STAFF circular lists every case; a thread whose subject does not name the policy is never the case thread.
+  const circ = { id: 'C1', conversationId: 'CC', subject: 'RE: RR/STAFF - Pending cases: check each on the Ingenium REQT screen', receivedDateTime: ago(0), isDraft: false, from: { emailAddress: { address: 'support@rickyrampersadbranch.com' } },
+    toRecipients: [{ emailAddress: { address: 'staff1@guardian.example' } }], ccRecipients: [{ emailAddress: { address: 'otheragent@guardian.example' } }] };
+  thread = [circ, ho]; env.CacheService.getScriptCache().remove('h868gm_' + env.help868Hash_('TT 7000000555').slice(0, 20));
+  const got2 = env.help868GroupMail_('TT 7000000555');
+  ok('thread: a staff circular that lists every case is never the case thread', got2.length === 1 && got2[0].id === 'H1', JSON.stringify(got2.map(x => x.id)));}
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed'); process.exit(fails ? 1 : 0);

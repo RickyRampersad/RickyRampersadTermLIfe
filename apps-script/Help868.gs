@@ -3059,6 +3059,10 @@ function help868GroupMail_(policy) {
     var us = String(TRANSITION.MS_FROM || '').toLowerCase(), doms = help868AddrDomains_(), addr = function (r) { return String((r && r.emailAddress && r.emailAddress.address) || '').toLowerCase(); };
     (JSON.parse(res.getContentText()).value || []).forEach(function (m) {
       if (m.isDraft || H868GU.OURS.test(String(m.subject || '').replace(/^(re|fw|fwd):\s*/i, ''))) return;
+      // The thread must be ABOUT this policy: its number in the subject, and never a staff circular (RR/STAFF). On 19 Dec 2026 a chase
+      // replied on the RR/STAFF pending-cases circular, which lists every case, and two agents received the whole list (other agents' clients).
+      var subj = String(m.subject || ''), polDigits = pol.replace(/\D/g, '');
+      if (/RR\/STAFF/i.test(subj) || subj.replace(/\D/g, ' ').split(/\s+/).indexOf(polDigits) < 0 && subj.indexOf(pol) < 0) return;
       var from = addr(m.from), to = (m.toRecipients || []).map(addr).filter(Boolean), cc = (m.ccRecipients || []).map(addr).filter(Boolean), all = [from].concat(to, cc);
       if (doms.length && !all.some(function (a) { return doms.indexOf(a) > -1; })) return;   // with a department set, only mail that includes one of its addresses
       if (!all.some(function (a) { return !help868BranchAddr_(a); })) return;   // the branch's own reports (Staff desks and the like) are never the case's thread (3 Dec 2026)
@@ -3187,6 +3191,9 @@ function help868ChaseCore_(s, digits, policy, kind, rec, memberName, emp, extra)
   if (last && !to.length) to = help868List_(help868Prop_('HELP868_GROUP_TO'));
   if (!to.length) return { ok: true, verified: true, sent: false, reason: 'no_department', message: 'There is no thread and no department address is set, so a team member will send it.' };
   if (last) cc = cc.concat(last.cc).filter(function (a) { return a && a !== String(TRANSITION.MS_FROM).toLowerCase(); });
+  // Never copy another agent: only this agent, staff and the department (19 Dec 2026).
+  var otherAgents = {}; try { (tTeam_().people || []).forEach(function (b) { var em = String(b.email || '').toLowerCase(); if (em && em !== String(agentMail).toLowerCase() && em !== String(ln0.managerMail || '').toLowerCase() && /^(agent|um)$/.test(String(b.role || ''))) otherAgents[em] = 1; }); } catch (eA) {}
+  to = to.filter(function (a) { return !otherAgents[String(a).toLowerCase()]; }); cc = cc.filter(function (a) { return !otherAgents[String(a).toLowerCase()]; });
   var seen = {}; cc = cc.filter(function (a) { a = a.toLowerCase(); if (seen[a] || to.map(function (t) { return t.toLowerCase(); }).indexOf(a) > -1) return false; return seen[a] = true; });
   var wait = last ? help868Days_(last.day, today) : null, first = help868First_(s.name);
   var e = help868Esc_, pend = rec ? help868Days_(rec, today) : null, taskNow = help868GroupTask_(policy);
