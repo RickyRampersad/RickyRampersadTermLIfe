@@ -6,10 +6,32 @@ messages understood without the chat getting confused; all ten changes in the Mo
 one cross-sell offer once the renewal is paid.
 
 Nothing here is live. Each step below waits for the branch manager's yes. No client wording mentions fines, the
-police or the law (those points are unconfirmed).
+police or the law (those points are unconfirmed). The client wording is waiting on a check against the Central
+Bank's market conduct rules, which may change it before anything goes live.
+
+## The renewal cycle (19 December 2026: "we will adopt cue 30 day renewal")
+
+| Day | What goes | Needs |
+|---|---|---|
+| -30 | **First notice**: the date and one question (has anything changed?), no premium and no figures | nothing: it goes by itself once `rrb_renewal_first` is approved |
+| about -14 | Guardian General's notice read on the desk (as today) | the renewal team |
+| by -10, earlier if ready | **The letter** with this year's premium, once approved (as today) | the approver |
+| -14, -7, -3, -1 | Reminders while the letter is unanswered | `rrb_renewal_due` approved |
+| -5 | The desk's own reminder and call task (as today) | |
+| 0 | The desk's renewal-day message (as today) | |
+| +1 working day | Lapsed, when never answered | `rrb_renewal_lapsed` approved |
+
+The first notice carries no premium because Guardian General's renewal notice usually arrives about two weeks
+before the renewal; the letter still waits for it and for approval. What changes for the team: the client's
+answer to the first notice arrives on the renewal's log (and, for a change, by e-mail to the holder) before the
+letter is written, so allow for it in the letter. Every motor renewal needs a holder by day 30, as the desk's
+own standard already says. The approvers get one e-mail a day listing who had the first notice and who could
+not (no mobile).
 
 ## What the client sees
 
+0. **30-day first notice** with **Nothing has changed · Something changed · Speak to my agent**. A change is
+   taken with the same taps as below and kept for the letter; nothing is decided or sent to Guardian General.
 1. **Third party only warning**, before the card, for a vehicle the renewal team marks in the sheet's new
    `TP only` column (registration, and the premium if known, e.g. `PCS 1126=3200`). Taps: **Accept third party ·
    Ask about options · Speak to my agent**. The choice is logged in writing on the renewal.
@@ -37,7 +59,7 @@ police or the law (those points are unconfirmed).
    Opportunity with a value.
 9. **Certificate** once Guardian General issues the documents, for clients who chose a copy on WhatsApp:
    **I will print it · Print it for me · Collect at branch**. Staff attach the PDF in the chat.
-10. **Reminders** while unanswered at 30, 14, 7, 3 and 1 days before renewal (**See my renewal · Renew as is ·
+10. **Reminders** while the letter is unanswered at 14, 7, 3 and 1 days before renewal (**See my renewal · Renew as is ·
     Speak to my agent**, footer "Reply STOP to end reminders"), beside the desk's own day -5 reminder and
     renewal-day message; **lapsed** the working day after an unanswered renewal (**Renew now · Vehicle was sold ·
     Speak to my agent**), which goes to a person.
@@ -61,7 +83,7 @@ Script properties (Project Settings ▸ Script properties). None is needed for t
 - `GIR_BANK_DETAILS`: the branch's bank name and account for transfers, as the client should see it. Until it is
   set, the desk says the team will send the details.
 - `GIR_WA_NEW`: the new templates allowed to go, comma-separated, added one by one as Meta approves each:
-  `rrb_renewal_due,rrb_renewal_lapsed,rrb_payment_received,rrb_certificate_ready`.
+  `rrb_renewal_first,rrb_renewal_due,rrb_renewal_lapsed,rrb_payment_received,rrb_certificate_ready`.
 - `GIR_WA_XSELL` = `on` to allow the one offer.
 - `GIR_XSELL_VALUES` (optional): the Opportunity Amount per line, e.g. `{"Home":2500,"Life":3600,"Health":6000}`.
 - `GIR_XSELL_STAGE` (optional): the Opportunity stage, if `Prospecting` is not one of the org's stages.
@@ -72,6 +94,16 @@ owned by their agent.
 ## Step 2: WhatsApp templates (respond.io ▸ Templates, category Utility, English)
 
 Footer on all but the first: `Ricky Rampersad Branch · Guardian General Insurance`.
+
+**rrb_renewal_first** · footer `Reply STOP to end reminders` · buttons `Nothing has changed` · `Something changed` · `Speak to my agent`
+```
+Hello {{1}} 👋, your motor policy {{2}} for {{3}} renews on *{{4}}*, in 30 days.
+
+Guardian General will confirm this year's premium nearer the date, and we will send it to you here. Nothing renews without your yes.
+
+Has anything changed since last year, such as the vehicle, its drivers, its use or your address?
+```
+Samples: Alex · AP APG 1234 · 2018 Toyota Axio (PDK 1234) · 18 Jan 2027
 
 **rrb_renewal_due** · footer `Reply STOP to end reminders` · buttons `See my renewal` · `Renew as is` · `Speak to my agent`
 ```
@@ -108,15 +140,15 @@ Body:
 {"act":"ask","action":"gcm.renWa","key":"$contact.rrb_renewal_key","sig":"$contact.rrb_renewal_sig","ask":"$agent.ask","n":"$agent.n","said":"$agent.said","ack":"$agent.ack","why":"$agent.why","phone":"$contact.phone"}
 ```
 Data inputs:
-- `ask` (required): card, tponly, valcheck, anychange, what, lower, sold, value, loan, tp, when, driver, driveryears, use, pay, paywhen, slot, proof, proofin, handover, xsell, xsellyes, xsellno or stop.
+- `ask` (required): card, tponly, valcheck, anychange, what, lower, sold, value, loan, tp, when, driver, driveryears, use, pay, paywhen, slot, proof, proofin, early, handover, xsell, xsellyes, xsellno or stop.
 - `n` (optional): for valcheck, the vehicle's number. Empty otherwise.
 - `said` (optional): the client's own words when they typed instead of tapping. Empty otherwise.
 - `ack` (optional): for card after the third-party-only warning, what they tapped. Empty otherwise.
-- `why` (optional): for handover, what the client wants, in a few words. Empty otherwise.
+- `why` (optional): for handover, what the client wants; for early, their answer to the 30-day notice. Empty otherwise.
 
 Instruction:
 ```
-Renewal Key only: never with CARD BY HAND. Call silently, no message first. ask = card, tponly, valcheck (n = vehicle number), anychange, what, lower, sold, value, loan, tp, when, driver, driveryears, use, pay, paywhen, slot, proof, proofin, handover (why = what they want), xsell, xsellyes, xsellno or stop. It puts the question in the chat as taps. sentToChat true: send nothing yourself and wait for the tap. sentToChat false: do what its note says (ask with numbered options, or send the words it gives). Their tap is the option with that tap: follow its then. They typed instead: call again for the same ask with said = their words, and follow the note (pending: it asked them to confirm; handover: hand over). After a handover note, send its message and nothing more.
+Renewal Key only: never with CARD BY HAND. Call silently, no message first. ask = card, tponly, valcheck (n = vehicle number), anychange, what, lower, sold, value, loan, tp, when, driver, driveryears, use, pay, paywhen, slot, proof, proofin, early (why = their answer to the 30-day notice), handover (why = what they want), xsell, xsellyes, xsellno or stop. It puts the question in the chat as taps. sentToChat true: send nothing yourself and wait for the tap. sentToChat false: do what its note says (ask with numbered options, or send the words it gives). Their tap is the option with that tap: follow its then. They typed instead: call again for the same ask with said = their words, and follow the note (pending: it asked them to confirm; handover: hand over). After a handover note, send its message and nothing more.
 ```
 
 ## Step 4: Motor Desk ▸ "Renewal answer" endpoint
@@ -137,17 +169,18 @@ Internal comments only as the instructions say: MOTOR QUOTE SENT <ref>, PHOTOS F
 ## Step 6: Motor Desk instruction
 
 Replace everything from `# RENEWAL CONVERSATION` up to (not including) `## RATING` with the text below. It is
-876 characters shorter than today's, so the instruction stays well under the 15,000-character cap. The old
+574 characters shorter than today's, so the instruction stays well under the 15,000-character cap. The old
 "other cover" question (e0) is gone: the one offer now comes only after the renewal is paid.
 
 ```
 # RENEWAL CONVERSATION (check this first, before anything else)
-When the contact's Renewal Key is filled (not "-"), or the chat holds a renewal card we sent by hand (CARD BY HAND), and the client taps or types a renewal button (See my renewal, Renew as is, Change cover, Speak to someone, Speak to my agent, Renew now, Vehicle was sold, Thank you, I will print it, Print it for me, Collect at branch, Yes, renew it, Something changed, Please call me) or STOP, you hold the renewal conversation yourself:
+When the contact's Renewal Key is filled (not "-"), or the chat holds a renewal card we sent by hand (CARD BY HAND), and the client taps or types a renewal button (See my renewal, Renew as is, Change cover, Speak to someone, Speak to my agent, Nothing has changed, Renew now, Vehicle was sold, Thank you, I will print it, Print it for me, Collect at branch, Yes, renew it, Something changed, Please call me) or STOP, you hold the renewal conversation yourself:
 1. Without a message first, call Renewal details (tap = what they tapped). If ok is false: send *Thank you, <first name>. A member of our renewals team will message you here shortly.* add the comment RENEWAL NOT READ: <what they tapped>, mentioning Pawan {{@user.76280575}}, and stop. CARD BY HAND (no Renewal Key): never call Renewal details or Renewal ask; take everything from the card in the chat, ask with numbered options, and lookedAfterBy is Pawan.
 2. TAPS: "ask x" means call Renewal ask with ask = x, silently. It puts the question in the chat as taps. sentToChat true: send nothing, wait. Their tap is the option with that tap: follow its then, and the reply's note. Typed instead of a tap: ask the same x with said = their words and follow its note (it confirms, asks once more, or hands over). Never start over; never ask again what they answered.
 3. Never work out a premium or a value: only Guardian General's, as Renewal ask shows. Never mention fines, the police or the law.
 ## THE BUTTONS
 See my renewal, Yes, renew it, or a reminder answered in words: ask card. Renew as is: YES. Change cover or Something changed: ask lower. Speak to someone, Speak to my agent, Please call me, Renew now or Vehicle was sold after a lapse: ask handover (why = what they tapped). Thank you after a payment receipt: ask xsell. STOP: ask stop. I will print it, Print it for me, Collect at branch: thank them, and comment CERTIFICATE <their choice> <policy>, mentioning Pawan {{@user.76280575}}. A photo or PDF of a payment: ask proofin.
+FIRST NOTICE (Renewal details gives stage due, notice, drafted or approval: no letter yet): Nothing has changed: ask early. Something changed: ask what, take the change as in CHANGES, then ask early with why = each change, one line each, instead of the summary and Renewal answer.
 ## YES
 a) *Thank you, <first>! 🎉 We'd be glad to renew your <vehicle, or "<n> vehicles"> with you.* Nothing renews without their yes, and they have just given it.
 b0) COVER CHECK, one message first: *Last year you renewed:* each vehicle with its cover, value, windscreen (amount or none) and financier, and what was paid. Explain each cover word the first time it comes up (PLAIN WORDS). Then one suggestion from those facts only: no windscreen cover, suggest adding it (a small addition for chips and cracks); they choose.
