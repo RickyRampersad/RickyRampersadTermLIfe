@@ -7,6 +7,8 @@ const ROOT = path.join(__dirname, '..'), PORT = 8873, U = 'http://localhost:' + 
 let fails = 0, passes = 0;
 const ok = (l, c, x = '') => { console.log((c ? '  PASS  ' : '  FAIL  ') + l + (x && !c ? '  ' + x : '')); if (!c) fails++; else passes++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// an effective date the form will take whatever day the test runs: the field's min is today
+const AHEAD = (d => { d.setDate(d.getDate() + 14); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(new Date());
 const SHOTS = process.env.SHOTS || '';
 const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true }); } };
 const up = () => new Promise(res => http.get(U, r => { r.resume(); res(true); }).on('error', () => res(false)));
@@ -88,7 +90,7 @@ const clip = page => page.evaluate(() => navigator.clipboard.readText());
       if (!(await page.$('#mkF'))) await page.click('#mkBox summary'); else if (!(await page.$eval('#mkBox', d => d.open))) await page.click('#mkBox summary');
       ok('the contact is filled from Salesforce', (await page.inputValue('#mkF [name=admin]')) === 'Pat Admin');
       await page.fill('#mkF [name=first]', 'Marcus'); await page.fill('#mkF [name=last]', 'Sample');
-      await page.fill('#mkF [name=mobile]', '868-555-0101'); await page.fill('#mkF [name=effective]', '2026-12-15');
+      await page.fill('#mkF [name=mobile]', '868-555-0101'); await page.fill('#mkF [name=effective]', AHEAD);
       await page.check('#mkF [name=covLife]');
       await page.click('#mkGo');
       await page.waitForFunction(() => /Marcus/.test(document.querySelector('#lnkInv').textContent), null, { timeout: 5000 });
@@ -97,7 +99,7 @@ const clip = page => page.evaluate(() => navigator.clipboard.readText());
       ok('the new link is selected, ready to copy', await page.evaluate(() => document.activeElement && document.activeElement.id === 'li0' && document.activeElement.value.includes('a9a9')));
       // asking to e-mail with no address is stopped on the page
       if (!(await page.$eval('#mkBox', d => d.open))) await page.click('#mkBox summary');
-      await page.fill('#mkF [name=first]', 'Ann'); await page.fill('#mkF [name=last]', 'Sample'); await page.fill('#mkF [name=effective]', '2026-12-15');
+      await page.fill('#mkF [name=first]', 'Ann'); await page.fill('#mkF [name=last]', 'Sample'); await page.fill('#mkF [name=effective]', AHEAD);
       await page.check('#mkF [name=send]'); const n = W.posts.length; await page.click('#mkGo'); await sleep(300);
       ok('e-mail ticked with no address: stopped before anything is sent', W.posts.length === n && /e-mail address/.test(await page.textContent('#toast')));
       ok('no sideways scroll', await noSideways(page));
