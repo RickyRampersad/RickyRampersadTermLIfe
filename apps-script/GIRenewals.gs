@@ -2307,7 +2307,7 @@ function girReach_(wa, mail) {
 }
 /** Whether WhatsApp reaches this client now (test mode: the test phone). */
 function girWaReach_(st, r) {
-  if (!girWaOn_()) return false;
+  if (!girWaOn_() || (girJ_(st.Reminders, {}) || {}).optout) return false;
   var test = gcmText_(st.Test) === 'Y' || !girLive_(), view = girJ_(st['Client view'], null) || {};
   return !!(test ? girWaPhone_(girWaProp_(GIR_WA.TEST_PROP)) : girWaPhone_(view.mobile || (r.contact && r.contact.mobile) || ''));
 }
@@ -3545,6 +3545,8 @@ function girWaApi_(method, path, body) {
 function girWaSend_(st, r, name, params) {
   var key = gcmText_(st.Key) || r.key, test = gcmText_(st.Test) === 'Y' || !girLive_();
   if (!girWaOn_()) return { ok: false, skipped: 'WhatsApp is off (GIR_WA)' };
+  /* a client who said no to WhatsApp or replied STOP gets nothing more on it; girReach_ falls back to e-mail */
+  if ((girJ_(st.Reminders, {}) || {}).optout) { girLog_(key, r, 'WhatsApp not sent', 'the desk', 'client said no to WhatsApp or replied STOP'); return { ok: false, skipped: 'opted out' }; }
   var view = girJ_(st['Client view'], null) || {}, mobile = girWaPhone_(view.mobile || (r.contact && r.contact.mobile) || '');
   var phone = test ? girWaPhone_(girWaProp_(GIR_WA.TEST_PROP)) : mobile;
   if (!phone) { girLog_(key, r, 'WhatsApp not sent', 'the desk', test ? 'no GIR_WA_TEST phone set' : 'no mobile on file'); return { ok: false, skipped: 'no phone' }; }
@@ -4060,11 +4062,14 @@ function girWaAsk_(st, v, b, key, r) {
   else if (!ph) why = 'this chat is not the renewal\'s own number';
   else {
     try {
-      var dk = 'gir_ask_' + ph + '_' + ask + '_' + (b.n || '') + (again ? '_again' : ''), dc = CacheService.getScriptCache();
+      /* the same question with the same words to the same number inside 45 seconds is sent once (a double fire from
+         the desk); a changed question, like the card after a third party choice, still goes */
+      var hsh = 0; for (var hi = 0; hi < title.length; hi++) hsh = (hsh * 31 + title.charCodeAt(hi)) | 0;
+      var dk = 'gir_ask_' + ph + '_' + ask + '_' + (b.n || '') + (again ? '_again' : '') + '_' + hsh, dc = CacheService.getScriptCache();
       if (dc.get(dk)) sent = true;
       else {
         girWaApi_('post', '/contact/phone:' + encodeURIComponent(ph) + '/message', { channelId: GIR_WA.CHANNEL, message: { type: 'quick_reply', title: title.slice(0, 1000), replies: replies } });
-        dc.put(dk, '1', 45); sent = true;   // the same question to the same number inside 45 seconds is sent once
+        dc.put(dk, '1', 45); sent = true;
       }
     } catch (e) { why = String(e && e.message ? e.message : e).slice(0, 160); }
   }

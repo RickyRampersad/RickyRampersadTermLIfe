@@ -276,6 +276,13 @@ The receipt, certificate and lapsed messages only go for payments recorded, docu
 3. To test the warning, type a test vehicle's registration in the `TP only` column of its test row.
 4. To test the offer, set `GIR_WA_XSELL` = `on` and record a payment on a test row.
 
+Before any of this, run `node tests/e2e-motor-renewal.js`. It runs the real `GIRenewals.gs` against one made-up
+client with two made-up vehicles, with nothing live, through the whole cycle: the 30-day notice, consent, the
+reminders at 14, 7, 3 and 1 days, renewal day, lapse, the card, third party only, the value check, changes (sold
+vehicle, new address), payment by bank transfer with proof, the receipt, the certificate, the offer after payment,
+handover, COMPLAINT, STOP, a no to WhatsApp, and typed answers (clear, unclear, unclear twice). 63 checks; it exits 1
+if any fails.
+
 If the instruction goes in before the code, the desk calls an `ask` the live script does not know, and falls back
 to asking with numbered options.
 
