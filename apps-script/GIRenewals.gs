@@ -81,7 +81,7 @@ var GIR = {
      page, not on WhatsApp, not by e-mail: the card choice books a call and staff key it into the machine. */
   PAY: {
     ONLINE: 'https://www.myggonline.app/',
-    HOWS: ['online', 'card', 'location', 'cheque'],
+    HOWS: ['online', 'card', 'location', 'cheque', 'transfer'],   // transfer: a bank transfer, the policy number as the reference (19 Dec 2026)
     LOCATIONS: ['Our branch, Chaguanas', 'Chaguanas Service Centre', 'Port of Spain Service Centre', 'St Augustine Service Centre', 'San Fernando Service Centre', 'Head Office, Westmoorings'],
     SLOTS: ['morning', 'afternoon'],
     CHASE_WD: 3                                // no payment this many working days after their choice: a task to follow up
@@ -103,7 +103,7 @@ var GIR_HEAD = {
   'GI Renewals': ['Key', 'Policy', 'Line', 'Client', 'Account', 'Contact', 'E-mail', 'Renewal', 'Stage', 'Holder', 'Holder e-mail',
     'Last trans', 'Notice', 'Values', 'Letter', 'Submitted by', 'Approved by', 'Approved at', 'Sent at', 'Sent to', 'Test', 'Task',
     'Client view', 'Client answer', 'Reminders', 'Proceed by', 'Proceed at', 'GG to', 'GG subject', 'GG sent at', 'GG mail',
-    'New trans', 'New risks', 'Follow task', 'Event', 'Chases', 'GG reply', 'Delivered', 'Paid', 'Outcome', 'Updated', 'Req task', 'Recon', 'Rating', 'Late', 'Premium', 'Closed'],
+    'New trans', 'New risks', 'Follow task', 'Event', 'Chases', 'GG reply', 'Delivered', 'Paid', 'Outcome', 'Updated', 'Req task', 'Recon', 'Rating', 'Late', 'Premium', 'Closed', 'TP only'],
   'GI Renewal Log': ['When', 'Key', 'Policy', 'Client', 'Step', 'By', 'Detail']
 };
 /* The lines, in the order the desk shows them. pre: the policy number's middle letters; rt: Salesforce's cover-term
@@ -2689,6 +2689,7 @@ function girTick_(o) {
     var stage = gcmText_(st.Stage), key = gcmText_(st.Key);
     var r = { key: key, policy: gcmText_(st.Policy), client: gcmText_(st.Client), ren: gcmYmd_(st.Renewal), lineLabel: gcmText_(st.Line), trans: gcmText_(st['Last trans']).split(/\s+/).filter(String) };
     try {
+      try { if (girWaAfter_(st, r, stage, today, now)) done.wa = (done.wa || 0) + 1; } catch (eW) { girLog_(key, r, 'WhatsApp after-message failed', 'the desk', String(eW && eW.message ? eW.message : eW).slice(0, 160)); }
       if (stage === 'instructed') {
         /* a practice instruction (test mode, Salesforce not written) never went to Guardian General: their mail about the
            real policy is not its reply */
@@ -2724,12 +2725,13 @@ function girTick_(o) {
           done.dayOf = (done.dayOf || 0) + 1;
           return;
         }
-        /* REMINDERS AT 30, 14 AND 7 DAYS (19 Dec 2026: "automatic WhatsApp at 30, 14 and 7 days before renewal that opens
-           into the card"). One each, for a letter that has gone and is not answered, two working days after the letter at
-           the soonest. The 7-day window stops where the day -5 reminder (and its call task) begins, so the two never land
-           together. Off until rrb_renewal_due is approved and GIR_WA_REMIND = on; in test mode it goes to GIR_WA_TEST. */
-        if (girWaRemindOn_() && !rem.d0) {
-          var wins = GIR_WA.REMIND_DAYS, win = wins.filter(function (d, i) { var lo = Math.max(wins[i + 1] || 0, d === wins[wins.length - 1] ? GIR.REMIND_AT : 0); return days <= d && days > lo; })[0];
+        /* REMINDERS AT 30, 14, 7, 3 AND 1 DAYS (19 Dec 2026: "automatic WhatsApp at 30, 14 and 7 days before renewal that
+           opens into the card", then "also at 3 days, 1 day and renewal day"; the renewal day is the desk's own message
+           above). One each, only while the client has not answered (stage sent), two working days after the letter at the
+           soonest, never after they reply STOP, and never in the same hour as the desk's day -5 reminder and call task,
+           which go first. Off until rrb_renewal_due is in GIR_WA_NEW; in test mode it goes to GIR_WA_TEST. */
+        if (stage === 'sent' && girWaTplOn_('rrb_renewal_due') && !rem.d0 && !rem.optout && !(days <= GIR.REMIND_AT && !rem.r5)) {
+          var win = Object.keys(GIR_WA.REMIND_WIN).map(Number).filter(function (d) { return days <= d && days > GIR_WA.REMIND_WIN[d]; })[0];
           if (win && !rem['w' + win] && girWdBetween_(gcmYmd_(st['Sent at']), today) >= 2) {
             var wDue = girWaDue_(st, r, days);
             rem['w' + win] = { at: gcmWhen_(now), ok: !!wDue.ok };
@@ -2918,7 +2920,7 @@ function girPayRead_(b, ren, today) {
 /** The choice in words, for a person and for the client. */
 function girPayWords_(p) {
   if (!p) return '';
-  return p.how === 'online' ? 'online at MyGG Online' : p.how === 'card' ? 'by card, over the phone (call them in the ' + (p.slot || 'morning') + ')' :
+  return p.how === 'transfer' ? 'by bank transfer, with the policy number as the reference' : p.how === 'online' ? 'online at MyGG Online' : p.how === 'card' ? 'by card, over the phone (call them in the ' + (p.slot || 'morning') + ')' :
     p.how === 'location' ? 'in person at ' + (p.where || 'a location') : 'by cheque, collected on ' + tDmy_(p.day) + ' in the ' + p.slot + ' at ' + p.address;
 }
 /** What the client's own page may show of their choice (no Salesforce ids). */
@@ -2997,6 +2999,7 @@ function girPayReady_(r, st) {
       '<p style="font-size:14px">Use your policy number, <b>' + tEsc_(r.policy) + '</b>. Prefer another way? Reply and tell us, or call the branch.</p>'
     : pay.how === 'card' ? '<p>As you asked, we will call you in the <b>' + tEsc_(pay.slot) + '</b> to take the payment by card over the phone. We will never ask for your card number by message or e-mail.</p>'
     : pay.how === 'location' ? '<p>You can pay at <b>' + tEsc_(pay.where) + '</b>. Bring your policy number, <b>' + tEsc_(r.policy) + '</b>.</p>'
+    : pay.how === 'transfer' ? '<p>Please pay by bank transfer' + (girWaProp_('GIR_BANK_DETAILS') ? ' to <b>' + tEsc_(girWaProp_('GIR_BANK_DETAILS')).replace(/\n/g, '<br>') + '</b>' : '') + ', with your policy number, <b>' + tEsc_(r.policy) + '</b>, as the reference, and send us the confirmation.</p>'
     : '<p>We will collect your cheque on <b>' + tEsc_(tDmy_(pay.day)) + '</b> in the ' + tEsc_(pay.slot) + ' at ' + tEsc_(pay.address) + ', and give you a receipt.</p>';
   var html = '<div style="max-width:600px;font:15px/1.6 Arial,sans-serif;color:#1d2b3a"><p>Hello,</p><p>Good news: Guardian General has confirmed the renewal of your ' + tEsc_(String(r.lineLabel || '').toLowerCase()) +
     ' policy <b>' + tEsc_(r.policy) + '</b>' + (view.total ? ', at <b>' + tEsc_(girMoney_(view.total)) + '</b> tax included' : '') + '. Your cover continues from ' + tEsc_(tDmy_(r.ren)) + ' once it is paid.</p>' + how +
@@ -3317,6 +3320,7 @@ function girTakeAnswer_(st, b, name, via) {
   var paySaid = !payR.pay ? '' : payR.pay.how === 'online' ? ' When Guardian General confirms it, we will send you the link to pay online.' :
     payR.pay.how === 'card' ? ' We will call you in the ' + payR.pay.slot + ' to take the card payment over the phone. We never ask for card numbers by message.' :
     payR.pay.how === 'location' ? ' You can pay at ' + payR.pay.where + ' once we tell you it is ready.' :
+    payR.pay.how === 'transfer' ? ' Once we tell you it is ready, please pay by bank transfer with your policy number as the reference, and send us the confirmation.' :
     ' We will collect your cheque on ' + tDmy_(payR.pay.day) + ' in the ' + payR.pay.slot + '.';
   return { ok: true, said: (autoSent && autoSent.ok ? 'Thank you. Your renewal has gone to Guardian General. We will tell you this year\'s premium as soon as they confirm it, and when your documents are ready.' :
     decision === 'approve' ? 'Thank you. We will instruct Guardian General and let you know when your documents are ready.' : decision === 'changes' ? 'Thank you. We will look at the changes and come back to you before anything is renewed.' : 'Thank you. We will answer you shortly.') + paySaid };
@@ -3471,8 +3475,14 @@ var GIR_WA = {
   FOOTER: 'Ricky Rampersad Branch · Guardian General Insurance',
   YES: ['Yes, renew it', 'Something changed', 'Please call me'],
   RATE: ['Excellent', 'Good', 'Lower rating'],
-  DUE: ['See my renewal', 'Renew as is', 'Speak to someone'],   // the 30, 14 and 7-day reminder (19 Dec 2026)
-  REMIND_PROP: 'GIR_WA_REMIND', REMIND_DAYS: [30, 14, 7]
+  /* 19 Dec 2026: the new templates' buttons. Each template goes only once Meta has approved it and its name is in the
+     Script property GIR_WA_NEW (comma-separated), e.g. rrb_renewal_due,rrb_payment_received. */
+  DUE: ['See my renewal', 'Renew as is', 'Speak to my agent'],
+  LAPSED: ['Renew now', 'Vehicle was sold', 'Speak to my agent'],
+  PAID: ['👍 Thank you', 'Speak to my agent'],
+  CERT: ['I will print it', 'Print it for me', 'Collect at branch'],
+  NEW_PROP: 'GIR_WA_NEW',
+  REMIND_WIN: { 30: 14, 14: 7, 7: 5, 3: 1, 1: 0 }   // a reminder on day d goes once while the days left are in (lower, d]; day 5 is the desk's own
 };
 /* The approved templates' own text, copied exactly as Meta approved it (respond.io stores what is sent). */
 var GIR_WA_TPL = {
@@ -3480,7 +3490,10 @@ var GIR_WA_TPL = {
   rrb_renewal_tp: { body: 'Hello {{1}} 👋\n\nYour motor renewal with Guardian General is ready.\n\n🚗 *Vehicle:* {{2}}\n📄 *Policy:* {{3}}\n🛡️ *Cover:* Third party (damage to others, not your own vehicle)\n📅 *Renews on:* {{4}}\n🧾 *Last year you paid:* {{5}}\n\nTap Yes to renew with these details, or tell us what has changed. Would you like your own vehicle covered too? Tap Please call me and we will explain the options.', footer: false, buttons: 'YES' },
   rrb_renewal_ready: { body: 'Hello {{1}} 👋\n\nYour motor renewal with Guardian General is ready.\n\n📄 *Policy:* {{2}}\n📅 *Renews on:* {{3}}\n🚗 *What renews:* {{4}}\n🧾 *Last year you paid:* {{5}}\n\nTap Yes to renew with these details, or tell us what has changed. We will then ask how you would like to pay.', footer: true, buttons: 'YES' },
   /* 19 Dec 2026, waiting for Meta's approval (Utility): the 30, 14 and 7-day reminder, which opens into the renewal card */
-  rrb_renewal_due: { body: '⏰ Hello {{1}}, your motor cover with Guardian General renews on *{{2}}*, in {{3}} days.\n\n🚗 *Vehicle:* {{4}}\n📄 *Policy:* {{5}}\n\nNothing renews without your yes. Tap *See my renewal* for last year\'s and this year\'s details, or *Renew as is* if nothing has changed.', footer: true, buttons: 'DUE' },
+  rrb_renewal_due: { body: '⏰ Hello {{1}}, your motor policy {{2}} for {{3}} renews on *{{4}}*, in {{5}} days.\n\nNothing renews without your yes. Tap *See my renewal* for last year\'s and this year\'s details, or *Renew as is* if nothing has changed.', footer: 'Reply STOP to end reminders', buttons: 'DUE' },
+  rrb_renewal_lapsed: { body: 'Hello {{1}}, your motor cover for {{2}} under policy {{3}} ended on *{{4}}*, as we have not had your answer. The vehicle should not be driven until it is renewed. Tap below and we will help you right away.', footer: true, buttons: 'LAPSED' },
+  rrb_payment_received: { body: '✅ Hello {{1}}, we have received your payment for motor policy {{2}}, recorded on {{3}}. Thank you for renewing with us.', footer: true, buttons: 'PAID' },
+  rrb_certificate_ready: { body: '📄 Hello {{1}}, Guardian General has issued your renewed certificate for {{2}}. Please print it and keep it in the vehicle. How would you like it?', footer: true, buttons: 'CERT' },
   rrb_renewal_reminder: { body: '⏰ Hello {{1}}, a reminder that your motor cover renews on {{2}} and we have not had your answer yet. Nothing renews without your yes. Please tap below.', footer: true, buttons: 'YES' },
   rrb_renewal_premium: { body: '💵 Hello {{1}}, Guardian General has confirmed this year\'s premium for your motor renewal: *{{2}}*, tax included. Last year it was {{3}}. Please pay {{4}} before {{5}}. Reply here if you have any questions.', footer: true },
   rrb_renewal_today: { body: '✅ Hello {{1}}, your motor cover with Guardian General renews today, {{2}}. {{3}} Thank you for staying with us. Reply here if you need anything. 🙏', footer: true },
@@ -3518,7 +3531,7 @@ function girWaSend_(st, r, name, params) {
   var t = GIR_WA_TPL[name];
   if (!t) return { ok: false, error: 'no template ' + name };
   var comps = [{ type: 'body', text: t.body, parameters: params.map(function (p) { return { type: 'text', text: girWaVar_(p) }; }) }];
-  if (t.footer) comps.push({ type: 'footer', text: GIR_WA.FOOTER });
+  if (t.footer) comps.push({ type: 'footer', text: typeof t.footer === 'string' ? t.footer : GIR_WA.FOOTER });
   if (t.buttons) comps.push({ type: 'buttons', buttons: GIR_WA[t.buttons].map(function (b) { return { type: 'quick_reply', text: b }; }) });
   var id = 'phone:' + phone;
   try {
@@ -3560,16 +3573,47 @@ function girWaLetter_(st, r) {
     : items.map(function (x) { return girWaVehicle_(x) + ', ' + (girWaComp_(x) ? 'comprehensive, ' + girWhole_(x.lastValue || x.value) + ' last year, ' + girWhole_(x.value) + ' proposed' : 'third party'); }).join('. ') + '.';
   return girWaSend_(st, r, 'rrb_renewal_ready', [first, pol, ren, what, paid]);
 }
-/** The 30, 14 and 7-day reminder: off until rrb_renewal_due is approved by Meta and GIR_WA_REMIND is 'on'. */
-function girWaRemindOn_() { return girWaOn_() && girWaProp_(GIR_WA.REMIND_PROP) === 'on'; }
-function girWaDue_(st, r, days) {
+/** Whether a new template may go: Meta has approved it and its name is in GIR_WA_NEW. */
+function girWaTplOn_(name) { return girWaOn_() && String(girWaProp_(GIR_WA.NEW_PROP) || '').split(/[,;\s]+/).indexOf(name) >= 0; }
+function girWaVehText_(st) {
   var v = girJ_(st['Client view'], null) || {}, veh = (v.items || []).filter(function (x) { return x.kind === 'vehicle'; }).map(function (x) { return girWaVehicle_(x) || x.label; });
-  return girWaSend_(st, r, 'rrb_renewal_due', [girWaFirst_(st), tDmy_(r.ren), String(days), veh.length > 2 ? veh.length + ' vehicles' : veh.join(' and ') || 'your vehicle', v.policy || r.policy]);
+  return veh.length > 2 ? veh.length + ' vehicles' : veh.join(' and ') || 'your vehicle';
+}
+function girWaDue_(st, r, days) {
+  var v = girJ_(st['Client view'], null) || {};
+  return girWaSend_(st, r, 'rrb_renewal_due', [girWaFirst_(st), v.policy || r.policy, girWaVehText_(st), tDmy_(r.ren), String(days)]);
+}
+/* THE TEMPLATES OUTSIDE THE ANSWER (19 Dec 2026, from the Motor Desk research): the lapsed message the day after a
+   renewal that was never answered, the receipt once the payment is recorded, and the certificate once Guardian General
+   has issued the documents (only where the client chose a copy on WhatsApp, so it never crosses a delivery). Each once,
+   each only when its template is in GIR_WA_NEW, and in test mode to GIR_WA_TEST. Called from the hourly run. */
+/** True when the first "19 Dec 2026"-style date in a text is no more than n days before today: so switching a template on
+ *  never sends it for renewals paid, issued or lapsed long ago. */
+function girWaRecent_(text, n, today) {
+  var m = /(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/.exec(String(text || '')), mo = m ? ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(m[2].toLowerCase()) : -1;
+  if (mo < 0) return false;
+  var ymd = m[3] + '-' + ('0' + (mo + 1)).slice(-2) + '-' + ('0' + m[1]).slice(-2), d = gcmDays_(ymd, today);
+  return d !== null && d >= 0 && d <= n;
+}
+function girWaAfter_(st, r, stage, today, now) {
+  var key = gcmText_(st.Key), rem = girJ_(st.Reminders, {}), days = gcmDays_(today, r.ren), sent = '';
+  if ((stage === 'sent' || stage === 'changes') && days !== null && days < 0 && days >= -7 && rem.d0 && !rem.lapsed && !rem.optout && girWaTplOn_('rrb_renewal_lapsed')) {
+    var v = girJ_(st['Client view'], null) || {}, w = girWaSend_(st, r, 'rrb_renewal_lapsed', [girWaFirst_(st), girWaVehText_(st), v.policy || r.policy, tDmy_(r.ren)]);
+    rem.lapsed = { at: gcmWhen_(now), ok: !!w.ok }; sent = 'lapsed';
+  } else if (gcmText_(st.Paid) && !rem.receipt && girWaRecent_(st.Paid, 3, today) && girWaTplOn_('rrb_payment_received')) {
+    var pd = gcmText_(st.Paid).split('·')[0].trim(), w2 = girWaSend_(st, r, 'rrb_payment_received', [girWaFirst_(st), r.policy, pd || tDmy_(today)]);
+    rem.receipt = { at: gcmWhen_(now), ok: !!w2.ok }; sent = 'receipt';
+  } else if (['confirmed', 'delivered', 'done'].indexOf(stage) >= 0 && !rem.cert && girWaRecent_((girJ_(st['GG reply'], null) || {}).at, 3, today) && girWaTplOn_('rrb_certificate_ready')) {
+    var del = (girJ_(st['Client answer'], null) || {}).delivery;
+    if (!del || del.how === 'copy') { var w3 = girWaSend_(st, r, 'rrb_certificate_ready', [girWaFirst_(st), girWaVehText_(st)]); rem.cert = { at: gcmWhen_(now), ok: !!w3.ok }; sent = 'certificate'; }
+  }
+  if (sent) { girSave_(key, { Reminders: rem }); girLog_(key, r, 'WhatsApp ' + sent + ' message', 'the desk', ''); }
+  return sent;
 }
 function girWaReminder_(st, r) { return girWaSend_(st, r, 'rrb_renewal_reminder', [girWaFirst_(st), tDmy_(r.ren)]); }
 function girWaPremium_(st, r, total) {
   var v = girJ_(st['Client view'], null) || {}, pay = (girJ_(st['Client answer'], null) || {}).pay;
-  var how = !pay ? 'the way that suits you' : pay.how === 'online' ? 'online at MyGG Online' : pay.how === 'card' ? 'by card when we call you' : pay.how === 'location' ? 'in person' + (pay.where && !/^any/i.test(pay.where) ? ' at ' + pay.where : ' at any of our offices') : 'by cheque when we collect it';
+  var how = !pay ? 'the way that suits you' : pay.how === 'transfer' ? 'by bank transfer, with your policy number as the reference' : pay.how === 'online' ? 'online at MyGG Online' : pay.how === 'card' ? 'by card when we call you' : pay.how === 'location' ? 'in person' + (pay.where && !/^any/i.test(pay.where) ? ' at ' + pay.where : ' at any of our offices') : 'by cheque when we collect it';
   return girWaSend_(st, r, 'rrb_renewal_premium', [girWaFirst_(st), girMoney_(total), v.lastPremium ? girMoney_(v.lastPremium) : 'not on our record', how, tDmy_(r.ren)]);
 }
 function girWaToday_(st, r) {
@@ -3624,44 +3668,82 @@ function girWaBrief_(st, key) {
     offices: GIR.PAY.LOCATIONS.join('; '), alreadyAnswered: ans && ans.decision ? ans.decision : 'no', stage: gcmText_(st.Stage) };
 }
 /* ── THE MOTOR DESK'S TAPS (19 December 2026) ─────────────────────────────────────────────────────────────────────────
-   The branch manager, testing the Motor Desk: "when it's asking me which vehicle was sold and when it was sold, the data
-   suggests if it's asking for vehicle, we do have access to the vehicle and the renewal dates." Then, the same day, all
-   five of: a renewal card (vehicle, renewal date, last year's and this year's premium; Renew as is, Change cover, Speak to
-   someone), a value check (this year's sum insured after depreciation; Keep or Update), any changes (No changes, Add a
-   driver, Change of use), how and when they will pay, and reminders at 30, 14 and 7 days that open into the card. And:
-   "if the client may send a chat it should not get confused but continue and use intelligence."
+   Asked for in the branch manager's own words, testing the Motor Desk: "when it's asking me which vehicle was sold and
+   when it was sold, the data suggests if it's asking for vehicle, we do have access to the vehicle and the renewal
+   dates"; then all five of a renewal card, a value check, any changes, payment and reminders; "if the client may send a
+   chat it should not get confused but continue and use intelligence"; then all ten of the Motor Desk renewal research
+   (an older-vehicle warning, typed words confirmed back, a named handover, the reason line, reminders to the renewal day,
+   a wider list of changes, ways to lower the premium, proof of payment and a receipt, the certificate, a lapsed policy);
+   and one cross-sell offer, only once the renewal is paid.
 
-   So the desk never makes a client type what the renewal row already knows. act 'ask' puts one question in the chat as
-   respond.io quick-reply taps, the way Help868.gs sends its own: three show as buttons, more as a pick list of up to ten.
-     card       the renewal card                    valcheck  one comprehensive vehicle's value (n = its number)
-     what       what has changed (the nine changes) anychange No changes / Add a driver / Change of use
-     sold, value, loan, tp   which vehicle, by registration, with make, model and renewal date, and Not listed
-     when       the month it went                   driver, driveryears, use   the driver and use questions
-     pay        how they will pay                   paywhen   by when (each tap carries its date)    slot   morning or afternoon
-   said = the client's own words, when they typed instead of tapping: if they answer this question (a registration, a
-   make, "the Honda", "no changes", "transfer"), the reply gives matched and sends nothing, so the desk takes it and
-   goes on; if not, the same taps go again, so the chat carries on and never starts over.
+   act 'ask' puts one question in the chat as respond.io quick-reply taps, the way Help868.gs sends its own (three show
+   as buttons, more as a pick list of up to ten). Each reply carries a note, and each option a then, so the Motor Desk
+   follows the reply rather than a long instruction. The asks:
+     card, tponly   the renewal card, and before it Guardian General's third-party-only advice for a vehicle
+     valcheck       one comprehensive vehicle's value (n = its number)        anychange, what, lower   changes and cover
+     sold, value, loan, tp   which vehicle, by registration (one vehicle: is it this one?)   when   the month it went
+     driver, driveryears, use, pay, paywhen, slot, proof, proofin               stop   no more reminders
+     handover       the client's own agent (the account owner), with the facts in a comment
+     xsell, xsellyes, xsellno   one offer for a gap in the household's cover, after the renewal is paid
+   said = the client's own words when they typed instead of tapping. Words that point to one option are confirmed back
+   (Yes, that's right · No, something else); words that do not are asked once more in fewer words; a second miss is
+   handed to a person. Nothing is lost and nothing starts over.
    The taps go only to the renewal's own mobile, or to GIR_WA_TEST while the desk is in test mode, and only while GIR_WA
-   is on; otherwise the reply holds the question and its options for the desk to ask with a numbered list. ── */
+   is on. Nothing here writes to Salesforce in test mode; the cross-sell is off until GIR_WA_XSELL = on. No message says
+   anything about fines, the police or the law. ── */
 var GIR_WA_ASK = {
   VEHICLE: { sold: 'Which vehicle did you sell, or no longer have?', value: 'Which vehicle\'s value has changed?',
              loan: 'Which vehicle is the loan change for?', tp: 'Which vehicle should move to third party?' },
+  MEAN: { sold: 'you have sold or no longer have', value: 'the value has changed for', loan: 'the loan change is for', tp: 'you would like third party only for' },
   FIXED: {
-    what: ['What has changed?', ['Sold a vehicle', 'New or extra vehicle', 'Value changed', 'Loan change', 'Address or phone', 'Drivers or use', 'Third party only', 'Accident or damage', 'Don\'t renew', 'Something else']],
-    anychange: ['Has anything changed since last year?', ['✅ No changes', '👤 Add a driver', '🔄 Change of use']],
+    anychange: ['Has anything changed since last year?', ['✅ No changes', '✏️ Something changed', '🤔 Not sure']],
+    what: ['What has changed?', ['Vehicle sold', 'Vehicle replaced', 'Add a driver', 'Remove a driver', 'Change of use', 'New address', 'Modifications', 'Value of vehicle', 'Loan or financing', 'Something else']],
+    lower: ['How can we help with your cover? Our team prices any change and checks with you before anything changes.', ['Raise my excess', 'Remove an add-on', 'Update value', 'Check my no-claims', 'Third party only', 'Spread payments', 'Something changed', 'Don\'t renew', 'Speak to my agent']],
     driver: ['How old is the new driver?', ['Under 25', '25 or over']],
     driveryears: ['How long have they been driving?', ['Under 2 years', '2 years or more']],
     use: ['What is the vehicle used for now?', ['Private use', 'Business use', 'Taxi or hire']],
-    pay: ['Once Guardian General confirms the premium, how would you like to pay?', ['🚚 Collection', '🏦 Bank transfer', '🏢 At the branch', '💻 Online (MyGG)', '📞 Card by phone']],
-    slot: ['Morning or afternoon?', ['🌅 Morning', '🌇 Afternoon']]
+    pay: ['Once Guardian General confirms the premium, how would you like to pay?', ['🏦 Bank transfer', '🏢 At the branch', '🚚 Agent collects', '💻 Online (MyGG)', '📞 Card by phone']],
+    slot: ['Morning or afternoon?', ['🌅 Morning', '🌇 Afternoon']],
+    proof: ['When you have paid, please send a photo or PDF of the transfer confirmation or payment slip here.', ['📎 Send proof now', '⏰ I\'ll send it later']]
+  },
+  ALSO: {
+    anychange: [['no', 'nothing', 'none', 'same'], ['changed', 'change', 'something', 'yes', 'sold', 'moved', 'new'], ['sure', 'maybe', 'dont', 'know', 'think']],
+    what: [['sold', 'sell', 'gone', 'longer', 'scrapped', 'stolen'], ['replaced', 'replace', 'bought', 'traded', 'swap'], ['add', 'driver', 'son', 'daughter', 'wife', 'husband'], ['remove', 'driver', 'left', 'longer', 'drives'],
+           ['use', 'business', 'taxi', 'hire', 'work'], ['address', 'moved', 'move', 'house', 'live'], ['modified', 'modifications', 'rims', 'tint', 'engine', 'kit'], ['value', 'worth', 'price'], ['loan', 'financed', 'finance', 'bank', 'paid', 'credit'], ['else', 'other', 'accident', 'damage', 'claim']],
+    lower: [['excess', 'deductible'], ['add', 'on', 'remove', 'extra', 'windscreen', 'courtesy'], ['value', 'worth', 'lower'], ['no', 'claims', 'discount', 'ncd'], ['third', 'party'], ['spread', 'instalments', 'monthly', 'installments'],
+            ['changed', 'change', 'something'], ['cancel', 'dont', 'stop', 'elsewhere', 'renewing'], ['speak', 'call', 'agent', 'talk', 'person', 'someone']],
+    driver: [['under', 'young', '18', '19', '20', '21', '22', '23', '24', 'teen'], ['over', 'older', 'adult']],
+    driveryears: [['new', 'learner', 'just', 'under', 'months', 'year'], ['years', 'long', 'experienced', 'more']],
+    use: [['private', 'personal', 'family'], ['business', 'work', 'company', 'deliveries'], ['taxi', 'hire', 'ph', 'uber', 'passengers']],
+    pay: [['bank', 'transfer', 'wire', 'deposit', 'online', 'banking'], ['branch', 'office', 'person', 'come'], ['collect', 'collection', 'cheque', 'check', 'cash', 'pick'], ['mygg', 'website', 'internet'], ['card', 'phone', 'credit', 'debit', 'call']],
+    slot: [['morning', 'am', 'early'], ['afternoon', 'pm', 'evening', 'later', 'lunch']],
+    proof: [['now', 'attached', 'sending', 'here', 'sent'], ['later', 'tomorrow', 'after', 'yet']]
+  },
+  THEN: {
+    anychange: ['Go on to payment.', 'Ask what, then follow the change, then come back to payment.', 'Ask what (they can pick Something else), then come back to payment.'],
+    pay: ['Note pay = transfer. After payment questions, ask proof.', 'Note pay = branch.', 'Note pay = collect; ask slot, then *At what address?*', 'Note pay = online.', 'Note pay = card; ask slot. Never take a card number here.'],
+    lower: ['Note it in changes; our team prices it.', 'Ask *Which add-on?* and note it in changes.', 'Ask valcheck for each comprehensive vehicle.', 'Note it in changes; our team checks it.', 'Ask tp.', 'Note it in changes; our team checks what Guardian General offers.', 'Ask what.', 'Follow Don\'t renew in the instruction.', 'Ask handover.']
   },
   CARD: ['✅ Renew as is', '✏️ Change cover', '📞 Speak to someone'],
+  TPONLY: ['Accept third party', 'Ask about options', 'Speak to my agent'],
+  CONFIRM: ['✅ Yes, that\'s right', '↩️ No, something else'],
+  XSELL: ['✅ Get a quote', 'Not now'],
   NOT_LISTED: 'Not listed',
-  MAX: 9                                              // nine vehicles and "Not listed": WhatsApp's pick list holds ten
+  MAX: 9,                                             // nine vehicles and "Not listed": WhatsApp's pick list holds ten
+  /* One offer, after the renewal is paid. A life event in this renewal comes first; then the first gap in the household. */
+  OFFERS: {
+    home: { line: 'Home', q: 'You\'re covered on the road. Is your home covered too?' },
+    newhome: { line: 'Home', q: 'Congratulations on the new address. Would you like a quote to cover your new home and its contents?' },
+    life: { line: 'Life', q: 'Your car is covered for another year. Would you like to look at cover for your family\'s income too?' },
+    driver: { line: 'Life', q: 'You added a driver this year. Would you like a quote for personal accident or life cover for them?' },
+    health: { line: 'Health', q: 'Would you like a quote for health cover for you and your family?' },
+    lapsed: { line: 'Life', q: 'One of your Guardian Life policies shows as no longer active. Would you like us to look at putting that cover back in place?' }
+  },
+  VALUE: { Home: 2500, Life: 3600, Health: 6000 }   // the Opportunity's Amount, TT$ a year; GIR_XSELL_VALUES (JSON) overrides
 };
 /** Words that mean nothing on their own when matching a client's typed answer. */
-var GIR_WA_STOP = { the: 1, my: 1, a: 1, an: 1, i: 1, it: 1, one: 1, is: 1, was: 1, and: 1, of: 1, to: 1, for: 1, on: 1, in: 1, vehicle: 1, car: 1, please: 1, yes: 1, ok: 1 };
-function girWaWords_(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(function (w) { return w && !GIR_WA_STOP[w]; }); }
+var GIR_WA_STOP = { the: 1, my: 1, a: 1, an: 1, i: 1, it: 1, one: 1, is: 1, was: 1, and: 1, of: 1, to: 1, for: 1, on: 1, in: 1, vehicle: 1, car: 1, please: 1, ok: 1, would: 1, like: 1, want: 1, we: 1, have: 1, has: 1 };
+function girWaWords_(s) { return String(s || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(function (w) { return w && !GIR_WA_STOP[w]; }); }
 /** The one option a client's typed words point to, or null: a registration (spaces ignored), or the most words in common. */
 function girWaMatch_(said, options) {
   var t = String(said || '').trim(); if (!t) return null;
@@ -3675,25 +3757,102 @@ function girWaMatch_(said, options) {
   }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; });
   return scored.length && (scored.length === 1 || scored[0].s > scored[1].s) ? scored[0].o : null;
 }
+/** The client's own agent: the Salesforce account owner while active, else the person who holds the renewal. Cached. */
+function girWaAgent_(st) {
+  var acct = gcmText_(st.Account), ck = 'gir_agent_' + gcmId15_(acct), dc = CacheService.getScriptCache(), have = dc.get(ck);
+  if (have) { try { return JSON.parse(have); } catch (e) {} }
+  var out = { name: '', email: '', id: '', via: '' };
+  try {
+    var a = acct ? gcmQuery_("SELECT OwnerId, Owner.Name, Owner.Email, Owner.IsActive FROM Account WHERE Id = '" + svcSoqlLit_(acct) + "' LIMIT 1")[0] : null;
+    if (a && a.Owner && a.Owner.IsActive !== false && a.Owner.Name) out = { name: a.Owner.Name, email: String(a.Owner.Email || '').toLowerCase(), id: a.OwnerId || '', via: 'account owner' };
+  } catch (e) {}
+  if (!out.name) out = { name: gcmText_(st.Holder) || 'our renewals team', email: String(gcmText_(st['Holder e-mail']) || '').toLowerCase(), id: '', via: 'renewal holder' };
+  try { dc.put(ck, JSON.stringify(out), 21600); } catch (e) {}
+  return out;
+}
+/** Vehicles Guardian General will renew on third party only: the row's "TP only" cell, registrations with an optional
+ *  premium, e.g. "PCS 1126=3200; PBX 99" (typed on the sheet by the renewal team from Guardian General's notice). */
+function girWaTpOnly_(st, vehicles) {
+  var cell = gcmText_(st['TP only']); if (!cell) return [];
+  var want = {}; cell.split(/[;,\n]+/).forEach(function (p) { var m = /^\s*([A-Z0-9 ]+?)\s*(?:=\s*(?:TT\$)?\s*([\d,.]+))?\s*$/i.exec(p); if (m) want[m[1].toUpperCase().replace(/[^A-Z0-9]/g, '')] = girNum_(m[2] || 0); });
+  return vehicles.filter(function (o) { var k = String(o.x.vehicle || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return k && Object.prototype.hasOwnProperty.call(want, k) && girWaComp_(o.x); })
+    .map(function (o) { return { o: o, premium: want[String(o.x.vehicle).toUpperCase().replace(/[^A-Z0-9]/g, '')] }; });
+}
+/** A free-text message (inside the 24-hour window) or a comment, to the contact on HELP 868. */
+function girWaText_(ph, text) { return girWaApi_('post', '/contact/phone:' + encodeURIComponent(ph) + '/message', { channelId: GIR_WA.CHANNEL, message: { type: 'text', text: String(text).slice(0, 4000) } }); }
+function girWaComment_(ph, text) { return girWaApi_('post', '/contact/phone:' + encodeURIComponent(ph) + '/comment', { text: String(text).slice(0, 4000) }); }
+/** The phone this chat may be answered on: the renewal's own mobile, or GIR_WA_TEST in test mode. '' otherwise. */
+function girWaChatPhone_(b, v) {
+  var ph = girWaPhone_(b.phone || ''), mine = girWaPhone_(v.mobile || ''), test = girWaPhone_(girWaProp_(GIR_WA.TEST_PROP));
+  return ph && (ph === mine || ph === test) ? ph : '';
+}
 function girWaAsk_(st, v, b, key, r) {
   var ask = String(b.ask || '').toLowerCase().trim(), renY = gcmYmd_(st.Renewal), ren = tDmy_(renY), today = gcmToday_();
-  var title = '', options = [], extra = {};
+  var title = '', options = [], extra = {}, wa = girWaState_(st), ph = girWaChatPhone_(b, v), first = girWaFirst_(st);
   var vehicles = (v.items || []).map(function (x, i) { return { n: i + 1, x: x }; }).filter(function (o) { return o.x.kind === 'vehicle'; });
   var vName = function (o) { return girWaVehicle_(o.x) || o.x.label || 'Vehicle ' + o.n; };
+  var live = girLive_() && gcmText_(st.Test) !== 'Y';
+  var lastNum = function () { var yrs = v.years || [], ly = yrs[yrs.length - 1]; return Number((ly && ly.premium) || v.lastPremium || 0) || 0; };
+
+  /* ── the acts that are not a question ── */
+  if (ask === 'stop') {
+    var rem = girJ_(st.Reminders, {}); rem.optout = gcmWhen_(new Date()); girSave_(key, { Reminders: rem });
+    girLog_(key, r, 'WhatsApp: the client asked for no more renewal reminders', 'the client', '');
+    return { ok: true, sentToChat: false, note: 'Send: *Done, ' + first + '. You will get no more renewal reminders from us. We are still here if you need us; just message.*' };
+  }
+  if (ask === 'proofin') {
+    wa.proof = gcmWhen_(new Date()); girWaSaveState_(key, st, wa);
+    girLog_(key, r, 'WhatsApp: proof of payment received in the chat', 'the client', '');
+    var hp = String(gcmText_(st['Holder e-mail']) || '');
+    if (live && /@/.test(hp)) { try { girInternal_(hp, 'Proof of payment on WhatsApp · ' + r.client + ' · ' + r.policy, '<p>' + tEsc_(r.client) + ' sent proof of payment for policy <b>' + tEsc_(r.policy) + '</b> (renews ' + tEsc_(ren) + ') in the HELP 868 chat. Please check it, record the payment on the renewal desk, and the client gets the receipt on WhatsApp.</p>'); } catch (e) {} }
+    return { ok: true, sentToChat: false, note: 'Send: *Thank you, ' + first + '. We have your proof of payment. We will confirm here once it is checked.* Then comment PROOF OF PAYMENT ' + r.policy + ', mentioning Pawan {{@user.76280575}}.' };
+  }
+  if (ask === 'handover') return girWaHandover_(st, v, b, key, r, ph, live);
+  if (ask === 'xsellyes' || ask === 'xsellno') {
+    var off = wa.xsell && wa.xsell.offer ? GIR_WA_ASK.OFFERS[wa.xsell.offer] : null;
+    if (!off) return { ok: false, sentToChat: false, note: 'No offer was made in this chat. Thank them and carry on.' };
+    wa.xsell.answer = ask === 'xsellyes' ? 'yes' : 'no'; wa.xsell.at2 = gcmWhen_(new Date()); girWaSaveState_(key, st, wa);
+    girLog_(key, r, 'WhatsApp cross-sell (' + off.line + '): ' + (ask === 'xsellyes' ? 'wants a quote' : 'not now'), 'the client', '');
+    if (ask === 'xsellno') return { ok: true, sentToChat: false, note: 'Send: *No problem, ' + first + '. Thank you again for renewing with us.* Make no other offer.' };
+    var opp = girWaOpp_(st, r, off, live);
+    return girWaHandover_(st, v, { why: 'Wants a ' + off.line.toLowerCase() + ' quote (offered after the motor renewal was paid). ' + (opp.id ? 'Opportunity ' + opp.id + '.' : opp.note), said: b.said || '' }, key, r, ph, live);
+  }
+
+  /* ── the questions ── */
   if (ask === 'card') {
-    var total = Number(v.total) || 0, last = girWaLastPaid_(v);
-    title = ['🚗 *Your motor renewal with Guardian General*', '', '📄 Policy: *' + girWaVar_(v.policy || st.Policy) + '*', '📅 Renews on: *' + ren + '*']
-      .concat(vehicles.map(function (o) { var comp = girWaComp_(o.x); return '🚗 ' + vName(o) + (comp ? ' · insured for ' + girWhole_(o.x.lastValue || o.x.value) : ' · third party'); }))
-      .concat(['🧾 Last year you paid: *' + last + '*', '💵 This year: *' + (total > 0 ? girMoney_(total) + '*, tax included' : 'Guardian General is confirming it*; we will tell you here'), '', '*What would you like to do?*']).join('\n');
-    options = GIR_WA_ASK.CARD.map(function (t, i) { return { tap: t, route: ['yes', 'changes', 'call'][i], also: [['renew', 'yes', 'same', 'as', 'is'], ['change', 'changed', 'cover', 'different'], ['speak', 'call', 'talk', 'someone', 'person', 'agent']][i] }; });
+    var flagged = girWaTpOnly_(st, vehicles);
+    if (b.ack) {
+      wa.tp = { choice: String(b.ack).slice(0, 40), at: gcmWhen_(new Date()), vehicles: flagged.map(function (f) { return f.o.n; }) }; girWaSaveState_(key, st, wa);
+      girLog_(key, r, 'WhatsApp: third party only, the client chose ' + String(b.ack).slice(0, 40) + ' for ' + flagged.map(function (f) { return vName(f.o); }).join('; '), 'the client', 'in writing, in the chat');
+    } else if (flagged.length && !wa.tp) { ask = 'tponly'; }
+  }
+  if (ask === 'tponly') {
+    var fl = girWaTpOnly_(st, vehicles);
+    if (!fl.length) return { ok: true, sentToChat: false, note: 'No vehicle is marked third party only. Ask card.' };
+    title = fl.map(function (f) { return 'Guardian General has advised that your *' + vName(f.o) + '* can renew on *third party cover only* from ' + ren + '. Third party covers damage to others, not to your own vehicle.' + (f.premium ? ' Your premium would be *' + girMoney_(f.premium) + '*.' : ''); }).join('\n\n') + '\n\n*What would you like to do?*';
+    options = GIR_WA_ASK.TPONLY.map(function (t, i) { return { tap: t, also: [['accept', 'ok', 'fine', 'yes', 'third'], ['options', 'other', 'comprehensive', 'why', 'ask'], ['speak', 'agent', 'call', 'person', 'talk']][i],
+      then: ['Note tp = ' + fl.map(function (f) { return f.o.n; }).join(',') + ' for Renewal answer, then ask card with ack = Accept third party.', 'Ask handover with why = asking about options other than third party only; also ask card with ack = Ask about options.', 'Ask card with ack = Speak to my agent, then ask handover.'][i] }; });
+    extra = { vehicles: fl.map(function (f) { return { n: f.o.n, vehicle: vName(f.o), premium: f.premium || '' }; }) };
+  } else if (ask === 'card') {
+    var total = Number(v.total) || 0, last = lastNum(), agent = girWaAgent_(st), pct = total && last ? Math.round((total - last) / last * 100) : null;
+    var covers = vehicles.map(function (o) { return girWaComp_(o.x) ? 'Comprehensive' : 'Third party'; }).filter(function (c, i, a) { return a.indexOf(c) === i; });
+    title = ['🚗 *Your motor renewal with Guardian General*', '', '📄 Policy: *' + girWaVar_(v.policy || st.Policy) + '*', '🛡️ Cover: *' + (covers.join(' and ') || 'Motor') + '*', '📅 Renews on: *' + ren + '*']
+      .concat(vehicles.map(function (o) { var tp = wa.tp && /accept/i.test(wa.tp.choice) && (wa.tp.vehicles || []).indexOf(o.n) >= 0; return '🚗 ' + vName(o) + (tp ? ' · third party only' : girWaComp_(o.x) ? ' · insured for ' + girWhole_(o.x.lastValue || o.x.value) : ' · third party'); }))
+      .concat(['🧾 Last year you paid: *' + girWaLastPaid_(v) + '*',
+        '💵 This year: *' + (total > 0 ? girMoney_(total) + '*, tax included' + (pct === null ? '' : pct === 0 ? ', the same as last year' : ' (' + (pct > 0 ? 'up ' : 'down ') + Math.abs(pct) + '%)') : 'Guardian General is confirming it*; we will tell you here'),
+        '👤 Your agent: *' + agent.name + '*', '_Underwritten by Guardian General Insurance Limited_', '', '*What would you like to do?*']).join('\n');
+    options = GIR_WA_ASK.CARD.map(function (t, i) { return { tap: t, also: [['renew', 'yes', 'same', 'as', 'is', 'go', 'ahead'], ['change', 'changed', 'cover', 'different', 'cheaper', 'lower'], ['speak', 'call', 'talk', 'someone', 'person', 'agent']][i],
+      then: ['Follow YES.', 'Ask lower.', 'Ask handover.'][i] }; });
   } else if (ask === 'valcheck') {
-    var comp = vehicles.filter(function (o) { return girWaComp_(o.x); }), one = comp.filter(function (o) { return String(o.n) === String(b.n); })[0] || comp[0];
-    if (!one) return { ok: true, sentToChat: false, options: [], note: 'No comprehensive vehicle on this renewal: there is no value to check. Go on to the next step.' };
-    var keep = '✅ Keep ' + girWhole_(one.x.value);
+    var comp = vehicles.filter(function (o) { return girWaComp_(o.x) && !(wa.tp && /accept/i.test(wa.tp.choice) && (wa.tp.vehicles || []).indexOf(o.n) >= 0); }), one = comp.filter(function (o) { return String(o.n) === String(b.n); })[0] || comp[0];
+    if (!one) return { ok: true, sentToChat: false, options: [], note: 'No comprehensive vehicle to value. Go on to anychange.' };
+    var keep = '✅ Keep ' + girWhole_(one.x.value), left = comp.length - comp.indexOf(one) - 1;
     title = ['🚗 *' + vName(one) + '*' + (comp.length > 1 ? ' (vehicle ' + (comp.indexOf(one) + 1) + ' of ' + comp.length + ')' : ''), '', 'Insured last year: *' + girWhole_(one.x.lastValue || one.x.value) + '*',
-      'This year, after depreciation: *' + girWhole_(one.x.value) + '*', '', 'A vehicle loses value each year, and a total loss pays the market value or this value, whichever is less, so a higher value buys nothing.', '', '*Keep this value, or update it?*'].join('\n');
-    options = [{ tap: keep.length <= 20 ? keep : '✅ Keep this value', n: one.n, value: one.x.value, also: ['keep', 'fine', 'ok', 'good', 'same', 'agree'] }, { tap: '✏️ Update value', n: one.n, then: 'What value would you like, in TT$?', also: ['update', 'change', 'different', 'higher', 'lower'] }];
-    extra = { n: one.n, vehicle: vName(one), proposedValue: String(one.x.value), lastYearValue: String(one.x.lastValue || one.x.value), left: String(comp.length - comp.indexOf(one) - 1) };
+      'Proposed for this year: *' + girWhole_(one.x.value) + '*', '', 'A total loss pays the market value or the insured value, whichever is less, so a higher value buys nothing.', '', '*Keep this value, or update it?*'].join('\n');
+    var nxt = left > 0 ? 'Then ask valcheck with n = ' + comp[comp.indexOf(one) + 1].n + '.' : 'Then ask anychange.';
+    options = [{ tap: keep.length <= 20 ? keep : '✅ Keep this value', n: one.n, value: one.x.value, also: ['keep', 'fine', 'ok', 'good', 'same', 'agree', 'yes'], then: 'values gets ' + one.n + '=' + one.x.value + '. ' + nxt },
+      { tap: '✏️ Update value', n: one.n, also: ['update', 'change', 'different', 'higher', 'lower', 'more', 'less'], then: 'Ask *What value would you like, in TT$?*; values gets ' + one.n + '=<their figure>. ' + nxt }];
+    extra = { n: one.n, vehicle: vName(one), proposedValue: String(one.x.value), lastYearValue: String(one.x.lastValue || one.x.value), left: String(left) };
   } else if (GIR_WA_ASK.VEHICLE[ask]) {
     var all = vehicles.filter(function (o) { return ask !== 'value' || girWaComp_(o.x); });
     if (!all.length) return { ok: true, sentToChat: false, options: [], note: 'No vehicle on this renewal fits. Ask *Which vehicle is it?* and put its registration in changes.' };
@@ -3702,20 +3861,26 @@ function girWaAsk_(st, v, b, key, r) {
       var reg = String(o.x.vehicle || '').trim().toUpperCase(), name = vName(o), tap = (reg || (o.n + '. ' + name)).slice(0, 20);
       if (seen[tap]) tap = (o.n + '. ' + tap).slice(0, 20);
       seen[tap] = 1;
-      return { n: o.n, tap: tap, vehicle: name, reg: reg, renews: ren };
+      return { n: o.n, tap: tap, vehicle: name, reg: reg, renews: ren, then: ask === 'sold' ? 'sold gets ' + o.n + '; then ask when.' : ask === 'tp' ? 'tp gets ' + o.n + '.' : ask === 'value' ? 'Ask valcheck with n = ' + o.n + '.' : 'Ask the lender, or the date the loan was paid off.' };
     });
     if (options.length > GIR_WA_ASK.MAX)
-      return { ok: true, sentToChat: false, question: GIR_WA_ASK.VEHICLE[ask], options: options, matched: girWaMatch_(b.said, options),
-        note: 'Too many vehicles for taps. Ask *' + GIR_WA_ASK.VEHICLE[ask] + '* with each vehicle as a numbered option (vehicle · renews ' + ren + '), and Not listed.' };
-    options.push({ n: 0, tap: GIR_WA_ASK.NOT_LISTED, vehicle: '', then: 'What is its registration?', also: ['other', 'another', 'not', 'listed', 'new'] });
-    title = ['*' + GIR_WA_ASK.VEHICLE[ask] + '*', ''].concat(options.filter(function (o) { return o.n; }).map(function (o) { return '🚗 ' + o.vehicle + ' · renews ' + o.renews; }))
-      .concat(['', 'Tap its registration below.']).join('\n');
+      return { ok: true, sentToChat: false, question: GIR_WA_ASK.VEHICLE[ask], options: options, note: 'Too many vehicles for taps. Ask *' + GIR_WA_ASK.VEHICLE[ask] + '* with each vehicle as a numbered option, and Not listed.' };
+    if (options.length === 1) {
+      var o1 = options[0];
+      title = '*Is it your ' + o1.vehicle + '?*\nIt renews on ' + ren + '.';
+      options = [{ n: o1.n, tap: '✅ Yes, that one', vehicle: o1.vehicle, reg: o1.reg, also: ['yes', 'that', 'it'], then: o1.then }, { n: 0, tap: 'Another vehicle', vehicle: '', also: ['another', 'other', 'different', 'no', 'not'], then: 'Ask *What is its registration?* and put it in changes.' }];
+    } else {
+      options.push({ n: 0, tap: GIR_WA_ASK.NOT_LISTED, vehicle: '', then: 'Ask *What is its registration?* and put it in changes.', also: ['other', 'another', 'not', 'listed', 'new'] });
+      title = ['*' + GIR_WA_ASK.VEHICLE[ask] + '*', ''].concat(options.filter(function (o) { return o.n; }).map(function (o) { return '🚗 ' + o.vehicle + ' · renews ' + o.renews; })).concat(['', 'Tap its registration below.']).join('\n');
+    }
   } else if (ask === 'when') {
     var m = /^(\d{4})-(\d{2})/.exec(today), y = Number(m[1]), mo = Number(m[2]), lm = mo === 1 ? 12 : mo - 1, ly = mo === 1 ? y - 1 : y;
     title = '*When did it go?*';
     options = [{ tap: '📅 ' + GIR_MONTHS[mo - 1], soldWhen: GIR_MONTHS[mo - 1] + ' ' + y, also: ['this', 'month', 'recently', 'week', 'today', 'yesterday'] },
       { tap: '📅 ' + GIR_MONTHS[lm - 1], soldWhen: GIR_MONTHS[lm - 1] + ' ' + ly, also: ['last', 'month'] },
-      { tap: '📅 Earlier', soldWhen: '', then: 'Which month and year?', also: ['earlier', 'before', 'ago', 'year'] }];
+      { tap: '📅 Earlier', soldWhen: '', then: 'Ask *Which month and year?*', also: ['earlier', 'before', 'ago', 'year'] }];
+    options.forEach(function (o) { if (!o.then) o.then = 'soldWhen = ' + o.soldWhen + '. Then send: *Please return its certificate to us, so we can pass it to Guardian General.*'; });
+    options[2].then += ' Then send: *Please return its certificate to us, so we can pass it to Guardian General.*';
   } else if (ask === 'paywhen') {
     var tom = girNextWorking_(today), fri = today;
     do { fri = gcmAddDays_(fri, 1); } while (gcmDow_(fri) !== 5);
@@ -3724,36 +3889,63 @@ function girWaAsk_(st, v, b, key, r) {
     title = '*By when would you like to pay?*' + (renY ? '\nYour cover renews on ' + ren + ', so please pay before then.' : '');
     options = [{ tap: '📅 Tomorrow', day: tom, also: ['tomorrow'] }];
     if (fri > tom) options.push({ tap: '📅 By Friday', day: fri, also: ['friday', 'week'] });
-    if (before && before > (options[options.length - 1].day)) options.push({ tap: ('📅 By ' + tDmy_(before).replace(/ \d{4}$/, '')).slice(0, 20), day: before, also: ['before', 'renewal', 'later'] });
+    if (before && before > options[options.length - 1].day) options.push({ tap: ('📅 By ' + tDmy_(before).replace(/ \d{4}$/, '')).slice(0, 20), day: before, also: ['before', 'renewal', 'later'] });
+    options.forEach(function (o) { o.then = 'payWhen = ' + o.day + '.'; });
   } else if (GIR_WA_ASK.FIXED[ask]) {
-    var f = GIR_WA_ASK.FIXED[ask];
+    var f = GIR_WA_ASK.FIXED[ask], al = GIR_WA_ASK.ALSO[ask] || [], th = GIR_WA_ASK.THEN[ask] || [];
     title = '*' + f[0] + '*';
-    options = f[1].map(function (t) { return { tap: t }; });
+    options = f[1].map(function (t, i) { return { tap: t, also: al[i] || [], then: th[i] || '' }; });
     if (ask === 'pay') {
-      var pw = [['cheque', ['collect', 'collection', 'cheque', 'check', 'cash', 'pick']], ['transfer', ['bank', 'transfer', 'wire', 'deposit']], ['location', ['branch', 'office', 'person', 'come', 'in']], ['online', ['online', 'mygg', 'internet', 'web']], ['card', ['card', 'phone', 'call', 'credit', 'debit']]];
-      options.forEach(function (o, i) { o.pay = pw[i][0]; o.also = pw[i][1]; });
+      var bank = girWaProp_('GIR_BANK_DETAILS');
+      options[0].then = (bank ? 'Send the bank details exactly as given here, with the reference: ' + bank.replace(/\s*\n\s*/g, ' / ') + ' · Reference: ' + gcmText_(st.Policy) + '. ' : 'Say our team will send the bank details here. ') + options[0].then;
       title += '\n_We never take a card number here: for a card, we call you._';
     }
-    if (ask === 'what') [['sold', 'sell', 'gone', 'longer', 'scrapped', 'stolen'], ['new', 'bought', 'extra', 'another', 'second'], ['value', 'worth', 'price'], ['loan', 'financed', 'finance', 'hire', 'purchase', 'paid'],
-      ['address', 'phone', 'email', 'moved', 'number'], ['driver', 'drives', 'driving', 'use', 'business', 'taxi', 'son', 'daughter'], ['third', 'party', 'cheaper'], ['accident', 'damage', 'crash', 'claim', 'hit', 'dent'],
-      ['cancel', 'dont', 'stop', 'renewing', 'elsewhere'], ['else', 'other']].forEach(function (w, i) { options[i].also = w; });
-    if (ask === 'anychange') { options[0].also = ['no', 'nothing', 'none', 'same']; options[1].also = ['driver', 'son', 'daughter', 'wife', 'husband', 'add']; options[2].also = ['use', 'business', 'taxi', 'hire', 'work']; }
-    if (ask === 'slot') { options[0].also = ['morning', 'am', 'early']; options[1].also = ['afternoon', 'pm', 'evening', 'later']; }
-  } else return { ok: false, sentToChat: false, note: 'ask must be card, valcheck, what, anychange, sold, value, loan, tp, when, driver, driveryears, use, pay, paywhen or slot.' };
+    if (ask === 'proof') { options[0].then = 'Wait for the photo or PDF, then ask proofin.'; options[1].then = 'Send: *No problem. Send it here whenever you are ready.* When it comes, ask proofin.'; }
+  } else if (ask === 'xsell') {
+    var paid = !!gcmText_(st.Paid), stg = gcmText_(st.Stage);
+    if (girWaProp_('GIR_WA_XSELL') !== 'on') return { ok: true, sentToChat: false, note: 'The offer is switched off. Thank them and stop.' };
+    if (!paid || ['approved', 'instructed', 'confirmed', 'delivered', 'done', 'renewed'].indexOf(stg) < 0) return { ok: true, sentToChat: false, note: 'Not yet renewed and paid: make no offer. Thank them and stop.' };
+    if (wa.xsell) return { ok: true, sentToChat: false, note: 'An offer was already made on this renewal. Make no other. Thank them and stop.' };
+    var pick = girWaGap_(st, v);
+    if (!pick) { wa.xsell = { offer: '', at: gcmWhen_(new Date()) }; girWaSaveState_(key, st, wa); return { ok: true, sentToChat: false, note: 'No gap to offer. Send: *Thank you, ' + first + '. We are glad to have you with us for another year.*' }; }
+    wa.xsell = { offer: pick, at: gcmWhen_(new Date()) }; girWaSaveState_(key, st, wa);
+    girLog_(key, r, 'WhatsApp cross-sell offered: ' + GIR_WA_ASK.OFFERS[pick].line, 'the desk', pick);
+    title = '*' + GIR_WA_ASK.OFFERS[pick].q + '*';
+    options = GIR_WA_ASK.XSELL.map(function (t, i) { return { tap: t, also: [['yes', 'quote', 'sure', 'interested', 'ok'], ['no', 'not', 'later', 'thanks']][i], then: ['Ask xsellyes.', 'Ask xsellno.'][i] }; });
+    extra = { offer: pick, line: GIR_WA_ASK.OFFERS[pick].line };
+  } else return { ok: false, sentToChat: false, note: 'Unknown ask: ' + ask + '.' };
 
-  /* the client typed instead of tapping: if the words answer this question, take them and send nothing */
-  var matched = girWaMatch_(b.said, options);
-  if (matched) return Object.assign({ ok: true, ask: ask, sentToChat: false, matched: matched, options: options,
-    note: 'Their words point to: ' + matched.tap + '. If that is plainly what they meant, take it as their tap and go on to the next step without asking again; if not, call again without said to show the taps.' }, extra);
+  /* ── they typed instead of tapping ── */
+  wa.miss = wa.miss || {};
+  var again = false;
+  if (!String(b.said || '').trim() && wa.miss[ask]) { wa.miss[ask] = 0; girWaSaveState_(key, st, wa); }   // a fresh ask starts its count again
+  if (String(b.said || '').trim()) {
+    var hit = girWaMatch_(b.said, options);
+    if (hit) {
+      wa.miss[ask] = 0; girWaSaveState_(key, st, wa);
+      var mean = GIR_WA_ASK.MEAN[ask] && hit.vehicle ? GIR_WA_ASK.MEAN[ask] + ' your ' + hit.vehicle : '*' + hit.tap.replace(/^[^A-Za-z0-9]+/, '') + '*';
+      var cq = 'Just to confirm, ' + mean + '?', sentC = false;
+      if (ph && girWaOn_()) { try { girWaApi_('post', '/contact/phone:' + encodeURIComponent(ph) + '/message', { channelId: GIR_WA.CHANNEL, message: { type: 'quick_reply', title: cq, replies: GIR_WA_ASK.CONFIRM } }); sentC = true; } catch (e) {} }
+      girLog_(key, r, 'WhatsApp: typed "' + String(b.said).slice(0, 60) + '" read as ' + hit.tap + ' (' + ask + '), confirming', 'the desk', '');
+      return Object.assign({ ok: true, ask: ask, sentToChat: sentC, pending: hit, options: options, question: cq,
+        note: (sentC ? 'A confirm question is in the chat. ' : 'Ask: *' + cq + '* 1. Yes, that\'s right 2. No, something else. ') + 'Yes → take pending as their tap and follow its then. No → ask ' + ask + ' again without said.' }, extra);
+    }
+    wa.miss[ask] = (wa.miss[ask] || 0) + 1; girWaSaveState_(key, st, wa);
+    if (wa.miss[ask] >= 2) {
+      girLog_(key, r, 'WhatsApp: two typed answers not understood (' + ask + '), handed to a person', 'the desk', String(b.said).slice(0, 80));
+      return { ok: true, ask: ask, sentToChat: false, handover: true, note: 'Two answers in their own words were not clear. Ask handover with why = could not tell what they meant at ' + ask + ', and said = their words.' };
+    }
+    again = true;
+    title = title.split('\n').filter(function (l) { return /^\*/.test(l); }).slice(-1)[0] || title.split('\n')[0];
+    title += '\nPlease tap one of these:';
+  }
 
-  var replies = options.map(function (o) { return o.tap; });
-  var ph = girWaPhone_(b.phone || ''), mine = girWaPhone_(v.mobile || ''), test = girWaPhone_(girWaProp_(GIR_WA.TEST_PROP));
-  var sent = false, why = '';
+  var replies = options.map(function (o) { return o.tap; }), sent = false, why = '';
   if (!girWaOn_()) why = 'WhatsApp is off (GIR_WA)';
-  else if (!ph || (ph !== mine && ph !== test)) why = 'this chat is not the renewal\'s own number';
+  else if (!ph) why = 'this chat is not the renewal\'s own number';
   else {
     try {
-      var dk = 'gir_ask_' + ph + '_' + ask + '_' + (b.n || '') + (b.said ? '_again' : ''), dc = CacheService.getScriptCache();
+      var dk = 'gir_ask_' + ph + '_' + ask + '_' + (b.n || '') + (again ? '_again' : ''), dc = CacheService.getScriptCache();
       if (dc.get(dk)) sent = true;
       else {
         girWaApi_('post', '/contact/phone:' + encodeURIComponent(ph) + '/message', { channelId: GIR_WA.CHANNEL, message: { type: 'quick_reply', title: title.slice(0, 1000), replies: replies } });
@@ -3761,10 +3953,69 @@ function girWaAsk_(st, v, b, key, r) {
       }
     } catch (e) { why = String(e && e.message ? e.message : e).slice(0, 160); }
   }
-  girLog_(key, r, 'WhatsApp: asked ' + ask + (b.said ? ' again (typed: ' + String(b.said).slice(0, 60) + ')' : '') + (sent ? ', as taps' : ', not sent: ' + why), 'the desk', '');
+  girLog_(key, r, 'WhatsApp: asked ' + ask + (again ? ' again (typed: ' + String(b.said).slice(0, 60) + ')' : '') + (sent ? ', as taps' : ', not sent: ' + why), 'the desk', '');
   return Object.assign({ ok: true, ask: ask, sentToChat: sent, options: options, question: title,
-    note: sent ? 'The question and its taps are ALREADY in the chat. ' + (b.said ? 'Answer what they said in one short line first if it was a question, then stop: ' : 'Send nothing now: ') + 'wait for the tap.'
-               : 'Ask this with its options numbered: ' + replies.join(', ') + '.' }, extra);
+    note: (sent ? 'The question and its taps are ALREADY in the chat. ' + (again ? 'If they asked something, answer it in one short line, then ' : '') + 'wait for the tap.'
+               : 'Ask this with its options numbered: ' + replies.join(', ') + '.') + ' Their tap is the option with that tap: follow its then.' }, extra);
+}
+/** HANDOVER (research 3): the client's own agent takes the chat, with the facts in front of them, so the client never repeats
+ *  themselves. In test mode nothing is assigned and nobody is e-mailed: the comment says who it would go to. */
+function girWaHandover_(st, v, b, key, r, ph, live) {
+  var agent = girWaAgent_(st), first = girWaFirst_(st), total = Number(v.total) || 0;
+  var veh = (v.items || []).filter(function (x) { return x.kind === 'vehicle'; }).map(function (x) { return (girWaVehicle_(x) || x.label) + (girWaComp_(x) ? ' (insured ' + girWhole_(x.lastValue || x.value) + ', proposed ' + girWhole_(x.value) + ')' : ' (third party)'); });
+  var why = String(b.why || '').trim() || 'Asked to speak to someone.';
+  var note = ['HANDOVER' + (live ? '' : ' (TEST: would go to ' + agent.name + (agent.email ? ', ' + agent.email : '') + ')') + ' · ' + r.client + ' · policy ' + r.policy + ' · renews ' + tDmy_(r.ren),
+    'Vehicles: ' + (veh.join('; ') || 'none on file'), 'Last year paid: ' + girWaLastPaid_(v) + ' · This year: ' + (total ? girMoney_(total) : 'not confirmed yet'),
+    'Why: ' + why + (b.said ? ' · Their words: "' + String(b.said).slice(0, 300) + '"' : ''), 'Agent: ' + agent.name + ' (' + agent.via + ')'].join('\n');
+  var done = [];
+  if (ph && girWaOn_()) {
+    try { girWaComment_(ph, note); done.push('comment'); } catch (e) {}
+    if (live && agent.email) { try { girWaApi_('post', '/contact/phone:' + encodeURIComponent(ph) + '/conversation/assignee', { assignee: agent.email }); done.push('assigned'); } catch (e2) {} }
+  }
+  if (live && /@/.test(agent.email)) { try { girInternal_(agent.email, 'WhatsApp: ' + r.client + ' would like to speak to you · ' + r.policy, '<p>' + tEsc_(note).replace(/\n/g, '<br>') + '</p><p>The chat is on HELP 868 in respond.io' + (done.indexOf('assigned') >= 0 ? ', assigned to you' : '') + '.</p>'); done.push('e-mailed'); } catch (e3) {} }
+  var ans = girJ_(st['Client answer'], null);
+  if (!ans || !ans.decision) { try { girTakeAnswer_(st, { decision: 'question', comment: 'Asked on WhatsApp to speak to someone: ' + why }, first + ' (WhatsApp)', 'on WhatsApp'); done.push('recorded'); } catch (e4) {} }
+  girLog_(key, r, 'WhatsApp handover to ' + agent.name + (live ? '' : ' (test)'), 'the desk', why.slice(0, 160) + (done.length ? ' · ' + done.join(', ') : ''));
+  return { ok: true, sentToChat: false, handover: true, agent: agent.name, done: done.join(', '),
+    note: 'Send: *Thank you, ' + first + '. ' + girFirst_(agent.name) + ' will reply here shortly.* Then send nothing more: a person has the chat.' + (done.indexOf('comment') < 0 ? ' Add the comment: ' + note.replace(/\n/g, ' · ') + ', mentioning Pawan {{@user.76280575}}.' : '') };
+}
+/** THE ONE OFFER (19 Dec 2026, "only after the client has renewed and payment is confirmed, never before"): a life event in
+ *  this renewal first (a new address, a new driver), then the household's first gap in Salesforce: no home cover, a lapsed
+ *  Guardian Life policy, no life cover, no health cover. Read only. '' when there is nothing to offer or it cannot tell. */
+function girWaGap_(st, v) {
+  var ans = girJ_(st['Client answer'], null) || {}, said = [ans.comment, ans.changes].concat((ans.notes || [])).join(' ').toLowerCase();
+  if (/new address|moved|address/.test(said)) return 'newhome';
+  if (/driver/.test(said) && /under 25|under 2 years|young/.test(said)) return 'driver';
+  var acct = gcmText_(st.Account); if (!acct) return '';
+  try {
+    var lit = svcSoqlLit_(acct);
+    var homes = gcmQuery_("SELECT Id FROM Risk_Details__c WHERE Client_Portfolio_Look_Up__r.Account__c = '" + lit + "' AND RecordType.Name = 'Property' LIMIT 1");
+    if (!homes.length) return 'home';
+    var pols = gcmQuery_("SELECT RecordType.DeveloperName, RecordType.Name, Policy_Status_Description_R__c, Policy_Status_Description__c FROM CLIENT_PORTFOLIO__c WHERE Account__c = '" + lit + "' LIMIT 200");
+    var st0 = function (p) { return String(p.Policy_Status_Description_R__c || p.Policy_Status_Description__c || '').toLowerCase(); };
+    var kind = function (p) { return String((p.RecordType && (p.RecordType.DeveloperName || p.RecordType.Name)) || '').toUpperCase(); };
+    var life = pols.filter(function (p) { return /LIFE/.test(kind(p)) && !/GROUP/.test(kind(p)); }), health = pols.filter(function (p) { return /HEALTH/.test(kind(p)) && !/GROUP/.test(kind(p)); });
+    if (life.some(function (p) { return /laps/.test(st0(p)); }) && !life.some(function (p) { return /in force|inforce|active|premium paying/.test(st0(p)); })) return 'lapsed';
+    if (!life.length) return 'life';
+    if (!health.length) return 'health';
+  } catch (e) { return ''; }
+  return '';
+}
+/** The Opportunity for a "Get a quote" on the offer: live only (test mode says what it would create). */
+function girWaOpp_(st, r, off, live) {
+  var agent = girWaAgent_(st), vals = girJ_(girWaProp_('GIR_XSELL_VALUES'), null) || GIR_WA_ASK.VALUE, amount = Number(vals[off.line]) || 0;
+  var body = { Name: ('OPP ' + off.line + ' - ' + r.client + ' (Motor Desk, after the motor renewal)').slice(0, 120), StageName: girWaProp_('GIR_XSELL_STAGE') || (typeof MQ !== 'undefined' && MQ.OPP_STAGE) || 'Prospecting',
+    CloseDate: gcmAddDays_(gcmToday_(), 30), Amount: amount, Type: 'New Business', LeadSource: 'Existing Client', AccountId: gcmText_(st.Account) || undefined,
+    OwnerId: agent.id || undefined, NextStep: ('Call ' + girFirst_(r.client) + ': asked for a ' + off.line.toLowerCase() + ' quote on WhatsApp').slice(0, 255),
+    Description: ('Asked on WhatsApp (HELP 868, Motor Desk) for a ' + off.line.toLowerCase() + ' quote, offered once the motor renewal of policy ' + r.policy + ' was paid. Offer: "' + off.q + '"').slice(0, 31000) };
+  Object.keys(body).forEach(function (k) { if (body[k] === undefined) delete body[k]; });
+  if (!live || !tSfOn_()) { girLog_(r.key, r, 'would create an Opportunity (test mode)', 'the desk', body.Name + ' · TT$' + amount); return { id: '', note: 'Opportunity not created (test mode): ' + body.Name + ', TT$' + amount + '.' }; }
+  try { var res = tSfSend_('post', '/sobjects/Opportunity', body); girLog_(r.key, r, 'Opportunity created', 'the desk', String(res.id || '')); return { id: String(res.id || ''), note: '' }; }
+  catch (e) {
+    ['LeadSource', 'Type', 'OwnerId'].forEach(function (k) { delete body[k]; });
+    try { var res2 = tSfSend_('post', '/sobjects/Opportunity', body); return { id: String(res2.id || ''), note: '' }; }
+    catch (e2) { girLog_(r.key, r, 'Opportunity not created', 'the desk', String(e2 && e2.message ? e2.message : e2).slice(0, 160)); return { id: '', note: 'Opportunity not created: ' + String(e2 && e2.message ? e2.message : e2).slice(0, 120) + '.' }; }
+  }
 }
 function girWa_(b) {
   var key = String(b.key || '').trim(), sig = String(b.sig || '').trim();
@@ -3790,11 +4041,12 @@ function girWa_(b) {
       else if (/person|office|branch|location/.test(ph)) pay0 = { how: 'location', any: true };
       /* 19 Dec 2026: a bank transfer is not one of the desk's ways to pay, so it is noted for the team, who send the
          branch's transfer details; collection is the cheque collected (its day comes from paywhen, its slot from slot). */
-      var payWhenNote = String(b.payWhen || '').trim() && !(pay0 && pay0.how === 'cheque') ? 'Will pay ' + (/transfer|bank/.test(ph) ? 'by bank transfer' : pay0 ? girPayWords_(pay0) : 'as chosen') + ' by ' + (/^\d{4}-\d{2}-\d{2}$/.test(String(b.payWhen).trim()) ? tDmy_(String(b.payWhen).trim()) : String(b.payWhen).trim().slice(0, 40)) + '.' : '';
+      if (!pay0 && /transfer|bank/.test(ph)) pay0 = { how: 'transfer' };
+      var payWhenNote = String(b.payWhen || '').trim() && !(pay0 && pay0.how === 'cheque') ? 'Will pay ' + (pay0 ? girPayWords_(pay0) : 'as chosen') + ' by ' + (/^\d{4}-\d{2}-\d{2}$/.test(String(b.payWhen).trim()) ? tDmy_(String(b.payWhen).trim()) : String(b.payWhen).trim().slice(0, 40)) + '.' : '';
       var soldNames = String(b.sold || '').split(/[^0-9]+/).filter(String).map(function (n) { var x = items0[Number(n) - 1]; return x ? girWaVehicle_(x) || x.label : ''; }).filter(String);
       var soldNote = soldNames.length ? 'Sold or no longer theirs: ' + soldNames.join('; ') + (String(b.soldWhen || '').trim() ? ' (' + String(b.soldWhen).trim().slice(0, 40) + ')' : '') + '.' : '';
       var notes = [soldNote, String(b.changes || '').trim(), String(b.comment || '').trim(), payWhenNote,
-        /transfer|bank/.test(ph) ? 'Would like to pay by bank transfer: please send them the branch\'s transfer details.' : '', /cheque|check|collect/.test(ph) && !pay0 ? 'Would like to pay by cheque, collected: please book the collection.' : '', b.when ? 'Best time to call: ' + b.when + '.' : ''].filter(String).join(' ');
+ /cheque|check|collect/.test(ph) && !pay0 ? 'Would like to pay by cheque, collected: please book the collection.' : '', b.when ? 'Best time to call: ' + b.when + '.' : ''].filter(String).join(' ');
       if (dec === 'notrenewing') { dec = 'changes'; notes = 'NOT RENEWING. ' + (notes || 'Did not say why.'); }
       if (dec === 'call') dec = 'question';
       if (['approve', 'changes', 'question'].indexOf(dec) < 0) return { ok: false, said: 'Please choose approve, changes, call or notrenewing.' };
@@ -3811,7 +4063,7 @@ function girWa_(b) {
       if (/^yes|^renew as is/.test(tap)) route = /fleet/.test(tap) ? 'fleet' : 'yes';
       else if (/^something|^changes|^change cover/.test(tap)) route = 'changes';
       else if (/^please call|^speak to/.test(tap)) route = 'call';
-      else if (/^see my renewal/.test(tap)) route = 'card';
+      else if (/^see my renewal|^renew now/.test(tap)) route = 'card';
       else if (/^excellent|^good/.test(tap)) route = 'rate';
       else if (/^lower/.test(tap)) route = 'ratelow';
       wa = { tap: tap, at: gcmWhen_(new Date()), i: 0, values: {} };
