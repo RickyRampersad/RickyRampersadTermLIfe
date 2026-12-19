@@ -87,7 +87,7 @@ const isBlue = rgb => /rgb\(\s*(19,\s*64,\s*143|29,\s*91,\s*196|42,\s*111,\s*216
     if (vp.width <= 640) { await page.click('#side [data-more]'); await sleep(150); ok('More opens the rest of the menu', await page.isVisible('#side .xs [data-ct="help"]')); await page.click('#side [data-more]'); }
     await page.click('#side [data-ct="people"]'); await sleep(300);
     const segs = await page.$$eval('#app .sg', els => els.map(e => e.textContent));
-    ok('Your people: pending, coming up, everyone', segs.length === 3 && /Pending applications/.test(segs[0]) && /Coming up/.test(segs[1]) && /Everyone/.test(segs[2]), segs.join(' | '));
+    ok('Your people: pending, coming up, everyone, employee details', segs.length === 4 && /Pending applications/.test(segs[0]) && /Coming up/.test(segs[1]) && /Everyone/.test(segs[2]) && /Employee details/.test(segs[3]), segs.join(' | '));
     ok('it opens on the pending applications', await page.$('#app .pend') !== null);
     await page.click('#app .sg[data-pv="coming"]'); await sleep(200);
     ok('Coming up shows who turns 65', /Sam Sample/.test(await page.textContent('#app .coming')));

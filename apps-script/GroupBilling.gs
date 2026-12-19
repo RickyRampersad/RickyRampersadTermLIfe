@@ -1827,7 +1827,7 @@ function gblMembers_(g, fresh) {
     if (!where.length) return out;
     var F = 'Id, POLICY__c, Certificate__c, RecordType.Name, Policy_Status_Description__c, Date_Of_Birth__c, Birthdate__c, FIRST_NAME__c, LAST_NAME__c, Email__c, Client_Email__c, ' +
       'Home_Phone__c, Home_Tele__c, Work__c, Work_Number__c, Business_Phone__c, Mobile__c, Cell__c, Mobile_R__c, PLAN_NAME__c, Plan_Description__c, Product_Name__c, ISSUE_DATE__c, ' +
-      'Address_1__c, Address_2__c, Address_3__c, Street__c, City__c, Mailing_Address_1__c, Benificiary_1__c, Benificiary_2__c, Benificiary_3__c, Status_Change_Date__c, ' +
+      'Address_1__c, Address_2__c, Address_3__c, Street__c, City__c, Mailing_Address_1__c, Benificiary_1__c, Benificiary_2__c, Benificiary_3__c, Status_Change_Date__c, Occupation__c, ' +
       'Contact__c, Contact__r.Name, Contact__r.FirstName, Contact__r.LastName, Contact__r.Birthdate, Contact__r.Gender__c, Contact__r.Email, Contact__r.Preferred_Email__c, ' +
       'Contact__r.Phone, Contact__r.MobilePhone, Contact__r.HomePhone, Contact__r.Business_Phone__c, Contact__r.MailingStreet, Contact__r.MailingCity, Account__r.Name';
     var domain = gblGroupDomain_(g), byContact = {};
@@ -1844,7 +1844,8 @@ function gblMembers_(g, fresh) {
         dob: gcmYmd_(p.Date_Of_Birth__c) || gcmYmd_(c.Birthdate) || gcmYmd_(p.Birthdate__c) || '', gender: gblGender_(c.Gender__c), emailPersonal: personal, emailWork: work,
         telHome: tel(p.Home_Phone__c, p.Home_Tele__c, c.HomePhone), telWork: tel(p.Work__c, p.Work_Number__c, p.Business_Phone__c, c.Phone, c.Business_Phone__c), telCell: tel(p.Cell__c, p.Mobile__c, p.Mobile_R__c, c.MobilePhone),
         address: addr, city: city, plan: String(p.PLAN_NAME__c || p.Plan_Description__c || p.Product_Name__c || '').trim(), issued: gcmYmd_(p.ISSUE_DATE__c), changed: gcmYmd_(p.Status_Change_Date__c),
-        bens: [p.Benificiary_1__c, p.Benificiary_2__c, p.Benificiary_3__c].map(function (x) { return String(x || '').trim(); }).filter(String), deps: [], acct: gcmName_(p, 'Account__r') };
+        bens: [p.Benificiary_1__c, p.Benificiary_2__c, p.Benificiary_3__c].map(function (x) { return String(x || '').trim(); }).filter(String), deps: [], acct: gcmName_(p, 'Account__r'),
+        occupation: String(p.Occupation__c || '').replace(/\s+/g, ' ').trim() };
       out.members.push(m);
       if (m.contactId) (byContact[gcmId15_(m.contactId)] = byContact[gcmId15_(m.contactId)] || []).push(m);
     });
@@ -2984,6 +2985,313 @@ function gblPostMail_(g, name, role, p, item, text, taskId, owner, opened) {
   try { MailApp.sendEmail({ to: to.join(','), subject: subject, htmlBody: body, name: 'Ricky Rampersad Branch' }); return true; } catch (e2) { return false; }
 }
 
+/* ── Employee details, from the group itself (4 December 2026) ─────────────────────────────────────────────────────────
+ *  Xtra Foods asked for better benefits for its supervisors and managers, and Guardian Life's Group Life bill carries no
+ *  salary or job title, so nobody could say who is staff, who supervises and who manages, or what any of them earns. Asked
+ *  for in these words: "can we put a link somewhere when she clicks, she goes on to the records and it updates ... the
+ *  person's name, their occupation, and their income, the gross ... when they click it, it goes onto the Salesforce
+ *  records", sent by WhatsApp and e-mail.
+ *  The income is NOT asked (7 December 2026: "Ok so don't ask income"): the page asks the job title and the level only,
+ *  nothing on it shows or takes a salary, and ANNUAL_INCOME__c is neither read nor written here.
+ *  The group's own page (behind its list bill and access code) lists everyone on its Group Life plan, or on Group Health
+ *  when it has no life plan, with the job title our records hold and a category (Staff, Supervisor, Manager). The group
+ *  picks what is right and presses Save. Every save is a row on the Group Census tab, with who saved it and when.
+ *  Salesforce is written (Occupation__c on every live group policy record of that person) only when the GCM_CENSUS_SF
+ *  Script property reads "on". Until then nothing in Salesforce
+ *  changes, the rows are marked Test, the e-mail says TEST and the page says so, which is how the branch tries it first.
+ *  Once it is on, the trial run's rows are passed over, so practice figures never reach Salesforce. A blank never wipes
+ *  what Salesforce has. A name is never changed in Salesforce from here: a corrected name goes to our
+ *  team to make by hand, because the name is what matches the person to Guardian Life's bill. */
+var GBL_CENSUS = {
+  TAB: 'Group Census',
+  CATS: ['Staff', 'Supervisor', 'Manager'],
+  SF_PROP: 'GCM_CENSUS_SF',          // "on" writes Salesforce; anything else keeps the answers on the tab only, marked Test
+  MAX_JOB: 80, MAX_NAME: 80, MAX_ROWS: 600, SAME_MIN: 2
+};
+GBL_HEAD[GBL_CENSUS.TAB] = ['When', 'Group', 'Group key', 'Person', 'Cert', 'Name', 'Job title', 'Category', 'Name fix', 'By', 'Role', 'SF written', 'Test', 'Note'];
+function gblCensusLive_() { try { return String(PropertiesService.getScriptProperties().getProperty(GBL_CENSUS.SF_PROP) || '').trim().toLowerCase() === 'on'; } catch (e) { return false; } }
+function gblCensusText_(v) { v = String(v == null ? '' : v); return /^[\d\s\/.-]+$/.test(v) && /\d/.test(v) ? "'" + v : v; }   // a certificate of digits stays as written
+function gblCensusCat_(v) { v = String(v || '').trim().toLowerCase(); return GBL_CENSUS.CATS.filter(function (c) { return c.toLowerCase() === v; })[0] || ''; }
+/** The group's people with what our records and the tab hold: one row a person, the ids of every live group record kept
+ *  back for the write. */
+function gblCensusPeople_(g, fresh) {
+  var M = gblMembers_(g, fresh);
+  if (!M.ok) return { ok: false, error: 'Our records are not available right now. Please try again shortly.' };
+  var life = M.members.filter(function (m) { return m.live && m.line === 'life'; });
+  var line = life.length ? 'life' : 'health', base = life.length ? life : M.members.filter(function (m) { return m.live && m.line === 'health'; });
+  var by = {}, order = [], keyOf = function (m) { return gcmId15_(m.contactId || m.id); };
+  base.forEach(function (m) {
+    var k = keyOf(m);
+    if (!by[k]) { by[k] = { key: k, name: m.name, first: m.first, cert: m.cert || m.policy, ids: [], lines: {}, sfJob: '' }; order.push(k); }
+  });
+  M.members.forEach(function (m) {
+    var p = by[keyOf(m)]; if (!p || !m.live) return;
+    if (p.ids.indexOf(m.id) < 0) p.ids.push(m.id);
+    p.lines[m.line] = true;
+    if (!p.sfJob && m.occupation) p.sfJob = m.occupation;
+  });
+  /* once live, the trial run's rows are passed over: what staff typed to practise never reaches Salesforce */
+  var last = {}, live = gblCensusLive_();
+  try {
+    gblRows_(GBL_CENSUS.TAB).forEach(function (r) {
+      if (gcmText_(r['Group key']) !== g.key && gcmCodeKey_(r.Group) !== gcmCodeKey_(g.name)) return;
+      if (live && gcmText_(r.Test) === 'Y') return;
+      var k = gcmText_(r.Person); if (!by[k]) return;
+      var t = r.When instanceof Date ? r.When.getTime() : Date.parse(r.When) || 0;
+      if (!last[k] || t >= last[k].t) last[k] = { t: t, r: r };
+    });
+  } catch (e) {}
+  var people = order.map(function (k) {
+    var p = by[k], c = last[k] ? last[k].r : null;
+    var job = c && gcmText_(c['Job title']) ? gcmText_(c['Job title']) : gblTitle_(p.sfJob);
+    return { key: k, name: p.name, first: p.first, cert: p.cert, lines: Object.keys(p.lines).map(function (l) { return GBL.LABEL[l]; }),
+      job: job, cat: c ? gblCensusCat_(c.Category) : '', nameFix: c ? gcmText_(c['Name fix']) : '',
+      from: c ? 'you' : (p.sfJob ? 'records' : ''), saved: c ? (c.When instanceof Date ? gcmYmd_(c.When) : gcmText_(c.When).slice(0, 10)) : '',
+      by: c ? gcmText_(c.By) : '', _ids: p.ids, _sfJob: p.sfJob };
+  }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  return { ok: true, line: line, label: GBL.LABEL[line], people: people };
+}
+/** How many people are staff, supervisors and managers, for the page and the branch. Counts only: no salary is asked. */
+function gblCensusSummary_(people) {
+  var s = { total: people.length, job: 0, cat: 0, byCat: [] };
+  var acc = {};
+  GBL_CENSUS.CATS.concat(['Not set']).forEach(function (c) { acc[c] = { cat: c, n: 0 }; });
+  people.forEach(function (p) {
+    if (p.job) s.job++; if (p.cat) s.cat++;
+    acc[p.cat || 'Not set'].n++;
+  });
+  s.byCat = Object.keys(acc).map(function (k) { return { cat: acc[k].cat, n: acc[k].n }; }).filter(function (a) { return a.n; });
+  return s;
+}
+/* ── The job list (7 December 2026) ────────────────────────────────────────────────────────────────────────────────────
+ *  Asked for as "a job listing etc to make easy", then "its a grocery can you add a dropdown, Manager, Supervisor, ETC".
+ *  Instead of typing every person's job title, each person gets a drop-down of the group's job titles, grouped Staff,
+ *  Supervisor and Manager, and picking one fills in the category. The list is: the titles already on our records or
+ *  saved for the group's people, the titles the group added on its page, and a starter set for its kind of business
+ *  (a grocery's for a food or supermarket group, a general one otherwise). The group adds a title, changes a title's
+ *  category, or takes an unused title off, on its own page; every change is a row on the Group Jobs tab and the newest
+ *  row for a title wins. A title in use is always listed. In test mode the rows are marked Test and, once live, passed
+ *  over, as the census rows are. A starter title is a suggestion only: nothing about a person changes until they save. */
+GBL_CENSUS.JOBS_TAB = 'Group Jobs';
+GBL_CENSUS.MAX_JOBS = 200;
+GBL_CENSUS.MAX_JOB_ROWS = 600;
+GBL_CENSUS.STARTERS = {
+  grocery: { label: 'a grocery or supermarket',
+    Staff: ['Cashier', 'Bagger', 'Shelf Packer', 'Grocery Clerk', 'Produce Clerk', 'Butcher', 'Meat Cutter', 'Deli Attendant', 'Baker',
+      'Cook', 'Customer Service Clerk', 'Receiving Clerk', 'Stock Clerk', 'Warehouse Attendant', 'Forklift Operator', 'Driver',
+      'Merchandiser', 'Security Officer', 'Cleaner', 'Office Clerk', 'Accounts Clerk', 'Data Entry Clerk', 'Maintenance Technician'],
+    Supervisor: ['Front End Supervisor', 'Cashier Supervisor', 'Floor Supervisor', 'Grocery Supervisor', 'Produce Supervisor',
+      'Meat Department Supervisor', 'Deli Supervisor', 'Bakery Supervisor', 'Warehouse Supervisor', 'Receiving Supervisor',
+      'Security Supervisor', 'Shift Supervisor', 'Accounts Supervisor'],
+    Manager: ['Store Manager', 'Assistant Store Manager', 'General Manager', 'Operations Manager', 'Department Manager',
+      'Warehouse Manager', 'Purchasing Manager', 'Accounts Manager', 'Human Resources Manager', 'IT Manager', 'Director'] },
+  general: { label: 'a general business',
+    Staff: ['Administrative Assistant', 'Accounts Clerk', 'Clerk', 'Customer Service Representative', 'Driver', 'Labourer',
+      'Maintenance Technician', 'Office Assistant', 'Receptionist', 'Sales Representative', 'Security Officer', 'Storekeeper',
+      'Technician', 'Warehouse Attendant'],
+    Supervisor: ['Supervisor', 'Shift Supervisor', 'Team Leader', 'Sales Supervisor', 'Warehouse Supervisor', 'Accounts Supervisor'],
+    Manager: ['Manager', 'Assistant Manager', 'General Manager', 'Operations Manager', 'Accounts Manager', 'Sales Manager',
+      'Human Resources Manager', 'Director'] }
+};
+GBL_CENSUS.GROCERY = /food|grocer|supermarket|super market|\bmart\b|hi-?lo|\bmarket\b/i;
+GBL_HEAD[GBL_CENSUS.JOBS_TAB] = ['When', 'Group', 'Group key', 'Job title', 'Category', 'Action', 'By', 'Role', 'Test'];
+function gblCensusJobKey_(t) { return String(t == null ? '' : t).toLowerCase().replace(/[^a-z0-9&]+/g, ' ').trim(); }
+function gblCensusJobTitle_(t) {
+  t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, GBL_CENSUS.MAX_JOB);
+  /* all capitals (as our records hold them) or all small letters reads in title case; anything typed with care is kept */
+  return t === t.toUpperCase() || t === t.toLowerCase() ? t.toLowerCase().replace(/(^|[\s'\/(-])([a-z])/g, function (m, p, c) { return p + c.toUpperCase(); }).replace(/\b(It|Hr|Ceo|Cfo|Coo)\b/g, function (w) { return w.toUpperCase(); }) : t;
+}
+/** A first guess at the category from the words of a title, used only when nothing better is known; the group changes it. */
+function gblCensusGuess_(t) {
+  t = String(t || '').toLowerCase();
+  if (/\b(manager|director|head of|chief|controller|ceo|cfo|coo|proprietor|owner)\b/.test(t)) return 'Manager';
+  if (/\b(supervisor|superintendent|team ?lead(er)?|leader|lead|foreman|forewoman|forelady|charge ?hand|chargehand|coordinator|head)\b/.test(t)) return 'Supervisor';
+  return 'Staff';
+}
+function gblCensusStarter_(g) { return GBL_CENSUS.GROCERY.test(String(g && g.name || '')) ? 'grocery' : 'general'; }
+/** The group's job list: one entry a title, with its category and how many of the people hold it. */
+function gblCensusJobs_(g, people) {
+  var live = gblCensusLive_(), st = gblCensusStarter_(g), S = GBL_CENSUS.STARTERS[st];
+  var by = {}, order = [];
+  var put = function (title, cat, src) {
+    var k = gblCensusJobKey_(title); if (!k) return null;
+    if (!by[k]) { by[k] = { key: k, title: gblCensusJobTitle_(title), cat: cat || '', src: src, set: false, off: false, n: 0 }; order.push(k); }
+    return by[k];
+  };
+  GBL_CENSUS.CATS.forEach(function (c) { (S[c] || []).forEach(function (t) { put(t, c, 'starter'); }); });
+  var rows = [];
+  try {
+    rows = gblRows_(GBL_CENSUS.JOBS_TAB).filter(function (r) {
+      if (gcmText_(r['Group key']) !== g.key && gcmCodeKey_(r.Group) !== gcmCodeKey_(g.name)) return false;
+      return !(live && gcmText_(r.Test) === 'Y');
+    });
+  } catch (e) { rows = []; }
+  var tm = function (r) { return r.When instanceof Date ? r.When.getTime() : Date.parse(r.When) || 0; };
+  rows.sort(function (a, b) { return tm(a) - tm(b); }).forEach(function (r) {
+    var t = gblCensusJobTitle_(r['Job title']); if (!t) return;
+    var j = by[gblCensusJobKey_(t)] || put(t, '', 'yours'), act = String(r.Action || '').toLowerCase(), c = gblCensusCat_(r.Category);
+    if (act === 'remove') { j.off = true; return; }
+    j.off = false; j.src = 'yours'; j.title = t;
+    if (c) { j.cat = c; j.set = true; }
+  });
+  var votes = {};
+  (people || []).forEach(function (p) {
+    if (!p.job) return;
+    var j = by[gblCensusJobKey_(p.job)] || put(p.job, '', 'yours');
+    j.n++;
+    if (p.cat) { var v = votes[j.key] = votes[j.key] || {}; v[p.cat] = (v[p.cat] || 0) + 1; }
+  });
+  var out = order.map(function (k) {
+    var j = by[k];
+    if (!j.set && votes[k]) j.cat = Object.keys(votes[k]).sort(function (a, b) { return votes[k][b] - votes[k][a]; })[0];
+    if (!j.cat) j.cat = gblCensusGuess_(j.title);
+    return j;
+  }).filter(function (j) { return !j.off || j.n > 0; });
+  var rank = {}; GBL_CENSUS.CATS.forEach(function (c, i) { rank[c] = i; });
+  out.sort(function (a, b) { return (rank[a.cat] - rank[b.cat]) || a.title.localeCompare(b.title); });
+  return { starter: st, starterLabel: S.label, jobs: out.slice(0, GBL_CENSUS.MAX_JOBS).map(function (j) {
+    return { title: j.title, cat: j.cat, n: j.n, mine: j.src === 'yours' || j.n > 0 };
+  }) };
+}
+/* the group's page: add a job title, change its category, or take an unused one off the list */
+function gblClientJobsSave_(b) {
+  var L = gcmLoad_(), a = gcmClientAuth_(L, b.lb, b.code);
+  if (!a.ok) return a;
+  var g = a.g;
+  if (g.kind === 'general') return { ok: false, error: 'There are no employees on your account with us.' };
+  var op = String(b.op || 'add').toLowerCase(), title = gblCensusJobTitle_(b.title), cat = gblCensusCat_(b.cat);
+  var name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 80), role = String(b.role || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (['add', 'cat', 'remove'].indexOf(op) < 0) return { ok: false, error: 'That change is not one we know.' };
+  if (!title) return { ok: false, error: 'Type the job title first.' };
+  if (op !== 'remove' && !cat) return { ok: false, error: 'Pick Staff, Supervisor or Manager for ' + title + '.' };
+  var mine = 0;
+  try { mine = gblRows_(GBL_CENSUS.JOBS_TAB).filter(function (r) { return gcmText_(r['Group key']) === g.key || gcmCodeKey_(r.Group) === gcmCodeKey_(g.name); }).length; } catch (e) {}
+  if (mine >= GBL_CENSUS.MAX_JOB_ROWS) return { ok: false, error: 'Your job list has had a great many changes. Please e-mail us what is still to change and our team will finish it.' };
+  var C = gblCensusPeople_(g, false);
+  if (!C.ok) return C;
+  var J = gblCensusJobs_(g, C.people), k = gblCensusJobKey_(title), had = J.jobs.filter(function (j) { return gblCensusJobKey_(j.title) === k; })[0];
+  if (op === 'remove' && had && had.n) return { ok: false, error: had.n + ' of your people ' + (had.n === 1 ? 'has' : 'have') + ' the job ' + had.title + '. Give them another job first, then take it off the list.' };
+  if (op === 'add' && had && had.cat === cat && had.mine) return { ok: true, said: had.title + ' is already on your list.', jobs: J.jobs, starter: J.starter, starterLabel: J.starterLabel };
+  if (op === 'add' && J.jobs.length >= GBL_CENSUS.MAX_JOBS && !had) return { ok: false, error: 'Your job list is full. Take off a title you do not use first.' };
+  gblAppend_(GBL_CENSUS.JOBS_TAB, [{ When: new Date(), Group: g.name, 'Group key': g.key, 'Job title': had ? had.title : title, Category: op === 'remove' ? '' : cat,
+    Action: op, By: name || 'the group', Role: role, Test: gblCensusLive_() ? '' : 'Y' }]);
+  var N = gblCensusJobs_(g, C.people);
+  var said = op === 'remove' ? (had ? had.title : title) + ' is off your list.' : op === 'cat' ? (had ? had.title : title) + ' is now a ' + cat.toLowerCase() + ' job.' : title + ' is on your list as a ' + cat.toLowerCase() + ' job.';
+  return { ok: true, said: said, jobs: N.jobs, starter: N.starter, starterLabel: N.starterLabel };
+}
+/* the group's page: its people with their details, read */
+function gblClientCensus_(p) {
+  var L = gcmLoad_(), a = gcmClientAuth_(L, p.lb, p.code);
+  if (!a.ok) return a;
+  if (a.g.kind === 'general') return { ok: false, error: 'There are no employees on your account with us.' };
+  var C = gblCensusPeople_(a.g, gcmYes_(p.fresh));
+  if (!C.ok) return C;
+  var out = C.people.map(function (x) { var o = {}; Object.keys(x).forEach(function (k) { if (k.charAt(0) !== '_') o[k] = x[k]; }); return o; });
+  var J = gblCensusJobs_(a.g, C.people);
+  return { ok: true, group: a.g.name, line: C.line, label: C.label, cats: GBL_CENSUS.CATS, live: gblCensusLive_(),
+    people: out, summary: gblCensusSummary_(C.people), jobs: J.jobs, starter: J.starter, starterLabel: J.starterLabel };
+}
+/* the group's page: what they typed, saved. Only what changed is kept; Salesforce is written when the switch is on. */
+function gblClientCensusSave_(b) {
+  var L = gcmLoad_(), a = gcmClientAuth_(L, b.lb, b.code);
+  if (!a.ok) return a;
+  var g = a.g, name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 80), role = String(b.role || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (g.kind === 'general') return { ok: false, error: 'There are no employees on your account with us.' };
+  if (!name) return { ok: false, error: 'Add your name, so our team knows who sent the details.' };
+  if (!gcmYes_(b.authorised)) return { ok: false, error: 'Please confirm you may give these details for ' + g.name + '.' };
+  var rows = b.rows;
+  if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (e) { rows = null; } }
+  if (!Array.isArray(rows) || !rows.length) return { ok: false, error: 'Nothing to save yet. Change a job title or a category first.' };
+  if (rows.length > GBL_CENSUS.MAX_ROWS) return { ok: false, error: 'That is more people than are on your plan. Refresh the page and try again.' };
+  var C = gblCensusPeople_(g, false);
+  if (!C.ok) return C;
+  var by = {}; C.people.forEach(function (p) { by[p.key] = p; });
+  var changes = [], bad = [];
+  rows.forEach(function (r) {
+    var p = by[String(r && r.key || '')]; if (!p) return;
+    var job = String(r.job == null ? '' : r.job).replace(/\s+/g, ' ').trim().slice(0, GBL_CENSUS.MAX_JOB);
+    var cat = gblCensusCat_(r.cat);
+    var fix = String(r.nameFix == null ? '' : r.nameFix).replace(/\s+/g, ' ').trim().slice(0, GBL_CENSUS.MAX_NAME);
+    if (fix && fix.toLowerCase() === p.name.toLowerCase()) fix = '';
+    if (r.cat && !cat) { bad.push(p.name + ': pick Staff, Supervisor or Manager'); return; }
+    /* a salary sent by an older page is not taken: the income is not asked */
+    var c = { p: p, job: job || p.job, cat: cat || p.cat, fix: fix || p.nameFix };
+    var moved = (job && job !== p.job) || (cat && cat !== p.cat) || (fix && fix !== p.nameFix);
+    if (moved) changes.push(c);
+  });
+  if (bad.length) return { ok: false, error: 'Please check ' + (bad.length === 1 ? 'this one' : 'these') + ' first: ' + bad.slice(0, 4).join('; ') + (bad.length > 4 ? '; and ' + (bad.length - 4) + ' more.' : '.'), bad: bad };
+  if (!changes.length) return { ok: true, saved: 0, said: 'Nothing has changed since you last saved. Thank you.' };
+  /* the same save pressed twice inside two minutes is taken once */
+  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(changes.map(function (c) { return [c.p.key, c.job, c.cat, c.fix]; })))).slice(0, 22);
+  var dk = 'gbl-census-' + gcmCodeKey_(g.key).slice(0, 30);
+  try { if (CacheService.getScriptCache().get(dk) === sig) return { ok: true, dup: true, saved: changes.length, said: 'We already have these. Thank you.' }; } catch (e) {}
+  var live = gblCensusLive_() && tSfOn_(), sfRes = {};
+  if (live) {
+    var recs = [], owner = [];
+    changes.forEach(function (c) {
+      var f = {};
+      if (c.job && c.job.toUpperCase() !== String(c.p._sfJob || '').toUpperCase()) f.Occupation__c = c.job.toUpperCase().slice(0, 255);
+      if (!Object.keys(f).length) { sfRes[c.p.key] = 'nothing to write'; return; }
+      c.p._ids.forEach(function (id) { recs.push(Object.assign({ attributes: { type: 'CLIENT_PORTFOLIO__c' }, id: id }, f)); owner.push(c.p.key); });
+    });
+    for (var i = 0; i < recs.length; i += 200) {
+      var part = recs.slice(i, i + 200), res = null;
+      try { res = tSfSend_('patch', '/composite/sobjects', { allOrNone: false, records: part }); } catch (e) { res = null; sfRes._err = String(e && e.message ? e.message : e).slice(0, 160); }
+      part.forEach(function (rec, j) {
+        var k = owner[i + j], r = res && res[j], ok = r && r.success;
+        var why = ok ? 'yes' : 'no: ' + (r && r.errors && r.errors[0] ? String(r.errors[0].message || r.errors[0].statusCode).slice(0, 120) : sfRes._err || 'Salesforce did not answer');
+        if (!sfRes[k] || sfRes[k] === 'yes') sfRes[k] = why;   // one failure on a person's records shows
+      });
+    }
+    try { CacheService.getScriptCache().remove('gbl-mem-' + g.key.slice(0, 40)); } catch (e) {}
+  }
+  var now = new Date();
+  gblAppend_(GBL_CENSUS.TAB, changes.map(function (c) {
+    return { When: now, Group: g.name, 'Group key': g.key, Person: c.p.key, Cert: gblCensusText_(c.p.cert), Name: c.p.name, 'Job title': c.job, Category: c.cat,
+      'Name fix': c.fix, By: name, Role: role, 'SF written': live ? (sfRes[c.p.key] || 'no') : 'no: test mode', Test: live ? '' : 'Y', Note: '' };
+  }));
+  try { CacheService.getScriptCache().put(dk, sig, GBL_CENSUS.SAME_MIN * 60); } catch (e) {}
+  var nJob = changes.filter(function (c) { return c.job && c.job !== c.p.job; }).length;
+  var nCat = changes.filter(function (c) { return c.cat && c.cat !== c.p.cat; }).length, fixes = changes.filter(function (c) { return c.fix && c.fix !== c.p.nameFix; });
+  var written = changes.filter(function (c) { return sfRes[c.p.key] === 'yes'; }).length;
+  try {
+    gblAppend_(GBL.CHANGES, [{ When: now, Group: g.name, Line: C.line, Kind: 'census', Member: changes.length === 1 ? changes[0].p.name : changes.length + ' people',
+      Detail: changes.length + ' updated: ' + [nJob + ' job title' + (nJob === 1 ? '' : 's'), nCat + ' categor' + (nCat === 1 ? 'y' : 'ies'), fixes.length + ' name correction' + (fixes.length === 1 ? '' : 's')].join(', '),
+      Effective: L.today, Amount: 0, Source: 'client', By: name + (role ? ', ' + role : ''), Status: live ? 'done' : 'test', 'SF Task': '', 'SF Id': '',
+      Note: live ? written + ' of ' + changes.length + ' written to Salesforce' : 'test mode: Salesforce not written (' + GBL_CENSUS.SF_PROP + ' is not on)' }]);
+  } catch (e) {}
+  try { gblCensusMail_(g, name, role, changes, fixes, sfRes, live, C); } catch (e) {}
+  var said = 'Saved: ' + changes.length + ' ' + (changes.length === 1 ? 'person' : 'people') + '. ' +
+    (live ? 'Our records are updated' + (written < changes.length ? ' for ' + written + ' of them; our team will finish the rest' : '') + '.' : 'This is a test run: our team has the details, and our records are not changed yet.') +
+    (fixes.length ? ' The name correction' + (fixes.length === 1 ? ' goes' : 's go') + ' to our team to make by hand.' : '');
+  return { ok: true, saved: changes.length, written: written, test: !live, said: said };
+}
+/** The branch hears what the group sent: the account owner, sales support copied. Job titles and levels only. */
+function gblCensusMail_(g, name, role, changes, fixes, sfRes, live, C) {
+  var to = [];
+  if (g.ownerEmail) to.push(g.ownerEmail);
+  GCM.TELL_CC.forEach(function (x) { if (to.map(function (y) { return y.toLowerCase(); }).indexOf(x.toLowerCase()) < 0) to.push(x); });
+  if (!to.length) return false;
+  var td = 'style="padding:6px 9px;border-bottom:1px solid #e4e0d4;vertical-align:top"';
+  var rows = changes.map(function (c) {
+    var was = function (a, b) { return a && b && a !== b ? '<br><span style="color:#5b6670;font-size:12px">was ' + tEsc_(b) + '</span>' : ''; };
+    return '<tr><td ' + td + '><b>' + tEsc_(c.p.name) + '</b>' + (c.fix && c.fix !== c.p.nameFix ? '<br><span style="color:#9a3412">should read: ' + tEsc_(c.fix) + '</span>' : '') + '</td>' +
+      '<td ' + td + '>' + tEsc_(c.job) + was(c.job, c.p.job) + '</td><td ' + td + '>' + tEsc_(c.cat) + was(c.cat, c.p.cat) + '</td>' +
+      '<td ' + td + '>' + tEsc_(live ? sfRes[c.p.key] || 'no' : 'test') + '</td></tr>';
+  }).join('');
+  var after = C.people.map(function (p) { var c = changes.filter(function (x) { return x.p.key === p.key; })[0]; return c ? Object.assign({}, p, { job: c.job, cat: c.cat }) : p; });
+  var S = gblCensusSummary_(after);
+  var body = (live ? '' : '<p style="background:#fff7e6;border:1px solid #f0c36d;padding:9px 12px;border-radius:8px"><b>TEST.</b> Salesforce was not written: ' + tEsc_(GBL_CENSUS.SF_PROP) + ' is not "on". The details are on the Group Census tab, marked Test.</p>') +
+    '<p><b>' + tEsc_(g.name) + '</b> (' + tEsc_(name + (role ? ', ' + role : '')) + ') updated employee details on their service page: ' + changes.length + ' ' + (changes.length === 1 ? 'person' : 'people') + '.</p>' +
+    '<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:14px;width:100%"><tr style="background:#f3f1e8"><th align="left" ' + td + '>Employee</th><th align="left" ' + td + '>Job title</th><th align="left" ' + td + '>Category</th><th align="left" ' + td + '>Salesforce</th></tr>' + rows + '</table>' +
+    (fixes.length ? '<p><b>Name corrections to make by hand</b> (' + fixes.length + '): check each against Guardian Life\'s bill before changing the record, then tell EB Customer Care.</p>' : '') +
+    '<p><b>Where ' + tEsc_(g.name) + ' stands now</b> (' + S.total + ' on ' + tEsc_(C.label) + '): ' + S.byCat.map(function (a) { return tEsc_(a.cat) + ' ' + a.n; }).join(' · ') + '.</p>' +
+    '<p style="color:#777;font-size:12px">' + tEsc_(tInternal_(null)) + '</p>';
+  var subject = (live ? '' : '[TEST] ') + 'Employee details from ' + g.name + ': ' + changes.length + ' updated' + (fixes.length ? ', ' + fixes.length + ' name correction' + (fixes.length === 1 ? '' : 's') : '');
+  try { if (tMsCreds_()) { tMsSend_(to[0], subject, body, { cc: to.slice(1), replyTo: TRANSITION.MS_FROM }); return true; } } catch (e) {}
+  try { MailApp.sendEmail({ to: to.join(','), subject: subject, htmlBody: body, name: 'Ricky Rampersad Branch' }); return true; } catch (e2) { return false; }
+}
+
 /* ── the board: one line a group, for the staff page's accounts table ───────────────── */
 /** Where each group's billing stands this month, for the team dashboard: lines uploaded, open fixes, reconciled, sent. */
 /* ── The billing day: the 26th at 10:00, the next working day when the 26th is a weekend or a holiday ───────────────────
@@ -3000,7 +3308,7 @@ function gblPostMail_(g, name, role, p, item, text, taskId, owner, opened) {
  *  kept), the staff copied. At 10:30 on the billing day the group day asks each staff member whose group had no bill why,
  *  and opens the KPI task. When the 26th is a Monday the bills and the weekly letters both go at 10:00 that morning. */
 /* Which GroupBilling.gs is live: gcm.ping answers it as bills.build. Move it with every change worth pasting. */
-var GBL_BUILD = '2026-11-28a';
+var GBL_BUILD = '2026-12-07b';
 
 var GBL_DAY = {
   DAY: 26,                      // the bills go on this day (the GCM_BILL_DAY Script property overrides, 1 to 28)

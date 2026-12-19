@@ -180,6 +180,12 @@ iframe.preview{width:100%;height:560px;border:1px solid var(--line);border-radiu
   .acc .lbl{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.03em;text-transform:uppercase;margin-bottom:2px}
 }
 @media (max-width:520px){.acc{grid-template-columns:1fr}}
+/* a laptop beside the menu (1001 to 1600px) has less room than the seven columns need, and the buttons ran off the
+   right of the table: they take a line of their own under the row there (9 December 2026) */
+@media (min-width:1001px) and (max-width:1600px){
+  .acc{grid-template-columns:minmax(160px,1.2fr) minmax(150px,1fr) minmax(150px,1.15fr) minmax(110px,.8fr) minmax(140px,.95fr) minmax(90px,.6fr)}
+  .acc .acts{grid-column:1 / -1}.acc.head>div:last-child{display:none}
+}
 /* the send window: the e-mail exactly as it goes, who it goes to, the tick, the button; then what happened */
 dialog.dlg{border:0;border-radius:14px;padding:0;width:min(760px,96vw);max-height:92vh;box-shadow:var(--shadowLg);background:var(--paper);color:var(--ink)}
 dialog.dlg::backdrop{background:rgba(20,32,51,.55)}
