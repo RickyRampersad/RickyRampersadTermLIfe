@@ -1,6 +1,6 @@
 # HELP 868: WhatsApp templates, ready for approval
 
-22 **Utility** templates for HELP 868, each with a branded header picture, a structured message and tap buttons, all from *Ricky Rampersad Branch*.
+23 **Utility** templates for HELP 868, each with a branded header picture, a structured message and tap buttons, all from *Ricky Rampersad Branch*.
 
 They are built from a review of the line's chats on 19 December 2026 (31 conversations read). Two problems drove them:
 
@@ -339,6 +339,29 @@ Tap below to confirm.
 
 - **Samples:** {{1}} Anika · {{2}} your staff health day · {{3}} Sample Logistics Ltd · {{4}} Thursday 7 January, 9am to 1pm · {{5}} the number of staff attending by Monday
 - **Buttons:** Confirmed · Please call me
+
+---
+
+## Motor renewals
+
+### `rrb_certificate_delivered`
+
+_Pawan sends it the day the certificate and schedule are delivered. The client taps Received; the chat closes and the closing survey asks for the star rating of the delivery._
+
+- **Header:** image `help868/wa/delivered.png`
+- **Body:**
+
+```
+Hello {{1}} 👋
+
+✅ Your new certificate and schedule for *{{2}}* were delivered today.
+🛡️ *Covered until:* {{3}}
+
+Please tap below to confirm you have them, and we will ask how the delivery went.
+```
+
+- **Samples:** {{1}} Anika · {{2}} your 2019 Toyota Axio (TAA 1234) · {{3}} 29 December 2027
+- **Buttons:** Received, thank you · Not received
 
 ---
 

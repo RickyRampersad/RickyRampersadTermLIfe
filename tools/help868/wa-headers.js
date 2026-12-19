@@ -53,6 +53,8 @@ const H = {
     art: `<div class="rcpt"><i>✓</i><b>Received</b><span>Recorded on your policy</span></div>` },
   'claim-update': { kick: 'Your claim', title: 'An update on your claim', sub: 'Where it stands, and what is next',
     art: track(['Filed', 'Documents', 'Assessment', 'Decision'], 2) },
+  'delivered': { kick: 'Your renewal', title: 'Certificate delivered', sub: 'Your cover carries on for another year',
+    art: track(['Renewed', 'Paid', 'Delivered', 'Rate the delivery'], 3) },
   'ready': { kick: 'Good news', title: 'It is done', sub: 'What is ready, and what to do next',
     art: track(['Requested', 'Worked on', 'Approved', 'Ready'], 4) },
   'rate': { kick: 'Your request', title: 'Are you all sorted?', sub: 'Two taps tell us how we did',
