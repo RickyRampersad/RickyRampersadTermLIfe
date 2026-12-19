@@ -46,7 +46,7 @@ Add to the **makeHttpRequest** action, beside Renewal details. Same URL as Renew
 - Body: add `"soldWhen":"$agent.soldWhen"`
 - Data input `soldWhen` (optional): "When the sold vehicle went, e.g. December 2026. Empty if none."
 
-## 4. Motor Desk instruction (kept under the 15,000-character cap: net 18 characters shorter)
+## 4. Motor Desk instruction (kept under the 15,000-character cap: net 21 characters shorter)
 
 | Before | After |
 |---|---|
