@@ -1,72 +1,47 @@
 {
- "tts/out/oppdesk1/01.mp3": [
+ "tts/out/oppdesk2/01.mp3": [
   "en",
   0.997,
-  "Good morning, Alex. Three of your clients need your advice this week. Would you tell them?"
+  "This client's liberator may stop at 65 and that's two years away."
  ],
- "tts/out/oppdesk1/02.mp3": [
-  "en",
-  0.999,
-  "This client turns 65 in two years. What happens to the liberator then?"
- ],
- "tts/out/oppdesk1/03.mp3": [
-  "en",
-  0.992,
-  "review it for a conno life. And here's what to ask."
- ],
- "tts/out/oppdesk1/04.mp3": [
-  "en",
-  0.99,
-  "All of this client's life cover is term. One day all of it ends."
- ],
- "tts/out/oppdesk1/05.mp3": [
-  "en",
-  0.991,
-  "Converted to permanent, while the right to convert is still there."
- ],
- "tts/out/oppdesk1/06.mp3": [
+ "tts/out/oppdesk2/02.mp3": [
   "en",
   0.996,
-  "This client bought the rejuvenator years ago."
+  "Check if it can be extended, then look at a conno life."
  ],
- "tts/out/oppdesk1/07.mp3": [
+ "tts/out/oppdesk2/03.mp3": [
   "en",
   0.997,
-  "Compare it with Rejuvenator Plus and keep the old plan until the new one is in force."
+  "Ask about converting part of it, while the right is still there."
  ],
- "tts/out/oppdesk1/08.mp3": [
-  "en",
-  0.998,
-  "And as clients said, later, that was 214 days ago. Nobody went back."
- ],
- "tts/out/oppdesk1/09.mp3": [
-  "en",
-  0.998,
-  "Your message is already written. Copy it, paste it, and send it from your own WhatsApp."
- ],
- "tts/out/oppdesk1/10.mp3": [
-  "en",
-  0.996,
-  "Then, the closing interview. What to ask, what they'll say, how you answer, and how you close."
- ],
- "tts/out/oppdesk1/11.mp3": [
-  "en",
-  0.996,
-  "And when nothing moves, the desk asks, what's happening with this client?"
- ],
- "tts/out/oppdesk1/12.mp3": [
+ "tts/out/oppdesk2/04.mp3": [
   "en",
   0.994,
-  "Tell us what's holding things up and it tells you what to do next."
+  "Compare it with Rejuvenator Plus and keep the old plan until the new one is in force and its waiting period is over."
  ],
- "tts/out/oppdesk1/13.mp3": [
+ "tts/out/oppdesk2/05.mp3": [
   "en",
-  0.987,
-  "Every opportunity answered."
+  0.992,
+  "and doesn't stop there."
  ],
- "tts/out/oppdesk1/14.mp3": [
+ "tts/out/oppdesk2/06.mp3": [
   "en",
-  0.985,
-  "The Opportunity Desk. What will you call today?"
+  0.995,
+  "One family, living on one company. If it stops, everything stops."
+ ],
+ "tts/out/oppdesk2/07.mp3": [
+  "en",
+  0.998,
+  "A pension that ends at 60. Full NIS that may not start until 65. What fills the gap?"
+ ],
+ "tts/out/oppdesk2/08.mp3": [
+  "en",
+  0.997,
+  "They've planned for both children, who's planning for them."
+ ],
+ "tts/out/oppdesk2/09.mp3": [
+  "en",
+  0.998,
+  "and four of your clients work in the same place. One visit could serve them all."
  ]
 }
