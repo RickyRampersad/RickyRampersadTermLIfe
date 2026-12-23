@@ -1,1 +1,30 @@
-{"voice": "en-US-AndrewMultilingualNeural", "rate": "+0%", "check": true, "films": {"oppdesk6": ["And now, it's live.", "Message HELP, eight six eight. Tap, My opportunities. You'll see your own clients, and nobody else's.", "Start with term. This one is huge.", "Part of it may become cover for life, with no new medical. But that right ends before the cover does. So check the date.", "Tap, How to close it, and you get the words for when you sit down.", "Pick the day. Pick the time. And it goes into your plan.", "Two working days later, open it again, and it asks how it went.", "A client who saves with us, but isn't protected with us. Plans that all end together. One workplace, many clients. A couple, years apart. And a birthday.", "My opportunities. It's live. Who will you call first?"]}}
+{
+ "voice": "en-US-AndrewMultilingualNeural",
+ "rate": "+0%",
+ "check": true,
+ "films": {
+  "oppdesk7": [
+   "Some of our clients no longer have an agent.",
+   "The family is still here. The policies are still here. They just need someone to call.",
+   "We call them orphans. And every one of them is an opportunity.",
+   "Here's how it will work.",
+   "Every morning, the desk will find the clients without an agent, and bring each household together.",
+   "Then it will find the right match. Family first. Then who knows them, who's nearby, who has room, and who follows up well.",
+   "Ricky approves every one.",
+   "Then it comes to your WhatsApp. A new family, for you.",
+   "Tap, I will take them. If you can't, say why, and they'll go to someone who can.",
+   "You'll see who they are, what they hold, and where there may be a gap.",
+   "You'll get a suggested opening, and the question to ask.",
+   "Your introduction will be written for you. Send it from your own WhatsApp.",
+   "Make first contact within two working days. If a policy could lapse, make it one.",
+   "On the day you choose, it will ask. Did you reach them?",
+   "Then tap what happened. Meeting booked. Review later. Wants a change made.",
+   "No more emails back and forth. Just taps.",
+   "The service questionnaire starts the move to you. The fact find shows what they need.",
+   "If a family is still waiting after five working days, Ricky decides who looks after them.",
+   "Report back, and the next families can come to you.",
+   "They lost their agent. They didn't lose us.",
+   "Orphans. Your next opportunity."
+  ]
+ }
+}
