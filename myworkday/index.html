@@ -1367,7 +1367,24 @@
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 400);
   }
+  // 23 Dec 2026 (Ricky: agents "when they click, they're getting an error"). At 7:10 and 7:20 that morning the mail had just gone to
+  // sixteen agents and every link in it was opened within seconds, by the mail's own link checker and not by anyone: over a hundred
+  // asks at once, the tracker ran out of time, and the agent who did tap was told it did not answer. So an agent's e-mailed link
+  // waits for one tap before it asks the tracker, the first time on a phone. A phone that has shown their day before opens at once.
+  var HOLD = /^a-/.test(Q.get("p") || "") && !!K && !OPS && !store.get("wd_day_" + WHO);
+  function holdCard() {
+    if ($("openday")) return;
+    $("of").textContent = "Ready when you are";
+    $("main").innerHTML = '<div class="card"><div class="ci"><div class="dot">&#9654;</div><div><div class="t">Your day is ready</div><div class="s">Tap once to open it. The next time, it opens by itself on this phone.</div></div></div>' +
+      '<button type="button" class="go" id="openday">Open my day</button></div>';
+    $("openday").addEventListener("click", function () {
+      HOLD = false; $("of").textContent = "Opening your day…";
+      $("main").innerHTML = '<div class="card"><div class="skel" style="width:40%"></div><div class="skel"></div><div class="skel" style="width:70%"></div></div>';
+      load();
+    });
+  }
   function load(silent) {
+    if (HOLD) { holdCard(); return; }
     if (!OPS && (!P || !K)) { notice('Open <b>My day</b> in the <a href="/rroperations/">branch app</a>, or the <b>My workday</b> link in your morning e-mail. After that it opens from your home screen.', false); $("of").textContent = ""; $("main").innerHTML = ""; return; }
     if (busy) return; busy = true;
     // 27 Oct 2026: a phone can let go of a slow first answer of the day; it waits up to 90 s and tries once more by itself.

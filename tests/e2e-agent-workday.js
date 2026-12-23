@@ -35,7 +35,18 @@ const model = (planned, closeDone) => ({ ok: true, v: '2026-10-29e', agent: true
     if (p.act === 'agclose') { current = model([10, 3, 2, 1, 1, 5, 2], [12, 2, 2, 1, 0, 3, 2]); return reply(Object.assign({}, current, { saved: { act: 'agclose', n: 0, failed: 0 } })); }
     if (p.act === 'agnote') return reply(Object.assign({}, current, { saved: { act: 'agnote', n: 1, failed: 0 } }));
     return reply({ ok: false }); });
+  // 23 Dec 2026: a mail's link checker opens every link the moment the mail lands; an agent's link waits for one tap, the first time on a phone.
+  let asks = 0; page.on('request', r => { if (/script\.google\.com\/macros/.test(r.url())) asks++; });
+  await page.goto('http://localhost:8817/myworkday/?p=a-neil-ramnanan&k=KEY&go=agplan'); await page.waitForTimeout(1200);
+  console.log('\nThe first tap on a phone:\n');
+  ok('opened and left alone, the tracker is not asked', asks === 0 && !!(await page.$('#openday')), 'asks ' + asks);
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); document.getElementById('refresh').click(); }); await page.waitForTimeout(200);
+  ok('nor by anything but the button', asks === 0);
+  if (OUT) await page.screenshot({ path: path.join(OUT, 'agent-hold.png'), fullPage: true });
+  await page.click('#openday'); await page.waitForTimeout(1400);
+  ok('one tap opens the day, on the projection', asks === 1 && !!(await page.$('#agplan')) && !(await page.$('#openday')), 'asks ' + asks);
   await page.goto('http://localhost:8817/myworkday/?p=a-neil-ramnanan&k=KEY'); await page.waitForTimeout(1400);
+  ok('the next time on that phone it opens by itself', asks === 2 && !(await page.$('#openday')), 'asks ' + asks);
   console.log('\nHis day:\n');
   ok('the tiles: being worked, closed for him, overdue, no projection yet', /1being worked for you/.test((await page.textContent('.agt')).replace(/\s+/g, '')) || /being worked for you/.test(await page.textContent('.agt')) && /No/.test(await page.textContent('.agt')));
   ok('past 10:30 with no projection: said in red', /No projection yet, and it is past 10:30am/.test(await page.textContent('#agplan')));
@@ -68,7 +79,7 @@ const model = (planned, closeDone) => ({ ok: true, v: '2026-10-29e', agent: true
   console.log('\nFrom the 5:30 e-mail (go=agclose), and a task (t=):\n');
   const c2 = await b.newContext({ viewport: { width: 360, height: 700 }, colorScheme: 'dark' }); const p2 = await c2.newPage(); current = model([10, 3, 2, 1, 1, 5, 2], null);
   await p2.route(/script\.google\.com\/macros/, route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(current) }));
-  await p2.goto('http://localhost:8817/myworkday/?p=a-neil-ramnanan&k=KEY&go=agclose'); await p2.waitForTimeout(1500);
+  await p2.goto('http://localhost:8817/myworkday/?p=a-neil-ramnanan&k=KEY&go=agclose'); await p2.click('#openday'); await p2.waitForTimeout(1500);
   ok('the close-off is on screen', await p2.evaluate(() => { const r = document.getElementById('agclose').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && r.top > -50; }));
   if (OUT) await p2.screenshot({ path: path.join(OUT, 'agent-close-dark.png') });
   await p2.goto('http://localhost:8817/myworkday/?p=a-neil-ramnanan&k=KEY&go=agitems&t=00TAG1'); await p2.waitForTimeout(1500);
@@ -78,7 +89,7 @@ const model = (planned, closeDone) => ({ ok: true, v: '2026-10-29e', agent: true
   console.log('\nWith Reduce motion on:\n');
   const c3 = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }); const p3 = await c3.newPage(); current = model(null, null);
   await p3.route(/script\.google\.com\/macros/, route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(current) }));
-  await p3.goto('http://localhost:8817/myworkday/?p=a-neil-ramnanan&k=KEY'); await p3.waitForTimeout(1200);
+  await p3.goto('http://localhost:8817/myworkday/?p=a-neil-ramnanan&k=KEY'); await p3.click('#openday'); await p3.waitForTimeout(1200);
   const tiles = await p3.$$eval('.agt div', els => els.map(e => getComputedStyle(e).opacity));
   ok('the tiles show at once', tiles.length >= 3 && tiles.every(o => o === '1'), JSON.stringify(tiles));
   await c3.close(); await b.close(); server.close();
