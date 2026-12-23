@@ -1,27 +1,47 @@
 {
- "tts/out/oppdesk5/01.mp3": [
+ "tts/out/oppdesk6/01.mp3": [
   "en",
-  0.999,
-  "A policy matures, the money comes out, where should it go next?"
+  0.987,
+  "And now it's live."
  ],
- "tts/out/oppdesk5/02.mp3": [
-  "en",
-  0.999,
-  "A rider comes off quietly. The policy stays. That protection doesn't."
- ],
- "tts/out/oppdesk5/03.mp3": [
+ "tts/out/oppdesk6/02.mp3": [
   "en",
   0.998,
-  "And this policy never had one."
+  "Message help 868. Tap my opportunities. You'll see your own clients and nobody else's."
  ],
- "tts/out/oppdesk5/04.mp3": [
+ "tts/out/oppdesk6/03.mp3": [
   "en",
-  0.994,
-  "a milestone birthday, a pension top-up before the year ends, a client with only one policy, a new baby, a new home, a new job, a wedding."
+  0.99,
+  "Start with term. This one is huge."
  ],
- "tts/out/oppdesk5/05.mp3": [
+ "tts/out/oppdesk6/04.mp3": [
   "en",
-  0.998,
-  "Every one of them is a reason to call."
+  0.997,
+  "Part of it may become cover for life with no new medical, but that right ends before the cover does. So check the date."
+ ],
+ "tts/out/oppdesk6/05.mp3": [
+  "en",
+  0.999,
+  "Tap how to close it and you get the words for when you sit down."
+ ],
+ "tts/out/oppdesk6/06.mp3": [
+  "en",
+  0.997,
+  "Pick the day, pick the time, and it goes into your plan."
+ ],
+ "tts/out/oppdesk6/07.mp3": [
+  "en",
+  0.992,
+  "Two working days later, open it again and it asks how it went."
+ ],
+ "tts/out/oppdesk6/08.mp3": [
+  "en",
+  0.996,
+  "A client who saves with us, but isn't protected with us, plans at all end together, one workplace, many clients, a couple years apart, and a birthday."
+ ],
+ "tts/out/oppdesk6/09.mp3": [
+  "en",
+  0.993,
+  "My opportunities. It's live. What do you call first?"
  ]
 }
