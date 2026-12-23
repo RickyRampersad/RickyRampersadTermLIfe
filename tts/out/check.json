@@ -1,47 +1,107 @@
 {
- "tts/out/oppdesk6/01.mp3": [
-  "en",
-  0.987,
-  "And now it's live."
- ],
- "tts/out/oppdesk6/02.mp3": [
+ "tts/out/oppdesk7/01.mp3": [
   "en",
   0.998,
-  "Message help 868. Tap my opportunities. You'll see your own clients and nobody else's."
+  "Some of our clients no longer have an agent."
  ],
- "tts/out/oppdesk6/03.mp3": [
+ "tts/out/oppdesk7/02.mp3": [
   "en",
-  0.99,
-  "Start with term. This one is huge."
+  0.995,
+  "The family is still here. The policies are still here. They just need someone to call."
  ],
- "tts/out/oppdesk6/04.mp3": [
+ "tts/out/oppdesk7/03.mp3": [
   "en",
-  0.997,
-  "Part of it may become cover for life with no new medical, but that right ends before the cover does. So check the date."
+  0.995,
+  "We call them orphans, and every one of them is an opportunity."
  ],
- "tts/out/oppdesk6/05.mp3": [
+ "tts/out/oppdesk7/04.mp3": [
   "en",
-  0.999,
-  "Tap how to close it and you get the words for when you sit down."
+  0.986,
+  "Here's how it will work."
  ],
- "tts/out/oppdesk6/06.mp3": [
+ "tts/out/oppdesk7/05.mp3": [
   "en",
-  0.997,
-  "Pick the day, pick the time, and it goes into your plan."
+  0.994,
+  "Every morning, the desk will find the clients without an agent and bring each household together."
  ],
- "tts/out/oppdesk6/07.mp3": [
+ "tts/out/oppdesk7/06.mp3": [
+  "en",
+  0.995,
+  "Then we'll find the right match. Family first, then who knows them, who's nearby, who has room, and who follows up well."
+ ],
+ "tts/out/oppdesk7/07.mp3": [
   "en",
   0.992,
-  "Two working days later, open it again and it asks how it went."
+  "Ricky approves everyone."
  ],
- "tts/out/oppdesk6/08.mp3": [
+ "tts/out/oppdesk7/08.mp3": [
   "en",
-  0.996,
-  "A client who saves with us, but isn't protected with us, plans at all end together, one workplace, many clients, a couple years apart, and a birthday."
+  0.997,
+  "Then it comes to your WhatsApp, a new family for you."
  ],
- "tts/out/oppdesk6/09.mp3": [
+ "tts/out/oppdesk7/09.mp3": [
   "en",
-  0.993,
-  "My opportunities. It's live. What do you call first?"
+  0.997,
+  "Tap I will take them if you can't say why and they'll go to someone who can."
+ ],
+ "tts/out/oppdesk7/10.mp3": [
+  "en",
+  0.992,
+  "You'll see who they are, what they hold, and where there may be a gap."
+ ],
+ "tts/out/oppdesk7/11.mp3": [
+  "en",
+  0.984,
+  "You'll get a suggested opening and a question to ask."
+ ],
+ "tts/out/oppdesk7/12.mp3": [
+  "en",
+  0.995,
+  "Your introduction will be written for you. Send it from your own WhatsApp."
+ ],
+ "tts/out/oppdesk7/13.mp3": [
+  "en",
+  0.997,
+  "Make first contact within two working days. If a policy could lapse, make it one."
+ ],
+ "tts/out/oppdesk7/14.mp3": [
+  "en",
+  0.99,
+  "On the day you choose, it will ask, did you reach them?"
+ ],
+ "tts/out/oppdesk7/15.mp3": [
+  "en",
+  0.997,
+  "Then tap what happened, meeting booked, review later, want to change made."
+ ],
+ "tts/out/oppdesk7/16.mp3": [
+  "en",
+  0.997,
+  "No more emails back and forth. Just taps."
+ ],
+ "tts/out/oppdesk7/17.mp3": [
+  "en",
+  0.997,
+  "The service questionnaire starts the move to you. The fact finds shows what they need."
+ ],
+ "tts/out/oppdesk7/18.mp3": [
+  "en",
+  0.997,
+  "If a family is still waiting after five working days, Ricky decides who looks after them."
+ ],
+ "tts/out/oppdesk7/19.mp3": [
+  "en",
+  0.997,
+  "Report back, and the next families can come to you."
+ ],
+ "tts/out/oppdesk7/20.mp3": [
+  "en",
+  0.99,
+  "They lost their agent, but it didn't lose us."
+ ],
+ "tts/out/oppdesk7/21.mp3": [
+  "en",
+  0.992,
+  "Orphans, your next opportunity."
  ]
 }
