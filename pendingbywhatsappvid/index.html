@@ -16,9 +16,9 @@
 <meta property="og:image" content="https://rickyrampersadbranch.com/pendingbywhatsappvid/card.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The Pending Desk. Play the one minute film.">
-<meta property="og:video" content="https://rickyrampersadbranch.com/pendingbywhatsappvid/pending-desk-before-now.mp4">
-<meta property="og:video:secure_url" content="https://rickyrampersadbranch.com/pendingbywhatsappvid/pending-desk-before-now.mp4">
+<meta property="og:image:alt" content="My Pendings and My Clawbacks. Play the film.">
+<meta property="og:video" content="https://rickyrampersadbranch.com/pendingbywhatsappvid/pending-desk-web.mp4">
+<meta property="og:video:secure_url" content="https://rickyrampersadbranch.com/pendingbywhatsappvid/pending-desk-web.mp4">
 <meta property="og:video:type" content="video/mp4">
 <meta property="og:video:width" content="810">
 <meta property="og:video:height" content="1440">
@@ -62,7 +62,7 @@ h1{font:700 clamp(2rem,6vw,3.1rem)/1.06 var(--display);letter-spacing:-.02em;col
 .lede{margin:0;font-size:1.0625rem;max-width:34rem}
 .vwrap{--dp-accent:#0b6b52;position:relative;width:min(100%,380px);aspect-ratio:9/16;margin:0 auto;border-radius:22px;overflow:hidden;background:#04160f;box-shadow:0 24px 56px hsl(32deg 20% 42% / .28)}
 .vwrap video{width:100%;height:100%;display:block;object-fit:contain;background:#04160f}
-.vcover{position:absolute;inset:0;width:100%;border:0;padding:0;background:center/cover url(poster-revised.jpg);display:grid;place-items:end center;cursor:pointer;z-index:4;font:inherit}
+.vcover{position:absolute;inset:0;width:100%;border:0;padding:0;background:center/cover url(poster-web.jpg);display:grid;place-items:end center;cursor:pointer;z-index:4;font:inherit}
 .vcover .pl{display:flex;align-items:center;gap:10px;margin-bottom:11%;background:#fff;color:var(--wa);border-radius:999px;padding:0 24px;min-height:54px;font:700 1.0625rem/1 var(--text);box-shadow:0 10px 30px rgba(4,22,15,.35)}
 .how h2{font:700 1.5rem/1.2 var(--display);color:var(--ink);margin:0 0 6px}
 ol{list-style:none;margin:0;padding:0;counter-reset:s}
@@ -96,12 +96,12 @@ footer b{color:var(--ink)}
   </div>
   <div class="film">
     <div class="vwrap">
-      <video controls playsinline preload="metadata" poster="poster-revised.jpg" aria-label="How the Pending Desk works, one minute, with captions"
-        data-scenes="3.84,7.68,12.48,5.76,3.84,6.72,3.84,7.2,4.8,6.72,7.68,3.84,6.72"
-        data-chapters="What's new|My Pendings|Chase now|What happens next|Why clawbacks matter|Before and now|My clawbacks|No script on file|Already handed in|Settled and saved|Every type|You follow up|Start today">
-        <source src="pending-desk-before-now.mp4" type="video/mp4">
+      <video controls playsinline preload="metadata" poster="poster-web.jpg" aria-label="How My Pendings and My Clawbacks work, with captions"
+        data-scenes="4.8,13.92,3.36,5.28,4.8,4.8,6.72,5.28,4.8,5.76,4.8,5.76,6.72"
+        data-chapters="What's new|Before|Now|My Pendings|Who has it|Chase now|The e-mail trail|My Clawbacks|Who received it|Ask for an answer|Every type|You're in control|Start today">
+        <source src="pending-desk-web.mp4" type="video/mp4">
       </video>
-      <button class="vcover" type="button" aria-label="Play the film, one minute"><span class="pl"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Watch, 1 minute</span></button>
+      <button class="vcover" type="button" aria-label="Play the film"><span class="pl"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Watch the film</span></button>
     </div>
   </div>
   <section class="how">
@@ -111,7 +111,8 @@ footer b{color:var(--ink)}
       <li><b>Read your list</b><p>Each case shows the days and who has it: you, your client or Guardian. Pending increases, Group Life and Group Health follow, straight from Salesforce. Settled cases come off, and the dates you set are saved.</p></li>
       <li><b>Tap Work my list</b><p>One case opens at a time. If it is waiting on you, tap Already sent, Set a date or Need help.</p></li>
       <li><b>With Guardian? Tap Chase now</b><p>Confirm that nothing is outstanding. An e-mail then goes to Guardian on the last trail and asks for an answer, with you, your manager and sales support copied.</p></li>
-      <li><b>Say Hi, then tap My clawbacks</b><p>See this month's clawbacks and the amounts. No script on file? Tap the client and say who has it, and which day. Already handed in? You see who took it and when.</p></li>
+      <li><b>Say Hi, then tap My clawbacks</b><p>See this month's clawbacks and the amounts. No script on file? Tap the client and say who has it, and which day. Already handed in? You see who received it and what Salesforce shows.</p></li>
+      <li><b>Want an answer? Tap Ask for an answer</b><p>An e-mail asks for a written answer first thing the next working day, with you, your manager and sales support copied. The tap shows once three working days have passed with no one written to.</p></li>
     </ol>
     <p class="more">Stuck on a case? Tap Ask support and a person picks it up. If HELP 868 does not know your number, tell your support person.</p>
     <a class="btn" href="https://wa.me/18684357868?text=My%20Pendings" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.7-5.1A8.5 8.5 0 1 1 21 11.5z"/></svg>Send My Pendings to HELP 868</a>
