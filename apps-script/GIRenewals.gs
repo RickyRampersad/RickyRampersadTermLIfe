@@ -4089,10 +4089,14 @@ function girWaAsk_(st, v, b, key, r) {
       else {
         var amtA = /amount\s*:?\s*\$?\s*([\d,]+)/.exec(ackA), sgA = girWaWsSuggest_(oA, C2a, wsA);
         wsA.ans = amtA || /^\W*(yes|price|get)/.test(ackA) ? 'yes' : /keep/.test(ackA) ? 'keep' : 'no';
-        if (wsA.ans === 'yes') { wsA.amount = amtA ? girNum_(amtA[1]) : (sgA.suggested || 0); noted2 = C2a.noted; addChange = 'Wants windscreen cover of ' + girWhole_(wsA.amount) + ' for ' + vName(oA) + ': to be priced'; }
+        if (wsA.ans === 'yes') wsA.amount = amtA ? girNum_(amtA[1]) : (sgA.suggested || 0);
+        if (wsA.ans === 'yes' && !(wsA.amount > 0)) { delete wsA.ans; delete wsA.amount; } /* no amount yet: step 2 offers it again */
+        else if (wsA.ans === 'yes') { noted2 = C2a.noted; addChange = 'Wants windscreen cover of ' + girWhole_(wsA.amount) + ' for ' + vName(oA) + ': to be priced'; }
         girLog_(key, r, 'WhatsApp extra: windscreen for ' + vName(oA) + ': ' + (wsA.ans === 'yes' ? girWhole_(wsA.amount) + ', to be priced' : wsA.ans === 'keep' ? 'keeps ' + girWhole_(oA.x.ws) : 'not this year'), 'the client', '');
       }
     }
+    if (noted2 && wa.s2.noted) noted2 = ''; /* "nothing is added until you say yes" is said once a renewal */
+    else if (noted2) wa.s2.noted = true;
     girWaSaveState_(key, st, wa); ask = 'cover'; b = Object.assign({}, b, { ack: '', said: '', n: '' });
   }
   if (ask === 'cert' && b.ack) {

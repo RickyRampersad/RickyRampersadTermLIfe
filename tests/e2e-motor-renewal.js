@@ -214,7 +214,7 @@ w.clear(); r = ask('what', { said: 'I sold the Honda last week' });
 check('typed: "I sold the Honda" read as Vehicle sold', /Vehicle sold/.test(q0().title + JSON.stringify(q0().replies)), q0());
 w.props.GIR_CLIENT_EMAIL = 'on'; C.girSave_(KEY, { Stage: 'sent', 'Sent at': '2026-12-15', 'Sent to': 'client@example.com', Reminders: JSON.stringify({ consent: { yes: true }, optout: '2026-12-20' }) });
 tick('2026-12-30');
-try { console.log('DBG', C.girClientEmail_(), w.props.GIR_CLIENT_EMAIL, C.girClientNote_(w.row(KEY), { policy: 'X', client: 'A' }, 's', 'b')); } catch (e) { console.log('DBG ERR', e.message); } check('after STOP, the day -5 reminder goes by e-mail, not WhatsApp', tpl(w).length === 0 && w.mails.some(m => /Reminder: your renewal/.test(m)), { t: tpl(w), m: w.mails });
+check('after STOP, the day -5 reminder goes by e-mail, not WhatsApp', tpl(w).length === 0 && w.mails.some(m => /Reminder: your renewal/.test(m)), { t: tpl(w), m: w.mails });
 
 /* 11. windscreen amounts by car and age (the motor-renewals channel's table), never below last year */
 {
@@ -237,6 +237,20 @@ try { console.log('DBG', C.girClientEmail_(), w.props.GIR_CLIENT_EMAIL, C.girCli
     C.GIR_WA_ASK.CARD, C.GIR_WA_ASK.PAY, C.GIR_WA_ASK.HELP, C.GIR_WA_ASK.LATER, C.GIR_WA_ASK.FIXED.payother[1], C.GIR_WA_ASK.FIXED.paidonline[1], C.GIR_WA_ASK.FIXED.cert[1], C.GIR_WA.PAIDQ);
   check('every tap fits WhatsApp (20 characters)', labels.every(t => [...t].length <= 20), labels.filter(t => [...t].length > 20));
 }
+
+/* 11b. a yes with no amount yet never records TT$0 (25 Dec 2026, found building the phone tests) */
+{ const keepR = w.row(KEY).Reminders, rr = JSON.parse(keepR); rr.wa = rr.wa || {}; rr.wa.s2 = { val: true, tp: true, ws: { 1: { cam: 'no' } } };
+  C.girSave_(KEY, { Reminders: JSON.stringify(Object.assign({}, rr, { wa: Object.assign({}, rr.wa, { s2: { ws: { 9: {} } } }) })) });
+  w.clear(); r = ask('windscreen', { n: '1', ack: 'yes, amount 0' });
+  const s2b = JSON.parse(w.row(KEY).Reminders).wa.s2.ws['1'] || {};
+  check('windscreen yes with no amount: not recorded, offered again, no TT$0 anywhere', s2b.ans !== 'yes' && !/TT\$0\b/.test(JSON.stringify(w.sent)) && !/TT\$0 /.test(r.note || ''), { s2b, note: r.note });
+  C.girSave_(KEY, { Reminders: keepR }); }
+{ const keepR = w.row(KEY).Reminders, rr = JSON.parse(keepR); rr.wa = Object.assign({}, rr.wa, { s2: { val: true, tp: true, ws: { 1: { cam: 'no' }, 2: { cam: 'no' } } } });
+  C.girSave_(KEY, { Reminders: JSON.stringify(rr), Extras: '' });
+  w.clear(); ask('windscreen', { n: '1', ack: 'yes' }); const t1 = (qr(w)[0] || {}).title || '';
+  w.clear(); ask('assist', { ack: 'yes' }); const t2 = (qr(w)[0] || {}).title || '';
+  check('"nothing is added until you say yes" is said once a renewal, not after each extra', /nothing is added until you say yes/.test(t1) && !/nothing is added until you say yes/.test(t2), { t1: t1.slice(0, 120), t2: t2.slice(0, 120) });
+  C.girSave_(KEY, { Reminders: keepR }); }
 
 /* 12. steps 4 to 6: did it go through, help, pay later, certificate; Paid only when confirmed */
 {

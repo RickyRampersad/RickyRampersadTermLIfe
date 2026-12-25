@@ -302,8 +302,25 @@ Before any of this, run `node tests/e2e-motor-renewal.js`. It runs the real `GIR
 client with two made-up vehicles, with nothing live, through the whole cycle: the first notice at 12 days (and late pickups), consent, the
 day 7 and day 5 reminders and no others, renewal day, lapse, the card, third party only, the value check, changes (sold
 vehicle, new address), payment by bank transfer with proof, the receipt, the certificate, the offer after payment,
-handover, COMPLAINT, STOP, a no to WhatsApp, and typed answers (clear, unclear, unclear twice), the six steps in the Doc's words for both covers (windscreen amounts, extras priced or late, the tax hold, did it go through, help twice, pay later, certificate). 122 checks; it exits 1
+handover, COMPLAINT, STOP, a no to WhatsApp, and typed answers (clear, unclear, unclear twice), the six steps in the Doc's words for both covers (windscreen amounts, extras priced or late, the tax hold, did it go through, help twice, pay later, certificate, no TT$0 windscreen, "nothing is added" said once). 124 checks; it exits 1
 if any fails.
+
+## Try both chats on your own phone (25 December 2026, nothing live)
+
+Two unpublished respond.io workflows show the six steps exactly as the code words them, for a made-up client, John Doe,
+policy AP APG 1000, vehicle PDK 1000. They message only the branch manager's own number (any other contact goes
+nowhere), write nothing to Salesforce or the renewal sheet, call no web app and pay nothing. At the end, and after
+2 hours without an answer, the chat goes back to the Receptionist.
+
+- *Motor renewal — comprehensive walk-through (TEST, Ricky's number only)*: a 2018 Toyota Axio, value check,
+  camera question, windscreen at TT$5,000 (TT$10,000 with a camera), Motor Assist, price card, pay, help, certificate, permit.
+- *Motor renewal — third party walk-through (TEST, Ricky's number only)*: a 2012 Nissan Tiida, covered and not
+  covered, See my limits, Ask about more cover, front and back glass at TT$3,500 (TT$10,000 with a camera), Pick another amount, the rest as above.
+
+To start one: respond.io ▸ Workflows ▸ open it ▸ **Test** ▸ send the TEST code it shows from your own WhatsApp to HELP 868.
+Answer by tapping: a typed answer where taps are offered ends the test. Lines in _italics_ say what the live chat
+does at that point. The price card shows both extras at made-up prices whatever you chose, because a workflow
+cannot add up a total. Never publish either one.
 
 If the instruction goes in before the code, the desk calls an `ask` the live script does not know, and falls back
 to asking with numbered options.
