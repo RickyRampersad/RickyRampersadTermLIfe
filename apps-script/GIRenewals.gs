@@ -67,7 +67,9 @@ var GIR = {
        day 0    renewed: "your cover renews today" with what happens next; not answered: their cover ends today unless
                 they say yes, and the approvers are told;
        day +1   a star rating of how we handled the renewal, for a renewal that went ahead.
-     Until then: 14 days, a reminder after three working days and a call after five (2 Dec); before that 21 days. */
+     Until then: 14 days, a reminder after three working days and a call after five (2 Dec); before that 21 days.
+     25 Dec 2026, on WhatsApp ("So 12, 7, and 5"): day -12 the first notice (no premium), day -7 one reminder that states
+     the law, then day -5 as above; the letter still goes by day -10 once Guardian General's figures are approved. */
   LETTER_BY: 10,                               // the letter goes at least this many days before the renewal
   VALUE_DAYS: 45,                              // a value check is due from this many days before
   REMIND_AT: 5,                                // the one reminder, and the call task when there is no answer
@@ -2683,7 +2685,7 @@ function girTick_(o) {
   if (!o.force && props.getProperty('GIR_TICK_LAST') === slot) return { ok: true, skipped: 'ran this hour' };
   props.setProperty('GIR_TICK_LAST', slot);
   var rows = girRows_(GIR.TAB), done = { replies: 0, chases: 0, reminders: 0, calls: 0 }, t0 = Date.now();
-  try { if (h >= 9) done.first = girWaFirstRun_(today, now); } catch (eF) { girLog_('', null, '30-day first notices failed', 'the desk', String(eF && eF.message ? eF.message : eF).slice(0, 200)); }
+  try { if (h >= 9) done.first = girWaFirstRun_(today, now); } catch (eF) { girLog_('', null, 'first notices failed', 'the desk', String(eF && eF.message ? eF.message : eF).slice(0, 200)); }
   if (girNudgeDue_()) { try { done.nudge = girNudge_({}).sent; } catch (e) { girLog_('', null, 'nudges failed', 'the desk', String(e && e.message ? e.message : e).slice(0, 200)); } }
   rows.forEach(function (st) {
     if (Date.now() - t0 > 240000) return;
@@ -2726,16 +2728,15 @@ function girTick_(o) {
           done.dayOf = (done.dayOf || 0) + 1;
           return;
         }
-        /* REMINDERS AT 30, 14, 7, 3 AND 1 DAYS (19 Dec 2026: "automatic WhatsApp at 30, 14 and 7 days before renewal that
-           opens into the card", then "also at 3 days, 1 day and renewal day"; the renewal day is the desk's own message
-           above). One each, only while the client has not answered (stage sent), two working days after the letter at the
-           soonest, never after they reply STOP, and never in the same hour as the desk's day -5 reminder and call task,
-           which go first. Off until rrb_renewal_due is in GIR_WA_NEW; in test mode it goes to GIR_WA_TEST. */
+        /* THE DAY 7 REMINDER (25 Dec 2026: "12, 7, and 5"; the 14, 3 and 1-day reminders of 19 Dec are gone). Once, only
+           while the client has not answered (stage sent) and said yes to WhatsApp, two working days after the letter at
+           the soonest, never after they reply STOP, and never in the same hour as the desk's day -5 reminder and call task,
+           which go first. Off until rrb_renewal_week is in GIR_WA_NEW; in test mode it goes to GIR_WA_TEST. */
         if (stage === 'sent' && girWaConsented_(rem) && !rem.d0 && !rem.optout && !(days <= GIR.REMIND_AT && !rem.r5)) {
           var win = Object.keys(GIR_WA.REMIND_WIN).map(Number).filter(function (d) { return days <= d && days > GIR_WA.REMIND_WIN[d]; })[0];
-          var tplW = win === 7 ? 'rrb_renewal_week' : 'rrb_renewal_due';
+          var tplW = 'rrb_renewal_week';
           if (win && girWaTplOn_(tplW) && !rem['w' + win] && girWdBetween_(gcmYmd_(st['Sent at']), today) >= 2) {
-            var wDue = girWaDue_(st, r, days, tplW);
+            var wDue = girWaDue_(st, r);
             rem['w' + win] = { at: gcmWhen_(now), ok: !!wDue.ok };
             girSave_(key, { Reminders: rem });
             girLog_(key, r, win + '-day WhatsApp reminder ' + (wDue.ok ? 'sent' : 'not sent'), 'the desk', wDue.ok ? '' : String(wDue.skipped || wDue.error || ''));
@@ -3478,7 +3479,7 @@ var GIR_WA = {
   YES: ['Yes, renew it', 'Something changed', 'Please call me'],
   RATE: ['Excellent', 'Good', 'Lower rating'],
   /* 19 Dec 2026: the new templates' buttons. Each template goes only once Meta has approved it and its name is in the
-     Script property GIR_WA_NEW (comma-separated), e.g. rrb_renewal_due,rrb_payment_received. */
+     Script property GIR_WA_NEW (comma-separated), e.g. rrb_renewal_first,rrb_payment_received. */
   DUE: ['See my renewal', 'Renew as is', 'Speak to my agent'],
   FIRST: ['Yes, update me here', 'Not on WhatsApp', 'Speak to my agent'],   // the first notice asks consent first (CBTT 5.6)
   ENDS: ['Renew now', 'Speak to my agent'],
@@ -3491,10 +3492,12 @@ var GIR_WA = {
      reminder carries a way to stop and a way to complain (5.6, 5.7). The new templates' last line and footer. */
   UNDER: '_Underwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent._',
   STOP_FOOT: 'Reply STOP to end reminders, COMPLAINT to raise a complaint',
-  /* a reminder on day d goes once while the days left are in (lower, d]; day 5 is the desk's own. Day 30 is the first
-     notice (girWaFirstRun_), before the premium is known, so the letter's own reminders start at 14. */
-  REMIND_WIN: { 14: 7, 7: 5, 3: 1, 1: 0 },
-  FIRST_AT: 30, FIRST_FROM: 27,        // the first notice goes 30 days before the renewal, or up to 27 when a run was missed
+  /* THE CLIENT'S CONTACT DAYS (25 Dec 2026, the branch manager: "So 12, 7, and 5", in place of the 30-day notice and
+     the 14, 7, 3 and 1-day reminders, "and the after sale"). Day 12 is the first notice (girWaFirstRun_); day 7 the one
+     WhatsApp reminder, which states the law once; day 5 the desk's own reminder and call task (GIR.REMIND_AT). A
+     reminder on day d goes once while the days left are in (lower, d]. */
+  REMIND_WIN: { 7: 5 },
+  FIRST_AT: 12, FIRST_FROM: 8,         // the first notice goes 12 days before the renewal, or up to day 8 when a run was missed or the renewal came in late
   FIRST_TEST_MAX: 2                    // in test mode, no more than this many first notices a day (all go to GIR_WA_TEST)
 };
 /* The approved templates' own text, copied exactly as Meta approved it (respond.io stores what is sent). */
@@ -3502,15 +3505,14 @@ var GIR_WA_TPL = {
   rrb_renewal_comp: { body: 'Hello {{1}} 👋\n\nYour motor renewal with Guardian General is ready.\n\n🚗 *Vehicle:* {{2}}\n📄 *Policy:* {{3}}\n🛡️ *Cover:* Comprehensive (your own vehicle and others)\n💰 *Value:* {{4}} last year, {{5}} proposed this year\n🪟 *Windscreen:* {{6}}\n🏦 *Financed by:* {{7}}\n📅 *Renews on:* {{8}}\n🧾 *Last year you paid:* {{9}}\n\nWe propose the value 10% lower because a vehicle loses value each year. Tap Yes to renew with these details, or tell us what has changed. We will then ask how you would like to pay.', footer: true, buttons: 'YES' },
   rrb_renewal_tp: { body: 'Hello {{1}} 👋\n\nYour motor renewal with Guardian General is ready.\n\n🚗 *Vehicle:* {{2}}\n📄 *Policy:* {{3}}\n🛡️ *Cover:* Third party (damage to others, not your own vehicle)\n📅 *Renews on:* {{4}}\n🧾 *Last year you paid:* {{5}}\n\nTap Yes to renew with these details, or tell us what has changed. Would you like your own vehicle covered too? Tap Please call me and we will explain the options.', footer: false, buttons: 'YES' },
   rrb_renewal_ready: { body: 'Hello {{1}} 👋\n\nYour motor renewal with Guardian General is ready.\n\n📄 *Policy:* {{2}}\n📅 *Renews on:* {{3}}\n🚗 *What renews:* {{4}}\n🧾 *Last year you paid:* {{5}}\n\nTap Yes to renew with these details, or tell us what has changed. We will then ask how you would like to pay.', footer: true, buttons: 'YES' },
-  /* 19 Dec 2026, waiting for Meta's approval (Utility): the 30, 14 and 7-day reminder, which opens into the renewal card */
-  rrb_renewal_due: { body: '⏰ Hello {{1}}, your motor policy {{2}} for {{3}} renews on *{{4}}*, in {{5}} days.\n\nNothing renews without your yes. Tap *See my renewal* for last year\'s and this year\'s details, or *Renew as is* if nothing has changed.\n\n_Underwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent._', footer: 'Reply STOP to end reminders, COMPLAINT to raise a complaint', buttons: 'DUE' },
   /* 7 days out, the law stated once and calmly (CBTT 5.5.3: never a threat; the research's own wording) */
   rrb_renewal_week: { body: '⏰ Hello {{1}}, your motor policy {{2}} for {{3}} renews on *{{4}}*, in 7 days. Cover ends that day if it is not renewed, as the law gives no grace period.\n\nTap *See my renewal* for your details, or *Renew as is* if nothing has changed.\n\n_Underwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent._', footer: 'Reply STOP to end reminders, COMPLAINT to raise a complaint', buttons: 'DUE' },
   /* the renewal day, not answered: in place of rrb_renewal_reminder once approved */
   rrb_renewal_endstoday: { body: 'Hello {{1}}, the motor cover on {{2}} (policy {{3}}) ends today, {{4}}, as we have not had your answer. Driving without valid motor insurance is an offence under the Motor Vehicles Insurance (Third-Party Risks) Act. We can renew it for you now.\n\n_Underwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent._', footer: 'Reply STOP to end reminders, COMPLAINT to raise a complaint', buttons: 'ENDS' },
-  /* 19 Dec 2026, the 30-day first notice ("we will adopt cue 30 day renewal"): no premium yet, only the date and one
-     question, so a change is known before the letter is written. Waiting for Meta (Utility). */
-  rrb_renewal_first: { body: 'Hello {{1}} 👋, your motor policy {{2}} for {{3}} renews on *{{4}}*, in 30 days. Guardian General will confirm this year\'s premium nearer the date. Nothing renews without your yes.\n\nMay we send you updates and reminders about this renewal here on WhatsApp? Our messages pass through respond.io and Meta.\n\n_Underwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent._', footer: 'Reply STOP to end reminders, COMPLAINT to raise a complaint', buttons: 'FIRST' },
+  /* the first notice, 12 days out (25 Dec 2026; it was 30 days from 19 Dec): no premium yet, only the date and one
+     question, so a change is known before the letter is written. No day count in it, as a late renewal gets it up to
+     day 8. Waiting for Meta (Utility). */
+  rrb_renewal_first: { body: 'Hello {{1}} 👋, your motor policy {{2}} for {{3}} renews on *{{4}}*. Guardian General will confirm this year\'s premium nearer the date. Nothing renews without your yes.\n\nMay we send you updates and reminders about this renewal here on WhatsApp? Our messages pass through respond.io and Meta.\n\n_Underwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent._', footer: 'Reply STOP to end reminders, COMPLAINT to raise a complaint', buttons: 'FIRST' },
   rrb_renewal_lapsed: { body: 'Hello {{1}}, the motor cover on {{2}} (policy {{3}}) ended on *{{4}}*. The vehicle should not be driven until it is renewed. We can arrange this today.\n\n_Underwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent._', footer: 'Reply STOP to end reminders, COMPLAINT to raise a complaint', buttons: 'LAPSED' },
   rrb_payment_received: { body: '✅ Hello {{1}}, we have received your payment for motor policy {{2}}, recorded on {{3}}. Thank you for renewing with us.\n\n_Underwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent._', footer: true, buttons: 'PAID' },
   rrb_certificate_ready: { body: '📄 Hello {{1}}, Guardian General has issued your renewed certificate for {{2}}. The law requires a printed certificate in the vehicle, which police may ask to see. Please print it today. How would you like it?\n\n_Underwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent._', footer: true, buttons: 'CERT' },
@@ -3601,10 +3603,9 @@ function girWaVehText_(st) {
   var v = girJ_(st['Client view'], null) || {}, veh = (v.items || []).filter(function (x) { return x.kind === 'vehicle'; }).map(function (x) { return girWaVehicle_(x) || x.label; });
   return veh.length > 2 ? veh.length + ' vehicles' : veh.join(' and ') || 'your vehicle';
 }
-function girWaDue_(st, r, days, tpl) {
+function girWaDue_(st, r) {
   var v = girJ_(st['Client view'], null) || {};
-  if (tpl === 'rrb_renewal_week') return girWaSend_(st, r, tpl, [girWaFirst_(st), v.policy || r.policy, girWaVehText_(st), tDmy_(r.ren)]);
-  return girWaSend_(st, r, 'rrb_renewal_due', [girWaFirst_(st), v.policy || r.policy, girWaVehText_(st), tDmy_(r.ren), String(days)]);
+  return girWaSend_(st, r, 'rrb_renewal_week', [girWaFirst_(st), v.policy || r.policy, girWaVehText_(st), tDmy_(r.ren)]);
 }
 /** CONSENT (CBTT 5.6.1, 5.6.5): a reminder goes only to a client who said yes to updates on WhatsApp, on the first notice or
  *  in the chat; never after a no or a STOP. */
@@ -3627,8 +3628,8 @@ function girWaRecent_(text, n, today) {
   var ymd = m[3] + '-' + ('0' + (mo + 1)).slice(-2) + '-' + ('0' + m[1]).slice(-2), d = gcmDays_(ymd, today);
   return d !== null && d >= 0 && d <= n;
 }
-/* THE 30-DAY FIRST NOTICE (19 Dec 2026: "we will adopt cue 30 day renewal"). Once a day, every motor renewal 30 days out
-   (27 to 30, so a missed day catches up) that is not already renewed, has a mobile, and has not had its letter, gets the
+/* THE FIRST NOTICE, 12 DAYS OUT (25 Dec 2026: "So 12, 7, and 5"; it was 30 days from 19 Dec). Once a day, every motor
+   renewal 12 days out (8 to 12, so a missed day or a renewal that came in late catches up, never on the day 7 reminder) that is not already renewed, has a mobile, and has not had its letter, gets the
    first notice: the date and one question, no premium and no figures, so nothing in it needs Guardian General's notice
    or the letter's approval. It starts the row (Stage due) with the client's view, so the Motor Desk can show the card
    and the vehicles at once. The renewal holder and the approvers get the day's list by e-mail. Off until
@@ -3657,15 +3658,15 @@ function girWaFirstRun_(today, now) {
       var w = girWaSend_(stNow, r, 'rrb_renewal_first', [girWaFirst_(stNow), r.policy, veh, tDmy_(r.ren)]);
       rem.first = { at: gcmWhen_(now), ok: !!w.ok };
       girSave_(r.key, { Reminders: rem });
-      girLog_(r.key, r, '30-day first notice ' + (w.ok ? 'sent' : 'not sent') + (live ? '' : ' (TEST)'), 'the desk', w.ok ? '' : String(w.skipped || w.error || ''));
+      girLog_(r.key, r, 'first notice (12 days) ' + (w.ok ? 'sent' : 'not sent') + (live ? '' : ' (TEST)'), 'the desk', w.ok ? '' : String(w.skipped || w.error || ''));
       (w.ok ? sent : skipped).push(r.client + ' · ' + r.policy + ' · ' + veh + ' · renews ' + tDmy_(r.ren) + (w.ok ? '' : ': ' + String(w.skipped || w.error || 'not sent')));
     });
   });
   if (sent.length || skipped.length) {
     var to = live ? girApprovers_().map(function (a) { return a.email; }).filter(Boolean) : GIR.TEST_TO;
-    var html = '<p>' + (live ? '' : '[TEST] ') + 'The 30-day first notice went today to:</p><ul>' + (sent.map(function (x) { return '<li>' + tEsc_(x) + '</li>'; }).join('') || '<li>nobody</li>') + '</ul>' +
+    var html = '<p>' + (live ? '' : '[TEST] ') + 'The renewal first notice (12 days out) went today to:</p><ul>' + (sent.map(function (x) { return '<li>' + tEsc_(x) + '</li>'; }).join('') || '<li>nobody</li>') + '</ul>' +
       (skipped.length ? '<p>Not sent:</p><ul>' + skipped.map(function (x) { return '<li>' + tEsc_(x) + '</li>'; }).join('') + '</ul>' : '') + '<p>Their answers appear in each renewal\'s log on the desk.</p>';
-    to.filter(function (a, i, arr) { return /@/.test(a) && arr.indexOf(a) === i; }).forEach(function (a) { try { girInternal_(a, (live ? '' : '[TEST] ') + '30-day first notices · ' + tDmy_(today), html); } catch (e) {} });
+    to.filter(function (a, i, arr) { return /@/.test(a) && arr.indexOf(a) === i; }).forEach(function (a) { try { girInternal_(a, (live ? '' : '[TEST] ') + 'Renewal first notices · ' + tDmy_(today), html); } catch (e) {} });
   }
   return sent.length;
 }
@@ -3912,12 +3913,12 @@ function girWaAsk_(st, v, b, key, r) {
     return { ok: true, sentToChat: false, note: 'Send: *Thank you for telling us, ' + first + '. I have passed your complaint to ' + mName + ', who will reply to you here in writing. If you are not satisfied with our answer, you can also contact the Office of the Financial Services Ombudsman.* Then send nothing more about it.' };
   }
   if (ask === 'early') {
-    /* an answer to the 30-day first notice: kept on the renewal for the letter, and the holder told; nothing is decided */
+    /* an answer to the first notice: kept on the renewal for the letter, and the holder told; nothing is decided */
     var remE = girJ_(st.Reminders, {}), whyE = String(b.why || b.said || '').replace(/\s+/g, ' ').trim().slice(0, 600) || 'Nothing has changed.';
     remE.first = Object.assign(remE.first || {}, { answer: whyE, answeredAt: gcmWhen_(new Date()) }); girSave_(key, { Reminders: remE });
     girLog_(key, r, 'First notice answered on WhatsApp: ' + whyE.slice(0, 200), 'the client', '');
     var hE = String(gcmText_(st['Holder e-mail']) || '');
-    if (live && /@/.test(hE) && !/^nothing/i.test(whyE)) { try { girInternal_(hE, 'Early change for the renewal letter · ' + r.client + ' · ' + r.policy, '<p>' + tEsc_(r.client) + ' answered the 30-day notice for policy <b>' + tEsc_(r.policy) + '</b> (renews ' + tEsc_(ren) + '):</p><p>' + tEsc_(whyE) + '</p><p>Please allow for it in the letter.</p>'); } catch (e) {} }
+    if (live && /@/.test(hE) && !/^nothing/i.test(whyE)) { try { girInternal_(hE, 'Early change for the renewal letter · ' + r.client + ' · ' + r.policy, '<p>' + tEsc_(r.client) + ' answered the first notice for policy <b>' + tEsc_(r.policy) + '</b> (renews ' + tEsc_(ren) + '):</p><p>' + tEsc_(whyE) + '</p><p>Please allow for it in the letter.</p>'); } catch (e) {} }
     return { ok: true, sentToChat: false, note: /^nothing/i.test(whyE) ? 'Send: *Thank you, ' + first + '. We will send your renewal here once Guardian General confirms this year\'s premium.*' : 'Send: *Thank you, ' + first + '. I have noted it for ' + (girFirst_(gcmText_(st.Holder)) ? girFirst_(gcmText_(st.Holder)) + ' on our renewals team' : 'our renewals team') + '. We will send your renewal here, with this in mind, once Guardian General confirms this year\'s premium.*' };
   }
   if (ask === 'xsellyes' || ask === 'xsellno') {

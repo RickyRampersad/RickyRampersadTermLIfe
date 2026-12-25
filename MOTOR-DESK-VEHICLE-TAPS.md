@@ -11,7 +11,7 @@ Nothing here is live. Each step below waits for the branch manager's yes.
 
 From the renewals channel's reading of the CBTT Market Conduct Guideline (Feb 2026) and the Motor Vehicles
 Insurance (Third-Party Risks) Act, in the Motor Desk renewal research Doc. The Guideline sets no minimum notice
-period, so the 30-day first notice is the branch's own service standard (write it down as such, 5.4.2(b)).
+period, so the 12-day first notice is the branch's own service standard (write it down as such, 5.4.2(b)).
 
 | Rule | What the desk does |
 |---|---|
@@ -20,7 +20,7 @@ period, so the 30-day first notice is the branch's own service standard (write i
 | Consent before the first reminder | The first notice asks it (Yes, update me here · Not on WhatsApp); the card asks it if never asked. No reminder, lapsed, receipt or certificate template goes without a yes. A no tells the holder to phone or e-mail |
 | A way to stop and to complain | Every reminder's footer: Reply STOP to end reminders, COMPLAINT to raise a complaint. A complaint goes to the branch manager (first approver) by e-mail and as a chat comment; the client is told who will answer in writing and that the Office of the Financial Services Ombudsman is there if they are not satisfied |
 | Duty to disclose | The changes question adds: "Please tell us of any changes: incorrect details can affect a claim." |
-| Not misleading, no pressure | The law is stated once, calmly, next to Renew now, and only at 7 days, on the renewal day and after expiry, never in the 30-day notice. No fine amounts, no prison, no "you will be fined", no countdowns, no TT$10,000 (unverified) |
+| Not misleading, no pressure | The law is stated once, calmly, next to Renew now, and only at 7 days, on the renewal day and after expiry, never in the first notice. No fine amounts, no prison, no "you will be fined", no countdowns, no TT$10,000 (unverified) |
 
 **For Ricky to check before anything goes live:** the three legal lines, word for word, and the Guideline section
 numbers (read through a summarising tool and still to be confirmed against the PDF):
@@ -31,29 +31,29 @@ numbers (read through a summarising tool and still to be confirmed against the P
 The existing approved templates (rrb_renewal_comp, _tp, _ready, _reminder, _premium, _today, _rating) do not yet
 carry the insurer line or the STOP footer; new versions of them would need Meta's approval again.
 
-## The renewal cycle (19 December 2026: "we will adopt cue 30 day renewal")
+## The renewal cycle (25 December 2026: "So 12, 7, and 5", in place of the 30-day notice and the 14, 7, 3 and 1-day reminders of 19 December)
 
 | Day | What goes | Needs |
 |---|---|---|
-| -30 | **First notice**: the date, the consent question, then (on yes) whether anything has changed; no premium and no figures | nothing: it goes by itself once `rrb_renewal_first` is approved |
 | about -14 | Guardian General's notice read on the desk (as today) | the renewal team |
+| -12 | **First notice**: the date, the consent question, then (on yes) whether anything has changed; no premium and no figures. A renewal that reaches the desk late still gets it up to day 8; after that the letter and day 5 carry it | nothing: it goes by itself once `rrb_renewal_first` is approved |
 | by -10, earlier if ready | **The letter** with this year's premium, once approved (as today) | the approver |
-| -14, -3, -1 | Reminders while the letter is unanswered (consent given) | `rrb_renewal_due` approved |
-| -7 | The same, with the law stated once | `rrb_renewal_week` approved |
+| -7 | The one WhatsApp reminder while the letter is unanswered (consent given), with the law stated once | `rrb_renewal_week` approved |
 | -5 | The desk's own reminder and call task (as today) | |
 | 0 | Unanswered: cover ends today, the law stated once (else the desk's own message, as today) | `rrb_renewal_endstoday` approved |
 | +1 working day | Lapsed, when never answered | `rrb_renewal_lapsed` approved |
+| after payment | **After the sale**: payment received; certificate ready (WhatsApp copy chosen); one offer from the household's gaps (only with `GIR_WA_XSELL` on); star rating the day after the renewal (as today) | `rrb_payment_received`, `rrb_certificate_ready` approved |
 
 The first notice carries no premium because Guardian General's renewal notice usually arrives about two weeks
-before the renewal; the letter still waits for it and for approval. What changes for the team: the client's
-answer to the first notice arrives on the renewal's log (and, for a change, by e-mail to the holder) before the
-letter is written, so allow for it in the letter. Every motor renewal needs a holder by day 30, as the desk's
-own standard already says. The approvers get one e-mail a day listing who had the first notice and who could
-not (no mobile).
+before the renewal, so the letter still waits for it and for approval by day 10. What changes for the team: the
+client's answer to the first notice arrives on the renewal's log (and, for a change, by e-mail to the holder)
+before the letter is written, so allow for it in the letter. The approvers get one e-mail a day listing who had
+the first notice and who could not (no mobile). A client never asked for consent (letter out before day 12, or
+picked up after day 8) gets no day 7 WhatsApp until they say yes in the chat; the day 5 reminder still goes.
 
 ## What the client sees
 
-0. **30-day first notice**: the date, then **Yes, update me here · Not on WhatsApp · Speak to my agent** (consent),
+0. **First notice, 12 days out**: the date, then **Yes, update me here · Not on WhatsApp · Speak to my agent** (consent),
    then **Nothing has changed · Something changed · Speak to my agent**. A change is taken with the same taps as
    below and kept for the letter; nothing is decided or sent to Guardian General.
 1. **Third party only warning**, before the card, for a vehicle the renewal team marks in the sheet's new
@@ -83,7 +83,7 @@ not (no mobile).
    Opportunity with a value.
 9. **Certificate** once Guardian General issues the documents, for clients who chose a copy on WhatsApp:
    **I will print it · Print it for me · Collect at branch**. Staff attach the PDF in the chat.
-10. **Reminders** while the letter is unanswered, and only with the client's consent, at 14, 7, 3 and 1 days before renewal (**See my renewal · Renew as is ·
+10. **Reminders** while the letter is unanswered, and only with the client's consent, at 7 days before renewal (**See my renewal · Renew as is ·
     Speak to my agent**, footer "Reply STOP to end reminders"), beside the desk's own day -5 reminder and
     renewal-day message; **lapsed** the working day after an unanswered renewal (**Renew now · Vehicle was sold ·
     Speak to my agent**), which goes to a person.
@@ -107,7 +107,7 @@ Script properties (Project Settings ▸ Script properties). None is needed for t
 - `GIR_BANK_DETAILS`: the branch's bank name and account for transfers, as the client should see it. Until it is
   set, the desk says the team will send the details.
 - `GIR_WA_NEW`: the new templates allowed to go, comma-separated, added one by one as Meta approves each:
-  `rrb_renewal_first,rrb_renewal_due,rrb_renewal_week,rrb_renewal_endstoday,rrb_renewal_lapsed,rrb_payment_received,rrb_certificate_ready`.
+  `rrb_renewal_first,rrb_renewal_week,rrb_renewal_endstoday,rrb_renewal_lapsed,rrb_payment_received,rrb_certificate_ready`.
 - `GIR_WA_XSELL` = `on` to allow the one offer.
 - `GIR_XSELL_VALUES` (optional): the Opportunity Amount per line, e.g. `{"Home":2500,"Life":3600,"Health":6000}`.
 - `GIR_XSELL_STAGE` (optional): the Opportunity stage, if `Prospecting` is not one of the org's stages.
@@ -120,25 +120,15 @@ owned by their agent.
 The wording below is the code's own, copied from `GIR_WA_TPL`. **The legal lines (rrb_renewal_week,
 rrb_renewal_endstoday, rrb_certificate_ready) should be checked by Ricky before they go to Meta.**
 
-**rrb_renewal_first** (day -30, the first notice and the consent question) · footer `Reply STOP to end reminders, COMPLAINT to raise a complaint` · buttons `Yes, update me here` · `Not on WhatsApp` · `Speak to my agent`
+**rrb_renewal_first** (day -12, the first notice and the consent question) · footer `Reply STOP to end reminders, COMPLAINT to raise a complaint` · buttons `Yes, update me here` · `Not on WhatsApp` · `Speak to my agent`
 ```
-Hello {{1}} 👋, your motor policy {{2}} for {{3}} renews on *{{4}}*, in 30 days. Guardian General will confirm this year's premium nearer the date. Nothing renews without your yes.
+Hello {{1}} 👋, your motor policy {{2}} for {{3}} renews on *{{4}}*. Guardian General will confirm this year's premium nearer the date. Nothing renews without your yes.
 
 May we send you updates and reminders about this renewal here on WhatsApp? Our messages pass through respond.io and Meta.
 
 _Underwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent._
 ```
 Samples: Alex · AP APG 1234 · 2018 Toyota Axio (PDK 1234) · 18 Jan 2027
-
-**rrb_renewal_due** (days -14, -3 and -1) · footer `Reply STOP to end reminders, COMPLAINT to raise a complaint` · buttons `See my renewal` · `Renew as is` · `Speak to my agent`
-```
-⏰ Hello {{1}}, your motor policy {{2}} for {{3}} renews on *{{4}}*, in {{5}} days.
-
-Nothing renews without your yes. Tap *See my renewal* for last year's and this year's details, or *Renew as is* if nothing has changed.
-
-_Underwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent._
-```
-Samples: Alex · AP APG 1234 · 2018 Toyota Axio (PDK 1234) · 2 Jan 2027 · 14
 
 **rrb_renewal_week** (day -7, states the law once) · footer `Reply STOP to end reminders, COMPLAINT to raise a complaint` · buttons `See my renewal` · `Renew as is` · `Speak to my agent`
 ```
@@ -195,11 +185,11 @@ Data inputs:
 - `n` (optional): for valcheck, the vehicle's number. Empty otherwise.
 - `said` (optional): the client's own words when they typed instead of tapping. Empty otherwise.
 - `ack` (optional): for card after the third-party-only warning, what they tapped; for consent, yes or no. Empty otherwise.
-- `why` (optional): for handover, what the client wants; for early, their answer to the 30-day notice; for complaint, what went wrong. Empty otherwise.
+- `why` (optional): for handover, what the client wants; for early, their answer to the first notice; for complaint, what went wrong. Empty otherwise.
 
 Instruction:
 ```
-Renewal Key only: never with CARD BY HAND. Call silently, no message first. ask = card, tponly, valcheck (n = vehicle number), anychange, what, lower, sold, value, loan, tp, when, driver, driveryears, use, pay, paywhen, slot, proof, proofin, consent (ack = yes or no), firstchange, early (why = their answer to the 30-day notice), handover (why = what they want), complaint (why = what went wrong), xsell, xsellyes, xsellno or stop. It puts the question in the chat as taps. sentToChat true: send nothing yourself and wait for the tap. sentToChat false: do what its note says (ask with numbered options, or send the words it gives). Their tap is the option with that tap: follow its then. They typed instead: call again for the same ask with said = their words, and follow the note (pending: it asked them to confirm; handover: hand over). After a handover note, send its message and nothing more.
+Renewal Key only: never with CARD BY HAND. Call silently, no message first. ask = card, tponly, valcheck (n = vehicle number), anychange, what, lower, sold, value, loan, tp, when, driver, driveryears, use, pay, paywhen, slot, proof, proofin, consent (ack = yes or no), firstchange, early (why = their answer to the first notice), handover (why = what they want), complaint (why = what went wrong), xsell, xsellyes, xsellno or stop. It puts the question in the chat as taps. sentToChat true: send nothing yourself and wait for the tap. sentToChat false: do what its note says (ask with numbered options, or send the words it gives). Their tap is the option with that tap: follow its then. They typed instead: call again for the same ask with said = their words, and follow the note (pending: it asked them to confirm; handover: hand over). After a handover note, send its message and nothing more.
 ```
 
 ## Step 4: Motor Desk ▸ "Renewal answer" endpoint
@@ -277,10 +267,10 @@ The receipt, certificate and lapsed messages only go for payments recorded, docu
 4. To test the offer, set `GIR_WA_XSELL` = `on` and record a payment on a test row.
 
 Before any of this, run `node tests/e2e-motor-renewal.js`. It runs the real `GIRenewals.gs` against one made-up
-client with two made-up vehicles, with nothing live, through the whole cycle: the 30-day notice, consent, the
-reminders at 14, 7, 3 and 1 days, renewal day, lapse, the card, third party only, the value check, changes (sold
+client with two made-up vehicles, with nothing live, through the whole cycle: the first notice at 12 days (and late pickups), consent, the
+day 7 and day 5 reminders and no others, renewal day, lapse, the card, third party only, the value check, changes (sold
 vehicle, new address), payment by bank transfer with proof, the receipt, the certificate, the offer after payment,
-handover, COMPLAINT, STOP, a no to WhatsApp, and typed answers (clear, unclear, unclear twice). 63 checks; it exits 1
+handover, COMPLAINT, STOP, a no to WhatsApp, and typed answers (clear, unclear, unclear twice). 71 checks; it exits 1
 if any fails.
 
 If the instruction goes in before the code, the desk calls an `ask` the live script does not know, and falls back

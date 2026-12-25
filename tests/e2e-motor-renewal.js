@@ -23,24 +23,39 @@ const others = [
   Object.assign(fixture(), { key: 'AP APG 2222|2027-01', policy: 'AP APG 2222', client: 'No Mobile', contact: { first: 'Sam', mobile: '' } }),
   Object.assign(fixture(), { key: 'FH FHO 3333|2027-01', policy: 'FH FHO 3333', line: 'home', lineLabel: 'Home', client: 'Home Client' })
 ];
-const ALLT = 'rrb_renewal_first,rrb_renewal_due,rrb_renewal_week,rrb_renewal_endstoday,rrb_renewal_lapsed,rrb_payment_received,rrb_certificate_ready';
-const w = createWorld({ today: '2026-12-05', fixtures: [fixture()].concat(others), props: { GIR_WA_NEW: ALLT, GIR_WA_XSELL: 'on', GIR_BANK_DETAILS: 'Test Bank, account 000-000' },
+const ALLT = 'rrb_renewal_first,rrb_renewal_week,rrb_renewal_endstoday,rrb_renewal_lapsed,rrb_payment_received,rrb_certificate_ready';
+const w = createWorld({ today: '2026-12-23', fixtures: [fixture()].concat(others), props: { GIR_WA_NEW: ALLT, GIR_WA_XSELL: 'on', GIR_BANK_DETAILS: 'Test Bank, account 000-000' },
   soql: q => /FROM Account/.test(q) ? [{ OwnerId: '005A', Owner: { Name: 'Jordan Agent', Email: 'jordan@branch.test', IsActive: true } }] : [] });
 const W0 = w; const C = w.ctx, KEY = fixture().key, SIG = C.girRateSig_(KEY), PH = '+18685550000';
 const wa = b => C.girWa_(Object.assign({ key: KEY, sig: SIG, phone: PH }, b));
 const ask = (a, more) => wa(Object.assign({ act: 'ask', ask: a }, more || {}));
 const tick = day => { w.W.today = day; w.clear(); return C.girTick_({ force: true }); };
 
-/* 1. the 30-day first notice */
-w.clear(); const n1 = C.girWaFirstRun_('2026-12-05', new Date());
-check('30-day notice: one sent (motor, with mobile)', n1 === 1 && tpl(w).join() === 'rrb_renewal_first', { n1, t: tpl(w) });
-check('30-day notice: goes to the test number in test mode', w.sent.some(s => /phone%3A%2B18685550000|phone:%2B18685550000/.test(s.url)), w.sent.map(s => s.url));
-check('30-day notice: no premium, no law in it', !/TT\$|offence|law/i.test(C.GIR_WA_TPL.rrb_renewal_first.body));
-check('30-day notice: names Guardian General as insurer', /Underwritten by Guardian General Insurance Limited/.test(C.GIR_WA_TPL.rrb_renewal_first.body));
-check('30-day notice: row started at stage due, with both vehicles', w.row(KEY) && w.row(KEY).Stage === 'due' && JSON.parse(w.row(KEY)['Client view']).items.length === 2, w.row(KEY) && w.row(KEY).Stage);
-check('30-day notice: daily list e-mailed (test inbox)', w.mails.some(m => /30-day first notices/.test(m)), w.mails);
-check('30-day notice: client with no mobile listed as not sent', true);
-w.clear(); check('30-day notice: not sent twice the same day', C.girWaFirstRun_('2026-12-05', new Date()) === 0);
+/* 1. the first notice, 12 days out (25 Dec 2026: "So 12, 7, and 5") */
+w.clear(); check('30 days out: no first notice any more', C.girWaFirstRun_('2026-12-05', new Date()) === 0 && tpl(w).length === 0, tpl(w));
+w.clear(); check('day -13: no first notice yet', C.girWaFirstRun_('2026-12-22', new Date()) === 0 && tpl(w).length === 0, tpl(w));
+w.clear(); const n1 = C.girWaFirstRun_('2026-12-23', new Date());
+check('day -12: first notice sent (motor, with mobile)', n1 === 1 && tpl(w).join() === 'rrb_renewal_first', { n1, t: tpl(w) });
+check('first notice: goes to the test number in test mode', w.sent.some(s => /phone%3A%2B18685550000|phone:%2B18685550000/.test(s.url)), w.sent.map(s => s.url));
+check('first notice: no premium, no law, no day count in it', !/TT\$|offence|law|in \d+ days|30/i.test(C.GIR_WA_TPL.rrb_renewal_first.body));
+check('first notice: names Guardian General as insurer', /Underwritten by Guardian General Insurance Limited/.test(C.GIR_WA_TPL.rrb_renewal_first.body));
+check('first notice: row started at stage due, with both vehicles', w.row(KEY) && w.row(KEY).Stage === 'due' && JSON.parse(w.row(KEY)['Client view']).items.length === 2, w.row(KEY) && w.row(KEY).Stage);
+check('first notice: daily list e-mailed (test inbox)', w.mails.some(m => /Renewal first notices/.test(m)), w.mails);
+w.clear(); check('first notice: not sent twice the same day', C.girWaFirstRun_('2026-12-23', new Date()) === 0);
+w.props.GIR_FIRST_LAST = ''; w.clear(); check('first notice: not sent again the next day', C.girWaFirstRun_('2026-12-24', new Date()) === 0 && tpl(w).length === 0, tpl(w));
+
+/* 1b. renewals that reach the desk after day 12, and a STOP before the first notice */
+{
+  const late = (k, ren, extra) => Object.assign(fixture(), { key: k + '|2027-01', policy: k, ren, contact: Object.assign({}, fixture().contact, { mobile: '8685552222' }) }, extra || {});
+  const w2 = createWorld({ today: '2026-12-23', fixtures: [late('AP APG 5001', '2027-01-01'), late('AP APG 5002', '2026-12-29')], props: { GIR_WA_NEW: ALLT } });
+  const n2 = w2.ctx.girWaFirstRun_('2026-12-23', new Date());
+  const tl = w2.sent.filter(x => x.body && x.body.message && x.body.message.type === 'whatsapp_template').map(x => x.body.message.template.name);
+  check('picked up at day 9: still gets the first notice', n2 === 1 && tl.join() === 'rrb_renewal_first' && !!w2.row('AP APG 5001|2027-01'), { n2, tl });
+  check('picked up at day 6: no first notice (the letter and day 5 carry it)', !w2.row('AP APG 5002|2027-01') || !JSON.parse(w2.row('AP APG 5002|2027-01').Reminders || '{}').first, w2.row('AP APG 5002|2027-01'));
+  const w3 = createWorld({ today: '2026-12-23', fixtures: [late('AP APG 5003', '2027-01-04')], props: { GIR_WA_NEW: ALLT } });
+  w3.ctx.girSave_('AP APG 5003|2027-01', { Stage: 'due', Reminders: JSON.stringify({ optout: '2026-12-20' }) });
+  check('STOP before day 12: no first notice', w3.ctx.girWaFirstRun_('2026-12-23', new Date()) === 0 && !w3.sent.length, w3.sent.length);
+}
 
 /* 2. consent and the first-notice answer */
 w.clear(); let r = wa({ act: 'brief', tap: 'Yes, update me here' });
@@ -61,21 +76,24 @@ r = ask('early', { why: 'Sold 2009 Honda Fit (TCX 99) in November 2026' });
 check('early answer kept on the renewal for the letter', /Sold 2009 Honda Fit/.test(JSON.parse(w.row(KEY).Reminders).first.answer) && /noted it/.test(r.note), r);
 
 /* 3. the letter goes (staff approval simulated), reminders and the law */
-C.girSave_(KEY, { Stage: 'sent', 'Sent at': '2026-12-15', Test: 'Y' });
-tick('2026-12-21'); check('day -14: rrb_renewal_due, no law in it', tpl(w).join() === 'rrb_renewal_due' && !/offence|law/i.test(C.GIR_WA_TPL.rrb_renewal_due.body), tpl(w));
-tick('2026-12-22'); check('day -13: nothing (one per window)', tpl(w).length === 0, tpl(w));
+C.girSave_(KEY, { Stage: 'sent', 'Sent at': '2026-12-23', Test: 'Y' });
+tick('2026-12-24'); check('day -11: nothing (the first notice went yesterday)', tpl(w).length === 0, tpl(w));
+tick('2026-12-25'); check('day -10: nothing', tpl(w).length === 0, tpl(w));
 tick('2026-12-28'); check('day -7: rrb_renewal_week, states the law once', tpl(w).join() === 'rrb_renewal_week' && /law gives no grace period/.test(C.GIR_WA_TPL.rrb_renewal_week.body), tpl(w));
+tick('2026-12-29'); check('day -6: nothing (day 7 goes once)', tpl(w).length === 0, tpl(w));
 tick('2026-12-30'); check('day -5: the desk\'s own reminder (unchanged)', tpl(w).join() === 'rrb_renewal_reminder', tpl(w));
-tick('2027-01-01'); check('day -3: rrb_renewal_due', tpl(w).join() === 'rrb_renewal_due', tpl(w));
-tick('2027-01-03'); check('day -1: rrb_renewal_due', tpl(w).join() === 'rrb_renewal_due', tpl(w));
+tick('2026-12-31'); check('day -4: nothing', tpl(w).length === 0, tpl(w));
+tick('2027-01-01'); check('day -3: nothing (the 3-day reminder is gone)', tpl(w).length === 0, tpl(w));
+tick('2027-01-03'); check('day -1: nothing (the 1-day reminder is gone)', tpl(w).length === 0, tpl(w));
 tick('2027-01-04'); check('renewal day, unanswered: rrb_renewal_endstoday with the law', tpl(w).join() === 'rrb_renewal_endstoday' && /offence under the Motor Vehicles Insurance/.test(C.GIR_WA_TPL.rrb_renewal_endstoday.body), tpl(w));
 tick('2027-01-05'); check('day +1: rrb_renewal_lapsed', tpl(w).join() === 'rrb_renewal_lapsed', tpl(w));
 tick('2027-01-06'); check('day +2: nothing more', tpl(w).length === 0, tpl(w));
+check('no 30, 14, 3 or 1-day step left in the code', !('rrb_renewal_due' in C.GIR_WA_TPL) && JSON.stringify(C.GIR_WA.REMIND_WIN) === '{"7":5}' && C.GIR_WA.FIRST_AT === 12 && C.GIR.REMIND_AT === 5, { win: C.GIR_WA.REMIND_WIN, first: C.GIR_WA.FIRST_AT });
 const fines = Object.keys(C.GIR_WA_TPL).filter(n => /7,?500|10,?000|prison|jail|fined|ban/i.test(C.GIR_WA_TPL[n].body));
 check('no template mentions fine amounts, prison, a ban or "fined"', fines.length === 0, fines);
-const allNew = ['rrb_renewal_first', 'rrb_renewal_due', 'rrb_renewal_week', 'rrb_renewal_endstoday', 'rrb_renewal_lapsed', 'rrb_payment_received', 'rrb_certificate_ready'];
+const allNew = ['rrb_renewal_first', 'rrb_renewal_week', 'rrb_renewal_endstoday', 'rrb_renewal_lapsed', 'rrb_payment_received', 'rrb_certificate_ready'];
 check('every new template names the underwriter', allNew.every(n => /Guardian General Insurance Limited/.test(C.GIR_WA_TPL[n].body)));
-check('every reminder template offers STOP and COMPLAINT', ['rrb_renewal_first', 'rrb_renewal_due', 'rrb_renewal_week', 'rrb_renewal_endstoday', 'rrb_renewal_lapsed'].every(n => /STOP/.test(C.GIR_WA_TPL[n].footer) && /COMPLAINT/.test(C.GIR_WA_TPL[n].footer)));
+check('every reminder template offers STOP and COMPLAINT', ['rrb_renewal_first', 'rrb_renewal_week', 'rrb_renewal_endstoday', 'rrb_renewal_lapsed'].every(n => /STOP/.test(C.GIR_WA_TPL[n].footer) && /COMPLAINT/.test(C.GIR_WA_TPL[n].footer)));
 check('every template button fits WhatsApp (20 characters, 3 at most)', ['DUE', 'FIRST', 'ENDS', 'LAPSED', 'PAID', 'CERT'].every(k => C.GIR_WA[k].length <= 3 && C.GIR_WA[k].every(b => b.length <= 20)));
 check('every footer fits WhatsApp (60 characters)', Object.values(C.GIR_WA_TPL).every(t => typeof t.footer !== 'string' || t.footer.length <= 60));
 
@@ -145,9 +163,9 @@ tick('2026-12-28'); check('after STOP: no reminder goes', tpl(w).length === 0, t
 C.girSave_(KEY, { Reminders: JSON.stringify({}) });
 w.clear(); r = ask('consent', { ack: 'no' });
 check('consent no: no WhatsApp, holder to phone or e-mail', /phone or e-mail/.test(r.note) && !!JSON.parse(w.row(KEY).Reminders).optout, r);
-tick('2027-01-01'); check('after a no: no reminder goes', tpl(w).length === 0, tpl(w));
+tick('2026-12-28'); check('after a no: no day 7 reminder goes', tpl(w).length === 0, tpl(w));
 C.girSave_(KEY, { Reminders: JSON.stringify({}) });
-tick('2027-01-01'); check('no consent given yet: no reminder goes', tpl(w).filter(t => t !== 'rrb_renewal_reminder').length === 0, tpl(w));
+tick('2026-12-28'); check('no consent given yet: no day 7 reminder goes', tpl(w).filter(t => t !== 'rrb_renewal_reminder').length === 0, tpl(w));
 
 
 /* 9. card asks consent when never asked */
