@@ -105,9 +105,9 @@ check('card: both premiums, cover, agent, underwriter, three taps', card && /Las
 w.clear(); r = ask('valcheck');
 check('value check: first vehicle, Keep TT$108,000 / Update value', q0() && /Keep TT\$108,000/.test(q0().replies[0]) && /Then ask valcheck with n = 2/.test(r.options[0].then), q0());
 w.clear(); r = ask('valcheck', { n: 2 });
-check('value check: second vehicle, then anychange', /Honda Fit/.test(q0().title) && /anychange/.test(r.options[0].then), r.options);
+check('value check: second vehicle, then the add-ons', /Honda Fit/.test(q0().title) && /ask addons/.test(r.options[0].then), r.options);
 w.clear(); r = ask('pay');
-check('payment: five ways incl. bank transfer; bank details with policy as reference', r.options.length === 5 && /Test Bank, account 000-000 · Reference: AP APG 1234/.test(r.options[0].then), r.options[0]);
+check('payment: online first as the fastest, five ways, bank details with policy as reference on transfer', r.options.length === 5 && /Online \(fastest\)/.test(r.options[0].tap) && /Online is the fastest/.test(q0().title) && /No paywhen/.test(r.options[0].then) && /Test Bank, account 000-000 · Reference: AP APG 1234/.test(r.options[1].then), r.options.map(o => o.tap));
 w.clear(); r = ask('paywhen');
 check('pay by when: taps carry a date before the renewal', r.options.every(o => /^\d{4}-\d{2}-\d{2}$/.test(o.day) && o.day < REN), r.options);
 r = wa({ act: 'ai', decision: 'approve', values: '1=108000;2=29700', pay: 'transfer', payWhen: r.options[0].day, delivery: 'copy' });
@@ -183,6 +183,77 @@ check('typed: "I sold the Honda" read as Vehicle sold', /Vehicle sold/.test(q0()
 w.props.GIR_CLIENT_EMAIL = 'on'; C.girSave_(KEY, { Stage: 'sent', 'Sent at': '2026-12-15', 'Sent to': 'client@example.com', Reminders: JSON.stringify({ consent: { yes: true }, optout: '2026-12-20' }) });
 tick('2026-12-30');
 try { console.log('DBG', C.girClientEmail_(), w.props.GIR_CLIENT_EMAIL, C.girClientNote_(w.row(KEY), { policy: 'X', client: 'A' }, 's', 'b')); } catch (e) { console.log('DBG ERR', e.message); } check('after STOP, the day -5 reminder goes by e-mail, not WhatsApp', tpl(w).length === 0 && w.mails.some(m => /Reminder: your renewal/.test(m)), { t: tpl(w), m: w.mails });
+
+/* 11. add-ons (windscreen, Motor Assist) and third party in plain words: silent until the words come */
+{
+  const fresh = () => { C.girSave_(KEY, { Stage: 'sent', 'TP only': '', Reminders: JSON.stringify({ consent: { yes: true } }) }); Object.keys(w.cache).forEach(k => delete w.cache[k]); w.clear(); };
+  fresh(); delete w.props.GIR_WA_ADDONS; r = ask('addons');
+  check('add-ons: silent while their words are empty (nothing sent, on to anychange)', /No add-on to offer\. Ask anychange/.test(r.note) && !qr(w).length, r);
+  const SAMPLE = { windscreen: { benefit: 'TEST WS BENEFIT comprehensive.', benefitTp: '', amounts: [{ maxAge: 10, amount: 4000 }, { maxAge: 30, amount: 2500 }] },
+    assist: { benefit: 'TEST ASSIST BENEFIT.' }, thirdParty: { covers: 'TEST TP COVERS.', yourShare: 'TEST TP SHARE.', limits: 'TEST TP LIMITS.' } };
+  w.props.GIR_WA_ADDONS = JSON.stringify(SAMPLE);
+  fresh(); r = ask('addons');
+  check('windscreen: asked only for the vehicle without it (Honda, not the Axio with windscreen)', r.kind === 'windscreen' && r.n === 2 && /Windscreen cover for your 2009 Honda Fit/.test(q0().title) && !/Axio/.test(q0().title), q0());
+  check('windscreen: benefit stated, approximate amount by age (17 years: TT$2,500), price confirmed first', /TEST WS BENEFIT/.test(q0().title) && /about \*TT\$2,500\*/.test(q0().title) && /confirm the price with you before anything is added/.test(q0().title) && q0().replies.join() === '✅ Yes, add it,No, thank you', q0());
+  w.clear(); r = ask('windscreen', { n: '2', ack: 'yes' });
+  check('windscreen yes: a request to price it, client told nothing is added yet', /to be priced/.test(r.note) && /Nothing changes until you say yes/.test(r.note) && JSON.parse(w.row(KEY).Reminders).wa.addons.ws['2'] === 'yes' && w.logs.some(l => /wants it, to be priced/.test(l)), r);
+  w.clear(); r = ask('addons');
+  check('Motor Assist: asked next, benefit stated, three taps', r.kind === 'assist' && /Motor Assist/.test(q0().title) && /TEST ASSIST BENEFIT/.test(q0().title) && q0().replies.join() === '✅ Yes, add it,No, thank you,Already have it', q0());
+  w.clear(); r = ask('addons', { said: 'yes please add it' });
+  check('Motor Assist typed "yes please add it": confirmed back as Yes, add it', r.pending && /Yes, add it/.test(r.pending.tap), r);
+  w.clear(); r = ask('assist', { ack: 'have' });
+  check('Motor Assist "Already have it": noted for the team to check, not asked again', /already on the policy, to check/.test(r.note) && /ask addons/i.test(r.note), r);
+  w.clear(); r = ask('addons');
+  check('add-ons all answered: on to anychange', /Ask anychange/.test(r.note) && !qr(w).length, r);
+  w.props.GIR_WA_ADDONS = JSON.stringify(Object.assign({}, SAMPLE, { windscreen: Object.assign({}, SAMPLE.windscreen, { amounts: [] }) }));
+  fresh(); r = ask('addons');
+  check('windscreen with no amount for the vehicle: stays silent, Motor Assist still asked', r.kind === 'assist', r.kind || r.note);
+  w.props.GIR_WA_ADDONS = JSON.stringify(SAMPLE);
+  fresh(); C.girSave_(KEY, { 'TP only': 'TCX 99=2100' }); r = ask('tponly');
+  check('third party warning: extended with what is covered, the client\'s share and the limits, in one message', qr(w).length === 1 && /What third party cover means/.test(q0().title) && /TEST TP COVERS/.test(q0().title) && /TEST TP SHARE/.test(q0().title) && /TEST TP LIMITS/.test(q0().title), q0());
+  w.clear(); r = ask('card', { ack: 'Accept third party' });
+  check('written confirmation carries the limits', /TEST TP LIMITS/.test(texts(w).join()), texts(w));
+  check('card for a third party vehicle explains third party cover', /What third party cover means/.test(q0().title) && q0().title.length <= 1000 && r.thirdPartyExplained, q0().title.length);
+  w.clear(); r = ask('addons');
+  check('windscreen not asked on third party while its words are empty', r.kind !== 'windscreen', r.kind || r.note);
+  delete w.props.GIR_WA_ADDONS;
+}
+
+/* 12. online payment first, "did it go through?", no receipt; third party sees only its own steps */
+{
+  const R = Object.assign(fixture(), {});
+  C.girSave_(KEY, { Stage: 'confirmed', Paid: '', 'TP only': '', 'Client answer': JSON.stringify({ pay: { how: 'online', on: '2026-12-21' } }), Reminders: JSON.stringify({ consent: { yes: true } }) });
+  Object.keys(w.cache).forEach(k => delete w.cache[k]); w.props.GIR_WA_NEW = ALLT + ',rrb_renewal_premium_online'; w.clear();
+  let wp = C.girWaPremium_(w.row(KEY), R, 4560.5);
+  const tm = w.sent.filter(x => x.body && x.body.message && x.body.message.type === 'whatsapp_template').map(x => x.body.message.template)[0] || {};
+  const params = JSON.stringify(tm.components || tm);
+  check('confirmed premium and the MyGG Online link in one message, with "did it go through" taps', tm.name === 'rrb_renewal_premium_online' && params.includes(C.GIR.PAY.ONLINE) && params.includes('TT$4,560.50') && /I have paid/.test(params) && /Make a Custom Payment/.test(C.GIR_WA_TPL.rrb_renewal_premium_online.body), { name: tm.name });
+  check('the online premium message names the underwriter, says no receipt, offers STOP and COMPLAINT, buttons fit', /Guardian General Insurance Limited/.test(C.GIR_WA_TPL.rrb_renewal_premium_online.body) && /No receipt needed/.test(C.GIR_WA_TPL.rrb_renewal_premium_online.body) && /STOP/.test(C.GIR_WA_TPL.rrb_renewal_premium_online.footer) && C.GIR_WA.PAIDQ.length <= 3 && C.GIR_WA.PAIDQ.every(b => b.length <= 20));
+  w.props.GIR_WA_NEW = ALLT; w.clear(); wp = C.girWaPremium_(w.row(KEY), R, 4560.5);
+  const tm2 = w.sent.filter(x => x.body && x.body.message && x.body.message.type === 'whatsapp_template').map(x => x.body.message.template)[0] || {};
+  check('until that template is approved, the approved premium message carries the link', tm2.name === 'rrb_renewal_premium' && JSON.stringify(tm2).includes(C.GIR.PAY.ONLINE), tm2.name);
+  w.props.GIR_WA_NEW = ALLT + ',rrb_renewal_premium_online';
+  w.clear(); r = ask('paidonline');
+  check('"Did your payment go through?" as taps', /Did your payment go through on MyGG Online/.test(q0().title) && q0().replies.length === 3, q0());
+  w.clear(); r = ask('paidonline', { ack: 'yes' });
+  const remY = JSON.parse(w.row(KEY).Reminders);
+  check('went through: no receipt asked, told we confirm with Guardian General', /No receipt needed: we will confirm your payment with Guardian General/.test(r.note) && /PAID ONLINE, TO CONFIRM/.test(r.note), r.note);
+  check('their yes is not a confirmed payment: Paid stays empty, a confirm task (test: logged), the payment chase gives way', !w.row(KEY).Paid && remY.wa.paidSaid && remY.pay && remY.pay.said === 'online' && w.logs.some(l => /TEST: would create the confirm task/.test(l)), { paid: w.row(KEY).Paid, pay: remY.pay });
+  tick('2026-12-26');
+  check('no receipt or certificate message on their word alone', !tpl(w).some(t => /payment_received|certificate_ready/.test(t)), tpl(w));
+  C.girSave_(KEY, { Stage: 'confirmed' }); w.clear(); C.girWaToday_(w.row(KEY), R);
+  check('renewal-day note says we are confirming their payment, not "please pay"', /confirming your payment with Guardian General/.test(JSON.stringify(w.sent)) && !/please pay today/.test(JSON.stringify(w.sent)), '');
+  C.girSave_(KEY, { Reminders: JSON.stringify({ consent: { yes: true } }) }); w.clear(); r = ask('paidonline', { ack: 'no' });
+  check('did not go through: offered another try, another way or a person', /Ask payretry/.test(r.note), r.note);
+  w.clear(); r = ask('payretry');
+  check('retry taps: Try again (with the link), Another way to pay, Speak to someone', q0().replies.join() === '🔁 Try again,💳 Another way to pay,📞 Speak to someone' && r.options[0].then.includes(C.GIR.PAY.ONLINE) && /ask pay/i.test(r.options[1].then) && /handover/.test(r.options[2].then), r.options);
+  C.girSave_(KEY, { Stage: 'sent', 'Client answer': '', Reminders: JSON.stringify({ consent: { yes: true } }) }); w.clear(); r = ask('lower');
+  check('comprehensive: the change list keeps excess, value and third party', r.options.length === 9, r.options.map(o => o.tap));
+  C.girSave_(KEY, { Reminders: JSON.stringify({ consent: { yes: true }, wa: { tp: { choice: 'Accept third party', vehicles: [1, 2] } } }) }); w.clear(); r = ask('lower');
+  check('third party: no excess, value or third party options', r.options.length === 6 && !r.options.some(o => /excess|value|Third party only/i.test(o.tap)), r.options.map(o => o.tap));
+  w.clear(); r = ask('valcheck');
+  check('third party: no value check, straight to the add-ons', /Ask addons/.test(r.note), r.note);
+}
 
 const pass = results.filter(x => x[0] === 'PASS').length;
 results.forEach(x => console.log(x[0] + '  ' + x[1] + (x[2] ? '  ← ' + x[2] : '')));
