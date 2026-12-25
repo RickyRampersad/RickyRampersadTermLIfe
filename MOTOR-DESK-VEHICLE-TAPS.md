@@ -52,102 +52,64 @@ before the letter is written, so allow for it in the letter. The approvers get o
 the first notice and who could not (no mobile). A client never asked for consent (letter out before day 12, or
 picked up after day 8) gets no day 7 WhatsApp until they say yes in the chat; the day 5 reminder still goes.
 
-## What the client sees
+## What the client sees: the chat in six steps (25 December 2026)
 
-0. **First notice, 12 days out**: the date, then **Yes, update me here · Not on WhatsApp · Speak to my agent** (consent),
-   then **Nothing has changed · Something changed · Speak to my agent**. A change is taken with the same taps as
-   below and kept for the letter; nothing is decided or sent to Guardian General.
-1. **Third party only warning**, before the card, for a vehicle the renewal team marks in the sheet's new
-   `TP only` column (registration, and the premium if known, e.g. `PCS 1126=3200`). Taps: **Accept third party ·
-   Ask about options · Speak to my agent**. The choice is logged in writing on the renewal.
-2. **Renewal card**: policy, cover type, renewal date, each vehicle and its value, last year's premium, this
-   year's premium with the change in % (once Guardian General's notice is read), the client's agent by name, and
-   "Underwritten by Guardian General Insurance Limited". Taps: **Renew as is · Change cover · Speak to someone**.
-3. **Value check**, one comprehensive vehicle at a time: last year's value and this year's proposed value.
-   Taps: **Keep TT$… · Update value**.
-4. **Any changes**: **No changes · Something changed · Not sure**, then a list: Vehicle sold, Vehicle replaced,
-   Add a driver, Remove a driver, Change of use, New address, Modifications, Value of vehicle, Loan or financing,
-   Something else. Vehicle sold shows their own vehicles by registration (one vehicle: "Is it your …?") and the
-   month as taps, then asks them to return its certificate to us.
-5. **Change cover** (ways to lower the premium): Raise my excess, Remove an add-on, Update value, Check my
-   no-claims, Third party only, Spread payments, Something changed, Don't renew, Speak to my agent. The team
-   prices any change and checks with the client first; the desk never quotes a figure.
-6. **Payment**: **Bank transfer · At the branch · Agent collects · Online (MyGG) · Card by phone**, then by when
-   (**Tomorrow · By Friday · By the working day before renewal**), morning or afternoon for a card call or a
-   collection. Bank transfer shows the branch's account details with the policy number as the reference, then
-   **Send proof now · I'll send it later**. The proof is logged and the renewal holder is e-mailed.
-7. **Receipt** on WhatsApp once the payment is recorded on the renewal desk: **Thank you · Speak to my agent**.
-8. **One offer** after the receipt's Thank you, only once renewed and paid, never before, and once per renewal:
-   a new address → home cover; a young or new driver → personal accident or life cover; otherwise the
-   household's first gap in Salesforce: no home cover, a lapsed Guardian Life policy, no life cover, no health
-   cover. Taps: **Get a quote · Not now**. Get a quote hands the chat to the client's agent and logs an
-   Opportunity with a value.
-9. **Certificate** once Guardian General issues the documents, for clients who chose a copy on WhatsApp:
-   **I will print it · Print it for me · Collect at branch**. Staff attach the PDF in the chat.
-10. **Reminders** while the letter is unanswered, and only with the client's consent, at 7 days before renewal (**See my renewal · Renew as is ·
-    Speak to my agent**, footer "Reply STOP to end reminders"), beside the desk's own day -5 reminder and
-    renewal-day message; **lapsed** the working day after an unanswered renewal (**Renew now · Vehicle was sold ·
-    Speak to my agent**), which goes to a person.
-11. **Typed instead of tapped**: words that point to one option are confirmed back ("Just to confirm, you have
-    sold your 2009 Honda Fit (TCX 99)?" **Yes, that's right · No, something else**). Words that do not are asked
-    once more in fewer words; a second miss hands the chat to a person. The chat never starts over.
-12. **Handover**: the client's own agent (the account owner in Salesforce, else the person holding the renewal)
-    gets the chat, with a comment holding the client, policy, vehicles, both premiums and what they asked, and an
-    e-mail. The client reads "<agent> will reply here shortly". In test mode nothing is assigned or e-mailed: the
-    comment says who it would go to.
+The words are Ricky's Doc "Motor renewal chat: comprehensive and third party"
+(https://claude.ai/artifact/WQP8aHzRSu4xYUtYH7KXFb), passed on to build in test mode ("Pass the chat on", 12:35 PM).
+They live in `GIR_WA_COVER` in the code, or the Script property of that name, which changes them without a paste.
 
-## Add-ons and third party in plain words (25 December 2026)
+1. **Hello, 12 days before**: the first notice and consent (**Yes, update me here · Not on WhatsApp · Speak to my
+   agent**), then **Nothing has changed · Something changed · Speak to my agent**. As built before.
+2. **Your cover, straight after.** Comprehensive, each vehicle: "Thanks, … Your … is on comprehensive cover …",
+   "We have it valued at TT$… Is that still right?" **Yes, keep it · Update the value · Not sure**. Third party:
+   what it covers and what it doesn't, **I understand · See my limits · Ask about more cover**; See my limits shows
+   Guardian General's standard limits, said to be standard, or the client's own from the sheet's `TP limits` cell
+   when the team types it. Then **windscreen**, each vehicle, in the Doc's words for each cover: the camera question
+   (**Yes · No · Not sure**) when it can change the amount, the body question (**Car or sedan · SUV, pickup or
+   van**) only for a model not in the lists, then the offer: they have it (**Yes, price it · Keep what I have · Tell
+   me more**), none (**Yes, get my price · Tell me more · Not this year**), Tell me more (comprehensive: all glass,
+   no excess, no claim discount kept; third party: **Pick another amount**, TT$1,500 to TT$10,000 as a list). Then
+   **Motor Assist** (**Yes, check for me · Not this year**; "free if you qualify" on comprehensive only). Each extra
+   is offered once a renewal; a yes goes in the renewal's changes for the team to price.
+3. **Your price, by 10 days before**: vehicles, cover, last year, this year, each extra with its price (or "being
+   priced"), **Total to pay, tax included**, the renewal date, "Nothing renews without your yes", the underwriter.
+   **Yes, renew it · Change something · Speak to my agent**. An extra not yet priced never holds the price up: the
+   card says it is still being priced and leaves it out of the total. A total not known to include tax (no premium
+   entered on the desk, and a notice with no tax line) is not shown: the client is told the team is confirming the
+   total, and the holder is e-mailed (live only).
+4. **Pay, straight after the yes**: online first ("The fastest way to pay is online, straight to Guardian General",
+   policy number, amount, "Choose Trinidad and Tobago, then Make a Custom Payment, then motor. Have your email open").
+   **Pay online now** sends the link (a quick reply cannot open a page itself) · **Other ways to pay** (a list: Bank
+   transfer · At the branch · Agent collects · Card by phone · I'll pay later) · **Speak to my agent**. Bank transfer
+   keeps its proof step.
+5. **Did it go through?** **Yes, it went through · No, I need help · I'll pay later**. Yes: no receipt; we confirm
+   with Guardian General; one task for the holder in place of the payment chase; `Paid` stays empty, so the receipt
+   and certificate messages wait for the team. No: the Doc's help list (No code came · Can't find my policy · Card
+   didn't work · Page wouldn't open · Pay another way · Please call me); help needed twice goes to a person. Pay
+   later: **Tomorrow · In 2 days · Speak to my agent**, and on that day the price and link once more.
+6. **Certificate**: "Last one. How would you like your certificate?" **Send it here · Deliver it to me · Collect at
+   branch**, kept on their answer. Then the permit check, at the very end.
 
-Ricky: "ask the clients if they would like to add ... windscreen? We would recommend it. Would you like to add
-roadside assistance? ... And state the benefit", "based on the car and the age, give an approximate value of the
-windscreen", "leave it with the front and back", and for third party clients "what they will be responsible for and
-what are the limits".
+Unchanged: the third party only warning (sheet `TP only`), changes and their taps, typed answers confirmed or
+handed over, handover to the client's agent, COMPLAINT, STOP, consent, the one offer after payment, the law wording.
 
-- **Windscreen**, after the value check, for each vehicle with no windscreen cover: the benefit, the approximate
-  limit for that vehicle's age (and make, if a row says so), and **Yes, add it · No, thank you**.
-- **Motor Assist**, then: the benefit and **Yes, add it · No, thank you · Already have it** (the renewal record does
-  not show whether a policy has it, so the client can say).
-- A yes is a request: it goes in the renewal's changes for the team to price, and the client is told "Our team will
-  confirm the price with you before anything is added. Nothing changes until you say yes."
-- **Third party**: the warning before the card, the written confirmation and the card for a third party vehicle carry
-  what third party cover looks after, what the client pays themselves and the limits, in the same message.
+**Extras' prices**: the team types them in the sheet's new `Extras` cell once Guardian General prices them, e.g.
+`PDK 1234 windscreen=689; assist=free`. The card adds them to the one total.
 
-All of it lives in `GIR_WA_ADDONS` at the top of the motor taps block in the code, or the Script property of the same
-name. **Each piece stays silent until its words are filled in**, and windscreen also needs an amount row for the
-vehicle; nothing in it was made up. To fill in, from the motor-renewals channel:
-- `windscreen.benefit` (comprehensive), `windscreen.benefitTp` (third party: front and back glass only; empty = not
-  offered on third party), `windscreen.amounts` rows, e.g. `{ "maxAge": 5, "amount": 5000 }`.
-- `assist.benefit`, in Trinidad's terms. Passed on, not checked: Motor Assist is not automatic and is for vehicles
-  up to 3 tons unloaded.
-- `thirdParty.covers`, `thirdParty.yourShare`, `thirdParty.limits`. Passed on, not checked: Guardian General's April
-  2026 form gives injury TT$2M a person and TT$4M an event, property TT$1M a claim and TT$2.5M an event; the client's
-  own schedule decides.
+**Windscreen amounts** (the motor-renewals channel's estimate, by body and age): car or sedan over 10 years
+TT$3,500, 5 to 10 TT$5,000, under 5 TT$7,500; SUV, pickup or van TT$5,000, TT$7,500, TT$10,000; a camera or sensor
+in the glass, or a European or luxury make, TT$10,000. "Not sure" about a camera counts as yes under 5 years. Never
+less than last year's amount; a vehicle already at or above the suggestion is not asked.
 
-## Online payment first (25 December 2026)
+**Left out of client messages on purpose**: Motor Assist's list of services (a 2011 page), its phone number (not yet
+test-called), and every third party glass answer the Doc marks "Not confirmed" (excess, no claim discount, cameras,
+repairer).
 
-Ricky: "clients can opt to even go online and pay direct. And we need to really attach the link and give options",
-"were they successful getting the payment in right? And once they say yes, then we liaise with Guardian General,
-not producing the receipt".
-- The pay question lists **Online (fastest)** first, then bank transfer, branch, collection and card by phone. Online
-  asks no "by when": the link comes with the confirmed premium, in one message.
-- After paying online the client taps **I have paid** (or answers "Did your payment go through on MyGG Online?"). On
-  yes: no receipt is asked for; they are told we will confirm it with Guardian General; the renewal holder gets a
-  Salesforce task to confirm it (test mode logs it instead), which takes the place of the "payment not seen" chase,
-  so the renewal stays in sight. On no or not sure: **Try again** (the link again), **Another way to pay**, or
-  **Speak to someone**.
-- Their yes is not a confirmed payment: `Paid` stays empty until the team records it, so the receipt and the
-  certificate wait, and the renewal-day note says "We are confirming your payment with Guardian General".
-- Bank transfer keeps its proof step. The link is the one in the code, `GIR.PAY.ONLINE`; the steps are from Guardian
-  General's guide of 7 November 2025 (the live page was not read).
+**Taps**: every label is 20 characters or fewer; none had to be shortened. More than three options go as a list:
+other ways to pay (5), the help list (6) and the windscreen amounts (6).
 
-## Comprehensive and third party: what each sees, and what was cut (25 December 2026)
-
-- Third party: no value check, no "Raise my excess", "Update value" or "Third party only" in the change list,
-  windscreen only if `benefitTp` is filled, and the third party explanation.
-- Comprehensive: the value check, the full change list, windscreen with its benefit.
-- Cut from the conversation: the separate cover check message before the value check (the card already shows each
-  vehicle, its cover, value and last year's payment, and the add-on questions now make the windscreen suggestion);
-  "by when will you pay" for online payers; a receipt from online payers.
+**Comprehensive and third party** each see only their own steps: third party gets no value check, no "Raise my
+excess", "Update value" or "Third party only" in the change list, and its own windscreen and Motor Assist wording.
 
 ## Step 1: code (GIRenewals.gs, Group Client Management project)
 
@@ -157,15 +119,15 @@ live file with `main`: anything changed by hand in the editor and never committe
 read only on 25 December 2026: the live GIRenewals.gs in "Group Client Management", owned by
 support002@rickyrampersadbranch.com, matched `main` exactly.)
 
-The GI Renewals sheet gains a `TP only` column by itself on the first run.
+The GI Renewals sheet gains `TP only`, `Extras` and `TP limits` columns by itself on the first run.
 
 Script properties (Project Settings ▸ Script properties). None is needed for the taps to work in test:
 - `GIR_BANK_DETAILS`: the branch's bank name and account for transfers, as the client should see it. Until it is
   set, the desk says the team will send the details.
 - `GIR_WA_NEW`: the new templates allowed to go, comma-separated, added one by one as Meta approves each:
   `rrb_renewal_first,rrb_renewal_week,rrb_renewal_endstoday,rrb_renewal_lapsed,rrb_renewal_premium_online,rrb_payment_received,rrb_certificate_ready`.
-- `GIR_WA_ADDONS` (optional): the add-on and third party words, as JSON in the shape of `GIR_WA_ADDONS` in the code
-  (see "Add-ons and third party in plain words" below). Changes the wording without a paste.
+- `GIR_WA_COVER` (optional): the chat's words and the windscreen table, as JSON in the shape of `GIR_WA_COVER` in
+  the code. Changes the wording without a paste.
 - `GIR_WA_XSELL` = `on` to allow the one offer.
 - `GIR_XSELL_VALUES` (optional): the Opportunity Amount per line, e.g. `{"Home":2500,"Life":3600,"Health":6000}`.
 - `GIR_XSELL_STAGE` (optional): the Opportunity stage, if `Prospecting` is not one of the org's stages.
@@ -214,16 +176,15 @@ _Underwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts
 ```
 Samples: Alex · 2018 Toyota Axio (PDK 1234) · AP APG 1234 · 2 Jan 2027
 
-**rrb_renewal_premium_online** (when Guardian General confirms the premium, for online payers or anyone who has not chosen) · footer `Reply STOP to end reminders, COMPLAINT to raise a complaint` · buttons `✅ I have paid` · `It didn't work` · `Another way to pay`
+**rrb_renewal_premium_online** (when Guardian General confirms the premium, for online payers or anyone who has not chosen) · footer `Reply STOP to end reminders, COMPLAINT to raise a complaint` · buttons `Yes, it went through` · `No, I need help` · `I'll pay later`
 ```
 💵 Hello {{1}}, Guardian General has confirmed this year's premium for your motor renewal: *{{2}}*, tax included. Last year it was {{3}}.
 
-The fastest way to pay is online at MyGG Online: {{4}}
-1. Tap *Make a Custom Payment* and choose motor.
-2. Enter your details and the code sent to your e-mail.
-3. Enter policy {{5}} and pay by card.
+The fastest way to pay is online, straight to Guardian General: {{4}}
+Policy number: {{5}}
+Choose Trinidad and Tobago, then *Make a Custom Payment*, then motor. Have your email open, because a code goes there.
 
-Please pay before {{6}}, then tap below to tell us how it went. No receipt needed.
+Please pay before {{6}}. Did your payment go through? No receipt needed.
 
 _Underwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent._
 ```
@@ -254,15 +215,15 @@ Body:
 {"act":"ask","action":"gcm.renWa","key":"$contact.rrb_renewal_key","sig":"$contact.rrb_renewal_sig","ask":"$agent.ask","n":"$agent.n","said":"$agent.said","ack":"$agent.ack","why":"$agent.why","phone":"$contact.phone"}
 ```
 Data inputs:
-- `ask` (required): card, tponly, consent, firstchange, valcheck, addons, windscreen, assist, anychange, what, lower, sold, value, loan, tp, when, driver, driveryears, use, pay, paywhen, paidonline, payretry, slot, proof, proofin, early, handover, complaint, xsell, xsellyes, xsellno or stop.
-- `n` (optional): for valcheck and windscreen, the vehicle's number. Empty otherwise.
+- `ask` (required): card, tponly, consent, firstchange, early, cover, valcheck, tpcover, limits, wsbody, wscam, wsoffer, wsmore, wsamount, windscreen, assistq, assist, anychange, what, lower, sold, value, loan, tp, when, driver, driveryears, use, pay, payother, paywhen, paidonline, payhelp, paylater, cert, slot, proof, proofin, handover, complaint, xsell, xsellyes, xsellno or stop.
+- `n` (optional): the vehicle's number, for valcheck and the windscreen questions. Empty otherwise.
 - `said` (optional): the client's own words when they typed instead of tapping. Empty otherwise.
-- `ack` (optional): for card after the third-party-only warning, what they tapped; for consent, windscreen, assist and paidonline, yes, no (assist also have; paidonline also unsure). Empty otherwise.
-- `why` (optional): for handover, what the client wants; for early, their answer to the first notice; for complaint, what went wrong. Empty otherwise.
+- `ack` (optional): what they tapped, where a then says "with ack = …" (card after the third party warning, consent, wsbody, wscam, windscreen, assist, paidonline, paylater, cert). Empty otherwise.
+- `why` (optional): for handover, what the client wants; for early, their answer to the first notice; for complaint, what went wrong; for cert, the delivery address or the office. Empty otherwise.
 
 Instruction:
 ```
-Renewal Key only: never with CARD BY HAND. Call silently, no message first. ask = card, tponly, valcheck (n = vehicle number), addons, windscreen (n, ack), assist (ack), paidonline (ack), payretry, anychange, what, lower, sold, value, loan, tp, when, driver, driveryears, use, pay, paywhen, slot, proof, proofin, consent (ack = yes or no), firstchange, early (why = their answer to the first notice), handover (why = what they want), complaint (why = what went wrong), xsell, xsellyes, xsellno or stop. It puts the question in the chat as taps. sentToChat true: send nothing yourself and wait for the tap. sentToChat false: do what its note says (ask with numbered options, or send the words it gives). Their tap is the option with that tap: follow its then. They typed instead: call again for the same ask with said = their words, and follow the note (pending: it asked them to confirm; handover: hand over). After a handover note, send its message and nothing more.
+Renewal Key only: never with CARD BY HAND. Call silently, no message first. ask = card, tponly, cover, valcheck (n), the windscreen and Motor Assist questions (n, ack as their then says), pay, payother, paidonline, payhelp, paylater, cert (ack, why), anychange, what, lower, sold, value, loan, tp, when, driver, driveryears, use, pay, paywhen, slot, proof, proofin, consent (ack = yes or no), firstchange, early (why = their answer to the first notice), handover (why = what they want), complaint (why = what went wrong), xsell, xsellyes, xsellno or stop. It puts the question in the chat as taps. sentToChat true: send nothing yourself and wait for the tap. sentToChat false: do what its note says (ask with numbered options, or send the words it gives). Their tap is the option with that tap: follow its then. They typed instead: call again for the same ask with said = their words, and follow the note (pending: it asked them to confirm; handover: hand over). After a handover note, send its message and nothing more.
 ```
 
 ## Step 4: Motor Desk ▸ "Renewal answer" endpoint
@@ -283,7 +244,7 @@ Internal comments only as the instructions say: MOTOR QUOTE SENT <ref>, PHOTOS F
 ## Step 6: Motor Desk instruction
 
 Replace everything from `# RENEWAL CONVERSATION` up to (not including) `## RATING` with the text below. It is
-484 characters shorter than today's, so the instruction stays well under the 15,000-character cap. The old
+about 510 characters shorter than today's, so the instruction stays well under the 15,000-character cap. The old
 "other cover" question (e0) is gone: the one offer now comes only after the renewal is paid.
 
 ```
@@ -293,18 +254,17 @@ When the contact's Renewal Key is filled (not "-"), or the chat holds a renewal 
 2. TAPS: "ask x" means call Renewal ask with ask = x, silently. It puts the question in the chat as taps. sentToChat true: send nothing, wait. Their tap is the option with that tap: follow its then, and the reply's note. Typed instead of a tap: ask the same x with said = their words and follow its note (it confirms, asks once more, or hands over). Never start over; never ask again what they answered.
 3. Never work out a premium or a value: only Guardian General's, as Renewal ask shows. Never mention fines or penalties, and the law only in the words a template or Renewal ask gives. Never pressure.
 ## THE BUTTONS
-See my renewal, Yes, renew it, or a reminder answered in words: ask card. Renew as is: YES. Change cover or Something changed: ask lower. Speak to someone, Speak to my agent, Please call me, Renew now or Vehicle was sold after a lapse: ask handover (why = what they tapped). Thank you after a payment receipt: ask xsell. I have paid: ask paidonline with ack = yes. It didn't work: ask paidonline with ack = no. Another way to pay: ask pay. STOP: ask stop. I will print it, Print it for me, Collect at branch: thank them, and comment CERTIFICATE <their choice> <policy>, mentioning Pawan {{@user.76280575}}. A photo or PDF of a payment: ask proofin.
+See my renewal, Yes, renew it on a template, Renew as is, or a reminder answered in words: ask card (it runs step 2, their cover and the extras, first). Change cover, Change something or Something changed: ask lower. Speak to someone, Speak to my agent, Please call me, Renew now or Vehicle was sold after a lapse: ask handover (why = what they tapped). Thank you after a payment receipt: ask xsell. Yes, it went through: ask paidonline with ack = yes. No, I need help: ask paidonline with ack = no. I'll pay later: ask paidonline with ack = later. A roadside, tow, breakdown or Motor Assist request that is not this renewal: say *I'll pass you to our Service Desk, who will help you with that.* and hand the chat to the Service Desk. STOP: ask stop. I will print it, Print it for me, Collect at branch: thank them, and comment CERTIFICATE <their choice> <policy>, mentioning Pawan {{@user.76280575}}. A photo or PDF of a payment: ask proofin.
 Yes, update me here: ask consent with ack = yes. Not on WhatsApp: ask consent with ack = no. COMPLAINT, or a complaint in words: if they have not said what went wrong, ask *Please tell me what went wrong.*; then ask complaint with why = their words.
 FIRST NOTICE (Renewal details gives stage due, notice, drafted or approval: no letter yet): after consent, ask firstchange and follow its then; never call Renewal answer at that stage.
 ## YES
 a) *Thank you, <first>! 🎉 We'd be glad to renew your <vehicle, or "<n> vehicles"> with you.* Nothing renews without their yes, and they have just given it.
-b) ask valcheck (comprehensive only; it leads on to addons). More than 20% from last year's value: Guardian General will need a valuation; we arrange it. An add-on yes goes in changes.
-b2) ask anychange.
-c) ask pay and follow its then (online: no paywhen; bank transfer: proof).
-d) *How would you like your new certificate and schedule?* 1. Delivered to you (then *What is the full address, street and town?*) 2. Collect at one of our offices (show offices, ask which) 3. A copy here on WhatsApp and by e-mail, with the originals kept for you.
-d2) PERMIT (a free check): *When does your driver's permit expire?* (month and year, or Skip) Within a month or past: say kindly to renew it before driving, and that we noted it. Add 'permit expires <date>' to Renewal answer's comment (Pawan updates Salesforce).
-e) One short summary, with one line on their excess (PLAIN WORDS), and *Shall I send this to Guardian General?* 1. Yes, send it 2. Change something.
-f) On yes, without a message first, call Renewal answer: decision approve (changes if anything changed); values "n=amount" for each comprehensive vehicle, separated by ; (e.g. 1=134865); sold, soldWhen, tp; changes; pay (transfer, branch, collect, online or card); payWhen; slot, day (a collection: the payWhen day), address; delivery (deliver, collect or copy) and where.
+b) The card's Yes, renew it: ask pay and follow its then. Every "Add to changes" from step 2 goes in changes.
+c) Before Renewal answer, ask anychange if it was not asked at the first notice.
+d) After the payment (or the way to pay is chosen): ask cert and follow its note.
+d2) PERMIT, last (a free check): *When does your driver's permit expire?* (month and year, or Skip) Within a month or past: say kindly to renew it before driving, and that we noted it. Add 'permit expires <date>' to Renewal answer's comment (Pawan updates Salesforce).
+e) Nothing sits between the yes and the payment: no summary question; the card was their yes.
+f) When the pay then says so, without a message first, call Renewal answer: decision approve (changes if anything changed); values "n=amount" for each comprehensive vehicle, separated by ; (e.g. 1=134865); sold, soldWhen, tp; changes; pay (transfer, branch, collect, online or card); payWhen; slot, day (a collection: the payWhen day), address; delivery (deliver, collect or copy) and where.
 g) Then ALWAYS send this as one message, every line, never shortened:
 ✅ *Your renewal is on its way, <first>*
 ━━━━━━━━━━━━
@@ -342,7 +302,7 @@ Before any of this, run `node tests/e2e-motor-renewal.js`. It runs the real `GIR
 client with two made-up vehicles, with nothing live, through the whole cycle: the first notice at 12 days (and late pickups), consent, the
 day 7 and day 5 reminders and no others, renewal day, lapse, the card, third party only, the value check, changes (sold
 vehicle, new address), payment by bank transfer with proof, the receipt, the certificate, the offer after payment,
-handover, COMPLAINT, STOP, a no to WhatsApp, and typed answers (clear, unclear, unclear twice), the add-ons and third party words, and online payment. 97 checks; it exits 1
+handover, COMPLAINT, STOP, a no to WhatsApp, and typed answers (clear, unclear, unclear twice), the six steps in the Doc's words for both covers (windscreen amounts, extras priced or late, the tax hold, did it go through, help twice, pay later, certificate). 122 checks; it exits 1
 if any fails.
 
 If the instruction goes in before the code, the desk calls an `ask` the live script does not know, and falls back
