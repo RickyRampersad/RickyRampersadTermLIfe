@@ -3,8 +3,20 @@
  "rate": "+0%",
  "check": true,
  "films": {
-  "advdesk4b": [
-   "As the answers come in, the built-in intelligence does the calculations: the income to protect, the cost of a critical illness, and the gap at retirement."
+  "advdesk5": [
+   "Let us follow one client, Jordan, and one agent, Rajiv.",
+   "Rajiv opens WhatsApp and starts the fact find. Most answers are a tap, and every tap is recorded.",
+   "It puts Jordan's needs in order, with an amount and a reason for each one. Rajiv chooses the plan, the cover and the premium.",
+   "Then the fact find form fills itself in, and Rajiv previews every page before it goes anywhere.",
+   "Jordan gets a WhatsApp with a clear summary: the plan, the cover, the premium, and why Rajiv recommends it. The full form is right there to open.",
+   "Jordan would like a lower premium. That takes a few taps, and the request goes straight to Rajiv.",
+   "Rajiv makes the change, and it comes back to Jordan, showing what it was and what it is now.",
+   "Only then does the form go out by DocuSign, for Jordan, Rajiv and the manager to sign.",
+   "When the policy arrives, Jordan is told. If delivery runs late, Rajiv is reminded.",
+   "Once it is delivered, Rajiv is congratulated, and Jordan rates the service.",
+   "Then, before Jordan's next birthday, Rajiv is reminded that a review is due.",
+   "Last year's answers are already there. Rajiv updates only what has changed, and the journey begins again.",
+   "This time, Jordan taps approve."
   ]
  }
 }
