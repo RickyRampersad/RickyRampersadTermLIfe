@@ -1,7 +1,37 @@
 {
- "tts/out/advdesk6b/01.mp3": [
+ "tts/out/advdesk7/01.mp3": [
   "en",
-  0.987,
-  "Build for the families who count on you."
+  0.997,
+  "Right now, a family is counting on someone to get it right."
+ ],
+ "tts/out/advdesk7/02.mp3": [
+  "en",
+  0.952,
+  "That someone is you."
+ ],
+ "tts/out/advdesk7/03.mp3": [
+  "en",
+  0.983,
+  "We gave them my pendings."
+ ],
+ "tts/out/advdesk7/04.mp3": [
+  "en",
+  0.99,
+  "We gave you my opportunities."
+ ],
+ "tts/out/advdesk7/05.mp3": [
+  "en",
+  0.969,
+  "Now, the biggest one yet."
+ ],
+ "tts/out/advdesk7/06.mp3": [
+  "en",
+  0.995,
+  "Your entire fact find on WhatsApp."
+ ],
+ "tts/out/advdesk7/07.mp3": [
+  "en",
+  0.993,
+  "Be insurance advisor desk."
  ]
 }
