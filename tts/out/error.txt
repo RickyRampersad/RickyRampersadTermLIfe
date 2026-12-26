@@ -7293,3 +7293,463 @@ oppdesk7 19 attempt 0: Traceback (most recent call last):
     )
 edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
 
+advdesk4 1 attempt 0: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 1 attempt 1: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 1 attempt 2: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 2 attempt 0: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 6 attempt 0: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 7 attempt 0: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 7 attempt 1: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 7 attempt 2: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 7 attempt 3: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 14 attempt 0: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 14 attempt 1: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 14 attempt 2: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 15 attempt 0: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 16 attempt 0: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 22 attempt 0: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 22 attempt 1: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 23 attempt 0: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 23 attempt 1: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 24 attempt 0: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+
+advdesk4 24 attempt 1: Traceback (most recent call last):
+  File "<stdin>", line 18, in main
+  File "<stdin>", line 7, in one
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 402, in stream
+    async for message in responses:
+        yielded = True
+        yield message
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 362, in __stream
+    check_response(
+    ~~~~~~~~~~~~~~^
+        tuple(received_paths),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        close_code=websocket.close_code,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/runner/.local/lib/python3.14/site-packages/edge_tts/communicate.py", line 72, in check_response
+    raise ConnectionClosedBeforeAudio(
+    ...<7 lines>...
+    )
+edge_tts.exceptions.ConnectionClosedBeforeAudio: The service closed the connection before sending any audio (close code 1006, received: turn.start, response). This is usually a temporary problem with the voice on the service side, or rate limiting or blocking of your IP address; try again later, or use a different voice or network. See https://github.com/rany2/edge-tts/blob/master/TROUBLESHOOTING.md
+

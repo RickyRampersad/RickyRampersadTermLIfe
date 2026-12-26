@@ -1,107 +1,122 @@
 {
- "tts/out/oppdesk7/01.mp3": [
+ "tts/out/advdesk4/01.mp3": [
   "en",
-  0.998,
-  "Some of our clients no longer have an agent."
+  0.992,
+  "is not a transaction. It is a journey."
  ],
- "tts/out/oppdesk7/02.mp3": [
+ "tts/out/advdesk4/02.mp3": [
   "en",
-  0.995,
-  "The family is still here. The policies are still here. They just need someone to call."
+  0.996,
+  "You already log in to FactFind 360 to do your FactFinds. That is not changing."
  ],
- "tts/out/oppdesk7/03.mp3": [
-  "en",
-  0.995,
-  "We call them orphans, and every one of them is an opportunity."
- ],
- "tts/out/oppdesk7/04.mp3": [
-  "en",
-  0.986,
-  "Here's how it will work."
- ],
- "tts/out/oppdesk7/05.mp3": [
+ "tts/out/advdesk4/03.mp3": [
   "en",
   0.994,
-  "Every morning, the desk will find the clients without an agent and bring each household together."
+  "Now there's another way to do it. Be insurance advisor desk on WhatsApp at help 868."
  ],
- "tts/out/oppdesk7/06.mp3": [
+ "tts/out/advdesk4/04.mp3": [
+  "en",
+  0.996,
+  "It is not a replacement. It is an enhancement and the choice is yours."
+ ],
+ "tts/out/advdesk4/05.mp3": [
+  "en",
+  0.997,
+  "Let's follow one client, Jordan, and one agent, Nia."
+ ],
+ "tts/out/advdesk4/06.mp3": [
+  "en",
+  0.998,
+  "Nia opens WhatsApp and starts the fact find. Most answers are a tab and every tab is recorded."
+ ],
+ "tts/out/advdesk4/08.mp3": [
+  "en",
+  0.997,
+  "It puts Jordan's needs in order, with an amount and a reason for each one. Nia chooses the plan, the cover, and the premium."
+ ],
+ "tts/out/advdesk4/09.mp3": [
   "en",
   0.995,
-  "Then we'll find the right match. Family first, then who knows them, who's nearby, who has room, and who follows up well."
+  "Then the fact find form fills itself in, and NIA previews every page before it goes anywhere."
  ],
- "tts/out/oppdesk7/07.mp3": [
-  "en",
-  0.992,
-  "Ricky approves everyone."
- ],
- "tts/out/oppdesk7/08.mp3": [
-  "en",
-  0.997,
-  "Then it comes to your WhatsApp, a new family for you."
- ],
- "tts/out/oppdesk7/09.mp3": [
-  "en",
-  0.997,
-  "Tap I will take them if you can't say why and they'll go to someone who can."
- ],
- "tts/out/oppdesk7/10.mp3": [
-  "en",
-  0.992,
-  "You'll see who they are, what they hold, and where there may be a gap."
- ],
- "tts/out/oppdesk7/11.mp3": [
-  "en",
-  0.984,
-  "You'll get a suggested opening and a question to ask."
- ],
- "tts/out/oppdesk7/12.mp3": [
+ "tts/out/advdesk4/10.mp3": [
   "en",
   0.995,
-  "Your introduction will be written for you. Send it from your own WhatsApp."
+  "Jordan gets a WhatsApp with a clear summary. The plan, the cover, the premium, and why Nia recommend it. The full form is right there to open."
  ],
- "tts/out/oppdesk7/13.mp3": [
+ "tts/out/advdesk4/11.mp3": [
+  "en",
+  0.998,
+  "Jordan will like a lower premium. That takes two taps and the request goes straight to NIA."
+ ],
+ "tts/out/advdesk4/12.mp3": [
+  "en",
+  0.995,
+  "Nia makes the change and it comes back to Jordan showing what it was and what it is now."
+ ],
+ "tts/out/advdesk4/13.mp3": [
+  "en",
+  0.999,
+  "This time, Jordan taps a proof."
+ ],
+ "tts/out/advdesk4/14.mp3": [
+  "en",
+  0.995,
+  "Next, the manager sees the key points at a glance and the ratios behind them."
+ ],
+ "tts/out/advdesk4/15.mp3": [
+  "en",
+  0.995,
+  "the manager approves or sends it back with the reason."
+ ],
+ "tts/out/advdesk4/16.mp3": [
   "en",
   0.997,
-  "Make first contact within two working days. If a policy could lapse, make it one."
+  "Only then does the form go out by DocuSign, for Jordan, Nia, and a manager to sign."
  ],
- "tts/out/oppdesk7/14.mp3": [
+ "tts/out/advdesk4/17.mp3": [
   "en",
-  0.99,
-  "On the day you choose, it will ask, did you reach them?"
+  0.999,
+  "And if a client is already on our books with another agent, no policy details are shown. The request goes to the branch manager, who approves or declines with one tap."
  ],
- "tts/out/oppdesk7/15.mp3": [
+ "tts/out/advdesk4/18.mp3": [
+  "en",
+  0.996,
+  "website, or WhatsApp. Every fact find is kept in fact find 360."
+ ],
+ "tts/out/advdesk4/19.mp3": [
+  "en",
+  0.998,
+  "When the policy arrives, Jordan is told, if delivery runs late, NIA is reminded."
+ ],
+ "tts/out/advdesk4/20.mp3": [
+  "en",
+  0.994,
+  "Once it is delivered, NIA is congratulated and Jordan rates a service."
+ ],
+ "tts/out/advdesk4/21.mp3": [
+  "en",
+  0.996,
+  "Then, before Jordan's next birthday, Nia is reminded that a review is due."
+ ],
+ "tts/out/advdesk4/22.mp3": [
   "en",
   0.997,
-  "Then tap what happened, meeting booked, review later, want to change made."
+  "Last year's answers are already there. NIA updates only what has changed, and the journey begins again."
  ],
- "tts/out/oppdesk7/16.mp3": [
+ "tts/out/advdesk4/23.mp3": [
   "en",
-  0.997,
-  "No more emails back and forth. Just taps."
+  0.993,
+  "One client, for phones, built-in intelligence at every step."
  ],
- "tts/out/oppdesk7/17.mp3": [
+ "tts/out/advdesk4/24.mp3": [
   "en",
-  0.997,
-  "The service questionnaire starts the move to you. The fact finds shows what they need."
+  0.994,
+  "then sure it's a visor desk from the Ricky Rampersat branch."
  ],
- "tts/out/oppdesk7/18.mp3": [
+ "tts/out/advdesk4/25.mp3": [
   "en",
-  0.997,
-  "If a family is still waiting after five working days, Ricky decides who looks after them."
- ],
- "tts/out/oppdesk7/19.mp3": [
-  "en",
-  0.997,
-  "Report back, and the next families can come to you."
- ],
- "tts/out/oppdesk7/20.mp3": [
-  "en",
-  0.99,
-  "They lost their agent, but it didn't lose us."
- ],
- "tts/out/oppdesk7/21.mp3": [
-  "en",
-  0.992,
-  "Orphans, your next opportunity."
+  0.994,
+  "is not a transaction. It is a journey."
  ]
 }
