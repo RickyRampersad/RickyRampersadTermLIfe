@@ -1,11 +1,9 @@
 {
  "voice": "en-US-AndrewMultilingualNeural",
- "rate": "+0%",
+ "rate": "-10%",
  "check": true,
  "films": {
-  "advdesk6": [
-   "Every family you serve is counting on you to get it right.",
-   "Now you have built-in intelligence beside you, every step of the way.",
+  "advdesk6b": [
    "Built for the families who count on you."
   ]
  }
