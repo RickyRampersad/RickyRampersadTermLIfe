@@ -1,10 +1,16 @@
 {
  "voice": "en-US-AndrewMultilingualNeural",
- "rate": "-10%",
+ "rate": "+0%",
  "check": true,
  "films": {
-  "advdesk6b": [
-   "Built for the families who count on you."
+  "advdesk7": [
+   "Right now, a family is counting on someone to get it right.",
+   "That someone is you.",
+   "We gave you My Pendings.",
+   "We gave you My Opportunities.",
+   "Now, the biggest one yet.",
+   "Your entire fact find, on WhatsApp.",
+   "The Insurance Advisor Desk."
   ]
  }
 }
