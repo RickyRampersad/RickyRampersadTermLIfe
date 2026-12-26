@@ -3,13 +3,10 @@
  "rate": "+0%",
  "check": true,
  "films": {
-  "advdesk5b": [
-   "Rajiv opens WhatsApp and starts the fact find.",
-   "Most answers are a tap, and every tap is recorded.",
-   "Jordan gets a WhatsApp with a clear summary: the plan, the cover, the premium, and why Rajiv recommends it.",
-   "The full form is right there to open.",
-   "Jordan would like a lower premium.",
-   "That takes a few taps, and the request goes straight to Rajiv."
+  "advdesk6": [
+   "Every family you serve is counting on you to get it right.",
+   "Now you have built-in intelligence beside you, every step of the way.",
+   "Built for the families who count on you."
   ]
  }
 }
