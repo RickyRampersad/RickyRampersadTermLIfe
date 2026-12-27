@@ -1,37 +1,77 @@
 {
- "tts/out/advdesk7/01.mp3": [
+ "tts/out/advdesk9/02.mp3": [
   "en",
-  0.997,
-  "Right now, a family is counting on someone to get it right."
+  0.986,
+  "Read every answer."
  ],
- "tts/out/advdesk7/02.mp3": [
+ "tts/out/advdesk9/03.mp3": [
   "en",
-  0.952,
-  "That someone is you."
+  0.998,
+  "Work out every number."
  ],
- "tts/out/advdesk7/03.mp3": [
-  "en",
-  0.983,
-  "We gave them my pendings."
- ],
- "tts/out/advdesk7/04.mp3": [
-  "en",
-  0.99,
-  "We gave you my opportunities."
- ],
- "tts/out/advdesk7/05.mp3": [
-  "en",
-  0.969,
-  "Now, the biggest one yet."
- ],
- "tts/out/advdesk7/06.mp3": [
+ "tts/out/advdesk9/04.mp3": [
   "en",
   0.995,
-  "Your entire fact find on WhatsApp."
+  "Find every gap."
  ],
- "tts/out/advdesk7/07.mp3": [
+ "tts/out/advdesk9/05.mp3": [
   "en",
-  0.993,
-  "Be insurance advisor desk."
+  0.988,
+  "and coach you while you sit with your client."
+ ],
+ "tts/out/advdesk9/06.mp3": [
+  "en",
+  0.988,
+  "for every family you serve."
+ ],
+ "tts/out/advdesk9/07.mp3": [
+  "en",
+  0.994,
+  "Be insurance advisor desk on WhatsApp."
+ ],
+ "tts/out/advdesk9/08.mp3": [
+  "en",
+  0.998,
+  "and the assistant coaches Rajiv too, what Jordan really needs, what to ask next and how to answer a worry."
+ ],
+ "tts/out/advdeskfb/01.mp3": [
+  "en",
+  0.997,
+  "Your family counts on you."
+ ],
+ "tts/out/advdeskfb/02.mp3": [
+  "en",
+  0.994,
+  "If you got sick tomorrow, or how to stop working, would it be okay?"
+ ],
+ "tts/out/advdeskfb/03.mp3": [
+  "en",
+  0.995,
+  "One conversation can show you."
+ ],
+ "tts/out/advdeskfb/04.mp3": [
+  "en",
+  0.985,
+  "Your income, your health, your retirement."
+ ],
+ "tts/out/advdeskfb/05.mp3": [
+  "en",
+  0.996,
+  "Evergap in plain words."
+ ],
+ "tts/out/advdeskfb/06.mp3": [
+  "en",
+  0.997,
+  "Soon, your agent can do it with you on WhatsApp with built-in intelligence and a few simple taps."
+ ],
+ "tts/out/advdeskfb/07.mp3": [
+  "en",
+  0.994,
+  "Be sure to advise or desk from the Ricky Rampersat branch."
+ ],
+ "tts/out/advdeskfb/08.mp3": [
+  "en",
+  0.887,
+  "Coming soon."
  ]
 }
