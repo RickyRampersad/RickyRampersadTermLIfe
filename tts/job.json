@@ -2,26 +2,24 @@
  "voice": "en-US-AndrewMultilingualNeural",
  "rate": "+0%",
  "check": true,
+ "rates": {
+  "advdesk9b": "-8%",
+  "advdeskfb2": "-10%"
+ },
  "films": {
-  "advdesk9": [
+  "advdesk9b": [
    "What if a fact find could think?",
-   "Read every answer.",
-   "Work out every number.",
-   "Find every gap.",
-   "And coach you, while you sit with your client.",
-   "For every family you serve:",
-   "The Insurance Advisor Desk, on WhatsApp.",
-   "And the assistant coaches Rajiv too: what Jordan really needs, what to ask next, and how to answer a worry."
+   "The Insurance Advisor Desk, on WhatsApp."
   ],
-  "advdeskfb": [
-   "Your family counts on you.",
+  "advdesk9c": [
+   "And it is all built around the Central Bank's market conduct guideline. Needs first. Advice in writing. A manager's check. A copy on file. And a review, every year.",
+   "Every module, in one conversation: life, critical illness, loss of income, accident, health, education and retirement, right through to delivery and the yearly review.",
+   "What if a fact find could think?"
+  ],
+  "advdeskfb2": [
    "If you got sick tomorrow, or had to stop working, would they be okay?",
-   "One conversation can show you.",
-   "Your income. Your health. Your retirement.",
    "Every gap, in plain words.",
-   "Soon, your agent can do it with you on WhatsApp, with built-in intelligence and a few simple taps.",
-   "The Insurance Advisor Desk, from the Ricky Rampersad Branch.",
-   "Coming soon."
+   "The Insurance Advisor Desk, from the Ricky Rampersad Branch."
   ]
  }
 }
