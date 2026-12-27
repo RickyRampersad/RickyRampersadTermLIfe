@@ -3,14 +3,25 @@
  "rate": "+0%",
  "check": true,
  "films": {
-  "advdesk7": [
-   "Right now, a family is counting on someone to get it right.",
-   "That someone is you.",
-   "We gave you My Pendings.",
-   "We gave you My Opportunities.",
-   "Now, the biggest one yet.",
-   "Your entire fact find, on WhatsApp.",
-   "The Insurance Advisor Desk."
+  "advdesk9": [
+   "What if a fact find could think?",
+   "Read every answer.",
+   "Work out every number.",
+   "Find every gap.",
+   "And coach you, while you sit with your client.",
+   "For every family you serve:",
+   "The Insurance Advisor Desk, on WhatsApp.",
+   "And the assistant coaches Rajiv too: what Jordan really needs, what to ask next, and how to answer a worry."
+  ],
+  "advdeskfb": [
+   "Your family counts on you.",
+   "If you got sick tomorrow, or had to stop working, would they be okay?",
+   "One conversation can show you.",
+   "Your income. Your health. Your retirement.",
+   "Every gap, in plain words.",
+   "Soon, your agent can do it with you on WhatsApp, with built-in intelligence and a few simple taps.",
+   "The Insurance Advisor Desk, from the Ricky Rampersad Branch.",
+   "Coming soon."
   ]
  }
 }
