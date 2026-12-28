@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medical request form, Service Desk</title>
+<meta name="description" content="Fill in Guardian Life's Medical Evidence Request Form on your phone. For the branch's agents.">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://script.google.com https://*.googleusercontent.com; connect-src 'self'; object-src blob: 'self'; frame-src blob:; form-action 'none'; base-uri 'none'">
+<link rel="canonical" href="https://rickyrampersadbranch.com/servicedesk/medical/">
+<meta name="theme-color" content="#faf9f2">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ricky Rampersad Branch">
+<meta property="og:title" content="Medical request form, Service Desk">
+<meta property="og:description" content="Fill in Guardian Life's Medical Evidence Request Form on your phone. For the branch's agents.">
+<meta property="og:url" content="https://rickyrampersadbranch.com/servicedesk/medical/">
+<meta property="og:image" content="https://rickyrampersadbranch.com/servicedesk/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Service Desk, Ricky Rampersad Branch">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/site-icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all';this.onload=null">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet"></noscript>
+<style>
+/* rrb-font-fallbacks */
+@font-face{font-family:'Inter Fallback';font-weight:100 500;src:local('Arial'), local('Helvetica'), local('Liberation Sans'), local('Arimo');size-adjust:106.88%;ascent-override:90.64%;descent-override:22.57%;line-gap-override:0.00%}
+@font-face{font-family:'Inter Fallback';font-weight:600 900;src:local('Arial'), local('Helvetica'), local('Liberation Sans'), local('Arimo');size-adjust:101.96%;ascent-override:95.01%;descent-override:23.66%;line-gap-override:0.00%}
+@font-face{font-family:'Inter Fallback R';font-weight:100 500;src:local('Roboto');size-adjust:107.37%;ascent-override:90.23%;descent-override:22.47%;line-gap-override:0.00%}
+@font-face{font-family:'Inter Fallback R';font-weight:600 900;src:local('Roboto');size-adjust:108.69%;ascent-override:89.13%;descent-override:22.19%;line-gap-override:0.00%}
+@font-face{font-family:'Inter Tight Fallback';font-weight:100 500;src:local('Arial'), local('Helvetica'), local('Liberation Sans'), local('Arimo');size-adjust:96.22%;ascent-override:100.68%;descent-override:25.07%;line-gap-override:0.00%}
+@font-face{font-family:'Inter Tight Fallback';font-weight:600 900;src:local('Arial'), local('Helvetica'), local('Liberation Sans'), local('Arimo');size-adjust:95.31%;ascent-override:101.64%;descent-override:25.31%;line-gap-override:0.00%}
+@font-face{font-family:'Inter Tight Fallback R';font-weight:100 500;src:local('Roboto');size-adjust:96.66%;ascent-override:100.22%;descent-override:24.95%;line-gap-override:0.00%}
+@font-face{font-family:'Inter Tight Fallback R';font-weight:600 900;src:local('Roboto');size-adjust:101.60%;ascent-override:95.35%;descent-override:23.74%;line-gap-override:0.00%}
+
+:root{
+  --ground:#faf9f2; --card:#fff; --ink:#0d3f5e; --body:#2b3b47; --muted:#5b6670; --action:#00728d; --line:#e4e0d4; --line-strong:#7d8890; --wa:#0b6b52; --tint:#e8f3f4;
+  --text:'Inter','Inter Fallback','Inter Fallback R',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --display:'Inter Tight','Inter Tight Fallback','Inter Tight Fallback R','Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--body);font:1rem/1.6 var(--text);-webkit-font-smoothing:antialiased}
+.top{display:flex;align-items:center;gap:12px;padding:20px 0;border-bottom:1px solid var(--line)}
+.top img{width:40px;height:40px;display:block;flex:none}
+.top b{display:block;font:700 1.0625rem/1.2 var(--display);color:var(--ink)}
+.top span{display:block;font-size:.875rem;color:var(--muted);line-height:1.35}
+h1{font:700 clamp(2rem,6vw,3.1rem)/1.06 var(--display);letter-spacing:-.02em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h2{font:700 1.375rem/1.2 var(--display);color:var(--ink);margin:0 0 6px}
+.lede{margin:0;font-size:1.0625rem;max-width:38rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 24px;border-radius:12px;border:0;background:var(--action);color:#fff;font:700 1.0625rem/1.2 var(--text);text-align:center;text-decoration:none;cursor:pointer}
+.btn.wa{background:var(--wa)}
+.btn.line{background:#fff;color:var(--action);border:1.5px solid var(--action)}
+.btn:focus-visible,a:focus-visible,input:focus-visible,.chip input:focus-visible+span{outline:3px solid var(--action);outline-offset:3px}
+a{color:var(--action)}
+footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--muted);font-size:.875rem}
+footer b{color:var(--ink)}
+[hidden]{display:none!important}
+
+.wrap{max-width:680px;margin:0 auto;padding:0 20px}
+main{padding:32px 0 48px}
+h1{font-size:clamp(1.9rem,6vw,2.5rem)}
+.safe{margin:16px 0 0;padding:14px 16px;background:var(--tint);border-radius:12px;font-size:.9688rem}
+fieldset{border:0;border-top:1px solid var(--line);margin:28px 0 0;padding:24px 0 0;min-width:0}
+legend{float:left;width:100%;padding:0;font:700 1.375rem/1.2 var(--display);color:var(--ink);margin:0 0 14px}
+legend+*{clear:both}
+.f{margin:0 0 14px;clear:both}
+.f label{display:block;font-weight:600;color:var(--ink);margin-bottom:5px}
+.f input{width:100%;min-height:50px;border:1.5px solid var(--line-strong);border-radius:10px;background:#fff;color:var(--body);font:1rem/1.3 var(--text);padding:10px 14px}
+.f small,.hint{display:block;color:var(--muted);font-size:.9063rem;margin-top:5px}
+.two{display:grid;gap:0 14px}
+.chips{display:grid;gap:8px;clear:both}
+.chip{display:block;cursor:pointer;position:relative}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip span{display:flex;align-items:center;min-height:48px;padding:10px 14px 10px 46px;border:1.5px solid var(--line-strong);border-radius:10px;background:#fff;line-height:1.3;position:relative}
+.chip span:before{content:"";position:absolute;left:14px;top:50%;width:20px;height:20px;margin-top:-10px;border:1.5px solid var(--line-strong);border-radius:5px;background:#fff}
+.chip input[type=radio]+span:before{border-radius:50%}
+.chip input:checked+span{border-color:var(--action);background:var(--tint);color:var(--ink);font-weight:600}
+.chip input:checked+span:before{background:var(--action);border-color:var(--action);box-shadow:inset 0 0 0 4px #fff}
+.err{color:#a3261c;font-weight:600;margin:18px 0 0}
+.bad input{border-color:#a3261c}
+.go{margin-top:28px;display:grid;gap:12px}
+.done{margin-top:28px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+.done ol{margin:12px 0 0;padding-left:20px}.done li{margin:0 0 8px}
+.done dl{margin:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:.9688rem}
+.done dt{color:var(--muted)}.done dd{margin:0;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.acts{display:grid;gap:10px;margin-top:18px}
+@media (min-width:560px){.two{grid-template-columns:1fr 1fr}.chips.c2{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><img src="/site-mark.svg" alt="" width="40" height="40"><div><b>Ricky Rampersad Branch</b><span>Service Desk</span></div></header>
+<main>
+  <h1>Medical request form</h1>
+  <p class="lede">Guardian Life's Medical Evidence Request Form, 2025-11-278 Version 1.2. Older versions are returned.</p>
+  <p class="safe">Your client's details stay on this phone. The form is made here, and nothing you type is sent or saved by this page.</p>
+  <form id="f" novalidate>
+    <fieldset><legend>You</legend>
+      <div class="two"><div class="f"><label for="agent">Your name</label><input id="agent" type="text" autocomplete="off" maxlength="40"></div><div class="f"><label for="agentno">Your agent number</label><input id="agentno" type="text" autocomplete="off" maxlength="6" autocapitalize="characters"></div></div>
+      <small class="hint">This phone remembers these two for next time.</small>
+    </fieldset>
+    <fieldset><legend>Your client</legend>
+      <div class="two"><div class="f"><label for="first">First name</label><input id="first" type="text" autocomplete="off" maxlength="27"></div><div class="f"><label for="sur">Surname</label><input id="sur" type="text" autocomplete="off" maxlength="27"></div><div class="f"><label for="mid">Middle names (if any)</label><input id="mid" type="text" autocomplete="off" maxlength="27"></div><div class="f"><label for="maiden">Maiden name (if any)</label><input id="maiden" type="text" autocomplete="off" maxlength="27"></div><div class="f"><label for="dob">Date of birth</label><input id="dob" type="text" autocomplete="off" inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10"></div><div class="f"><label for="policy">Policy number</label><input id="policy" type="text" autocomplete="off" inputmode="numeric" maxlength="10"></div></div>
+    </fieldset>
+    <fieldset><legend>Why are the medicals needed?</legend>
+      <div class="chips c2" id="reasons"><label class="chip"><input type="radio" name="reason" value="Check Box 1"><span>Issue of a new policy, benefit or rider</span></label><label class="chip"><input type="radio" name="reason" value="Check Box 2"><span>Review of policy terms (e.g. rating)</span></label><label class="chip"><input type="radio" name="reason" value="Check Box 3"><span>Reinstatement</span></label><label class="chip"><input type="radio" name="reason" value="Check Box 4"><span>Increase of an existing policy</span></label><label class="chip"><input type="radio" name="reason" value="Check Box 5"><span>Other</span></label></div>
+      <div id="rother" hidden style="margin-top:14px"><div class="f"><label for="reasonother">Please specify</label><input id="reasonother" type="text" autocomplete="off" maxlength="30"></div></div>
+      <div style="margin-top:14px"><div class="f"><label for="appdate">Date of the application</label><input id="appdate" type="text" autocomplete="off" inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10"></div></div>
+    </fieldset>
+    <fieldset><legend>What did underwriting ask for?</legend>
+      <p class="hint" style="margin:0 0 12px">Tap only what they asked for. Guardian Life decides what is required.</p>
+      <div class="chips c2" id="tests"><label class="chip"><input type="checkbox" name="test" value="Check Box 6"><span>Medical Examination to include 3 Blood Pressure Readings</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 7"><span>Medical Examination by Pediatrician</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 8"><span>H.I.V. Antibody Test</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 9"><span>LBLPR, Limited Blood Profile</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 10"><span>FBLPR, Full Blood Profile</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 11"><span>Microscopic Urinalysis</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 12"><span>Electrocardiogram (Resting)</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 13"><span>Electrocardiogram (Stress)</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 14"><span>Urine Nicotine Test</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 15"><span>Urine Cocaine Test</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 16"><span>2hr Oral Glucose Blood Test</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 17"><span>Lipid Profile</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 18"><span>Glycosylated Haemoglobin (HBA1C)</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 19"><span>3 Blood Pressure Readings</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 20"><span>PSA</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 21"><span>HB Electrophoresis</span></label><label class="chip"><input type="checkbox" name="test" value="Check Box 22"><span>Other</span></label></div>
+      <div id="tother" hidden style="margin-top:14px"><div class="f"><label for="testother">Which other test?</label><input id="testother" type="text" autocomplete="off" maxlength="24"></div></div>
+      <p class="hint">For any oral fluid (saliva) test, please use a Victoria Laboratories kit. This version of the form has no box for it, so check with underwriting how to show it.</p>
+    </fieldset>
+    <fieldset><legend>Where is your client going?</legend>
+      <div class="f"><label for="doctor">Doctor or lab</label><input id="doctor" type="text" autocomplete="off" maxlength="70"><small>Leave it blank if your client has not chosen yet, and write it in by hand.</small></div>
+    </fieldset>
+    <p class="err" id="err" role="alert" hidden></p>
+    <div class="go"><button class="btn" type="submit" id="make">Make the form</button></div>
+  </form>
+  <section class="done" id="done" tabindex="-1" hidden>
+    <h2>The form is ready</h2>
+    <p style="margin:0">Please open it and check every line before it goes anywhere.</p>
+    <dl id="sum"></dl>
+    <div class="acts">
+      <a class="btn" id="open" target="_blank" rel="noopener">Open and check the form</a>
+      <button class="btn line" type="button" id="share" hidden>Share it</button>
+      <a class="btn line" id="save">Save it on this phone</a>
+      <button class="btn line" type="button" id="edit">Change something</button>
+    </div>
+    <ol>
+      <li>Print four copies. Guardian Life asks for this form in quadruplicate.</li>
+      <li>Your client signs and dates the consent, and you sign and date the agent's line.</li>
+      <li>Your client takes proof of identity to the doctor or lab.</li>
+    </ol>
+    <p style="margin:16px 0 0">When you are finished, go back to the Service Desk on WhatsApp and tell us how it went.</p>
+    <div class="acts"><a class="btn wa" href="https://wa.me/18684357868?text=Service%20Desk">Back to WhatsApp</a><button class="btn line" type="button" id="clear">Clear and start another</button></div>
+  </section>
+</main>
+<footer><b>Ricky Rampersad Branch</b><br>For the branch's agents.</footer>
+</div>
+<script src="/apply/life/forms/pdf-lib.min.js" defer></script>
+<script>
+(function(){
+'use strict';
+var BLANK='/servicedesk/forms/medical-evidence-request-2025-11-278-v1-2.pdf', BRANCH='RICKY RAMPERSAD BRANCH', KEY='rrb-servicedesk-agent';
+function $(id){return document.getElementById(id);}
+function v(id){return $(id).value.replace(/\s+/g,' ').trim();}
+/* The form's boxes take plain Latin letters. An accent the font lacks loses its mark, never its letter. */
+function up(s){return s.toUpperCase().replace(/[\u2018\u2019]/g,"'").replace(/[\u2013\u2014]/g,'-').replace(/[^\x20-\x7E\u00C0-\u00FF]/g,function(c){return c.normalize('NFD').replace(/[^\x20-\x7E]/g,'');});}
+function picked(n){return Array.prototype.slice.call(document.querySelectorAll('input[name="'+n+'"]:checked'));}
+function text(i){return i.parentNode.querySelector('span').textContent;}
+function day(s){var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);if(!m)return null;var d=new Date(+m[3],m[2]-1,+m[1]);
+  if(d.getFullYear()!==+m[3]||d.getMonth()!==m[2]-1||d.getDate()!==+m[1]||+m[3]<1900||d>new Date())return null;
+  return [('0'+m[1]).slice(-2),('0'+m[2]).slice(-2),m[3]];}
+['dob','appdate'].forEach(function(id){$(id).addEventListener('input',function(e){
+  if(e.inputType&&e.inputType.indexOf('delete')===0)return;
+  var x=this.value;if(/^\d{2}$/.test(x)||/^\d{1,2}\/\d{2}$/.test(x))this.value=x+'/';
+  else if(/^\d{8}$/.test(x))this.value=x.slice(0,2)+'/'+x.slice(2,4)+'/'+x.slice(4);});});
+try{var me=JSON.parse(localStorage.getItem(KEY)||'null');if(me){$('agent').value=me.name||'';$('agentno').value=me.no||'';}}catch(e){}
+function toggles(){
+  var r=picked('reason')[0];$('rother').hidden=!(r&&text(r)==='Other');
+  $('tother').hidden=!picked('test').some(function(t){return text(t)==='Other';});}
+$('reasons').addEventListener('change',toggles);$('tests').addEventListener('change',toggles);
+function check(){
+  var bad=[];document.querySelectorAll('.bad').forEach(function(b){b.classList.remove('bad');});
+  function need(id,ok,msg){if(!ok){bad.push(msg);$(id).parentNode.classList.add('bad');}}
+  need('agent',v('agent'),'your name');need('agentno',/^[A-Za-z0-9]{3,6}$/.test(v('agentno')),'your agent number');
+  need('first',v('first'),"your client's first name");need('sur',v('sur'),"your client's surname");
+  need('dob',day(v('dob')),'a date of birth as dd/mm/yyyy');need('policy',/^\d{5,10}$/.test(v('policy').replace(/\s/g,'')),'the policy number, digits only');
+  var r=picked('reason')[0],t=picked('test');
+  if(!r)bad.push('why the medicals are needed');else if(text(r)==='Other')need('reasonother',v('reasonother'),'the other reason');
+  if(v('appdate'))need('appdate',day(v('appdate')),'an application date as dd/mm/yyyy');
+  if(!t.length)bad.push('at least one test');
+  if(t.some(function(x){return text(x)==='Other';}))need('testother',v('testother'),'the other test');
+  return bad;}
+var url=null,file=null;
+async function build(){
+  var L=window.PDFLib;if(!L)throw new Error('The form tool did not load');
+  var res=await fetch(BLANK);if(!res.ok)throw new Error('The blank form did not load');
+  var pdf=await L.PDFDocument.load(await res.arrayBuffer()),f=pdf.getForm(),font=await pdf.embedFont(L.StandardFonts.Helvetica);
+  function set(n,s,size){if(!s)return;var t=f.getTextField(n);if(size)t.setFontSize(size);t.setText(up(s));t.updateAppearances(font);}
+  /* Guardian's blank has no mark in its own ticked box, so the tick is drawn here or it prints empty. */
+  function tick(n){var c=f.getCheckBox(n);c.check();c.defaultUpdateAppearances();}
+  function date(a,b,c,s){var d=day(s);if(d){set(a,d[0]);set(b,d[1]);set(c,d[2]);}}
+  set('Policy Number',v('policy').replace(/\s/g,''));set('Agent Name',v('agent'),9);set('Agent Number',v('agentno'));set('Branch Name',BRANCH,9);
+  set('First Name',v('first'));set('Middle Names',v('mid'));set('Surname',v('sur'));set('Maiden Name',v('maiden'));
+  date('Day','Month','Year',v('dob'));date('Day 2','Month 2','Year 2',v('appdate'));
+  var r=picked('reason')[0];tick(r.value);if(text(r)==='Other')set('Text1',v('reasonother'),8);
+  picked('test').forEach(function(t){tick(t.value);if(text(t)==='Other')set('Text Field 3',v('testother'),8);});
+  set('Text Field 2',v('doctor'),9);
+  return pdf.save({updateFieldAppearances:false});}
+$('f').addEventListener('submit',async function(e){
+  e.preventDefault();var bad=check(),er=$('err');
+  if(bad.length){er.textContent='Please add '+(bad.length>1?bad.slice(0,-1).join(', ')+' and ':'')+bad[bad.length-1]+'.';er.hidden=false;return;}
+  er.hidden=true;$('make').disabled=true;$('make').textContent='Making the form';
+  try{
+    var bytes=await build(),name='Medical request form '+v('policy').replace(/\s/g,'').slice(-4)+'.pdf';
+    if(url)URL.revokeObjectURL(url);file=new File([bytes],name,{type:'application/pdf'});url=URL.createObjectURL(file);
+    $('open').href=url;$('save').href=url;$('save').download=name;
+    $('share').hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));
+    var s=$('sum');s.textContent='';
+    [['Client',[v('first'),v('mid'),v('sur')].filter(String).join(' ')],['Policy',v('policy')],['Date of birth',v('dob')],['Reason',text(picked('reason')[0])],['Tests',picked('test').map(function(t){return text(t)==='Other'?v('testother'):text(t);}).join('; ')],['Doctor or lab',v('doctor')||'To be written in by hand']].forEach(function(p){
+      var a=document.createElement('dt'),b=document.createElement('dd');a.textContent=p[0];b.textContent=p[1];s.appendChild(a);s.appendChild(b);});
+    try{localStorage.setItem(KEY,JSON.stringify({name:v('agent'),no:v('agentno').toUpperCase()}));}catch(x){}
+    $('f').hidden=true;$('done').hidden=false;$('done').focus();window.scrollTo(0,Math.max(0,$('done').offsetTop-20));
+  }catch(x){er.textContent='The form could not be made just now. Please check your connection and tap Make the form again.';er.hidden=false;}
+  $('make').disabled=false;$('make').textContent='Make the form';});
+$('share').addEventListener('click',function(){navigator.share({files:[file]}).catch(function(){});});
+$('f').addEventListener('input',function(e){$('err').hidden=true;var b=e.target.closest('.bad');if(b)b.classList.remove('bad');});
+$('edit').addEventListener('click',function(){$('done').hidden=true;$('f').hidden=false;window.scrollTo(0,0);});
+$('clear').addEventListener('click',function(){var a=$('agent').value,n=$('agentno').value;$('f').reset();$('agent').value=a;$('agentno').value=n;toggles();if(url){URL.revokeObjectURL(url);url=null;file=null;}$('sum').textContent='';$('done').hidden=true;$('f').hidden=false;window.scrollTo(0,0);});
+})();
+</script>
+<!-- rrb-views -->
+<script>
+(function(){var u='https://script.google.com/macros/s/AKfycbzL03on4sbwsbXd26RvV3cR_OxzGxf2058IJhMiQsMTA74bslyS_HXsmhCEeiSoho4F/exec';if(u.indexOf('http')!==0)return;try{
+(new Image()).src=u+'?p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent((document.referrer||'').slice(0,200))+'&z='+Date.now();
+}catch(e){}})();
+</script>
+</body>
+</html>
