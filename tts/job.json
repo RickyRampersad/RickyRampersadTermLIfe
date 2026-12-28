@@ -3,9 +3,11 @@
  "rate": "+0%",
  "check": true,
  "films": {
-  "advdeskwhy2": [
-   "So why our branch?",
-   "And we still start with one question. Who counts on you?"
+  "advdeskwhy3": [
+   "So why our branch?"
   ]
+ },
+ "rates": {
+  "advdeskwhy3": "-14%"
  }
 }
