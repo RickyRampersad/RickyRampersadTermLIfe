@@ -1,7 +1,27 @@
 {
- "tts/out/advdeskwhy3/01.mp3": [
+ "tts/out/advdesk13/01.mp3": [
   "en",
-  0.927,
-  "So wire branch."
+  0.998,
+  "FactFind is now on Whatsapp as well as on FactFind 360 and on both one rule is new."
+ ],
+ "tts/out/advdesk13/02.mp3": [
+  "en",
+  0.995,
+  "A client may choose product advice only, and we respect that."
+ ],
+ "tts/out/advdesk13/03.mp3": [
+  "en",
+  1.0,
+  "But all six pages must still be completed before the client signs. Only the money figures on pages 3 and 4 can be left out. That keeps every case in line with market conduct."
+ ],
+ "tts/out/advdesk13/04.mp3": [
+  "en",
+  0.999,
+  "So, encourage every client to do the full-fac find the way a proper advisor does."
+ ],
+ "tts/out/advdesk13/05.mp3": [
+  "en",
+  0.994,
+  "It is the only way to do a proper needs analysis."
  ]
 }
