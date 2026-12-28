@@ -3,29 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>A Christmas gift to our agents: the Insurance Advisor Desk</title>
-<meta name="description" content="An early look at the Insurance Advisor Desk, coming soon on WhatsApp. Two short teasers for the branch's agents.">
+<title>The Insurance Advisor Desk: watch the full film</title>
+<meta name="description" content="The Insurance Advisor Desk is joining HELP 868 on WhatsApp. Watch the full film, with sound on.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://rickyrampersadbranch.com/advisordesk/">
 <meta name="theme-color" content="#faf9f2">
-<meta property="og:type" content="video.other">
+<meta property="og:type" content="website">
 <meta property="og:site_name" content="Ricky Rampersad Branch">
-<meta property="og:title" content="A Christmas gift to our agents: the Insurance Advisor Desk">
-<meta property="og:description" content="An early look, from Ricky to you. Coming soon on WhatsApp. Two short teasers, sound on.">
+<meta property="og:title" content="The Insurance Advisor Desk: watch the full film">
+<meta property="og:description" content="The Insurance Advisor Desk is joining HELP 868 on WhatsApp. Watch the full film, with sound on.">
 <meta property="og:url" content="https://rickyrampersadbranch.com/advisordesk/">
-<meta property="og:image" content="https://rickyrampersadbranch.com/advisordesk/card.jpg">
+<meta property="og:image" content="https://rickyrampersadbranch.com/advisordesk/full-film-card.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The Insurance Advisor Desk. Ricky's Christmas gift to our agents.">
-<meta property="og:video" content="https://rickyrampersadbranch.com/advisordesk/teaser-1.mp4">
-<meta property="og:video:secure_url" content="https://rickyrampersadbranch.com/advisordesk/teaser-1.mp4">
-<meta property="og:video:type" content="video/mp4">
-<meta property="og:video:width" content="720">
-<meta property="og:video:height" content="1280">
+<meta property="og:image:alt" content="The Insurance Advisor Desk, joining HELP 868 on WhatsApp.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="A Christmas gift to our agents: the Insurance Advisor Desk">
-<meta name="twitter:description" content="An early look, from Ricky to you. Coming soon on WhatsApp.">
-<meta name="twitter:image" content="https://rickyrampersadbranch.com/advisordesk/card.jpg">
+<meta name="twitter:title" content="The Insurance Advisor Desk: watch the full film">
+<meta name="twitter:description" content="The Insurance Advisor Desk is joining HELP 868 on WhatsApp. Watch the full film, with sound on.">
+<meta name="twitter:image" content="https://rickyrampersadbranch.com/advisordesk/full-film-card.jpg">
 <link rel="icon" href="/site-icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,10 +56,10 @@ main{display:grid;gap:28px;padding:32px 0 48px}
 h1{font:700 clamp(2rem,6vw,3.1rem)/1.06 var(--display);letter-spacing:-.02em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
 .lede{margin:0;font-size:1.0625rem;max-width:34rem}
 .sig{font:700 1.125rem/1.4 var(--display);color:var(--ink);margin:16px 0 0}
-.vwrap{--dp-accent:#0b6b52;position:relative;width:min(100%,380px);aspect-ratio:9/16;margin:0 auto;border-radius:22px;overflow:hidden;background:#04160f;box-shadow:0 24px 56px hsl(32deg 20% 42% / .28)}
+.vwrap{--dp-accent:#0b6b52;position:relative;width:min(100%,500px,calc((100svh - 40px)*.5625));aspect-ratio:9/16;margin:0 auto;border-radius:22px;overflow:hidden;background:#04160f;box-shadow:0 24px 56px hsl(32deg 20% 42% / .28)}
 .vwrap video{width:100%;height:100%;display:block;object-fit:contain;background:#04160f}
-.vcover{position:absolute;inset:0;width:100%;border:0;padding:0;background:center/cover url(poster.jpg);display:grid;place-items:end center;cursor:pointer;z-index:4;font:inherit}
-.vcover .pl{display:flex;align-items:center;gap:10px;margin-bottom:11%;background:#fff;color:var(--wa);border-radius:999px;padding:0 24px;min-height:54px;font:700 1.0625rem/1 var(--text);box-shadow:0 10px 30px rgba(4,22,15,.35)}
+.vcover{position:absolute;inset:0;width:100%;border:0;padding:0;background:center/cover url(full-film-poster.jpg);display:grid;place-items:end center;cursor:pointer;z-index:4;font:inherit}
+.vcover .pl{display:flex;align-items:center;gap:10px;margin-bottom:5%;background:#fff;color:var(--wa);border-radius:999px;padding:0 24px;min-height:54px;font:700 1.0625rem/1 var(--text);box-shadow:0 10px 30px rgba(4,22,15,.35)}
 .how h2{font:700 1.5rem/1.2 var(--display);color:var(--ink);margin:0 0 6px}
 .how p{margin:0;font-size:1.0625rem;max-width:34rem}
 .vcover:focus-visible .pl{outline:3px solid var(--action);outline-offset:3px}
@@ -74,49 +69,54 @@ footer b{color:var(--ink)}
   main{grid-template-columns:minmax(0,1fr) 380px;column-gap:72px;grid-template-areas:"head film" "how film";grid-template-rows:auto 1fr;padding:56px 0 72px}
   .head{grid-area:head} .film{grid-area:film} .how{grid-area:how}
 }
-.film{display:grid;gap:32px}
-.tz{margin:0}
-.tz figcaption{margin:14px auto 0;max-width:380px;font-size:1.0625rem;text-align:center}
-.tz b{color:var(--ink)}
-@media (min-width:820px){main{grid-template-columns:1fr;grid-template-areas:"head" "film" "how";grid-template-rows:none}.film{grid-template-columns:repeat(2,minmax(0,340px));gap:48px;justify-content:start}.head{max-width:44rem}}
+.nt{margin-top:14px!important;color:var(--muted)}
+.vwrap .dp-chap{color:#9CF5CC;font-size:13px;letter-spacing:0;text-transform:none;font-weight:600;min-height:16px;line-height:1.25}
+.vwrap .dp-time{letter-spacing:0;font-size:12.5px} .vwrap .dp-bar,.vwrap .dp-time{font-family:var(--text)}
+.vwrap .dp-dots i{width:6px;height:6px;margin-left:-3px;top:8px} .vwrap .dp-dots i.now{box-shadow:0 0 0 4px rgba(47,197,127,.35)}
+.vwrap .dp-full{display:grid!important}
+@media (min-width:820px){
+  .wrap{max-width:1160px}
+  main{grid-template-columns:minmax(0,1fr) auto;padding:32px 0 56px}
+  .vwrap{width:min(500px,max(380px,calc((100svh - 130px)*.5625)))}
+}
 </style>
 <noscript><style>.vcover{display:none}</style></noscript>
 </head>
 <body>
 <div class="wrap">
-<header class="top"><img src="/site-mark.svg" alt="" width="40" height="40"><div><b>Ricky Rampersad Branch</b><span>An early look, coming soon</span></div></header>
+<header class="top"><img src="/site-mark.svg" alt="" width="40" height="40"><div><b>Ricky Rampersad Branch</b><span>The Insurance Advisor Desk</span></div></header>
 <main>
   <div class="head">
-    <h1>My Christmas gift to you</h1>
-    <p class="lede">You work hard for every family you serve, so this one is for you: the Insurance Advisor Desk, coming soon on WhatsApp. It takes a client from fact find to policy delivery to the yearly review, with built-in intelligence at every step.</p>
+    <h1>The full film is here</h1>
+    <p class="lede">The Insurance Advisor Desk is joining HELP 868. The fact find you know on factfind360 is coming to WhatsApp too, with built-in intelligence at every step. It is not a replacement. It is an enhancement, and the choice is yours.</p>
     <p class="sig">Ricky</p>
   </div>
   <div class="film">
-    <figure class="tz">
-      <div class="vwrap">
-        <video controls playsinline preload="metadata" poster="teaser-1.jpg" aria-label="Teaser 1: what if a fact find could think?"><source src="teaser-1.mp4" type="video/mp4"></video>
-        <button class="vcover" style="background-image:url(teaser-1.jpg)" type="button" aria-label="Play teaser 1"><span class="pl"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Play teaser 1</span></button>
-      </div>
-      <figcaption><b>For you.</b> What if a fact find could think?</figcaption>
-    </figure>
-    <figure class="tz">
-      <div class="vwrap">
-        <video controls playsinline preload="metadata" poster="teaser-2.jpg" aria-label="Teaser 2: your family counts on you"><source src="teaser-2.mp4" type="video/mp4"></video>
-        <button class="vcover" style="background-image:url(teaser-2.jpg)" type="button" aria-label="Play teaser 2"><span class="pl"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Play teaser 2</span></button>
-      </div>
-      <figcaption><b>For the families you serve.</b> Your family counts on you.</figcaption>
-    </figure>
+    <div class="vwrap">
+      <video controls playsinline preload="none" aria-label="The Insurance Advisor Desk, the full film" data-scenes="31.63,21.03,14.47,5.73,12.93,26.47,9.43,19.77,10.87,35.00,13.93,22.13,23.00,36.23,12.47,7.27,13.93,32.63,14.47,15.53" data-chapters="The big announcement|HELP 868 and its team of desks|Every module|Meet Jordan and Rajiv|Questions on WhatsApp, answers on the form|The calculations and the needs|Your sales coach|Guardian's form, typed|The finished PDF|Coming next: the client approves|Coming next: the manager|DocuSign and the audit trail|The Central Bank guideline|Product advice only: all six pages|Coming next: already our client|Kept in factfind360|Coming next: policy delivery|Coming next: the yearly review, by age|The full circle|A step ahead"></video>
+      <button class="vcover" type="button" aria-label="Play the full film"><span class="pl"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Watch the full film</span></button>
+    </div>
   </div>
   <section class="how">
     <h2>What happens next</h2>
-    <p>The full film comes to this same page. The desk opens soon, and you'll hear from me when it does. Until then, keep using factfind360 as you do now. It isn't changing. The desk is an addition, and the choice is yours.</p>
+    <p>The desk opens soon, and you'll hear from me when it does. Until then, keep using factfind360 as you do now. It isn't changing.</p>
+    <p class="nt">Steps marked "Coming next" in the film follow after the desk opens. Until they do, carry on with client approval, your manager's check and DocuSign the way you do today.</p>
   </section>
 </main>
 <footer><b>Ricky Rampersad Branch</b><br>For the branch's agents. The names and figures in the film are made up, and figures are illustrations, not guarantees.</footer>
 </div>
+<script src="/orphan-video/player.js"></script>
+<script src="hls.light.min.js"></script>
 <script>
-(function(){var vs=[].slice.call(document.querySelectorAll('.vwrap'));vs.forEach(function(w){var v=w.querySelector('video'),b=w.querySelector('.vcover');function off(){b.style.display='none'}
-b.addEventListener('click',function(){off();v.muted=false;v.play();v.focus()});v.addEventListener('play',function(){off();vs.forEach(function(o){var x=o.querySelector('video');if(x!==v)x.pause()})})})})();
+// the film comes in 4 second pieces, so it starts quickly on a phone
+(function(){
+  var v=document.querySelector('.vwrap video'),u='full-film/film.m3u8';
+  if(window.Hls&&Hls.isSupported()){
+    var h=new Hls({maxBufferLength:30,enableWorker:false,startLevel:-1,abrEwmaDefaultEstimate:12e6});
+    h.on(Hls.Events.ERROR,function(e,d){if(!d.fatal)return;if(d.type==='mediaError')h.recoverMediaError();else setTimeout(function(){h.startLoad()},2000)});
+    h.loadSource(u);h.attachMedia(v);
+  }else v.src=u;
+})();
 </script>
 <!-- rrb-views -->
 <script>
