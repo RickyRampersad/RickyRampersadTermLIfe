@@ -1,67 +1,77 @@
 {
- "tts/out/servq3/01.mp3": [
+ "tts/out/servq4/01.mp3": [
   "en",
-  0.993,
-  "Felicia has a new client. Before they meet, she sends one link."
+  0.991,
+  "It's finished, and the intelligence is built in."
  ],
- "tts/out/servq3/02.mp3": [
+ "tts/out/servq4/02.mp3": [
   "en",
-  0.992,
-  "Jane answers 20 easy questions on her own phone."
+  0.997,
+  "Fill it with your client, or send one link and they fill it themselves."
  ],
- "tts/out/servq3/03.mp3": [
-  "en",
-  0.996,
-  "Every answer goes straight on a Guardians form."
- ],
- "tts/out/servq3/04.mp3": [
-  "en",
-  0.996,
-  "But three answers tell Felicia something more."
- ],
- "tts/out/servq3/05.mp3": [
+ "tts/out/servq4/03.mp3": [
   "en",
   0.998,
-  "Jane's beneficiary doesn't know where her policies are."
+  "Watch this. Felicia has a new client. She sends the link and Jane taps through 20 questions."
  ],
- "tts/out/servq3/06.mp3": [
+ "tts/out/servq4/04.mp3": [
   "en",
-  0.977,
+  0.998,
+  "Every answer lands on Guardians form. The details are already there."
+ ],
+ "tts/out/servq4/05.mp3": [
+  "en",
+  0.993,
+  "Then, the intelligence goes to work."
+ ],
+ "tts/out/servq4/06.mp3": [
+  "en",
+  0.998,
+  "Her beneficiary doesn't know where the policies are."
+ ],
+ "tts/out/servq4/07.mp3": [
+  "en",
+  0.975,
   "She has no will."
  ],
- "tts/out/servq3/07.mp3": [
+ "tts/out/servq4/08.mp3": [
   "en",
-  0.992,
-  "And if she couldn't work, there is no plan to replace her income."
+  0.994,
+  "and nothing replaces her income if she can't work."
  ],
- "tts/out/servq3/08.mp3": [
+ "tts/out/servq4/09.mp3": [
   "en",
-  0.991,
-  "So with the form, Felicia gets a coaching note."
+  0.997,
+  "Three answers, three conversations, and a coaching note ready for Felicia."
  ],
- "tts/out/servq3/09.mp3": [
-  "en",
-  0.993,
-  "What Jane said, what it means, were to focus and what to ask."
- ],
- "tts/out/servq3/10.mp3": [
-  "en",
-  0.989,
-  "Now she calls, and she already knows how to begin."
- ],
- "tts/out/servq3/11.mp3": [
-  "en",
-  0.998,
-  "If something happened tomorrow, who would your family call first?"
- ],
- "tts/out/servq3/12.mp3": [
-  "en",
-  0.991,
-  "One form, three real conversations, then Felicia prepares an inductu sign and sends it for signature."
- ],
- "tts/out/servq3/13.mp3": [
+ "tts/out/servq4/10.mp3": [
   "en",
   0.995,
-  "The service questionnaire, know your client before you meet."
+  "What it means, we're to focus and what to ask."
+ ],
+ "tts/out/servq4/11.mp3": [
+  "en",
+  0.992,
+  "So Felicia calls and she asks one question."
+ ],
+ "tts/out/servq4/12.mp3": [
+  "en",
+  0.999,
+  "If something happened tomorrow, who would your family call first?"
+ ],
+ "tts/out/servq4/13.mp3": [
+  "en",
+  0.994,
+  "Now, that is a conversation."
+ ],
+ "tts/out/servq4/14.mp3": [
+  "en",
+  0.994,
+  "She checks the form, prepares and doc you sign, and sends it for signature."
+ ],
+ "tts/out/servq4/15.mp3": [
+  "en",
+  0.999,
+  "The service questionnaire, simple for your client and powerful for you."
  ]
 }
