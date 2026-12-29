@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<script>/* A client's own link from their agent (/service/?c=CODE) opens its start page. Everyone else sees this page as before. */
+(function(){var c=new URLSearchParams(location.search).get('c');if(c&&/^[A-Za-z2-9]{6}$/.test(c))location.replace('/service/start/?c='+c.toUpperCase())})();</script>
 <title>Service Questionnaire | Ricky Rampersad Branch</title>
 <meta name="description" content="Your policy service review — confirm your records, tell us how we're doing, and get your free Protection Score. Individual and group plans. Takes about 4 minutes."/>
 <meta name="robots" content="noindex"/>
