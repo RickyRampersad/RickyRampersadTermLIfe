@@ -65,10 +65,6 @@ h1{font:700 clamp(2rem,6vw,3.1rem)/1.06 var(--display);letter-spacing:-.02em;col
 .vcover:focus-visible .pl{outline:3px solid var(--action);outline-offset:3px}
 footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--muted);font-size:.875rem}
 footer b{color:var(--ink)}
-@media (min-width:820px){
-  main{grid-template-columns:minmax(0,1fr) 380px;column-gap:72px;grid-template-areas:"head film" "how film";grid-template-rows:auto 1fr;padding:56px 0 72px}
-  .head{grid-area:head} .film{grid-area:film} .how{grid-area:how}
-}
 .forms{list-style:none;margin:10px 0 28px;padding:0;max-width:34rem;border-top:1px solid var(--line)}
 .forms li{padding:12px 0;border-bottom:1px solid var(--line)}
 .forms b{display:block;color:var(--ink)}
@@ -76,10 +72,26 @@ footer b{color:var(--ink)}
 .vwrap .dp-time{letter-spacing:0;font-size:12.5px} .vwrap .dp-bar,.vwrap .dp-time{font-family:var(--text)}
 .vwrap .dp-dots i{width:6px;height:6px;margin-left:-3px;top:8px} .vwrap .dp-dots i.now{box-shadow:0 0 0 4px rgba(47,197,127,.35)}
 .vwrap .dp-full{display:grid!important}
-@media (min-width:820px){
-  .wrap{max-width:1160px}
-  main{grid-template-columns:minmax(0,1fr) auto;padding:32px 0 56px}
-  .vwrap{width:min(500px,max(380px,calc((100svh - 130px)*.5625)))}
+/* the wide film: tablets and computers. A phone turned sideways gets it too, as tall as its screen allows */
+@media (min-width:700px),(min-width:560px) and (orientation:landscape){
+  .vwrap{width:min(100%,calc((100svh - 24px)*1.7778));aspect-ratio:16/9;border-radius:16px}
+  .vcover{background-image:url(film-poster-wide.jpg);place-items:end}
+  .vcover .pl{margin:0 5% 5% 0}
+}
+@media (min-width:700px){
+  .wrap{max-width:1360px;padding:0 32px}
+  .top{padding:14px 0}
+  main{display:block;padding:24px 0 64px}
+  h1{font-size:clamp(2rem,3.4vw,2.75rem);margin:0 0 8px}
+  .head{margin-bottom:20px} .lede{max-width:56rem}
+  .how{margin-top:32px}
+}
+@media (min-width:700px) and (min-height:561px){
+  .vwrap{width:min(100%,max(640px,calc((100svh - 96px)*1.7778)))}
+}
+@media (min-width:1000px){
+  .head{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:48px;align-items:center}
+  .head h1{margin:0} .how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:48px;align-items:start} .how .a,.how .b{min-width:0}
 }
 </style>
 <noscript><style>.vcover{display:none}</style></noscript>
@@ -99,14 +111,18 @@ footer b{color:var(--ink)}
     </div>
   </div>
   <section class="how">
+    <div class="a">
     <h2>What it starts with</h2>
     <ul class="forms">
       <li><b>Service questionnaire</b> Go through it with your client on WhatsApp, or send them a link.</li>
       <li><b>PMAR</b> Three quick questions, and our support team prepares the form for you. Only the doctor completes the medical part.</li>
       <li><b>Medical request form</b> Filled in on your phone, ready to print and sign.</li>
     </ul>
+    </div>
+    <div class="b">
     <h2>What happens next</h2>
     <p>The desk is not open yet. We'll tell you when it is. Until then, please carry on with your forms the way you do today.</p>
+    </div>
   </section>
 </main>
 <footer><b>Ricky Rampersad Branch</b><br>For the branch's agents. The names and details in the film are made up.</footer>
@@ -114,14 +130,22 @@ footer b{color:var(--ink)}
 <script src="/orphan-video/player.js"></script>
 <script src="hls.light.min.js"></script>
 <script>
-// the film comes in 4 second pieces, so it starts quickly on a phone
+// the film comes in 4 second pieces, so it starts quickly; wide on tablets and computers, upright on phones
 (function(){
-  var v=document.querySelector('.vwrap video'),u='film/film.m3u8';
-  if(window.Hls&&Hls.isSupported()){
-    var h=new Hls({maxBufferLength:30,enableWorker:false,startLevel:-1,abrEwmaDefaultEstimate:12e6});
-    h.on(Hls.Events.ERROR,function(e,d){if(!d.fatal)return;if(d.type==='mediaError')h.recoverMediaError();else setTimeout(function(){h.startLoad()},2000)});
-    h.loadSource(u);h.attachMedia(v);
-  }else v.src=u;
+  var v=document.querySelector('.vwrap video'),wide=matchMedia('(min-width:700px),(min-width:560px) and (orientation:landscape)'),H=null,now='';
+  function load(t,go){
+    var u=(wide.matches?'film-wide':'film')+'/film.m3u8'; if(u===now)return; now=u;
+    function play(){if(go){var p=v.play();if(p&&p.catch)p.catch(function(){})}}
+    if(H){H.destroy();H=null}
+    if(window.Hls&&Hls.isSupported()){
+      var h=H=new Hls({startPosition:t||0,maxBufferLength:30,enableWorker:false,startLevel:-1,abrEwmaDefaultEstimate:12e6});
+      h.on(Hls.Events.ERROR,function(e,d){if(!d.fatal||h!==H)return;if(d.type==='mediaError')h.recoverMediaError();else setTimeout(function(){if(h===H)h.startLoad()},2000)});
+      h.once(Hls.Events.MANIFEST_PARSED,play);
+      h.loadSource(u);h.attachMedia(v);
+    }else{v.src=u;v.addEventListener('loadedmetadata',function(){if(t)v.currentTime=t;play()},{once:true})}
+  }
+  function again(){if(!document.fullscreenElement&&!document.webkitFullscreenElement&&!v.webkitDisplayingFullscreen)load(v.currentTime,!v.paused)}   // turning the screen keeps the same moment
+  load(0,false); if(wide.addEventListener)wide.addEventListener('change',again); document.addEventListener('fullscreenchange',again); document.addEventListener('webkitfullscreenchange',again); v.addEventListener('webkitendfullscreen',again);
 })();
 </script>
 <!-- rrb-views -->
