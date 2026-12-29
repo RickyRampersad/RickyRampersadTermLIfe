@@ -3,21 +3,23 @@
  "rate": "+0%",
  "check": true,
  "films": {
-  "servq3": [
-   "Felicia has a new client. Before they meet, she sends one link.",
-   "Jane answers twenty easy questions, on her own phone.",
-   "Every answer goes straight onto Guardian's form.",
-   "But three answers tell Felicia something more.",
-   "Jane's beneficiary doesn't know where her policies are.",
+  "servq4": [
+   "It's finished. And the intelligence is built in.",
+   "Fill it with your client. Or send one link, and they fill it themselves.",
+   "Watch this. Felicia has a new client. She sends the link, and Jane taps through twenty questions.",
+   "Every answer lands on Guardian's form. The details are already there.",
+   "Then, the intelligence goes to work.",
+   "Her beneficiary doesn't know where the policies are.",
    "She has no Will.",
-   "And if she couldn't work, there is no plan to replace her income.",
-   "So with the form, Felicia gets a coaching note.",
-   "What Jane said, what it means, where to focus, and what to ask.",
-   "Now she calls, and she already knows how to begin.",
+   "And nothing replaces her income, if she can't work.",
+   "Three answers. Three conversations. And a coaching note, ready for Felicia.",
+   "What it means, where to focus, and what to ask.",
+   "So Felicia calls, and she asks one question.",
    "If something happened tomorrow, who would your family call first?",
-   "One form. Three real conversations. Then Felicia prepares it in DocuSign, and sends it for signature.",
-   "The service questionnaire. Know your client, before you meet."
+   "Now that is a conversation.",
+   "She checks the form, prepares it in DocuSign, and sends it for signature.",
+   "The service questionnaire. Simple for your client, and powerful for you.",
+   "Know your client, before you meet."
   ]
- },
- "try": 2
+ }
 }
