@@ -3,21 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Service Desk, Ricky Rampersad Branch</title>
-<meta name="description" content="The forms your cases need, on HELP 868. A soft launch for the branch's agents.">
+<title>Our Service Desk: watch the film</title>
+<meta name="description" content="Our Service Desk is opening soon on HELP 868. Watch the film, with sound on.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://rickyrampersadbranch.com/servicedesk/">
 <meta name="theme-color" content="#faf9f2">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ricky Rampersad Branch">
-<meta property="og:title" content="Service Desk, Ricky Rampersad Branch">
-<meta property="og:description" content="The forms your cases need, on HELP 868. A soft launch for the branch's agents.">
+<meta property="og:title" content="Our Service Desk: watch the film">
+<meta property="og:description" content="Our Service Desk is opening soon on HELP 868. Watch the film, with sound on.">
 <meta property="og:url" content="https://rickyrampersadbranch.com/servicedesk/">
 <meta property="og:image" content="https://rickyrampersadbranch.com/servicedesk/card.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Service Desk, Ricky Rampersad Branch">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Our Service Desk: watch the film">
+<meta name="twitter:description" content="Our Service Desk is opening soon on HELP 868. Watch the film, with sound on.">
+<meta name="twitter:image" content="https://rickyrampersadbranch.com/servicedesk/card.jpg">
 <link rel="icon" href="/site-icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,84 +37,93 @@
 @font-face{font-family:'Inter Tight Fallback R';font-weight:100 500;src:local('Roboto');size-adjust:96.66%;ascent-override:100.22%;descent-override:24.95%;line-gap-override:0.00%}
 @font-face{font-family:'Inter Tight Fallback R';font-weight:600 900;src:local('Roboto');size-adjust:101.60%;ascent-override:95.35%;descent-override:23.74%;line-gap-override:0.00%}
 
+/* For the branch's agents: one film and how to open it. Light, on the
+   homepage's own tokens (CLAUDE.md, "The homepage look"). */
 :root{
-  --ground:#faf9f2; --card:#fff; --ink:#0d3f5e; --body:#2b3b47; --muted:#5b6670; --action:#00728d; --line:#e4e0d4; --line-strong:#7d8890; --wa:#0b6b52; --tint:#e8f3f4;
+  --ground:#faf9f2; --card:#fff; --ink:#0d3f5e; --body:#2b3b47; --muted:#5b6670; --action:#00728d; --line:#e4e0d4; --wa:#0b6b52;
   --text:'Inter','Inter Fallback','Inter Fallback R',system-ui,-apple-system,'Segoe UI',sans-serif;
   --display:'Inter Tight','Inter Tight Fallback','Inter Tight Fallback R','Inter',system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--ground);color:var(--body);font:1rem/1.6 var(--text);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
 .top{display:flex;align-items:center;gap:12px;padding:20px 0;border-bottom:1px solid var(--line)}
 .top img{width:40px;height:40px;display:block;flex:none}
 .top b{display:block;font:700 1.0625rem/1.2 var(--display);color:var(--ink)}
 .top span{display:block;font-size:.875rem;color:var(--muted);line-height:1.35}
+main{display:grid;gap:28px;padding:32px 0 48px}
 h1{font:700 clamp(2rem,6vw,3.1rem)/1.06 var(--display);letter-spacing:-.02em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
-h2{font:700 1.375rem/1.2 var(--display);color:var(--ink);margin:0 0 6px}
-.lede{margin:0;font-size:1.0625rem;max-width:38rem}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 24px;border-radius:12px;border:0;background:var(--action);color:#fff;font:700 1.0625rem/1.2 var(--text);text-align:center;text-decoration:none;cursor:pointer}
-.btn.wa{background:var(--wa)}
-.btn.line{background:#fff;color:var(--action);border:1.5px solid var(--action)}
-.btn:focus-visible,a:focus-visible,input:focus-visible,.chip input:focus-visible+span{outline:3px solid var(--action);outline-offset:3px}
-a{color:var(--action)}
+.lede{margin:0;font-size:1.0625rem;max-width:34rem}
+.sig{font:700 1.125rem/1.4 var(--display);color:var(--ink);margin:16px 0 0}
+.vwrap{--dp-accent:#0b6b52;position:relative;width:min(100%,500px,calc((100svh - 40px)*.5625));aspect-ratio:9/16;margin:0 auto;border-radius:22px;overflow:hidden;background:#04160f;box-shadow:0 24px 56px hsl(32deg 20% 42% / .28)}
+.vwrap video{width:100%;height:100%;display:block;object-fit:contain;background:#04160f}
+.vcover{position:absolute;inset:0;width:100%;border:0;padding:0;background:center/cover url(film-poster.jpg);display:grid;place-items:end center;cursor:pointer;z-index:4;font:inherit}
+.vcover .pl{display:flex;align-items:center;gap:10px;margin-bottom:5%;background:#fff;color:var(--wa);border-radius:999px;padding:0 24px;min-height:54px;font:700 1.0625rem/1 var(--text);box-shadow:0 10px 30px rgba(4,22,15,.35)}
+.how h2{font:700 1.5rem/1.2 var(--display);color:var(--ink);margin:0 0 6px}
+.how p{margin:0;font-size:1.0625rem;max-width:34rem}
+.vcover:focus-visible .pl{outline:3px solid var(--action);outline-offset:3px}
 footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--muted);font-size:.875rem}
 footer b{color:var(--ink)}
-[hidden]{display:none!important}
-
-.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
-.head{padding:36px 0 28px}
-.head .btn{margin-top:22px}
-.head small{display:block;margin-top:10px;color:var(--muted);font-size:.9375rem}
-.grid{display:grid;gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
-.card p{margin:0}
-.card .btn{margin-top:16px;min-height:48px;font-size:1rem;padding:0 18px}
-.k{display:block;font-size:.875rem;font-weight:600;color:var(--action);margin-bottom:6px}
-.note{margin:28px 0 44px;display:grid;gap:18px}
-.note p{margin:0;max-width:44rem}
-.vwrap{position:relative;width:min(100%,340px);aspect-ratio:9/16;margin:0 auto 32px;border-radius:22px;overflow:hidden;background:#04160f}
-.vwrap video{width:100%;height:100%;display:block;object-fit:contain}
-@media (min-width:820px){.grid{grid-template-columns:repeat(3,1fr)}.head{padding:56px 0 36px}.note{grid-template-columns:1fr 1fr}}
+@media (min-width:820px){
+  main{grid-template-columns:minmax(0,1fr) 380px;column-gap:72px;grid-template-areas:"head film" "how film";grid-template-rows:auto 1fr;padding:56px 0 72px}
+  .head{grid-area:head} .film{grid-area:film} .how{grid-area:how}
+}
+.forms{list-style:none;margin:10px 0 28px;padding:0;max-width:34rem;border-top:1px solid var(--line)}
+.forms li{padding:12px 0;border-bottom:1px solid var(--line)}
+.forms b{display:block;color:var(--ink)}
+.vwrap .dp-chap{color:#9CF5CC;font-size:13px;letter-spacing:0;text-transform:none;font-weight:600;min-height:16px;line-height:1.25}
+.vwrap .dp-time{letter-spacing:0;font-size:12.5px} .vwrap .dp-bar,.vwrap .dp-time{font-family:var(--text)}
+.vwrap .dp-dots i{width:6px;height:6px;margin-left:-3px;top:8px} .vwrap .dp-dots i.now{box-shadow:0 0 0 4px rgba(47,197,127,.35)}
+.vwrap .dp-full{display:grid!important}
+@media (min-width:820px){
+  .wrap{max-width:1160px}
+  main{grid-template-columns:minmax(0,1fr) auto;padding:32px 0 56px}
+  .vwrap{width:min(500px,max(380px,calc((100svh - 130px)*.5625)))}
+}
 </style>
+<noscript><style>.vcover{display:none}</style></noscript>
 </head>
 <body>
 <div class="wrap">
-<header class="top"><img src="/site-mark.svg" alt="" width="40" height="40"><div><b>Ricky Rampersad Branch</b><span>HELP 868</span></div></header>
+<header class="top"><img src="/site-mark.svg" alt="" width="40" height="40"><div><b>Ricky Rampersad Branch</b><span>Service Desk</span></div></header>
 <main>
   <div class="head">
     <h1>Our Service Desk</h1>
-    <p class="lede">We are pleased to introduce our Service Desk on HELP 868. It starts with the forms that keep your cases waiting. You are the first to use it, and your feedback will shape it.</p>
-    <a class="btn wa" href="https://wa.me/18684357868?text=Service%20Desk">Open the Service Desk on WhatsApp</a>
-    <small>Use your own number, and send the message as it is: Service Desk.</small>
+    <p class="lede">We are pleased to introduce our Service Desk, opening soon on HELP 868. It starts with the forms that keep your cases waiting, and agents will be the first to use it.</p>
   </div>
-  <!-- FILM: goes here once the Branch Manager approves it.
-  <div class="vwrap"><video controls playsinline preload="metadata" poster="poster.jpg" aria-label="The Service Desk film, with captions"><source src="service-desk.mp4" type="video/mp4"></video></div>
-  -->
-  <section class="grid" aria-label="The three forms">
-    <article class="card">
-      <span class="k">Client review</span>
-      <h2>Service questionnaire</h2>
-      <p>Go through it with your client, or send them the link. They see their answers before they send, and our support team receives the completed form to prepare for signing.</p>
-    </article>
-    <article class="card">
-      <span class="k">Doctor's report</span>
-      <h2>PMAR</h2>
-      <p>Tell the desk the policy number and the doctor's office. Our support team prepares the PMAR and sends it to you in the chat. Only the doctor fills in the medical part.</p>
-    </article>
-    <article class="card">
-      <span class="k">Medicals</span>
-      <h2>Medical request form</h2>
-      <p>Fill in Guardian Life's current form on your phone, by tap, and have the PDF in hand to print and sign.</p>
-      <a class="btn line" href="/servicedesk/medical/">Open the form</a>
-    </article>
-  </section>
-  <section class="note">
-    <div><h2>Tell us how it goes</h2><p>After each form the desk asks how it went. It takes two taps. You can also open the Service Desk at any time and tap Give feedback.</p></div>
-    <div><h2>Private and confidential</h2><p>Please keep client names, ID numbers, bank details and medical answers out of the chat. Clients answer their own questions and sign their own forms.</p></div>
+  <div class="film">
+    <div class="vwrap">
+      <video controls playsinline preload="none" aria-label="The Service Desk film" data-scenes="10.95,6.35,10.0,11.7,11.5,18.7,18.0,5.0,7.8,9.2,12.8" data-chapters="Our Service Desk|One desk, one tap menu|The service questionnaire|Together, or by link|The pain point: the waiting|The PMAR|The medical request form|Other forms will follow|Try it, tell us how it worked|Open around the clock|Coming soon"></video>
+      <button class="vcover" type="button" aria-label="Play the film"><span class="pl"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Watch the film</span></button>
+    </div>
+  </div>
+  <section class="how">
+    <h2>What it starts with</h2>
+    <ul class="forms">
+      <li><b>Service questionnaire</b> Go through it with your client on WhatsApp, or send them a link.</li>
+      <li><b>PMAR</b> Three quick questions, and our support team prepares the form for you. Only the doctor completes the medical part.</li>
+      <li><b>Medical request form</b> Filled in on your phone, ready to print and sign.</li>
+    </ul>
+    <h2>What happens next</h2>
+    <p>The desk is not open yet. We'll tell you when it is. Until then, please carry on with your forms the way you do today.</p>
   </section>
 </main>
-<footer><b>Ricky Rampersad Branch</b><br>For the branch's agents.</footer>
+<footer><b>Ricky Rampersad Branch</b><br>For the branch's agents. The names and details in the film are made up.</footer>
 </div>
+<script src="/orphan-video/player.js"></script>
+<script src="hls.light.min.js"></script>
+<script>
+// the film comes in 4 second pieces, so it starts quickly on a phone
+(function(){
+  var v=document.querySelector('.vwrap video'),u='film/film.m3u8';
+  if(window.Hls&&Hls.isSupported()){
+    var h=new Hls({maxBufferLength:30,enableWorker:false,startLevel:-1,abrEwmaDefaultEstimate:12e6});
+    h.on(Hls.Events.ERROR,function(e,d){if(!d.fatal)return;if(d.type==='mediaError')h.recoverMediaError();else setTimeout(function(){h.startLoad()},2000)});
+    h.loadSource(u);h.attachMedia(v);
+  }else v.src=u;
+})();
+</script>
 <!-- rrb-views -->
 <script>
 (function(){var u='https://script.google.com/macros/s/AKfycbzL03on4sbwsbXd26RvV3cR_OxzGxf2058IJhMiQsMTA74bslyS_HXsmhCEeiSoho4F/exec';if(u.indexOf('http')!==0)return;try{
