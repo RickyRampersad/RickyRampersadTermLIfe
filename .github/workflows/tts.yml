@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   voice:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: pip install edge-tts; pip show edge-tts | head -2
