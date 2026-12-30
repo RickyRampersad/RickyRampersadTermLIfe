@@ -24,7 +24,7 @@ const others = [
   Object.assign(fixture(), { key: 'FH FHO 3333|2027-01', policy: 'FH FHO 3333', line: 'home', lineLabel: 'Home', client: 'Home Client' })
 ];
 const ALLT = 'rrb_renewal_first,rrb_renewal_week,rrb_renewal_endstoday,rrb_renewal_lapsed,rrb_payment_received,rrb_certificate_ready';
-const w = createWorld({ today: '2026-12-23', fixtures: [fixture()].concat(others), props: { GIR_WA_NEW: ALLT, GIR_WA_XSELL: 'on', GIR_BANK_DETAILS: 'Test Bank, account 000-000' },
+const w = createWorld({ today: '2026-12-23', fixtures: [fixture()].concat(others), props: { GIR_WA_NEW: ALLT, GIR_WA_XSELL: 'on', GIR_BANK_DETAILS: 'Test Bank, account 000-000', GIR_WA_FIRST_AT: '12' },   // this timeline keeps the 25 Dec days; 14 is checked in section 9
   soql: q => /FROM Account/.test(q) ? [{ OwnerId: '005A', Owner: { Name: 'Jordan Agent', Email: 'jordan@branch.test', IsActive: true } }] : [] });
 const W0 = w; const C = w.ctx, KEY = fixture().key, SIG = C.girRateSig_(KEY), PH = '+18685550000';
 const wa = b => C.girWa_(Object.assign({ key: KEY, sig: SIG, phone: PH }, b));
@@ -79,7 +79,10 @@ check('early answer kept on the renewal for the letter', /Sold 2009 Honda Fit/.t
 C.girSave_(KEY, { Stage: 'sent', 'Sent at': '2026-12-23', Test: 'Y' });
 tick('2026-12-24'); check('day -11: nothing (the first notice went yesterday)', tpl(w).length === 0, tpl(w));
 tick('2026-12-25'); check('day -10: nothing', tpl(w).length === 0, tpl(w));
-tick('2026-12-28'); check('day -7: rrb_renewal_week, states the law once', tpl(w).join() === 'rrb_renewal_week' && /law gives no grace period/.test(C.GIR_WA_TPL.rrb_renewal_week.body), tpl(w));
+tick('2026-12-28'); check('day -7: rrb_renewal_week waits while the $10,000 fine is open (GIR_FINE_LINE off)', tpl(w).length === 0, tpl(w));
+w.props.GIR_FINE_LINE = 'on';
+tick('2026-12-28'); check('day -7, GIR_FINE_LINE on: rrb_renewal_week, three variables as submitted', tpl(w).join() === 'rrb_renewal_week' && w.sent.filter(s => s.body && s.body.message && s.body.message.template && s.body.message.template.name === 'rrb_renewal_week')[0].body.message.template.components[0].parameters.length === 3, tpl(w));
+delete w.props.GIR_FINE_LINE;
 tick('2026-12-29'); check('day -6: nothing (day 7 goes once)', tpl(w).length === 0, tpl(w));
 tick('2026-12-30'); check('day -5: the desk\'s own reminder (unchanged)', tpl(w).join() === 'rrb_renewal_reminder', tpl(w));
 tick('2026-12-31'); check('day -4: nothing', tpl(w).length === 0, tpl(w));
@@ -88,9 +91,9 @@ tick('2027-01-03'); check('day -1: nothing (the 1-day reminder is gone)', tpl(w)
 tick('2027-01-04'); check('renewal day, unanswered: rrb_renewal_endstoday with the law', tpl(w).join() === 'rrb_renewal_endstoday' && /offence under the Motor Vehicles Insurance/.test(C.GIR_WA_TPL.rrb_renewal_endstoday.body), tpl(w));
 tick('2027-01-05'); check('day +1: rrb_renewal_lapsed', tpl(w).join() === 'rrb_renewal_lapsed', tpl(w));
 tick('2027-01-06'); check('day +2: nothing more', tpl(w).length === 0, tpl(w));
-check('no 30, 14, 3 or 1-day step left in the code', !('rrb_renewal_due' in C.GIR_WA_TPL) && JSON.stringify(C.GIR_WA.REMIND_WIN) === '{"7":5}' && C.GIR_WA.FIRST_AT === 12 && C.GIR.REMIND_AT === 5, { win: C.GIR_WA.REMIND_WIN, first: C.GIR_WA.FIRST_AT });
+check('no 30, 14, 3 or 1-day step left in the code', !('rrb_renewal_due' in C.GIR_WA_TPL) && JSON.stringify(C.GIR_WA.REMIND_WIN) === '{"7":5}' && C.GIR_WA.FIRST_AT === 14 && C.GIR_SET.GIR_WA_FIRST_AT === '14' && C.GIR.REMIND_AT === 5, { win: C.GIR_WA.REMIND_WIN, first: C.GIR_WA.FIRST_AT });
 const fines = Object.keys(C.GIR_WA_TPL).filter(n => /7,?500|10,?000|prison|jail|fined|ban/i.test(C.GIR_WA_TPL[n].body));
-check('no template mentions fine amounts, prison, a ban or "fined"', fines.length === 0, fines);
+check('only rrb_renewal_week (as submitted) names a fine, and it waits for GIR_FINE_LINE', fines.join() === 'rrb_renewal_week' && C.GIR_SET.GIR_FINE_LINE === 'off', fines);
 const allNew = ['rrb_renewal_first', 'rrb_renewal_week', 'rrb_renewal_endstoday', 'rrb_renewal_lapsed', 'rrb_payment_received', 'rrb_certificate_ready'];
 check('every new template names the underwriter', allNew.every(n => /Guardian General Insurance Limited/.test(C.GIR_WA_TPL[n].body)));
 check('every reminder template offers STOP and COMPLAINT', ['rrb_renewal_first', 'rrb_renewal_week', 'rrb_renewal_endstoday', 'rrb_renewal_lapsed'].every(n => /STOP/.test(C.GIR_WA_TPL[n].footer) && /COMPLAINT/.test(C.GIR_WA_TPL[n].footer)));
@@ -310,6 +313,389 @@ check('after STOP, the day -5 reminder goes by e-mail, not WhatsApp', tpl(w).len
   check('Pick another amount: TT$1,500 to TT$10,000, or Not this year', q0().replies.join() === 'TT$1,500,TT$3,500,TT$5,000,TT$7,500,TT$10,000,Not this year', q0().replies);
   w.clear(); r = ask('windscreen', { n: '2', ack: 'amount 1500' });
   check('a picked amount is priced at that amount', /Wants windscreen cover of TT\$1,500 for 2009 Honda Fit/.test(r.note) && r.ask === 'assistq' && /The second is roadside assistance/.test(q0().title) && !/free/.test(q0().title), { n: r.note, a: r.ask });
+}
+
+/* ══ 13 to 22: THE 30 DECEMBER 2026 BUILD, switched off (made-up client, made-up policies; nothing leaves this machine) ══ */
+const mk = (o) => {
+  const W2 = createWorld(Object.assign({ today: '2026-12-21', fixtures: [fixture()], props: { GIR_WA_NEW: ALLT + ',rrb_renewal_late,rrb_certificate_incar,rrb_certificate_incar_car,rrb_motor_renewal_review' } }, o || {}));
+  Object.assign(W2.props, (o && o.more) || {});
+  const C2 = W2.ctx, S2 = C2.girRateSig_(KEY);
+  const a = (q, more) => C2.girWa_(Object.assign({ key: KEY, sig: S2, phone: PH, act: 'ask', ask: q }, more || {}));
+  const first = () => { C2.girWaFirstRun_('2026-12-21', new Date()); W2.props.GIR_FIRST_LAST = ''; a('consent', { ack: 'yes' }); W2.clear(); };
+  const rem = () => JSON.parse(W2.row(KEY).Reminders || '{}');
+  const setRem = f => { const x = rem(); f(x); C2.girSave_(KEY, { Reminders: JSON.stringify(x) }); };
+  const clr = () => { Object.keys(W2.cache).forEach(k => delete W2.cache[k]); W2.clear(); };
+  return { W2, C2, a, first, rem, setRem, clr, q: () => (qr(W2)[0] || { title: '', replies: [] }), t: () => tpl(W2), x: () => texts(W2) };
+};
+
+/* 13. every new switch is off, and the new defaults are the 30 Dec timing */
+{
+  const { W2, C2, a, first, q, t } = mk();
+  const S = C2.GIR_SET;
+  check('switches off by default: new look, average, lost client, CRMS, Pawan, payment first, online confirmation, week fine', S.GIR_WA_LOOK === 'v1' && S.GIR_WA_AVERAGE === 'off' && S.GIR_WA_LOST === 'off' && S.GIR_CRMS_AUTO === 'off' && S.GIR_CRMS_READ === 'off' && S.GIR_PAWAN === 'off' && S.GIR_PAWAN_COUNTS === 'off' && S.GIR_PAY_FIRST === 'off' && S.GIR_PAY_CONFIRM === 'off' && S.GIR_FINE_LINE === 'off' && S.GIR_ONLY_POLICIES === '');
+  check('new defaults: first notice 14 days, premium by day 10, late message day 7, follow-up after 2 working days, rating on WhatsApp', C2.girFirstAt_() === 14 && C2.girLetterBy_() === 10 && S.GIR_WA_LATE7 === 'on' && C2.girPayFollowWd_() === 2 && S.GIR_RATE_VIA === 'auto');
+  check('defaults kept for the open questions: 10% lower value, no certificate fields', C2.girSuggestPct_() === 10 && S.GIR_CERT_FIELDS === '' && S.GIR_HOLD_NO_CONSENT === 'on');
+  W2.clear(); check('day -15: no first notice', C2.girWaFirstRun_('2026-12-20', new Date()) === 0 && t().length === 0, t());
+  W2.props.GIR_FIRST_LAST = ''; W2.clear(); const n = C2.girWaFirstRun_('2026-12-21', new Date());
+  check('day -14: first notice, rrb_renewal_first, as submitted in respond.io', n === 1 && t().join() === 'rrb_renewal_first' && /This is our new motor renewal desk at the Ricky Rampersad Branch\./.test(C2.GIR_WA_TPL.rrb_renewal_first.body) && !/\b12\b|\b14\b/.test(C2.GIR_WA_TPL.rrb_renewal_first.body), { n, t: t() });
+  check('the first notice log says 14 days', W2.logs.some(l => /first notice \(14 days\)/.test(l)), W2.logs);
+  check('late pickups still reach day 8 (FIRST_FROM), so day 14 widens the window', C2.GIR_WA.FIRST_FROM === 8);
+  a('consent', { ack: 'yes' }); W2.clear(); a('firstchange');
+  check('new look off: today\'s first question, no progress bar', /Has anything changed since last year/.test(q().title) && !/🚗⬜|of 6/.test(q().title) && q().replies.join() === 'Nothing has changed,Something changed,Speak to my agent', q());
+  const r1 = a('early', { why: 'Nothing has changed.' });
+  check('new look off: no policy review step', /Ask cover/.test(r1.note) && !/review/.test(r1.note), r1.note);
+  check('switch off: no CRMS e-mail at the end of step 2', !W2.mails.some(m => /Quote Request/i.test(m)));
+  check('templates as submitted: rrb_renewal_week has 3 variables and its own buttons; rrb_motor_renewal_review has Review my renewal', (C2.GIR_WA_TPL.rrb_renewal_week.body.match(/\{\{\d\}\}/g) || []).length === 3 && C2.GIR_WA.WEEK.join() === 'Yes, renew it,Something changed,Speak to my agent' && C2.GIR_WA.REVIEW.join() === 'Review my renewal,Speak to my agent');
+  check('rrb_motor_invite (marketing) is not used', !('rrb_motor_invite' in C2.GIR_WA_TPL));
+  const tr = C2.girWa_({ key: KEY, sig: C2.girRateSig_(KEY), phone: PH, act: 'tap', tap: 'Review my renewal' });
+  check('a tap on Review my renewal opens the renewal card', tr.route === 'card', tr);
+}
+
+/* 14. the go-live list: once live, only listed policies are contacted; empty means nobody */
+{
+  const { W2, C2, first, t } = mk();
+  first();
+  const st = W2.row(KEY), r = { key: KEY, policy: 'AP APG 1234', client: 'Test Client', ren: REN };
+  check('test mode: the list does not apply', C2.girAllowed_(st, r) === true);
+  W2.props.GIR_LIVE = 'on';
+  check('live, list empty: nobody is contacted', C2.girAllowed_(st, r) === false);
+  W2.clear(); const s1 = C2.girWaSend_(st, r, 'rrb_renewal_reminder', ['A', 'B']);
+  check('live, not listed: no WhatsApp, logged why', !s1.ok && s1.skipped === 'not on the go-live list' && t().length === 0 && W2.logs.some(l => /GIR_ONLY_POLICIES/.test(l)), s1);
+  const srcG = require('fs').readFileSync(require('path').join(__dirname, '..', 'apps-script', 'GIRenewals.gs'), 'utf8');
+  check('live, not listed: no client e-mail either (girClientNote_ checks the list first)', /function girClientNote_\(st, r, subject, body\) \{\n  if \(!girAllowed_\(st, r\)\)/.test(srcG));
+  W2.props.GIR_ONLY_POLICIES = 'AP APG 9999, ap-apg-1234';
+  check('live, listed (spacing and case do not matter): contacted', C2.girAllowed_(st, r) === true);
+  W2.props.GIR_ONLY_POLICIES = 'all'; check('"all" means everyone', C2.girAllowed_(st, r) === true);
+}
+
+/* 15. a reminder waits for the client's yes to WhatsApp */
+{
+  const { W2, C2, t } = mk();
+  C2.girWaFirstRun_('2026-12-21', new Date());   // no answer to the first notice: no consent
+  const st = W2.row(KEY), r = { key: KEY, policy: 'AP APG 1234', client: 'Test Client', ren: REN };
+  W2.clear(); const s1 = C2.girWaSend_(st, r, 'rrb_renewal_reminder', ['A', 'B']);
+  check('no yes to WhatsApp: the reminder is held', !s1.ok && s1.skipped === 'no consent yet' && t().length === 0, s1);
+  W2.clear(); const s2 = C2.girWaSend_(st, r, 'rrb_renewal_comp', ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']);
+  check('the letter itself is not a reminder: it goes', s2.ok && t().join() === 'rrb_renewal_comp', s2);
+}
+
+/* 16. the new chat (GIR_WA_LOOK = v2): look, review, value, windscreen, Motor Assist, the card */
+{
+  const { W2, C2, a, first, q, t, x, clr, rem } = mk({ more: { GIR_WA_LOOK: 'v2' } });
+  first();
+  a('firstchange');
+  check('new look: progress bar with the vehicle, "1 of 6", the branch\'s assistant, warmer words', /🚗 _Any changes_\n🟧🚗⬜⬜⬜⬜⬜⬜⬜⬜ 1 of 6/.test(q().title) && /I\u2019m the branch\u2019s motor renewal assistant/.test(q().title) && q().replies.join() === '✅ Nothing changed,📝 Something changed,🙋 Speak to my agent', q().title.slice(0, 160));
+  clr(); const who = a('firstchange', { said: 'am I talking to a bot?' });
+  check('asked who it is: it says it is the branch\'s assistant', x().some(s => /motor renewal assistant, an automated helper/.test(s)) && /again/.test(who.note), { x: x(), n: who.note });
+  const e = a('early', { why: 'Nothing has changed.' });
+  check('nothing changed: the optional policy review comes next', /Ask review/.test(e.note), e.note);
+  clr(); a('review');
+  check('policy review: three taps, skip allowed', q().replies.join() === '📘 My key benefits,💰 Why value matters,⏭️ Skip for now' && /you can skip it/.test(q().title));
+  clr(); a('benefits'); check('key benefits (comprehensive): the limits and the excess', /TT\$2 million for one person/.test(q().title) && /excess/.test(q().title));
+  clr(); a('whyvalue');
+  check('why value matters: total loss only; no partial repair example', /If it\u2019s a total loss/.test(q().title) && !/average|repair/i.test(q().title), q().title);
+  W2.props.GIR_WA_AVERAGE = 'on'; clr(); a('whyvalue'); check('average example only with GIR_WA_AVERAGE on', /average/i.test(q().title)); delete W2.props.GIR_WA_AVERAGE;
+  clr(); const c1 = a('cover');
+  check('value step: last year, the 10% lower suggestion, the client chooses', c1.ask === 'valcheck' && /💰 _Your cover_\n🟧🟧🟧🚗/.test(q().title) && /Value: TT\$120,000/.test(q().title) && /we recommend \*TT\$108,000\* this year, 10% lower/.test(q().title) && q().replies.join() === '✅ Use TT$108,000,Keep TT$120,000,✏️ Another value', { t: q().title, r: q().replies });
+  clr(); a('valpick', { n: '1' }); check('another value: a list of amounts and Another amount', q().replies.length >= 3 && q().replies[q().replies.length - 1] === '📝 Another amount' && /more than 20%/.test(q().title), q().replies);
+  clr(); const c2 = a('valcheck', { n: '1', ack: 'use' });
+  check('value kept, then the next vehicle\'s value', c2.ask === 'valcheck' && rem().wa.s2.vals['1'] === 108000 && /Honda Fit/.test(q().title) && /that\u2019s noted/.test(q().title), { ask: c2.ask, t: q().title.slice(0, 200) });
+  clr(); let c3 = a('valcheck', { n: '2', ack: 'keep' });
+  check('both values chosen: on to the extras', rem().wa.s2.val === true && rem().wa.s2.vals['2'] === 33000 && /^ws/.test(c3.ask), c3.ask);
+  let g0 = 0; while (/^ws(body|cam)$/.test(c3.ask) && g0++ < 4) { clr(); c3 = a(c3.ask, { n: c3.n || (c3.options && c3.options[0] && c3.options[0].n), ack: c3.ask === 'wsbody' ? 'car' : 'no' }); }
+  if (/Your windscreen cover is/.test(q().title)) { clr(); c3 = a('windscreen', { n: c3.n, ack: 'keep' }); g0 = 0; while (/^ws(body|cam)$/.test(c3.ask) && g0++ < 4) { clr(); c3 = a(c3.ask, { n: c3.n || (c3.options && c3.options[0] && c3.options[0].n), ack: c3.ask === 'wsbody' ? 'car' : 'no' }); } }
+  check('windscreen (comprehensive): "Here\'s one extra", Get my price, Tell me more, Not this year', /Here\u2019s one extra that\u2019s worth having/.test(q().title) && q().replies.join() === '✅ Get my price,💡 Tell me more,Not this year' && /🪟 _Extras_/.test(q().title), { t: q().title.slice(0, 200), r: q().replies });
+  const getP = (c3.options || []).filter(o => /Get my price/.test(o.tap))[0] || {};
+  check('"Get my price" is a yes', /ack = yes/.test(getP.then || ''), getP);
+  // answer every windscreen question, then the end of step 2
+  let guard = 0, last = c3;
+  while (/^ws/.test(last.ask || '') && guard++ < 6) { clr(); last = a(last.ask === 'wsbody' ? 'wsbody' : last.ask === 'wscam' ? 'wscam' : 'windscreen', { n: last.n || (last.options && last.options[0] && last.options[0].n), ack: last.ask === 'wsbody' ? 'car' : last.ask === 'wscam' ? 'no' : 'no' }); }
+  const s2 = rem().wa.s2;
+  check('Motor Assist: included on every vehicle up to 3 tons, no question, never "free"', s2.assist === 'included' && s2.done && !(last.options || []).some(o => /Motor Assist/.test(o.tap || '')) && !/free/i.test(C2.GIR_WA_V2.ASSIST), { s2, note: last.note });
+  check('a vehicle over 3 tons goes to the team for Motor Assist', C2.girWaAssistOk_({ x: { label: '2015 Isuzu NPR truck (TCK 1)' } }) === false && C2.girWaAssistOk_({ x: { label: '2019 Toyota Axio (PDK 1)', tons: 1.2 } }) === true && C2.girWaAssistOk_({ x: { label: 'Toyota Hiace', tons: 3.5 } }) === false);
+  // the card with a price
+  C2.girSave_(KEY, { Premium: JSON.stringify({ total: 3870, tax: 0, by: 'test' }), Stage: 'sent' });
+  W2.props.GIR_WA_COVER = ''; clr(); const cd = a('card');
+  check('the card: new look, Motor Assist "included", total with tax, three taps', /🧾 _Your price_/.test(q().title) && /🛟 Motor Assist: included/.test(q().title) && /Nothing renews without your yes/.test(q().title) && q().replies.join() === '✅ Yes, renew it,📝 Change something,🙋 Speak to my agent' && !/free/i.test(q().title), { t: q().title, ask: cd.ask, note: cd.note });
+  const all = [].concat(C2.GIR_WA_V2.FIRSTCHANGE, C2.GIR_WA_V2.REVIEW, C2.GIR_WA_V2.BENEFITS, C2.GIR_WA_V2.WHYVALUE, C2.GIR_WA_V2.TPCOVER, C2.GIR_WA_V2.LIMITS, C2.GIR_WA_V2.WSNONE, C2.GIR_WA_V2.WSMORE_COMP, C2.GIR_WA_V2.WSMORE_TP,
+    C2.GIR_WA_V2.CARD, C2.GIR_WA_V2.PAY, C2.GIR_WA_V2.PAIDQ, C2.GIR_WA_V2.HELP, C2.GIR_WA_V2.LATER, C2.GIR_WA_V2.COLLECT, C2.GIR_WA_V2.ADDR, C2.GIR_WA_V2.CERT, C2.GIR_WA_V2.INCAR, C2.GIR_WA_V2.INCARONLY, C2.GIR_WA.WEEK, C2.GIR_WA.REVIEW, C2.GIR_WA.INCAR, C2.GIR_WA.INCARONLY);
+  check('every new tap fits WhatsApp (20 characters)', all.every(s => s.length <= 20), all.filter(s => s.length > 20));
+}
+
+/* 17. the new chat: one payment list, MyGG Online first, cash with Pawan, the certificate, the permit */
+{
+  const { W2, C2, a, first, q, rem, clr } = mk({ more: { GIR_WA_LOOK: 'v2' } });
+  first();
+  C2.girSave_(KEY, { Premium: JSON.stringify({ total: 4559.4, tax: 0 }), Stage: 'sent' });
+  clr(); const p = a('pay');
+  check('one payment list, MyGG Online first, cash and cheque in it, never a card number', q().replies.join() === '⚡ MyGG Online,💵 Cash,🧾 Cheque,🏦 Bank transfer,📞 Card by phone,⏰ I\'ll pay later,🙋 Speak to my agent' && /never type a card number/.test(q().title) && /💳 _Payment_/.test(q().title), q().replies);
+  check('bank transfer: never asks for a receipt or proof', /Never ask for a receipt or proof/.test(p.options[3].then) && !/ask proof/.test(p.options[3].then), p.options[3].then);
+  clr(); a('collect', { how: 'cash' });
+  check('cash: Pawan collects, day and morning or afternoon', /Pawan from our branch will collect it/.test(q().title) && q().replies.join() === '🌅 Tomorrow, AM,🌇 Tomorrow, PM,🌅 In 2 days, AM,🌇 In 2 days, PM');
+  const k1 = a('collect', { how: 'cash', ack: 'tomorrow pm' });
+  check('collection kept: next working day, afternoon', rem().wa.collect.how === 'cash' && rem().wa.collect.slot === 'afternoon' && rem().wa.collect.day === '2026-12-22' && /colladdr/.test(k1.note), rem().wa.collect);
+  const k2 = a('colladdr', {});
+  check('no address held: the client types it (nothing guessed)', /What address should Pawan come to/.test(k2.note), k2.note);
+  const k3 = a('colladdr', { why: '1 Test Street, Testville' });
+  check('address confirmed: Renewal answer with pay = cash, day, slot, address; then the certificate', /pay = cash, day = 2026-12-22, slot = afternoon, address = 1 Test Street, Testville/.test(k3.note) && /ask cert/.test(k3.note), k3.note);
+  const pr = C2.girPayRead_({ pay: { how: 'cash', day: '2026-12-22', slot: 'afternoon', address: '1 Test Street, Testville' } }, REN, '2026-12-21');
+  check('cash is a way to pay, collected like a cheque', pr.ok && pr.pay.how === 'cash' && /in cash, collected on/.test(C2.girPayWords_(pr.pay)), pr);
+  clr(); a('cert');
+  check('certificate: print, deliver or collect; released once payment is confirmed', q().replies.join() === '🖨️ I\'ll print it,📦 Deliver it to me,🏢 Collect at branch' && /released once your payment is confirmed/.test(q().title) && /📄 _Certificate_/.test(q().title));
+  const ce = a('cert', { ack: 'print' });
+  check('printing at home: kept, then the permit', JSON.parse(W2.row(KEY)['Client answer']).delivery.how === 'print' && /Ask permit/.test(ce.note));
+  clr(); const pm = a('permit');
+  check('no permit on file: asked once, by typing, last question', /When does your driver\u2019s permit expire/.test(pm.question) && /🪪 _Driver's permit_/.test(pm.question), pm);
+  const pa = a('permit', { ack: '15 March 2029' });
+  check('permit date kept (saved to Salesforce when live), then all done', JSON.parse(W2.row(KEY)['Client answer']).permit.exp === '2029-03-15' && /Ask done/.test(pa.note), pa);
+  check('typed dates read as people write them', C2.girDateTyped_('15/03/2029') === '2029-03-15' && C2.girDateTyped_('March 2029') === '2029-03-31' && C2.girDateTyped_('March 15, 2029') === '2029-03-15' && C2.girDateTyped_('31 Feb 2029') === '');
+  // a permit already on file is never asked for
+  const v0 = JSON.parse(W2.row(KEY)['Client view']); v0.permit = { no: 'X1', exp: '2030-01-01' }; C2.girSave_(KEY, { 'Client view': JSON.stringify(v0) });
+  const ph2 = a('permit');
+  check('a permit on file and in date: never asked', /never ask for it/.test(ph2.note) && /Ask done/.test(ph2.note), ph2);
+}
+
+/* 18. payment before the certificate: no path releases it while the payment is unconfirmed */
+{
+  const { W2, C2, a, first, t, rem, setRem } = mk({ more: { GIR_WA_LOOK: 'v2' } });
+  first();
+  C2.girSave_(KEY, { Stage: 'confirmed', 'GG reply': JSON.stringify({ at: '2026-12-21', ready: true }), 'Client answer': JSON.stringify({ delivery: { how: 'print' }, pay: { how: 'online', on: '2026-12-21' } }) });
+  a('paidonline', { ack: '✅ It went through' });
+  check('"It went through" is noted, Paid stays empty', !W2.row(KEY).Paid && rem().wa.paidSaid);
+  const r0 = { key: KEY, policy: 'AP APG 1234', client: 'Test Client', ren: REN };
+  W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, 'confirmed', '2026-12-21', new Date());
+  check('no certificate while Paid is empty, even after "It went through"', !t().includes('rrb_certificate_ready'), t());
+  ['delivered', 'done'].forEach(sg => { W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, sg, '2026-12-21', new Date()); });
+  check('no certificate at any stage while Paid is empty', !t().includes('rrb_certificate_ready'), t());
+  C2.girSave_(KEY, { Paid: '21 Dec 2026, 10:00 AM · Test Staff · receipt 1' });
+  W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, 'confirmed', '2026-12-21', new Date()); W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, 'confirmed', '2026-12-21', new Date());
+  check('Paid recorded: the certificate goes (with the receipt first)', rem().cert && rem().cert.ok, rem());
+  // GIR_PAY_FIRST: the delivery appointment waits for Paid
+  const moved = []; C2.girMoveEvent_ = (id, d) => moved.push(id);
+  W2.props.GIR_PAY_FIRST = 'on';
+  C2.girSave_(KEY, { Paid: '', Stage: 'instructed', Event: 'EV1', 'GG sent at': '2026-12-18', 'GG to': 'x@gg.test', 'GG subject': 'S', 'New trans': 'T1', 'GG reply': '' });
+  C2.tMsCreds_ = () => true; C2.girSearchPol_ = () => [{ id: 'm1', subject: 'Re: renewal ready for collection', from: 'crmsrenewals@myguardiangroup.com', name: 'CRMS', ts: Date.parse('2026-12-21T12:00:00Z'), at: '', att: false, preview: 'Your documents are ready for collection' }];
+  const tk2 = d => { W2.W.today = d; W2.clear(); return C2.girTick_({ force: true }); };
+  tk2('2026-12-21');
+  check('payment first: documents ready, not paid: the delivery is not moved', moved.length === 0 && W2.row(KEY).Stage === 'confirmed', { moved, stage: W2.row(KEY).Stage });
+}
+
+/* 19. CRMS: the quote request by itself, the 10 AM follow-up, automatic receipts, replies with and without the quote */
+{
+  const { W2, C2, a, first, rem, setRem } = mk({ more: { GIR_WA_LOOK: 'v2', GIR_CRMS_AUTO: 'test', GIR_CRMS_READ: 'test' } });
+  first();
+  let inbox = []; C2.tMsCreds_ = () => true; C2.girSearchPol_ = () => inbox.slice(); C2.girGraph_ = p => { const m = inbox.filter(x => p.indexOf(encodeURIComponent(x.id)) >= 0)[0]; return { body: { content: m ? m.body || m.preview : '' } }; };
+  const st0 = W2.row(KEY), v0 = JSON.parse(st0['Client view']), r0 = { key: KEY, policy: 'AP APG 1234', client: 'Test Client', ren: REN, line: 'motor' };
+  W2.clear(); const q1 = C2.girCrmsQuote_(st0, r0, v0, { s2: { vals: { 1: 108000 }, ws: { 1: { ans: 'yes', amount: 5000 } } } });
+  const cr = rem().crms;
+  check('test mode: the quote request goes to the test inbox, marked [TEST], with last year and the client\'s choices', q1.ok && W2.mails.some(m => /\[TEST\] Renewal Quote Request - Renewal Due -1\/4\/2027 Policy #AP APG 1234/.test(m)) && /value TT\$108,000/.test(cr.html) && /windscreen cover of TT\$5,000/.test(cr.html) && /Motor Assist included/.test(cr.html) && /Last year/.test(cr.html), { m: W2.mails, html: cr && cr.html.slice(0, 300) });
+  check('it goes once', C2.girCrmsQuote_(W2.row(KEY), r0, v0, {}).skipped === 'already sent');
+  setRem(x => { x.crms.ymd = '2026-12-21'; x.crms.ts = Date.parse('2026-12-21T13:00:00Z'); });
+  W2.clear(); C2.girCrmsTick_(W2.row(KEY), r0, '2026-12-22', 9, new Date());
+  check('next working day, before 10 AM: no follow-up yet', !W2.mails.some(m => /Follow up/.test(m)), W2.mails);
+  inbox = [{ id: 'a1', subject: 'Automatic reply: Renewal Quote Request', from: 'crmsrenewals@myguardiangroup.com', ts: Date.parse('2026-12-22T13:00:00Z'), preview: 'Thank you for your email. We have received your request.' }];
+  W2.clear(); C2.girCrmsTick_(W2.row(KEY), r0, '2026-12-22', 10, new Date());
+  check('10 AM, only an automatic receipt: it is not a reply, the follow-up goes with the trail', W2.mails.some(m => /\[TEST\] Follow up: Renewal Quote Request/.test(m)) && W2.logs.some(l => /automatic receipt/.test(l)), { m: W2.mails, l: W2.logs.slice(-3) });
+  inbox.push({ id: 'b1', subject: 'RE: Renewal Quote Request', from: 'agent.crms@myguardiangroup.com', ts: Date.parse('2026-12-23T13:00:00Z'), preview: 'Hi, we are working on it and will revert.', body: 'Hi, we are working on it and will revert.' });
+  W2.clear(); C2.girCrmsTick_(W2.row(KEY), r0, '2026-12-23', 10, new Date());
+  const logs1 = W2.logs.filter(l => /CRMS answered without a quote/.test(l)).length;
+  W2.clear(); C2.girCrmsTick_(W2.row(KEY), r0, '2026-12-23', 11, new Date());
+  check('a reply without the quote: noted once, not again every hour', logs1 === 1 && !W2.logs.some(l => /CRMS answered/.test(l)), { logs1, l: W2.logs });
+  W2.clear(); C2.girCrmsTick_(W2.row(KEY), r0, '2026-12-24', 10, new Date());
+  check('a reply without the quote: the follow-ups go on the next working day', W2.mails.some(m => /Follow up 2:/.test(m)), W2.mails);
+  inbox.push({ id: 'c1', subject: 'RE: Renewal Quote Request Policy AP APG 1234', from: 'agent.crms@myguardiangroup.com', ts: Date.parse('2026-12-28T13:00:00Z'), preview: 'Renewal quote attached. Total premium TT$4,559.40', body: 'Policy AP APG 1234. PDK 1234 premium TT$3,500.00. TCX 99 premium TT$1,059.40. VAT TT$0.00. Total premium TT$4,559.40 tax included.' });
+  W2.clear(); C2.girCrmsTick_(W2.row(KEY), r0, '2026-12-28', 10, new Date());
+  check('a clear quote, matched by policy: premium kept, follow-ups stop', JSON.parse(W2.row(KEY).Premium || '{}').total === 4559.4 && rem().crms.done && !W2.mails.some(m => /Follow up/.test(m)), { p: W2.row(KEY).Premium, l: W2.logs });
+  check('in test mode Salesforce is not written', W2.logs.some(l => /Salesforce not written/.test(l)));
+  const p2 = C2.girCrmsParse_('Total premium TT$4,559.40', { policy: 'AP APG 1234' }, ['PDK 1234', 'TCX 99']);
+  check('unclear (no policy, no tax, a vehicle missing): held for the team', !p2.ok && /policy number/.test(p2.why.join()) && /tax/.test(p2.why.join()) && /vehicle PDK 1234/.test(p2.why.join()), p2);
+  W2.props.GIR_CRMS_AUTO = 'on';
+  check('"on" in test mode sends nothing to CRMS (live only)', C2.girCrmsMode_() === 'off');
+  W2.props.GIR_CRMS_AUTO = 'crms-test';
+  const mt = C2.girMailTo_('crms-test', 'motor');
+  check('crms-test: Guardian General\'s CRMS addresses, TESTING in the subject, support@ and sales support copied', /CRMS/i.test(mt.to.join()) && mt.mark === 'TESTING ' && mt.cc.join() === C2.GIR.CC.join(), mt);
+}
+
+/* 20. Guardian General's reply to the renewal instruction: noted once, the follow-ups go on without the documents */
+{
+  const { W2, C2, first } = mk();
+  first();
+  C2.girSave_(KEY, { Stage: 'instructed', 'GG sent at': '2026-12-17', 'GG to': 'crmsrenewals@myguardiangroup.com', 'GG subject': 'Renewal instruction', 'New trans': 'T1', Chases: '[]' });
+  let inbox = [{ id: 'g1', subject: 'RE: Renewal instruction', from: 'crmsrenewals@myguardiangroup.com', name: 'CRMS', ts: Date.parse('2026-12-21T13:00:00Z'), preview: 'Noted, we will process it.', att: false }];
+  C2.tMsCreds_ = () => true; C2.girSearchPol_ = () => inbox.slice();
+  const tk = d => { W2.W.today = d; W2.clear(); return C2.girTick_({ force: true }); };
+  tk('2026-12-21'); const l1 = W2.logs.filter(l => /Guardian General replied/.test(l)).length;
+  tk('2026-12-21'); const l2 = W2.logs.filter(l => /Guardian General replied/.test(l)).length;
+  check('a reply without the documents is logged once, not again every hour', l1 === 1 && l2 === 0, { l1, l2 });
+  tk('2026-12-22'); check('one working day after the reply: no follow-up yet', !W2.mails.some(m => /Follow up/.test(m)), W2.mails);
+  tk('2026-12-23'); check('two working days after it: the follow-up goes, thanking them for the reply', W2.mails.some(m => /Follow up/.test(m)), W2.mails);
+  inbox = [{ id: 'g0', subject: 'Automatic reply: Renewal instruction', from: 'crmsrenewals@myguardiangroup.com', ts: Date.parse('2026-12-18T13:00:00Z'), preview: 'This is an automated message. We have received your email.' }];
+  check('an automatic receipt is not a reply', C2.girGgReplied_({ policy: 'AP APG 1234' }, W2.row(KEY)) === null);
+}
+
+/* 21. Guardian General confirms an online payment (GIR_PAY_CONFIRM): only a clear answer, on the desk's own thread */
+{
+  const { W2, C2, a, first, rem } = mk({ more: { GIR_PAY_CONFIRM: 'test' } });
+  first();
+  C2.girSave_(KEY, { Stage: 'confirmed', Premium: JSON.stringify({ total: 4559.4 }), 'Client answer': JSON.stringify({ pay: { how: 'online', on: '2026-12-21' } }) });
+  W2.clear(); a('paidonline', { ack: 'yes' });
+  const pc = rem().payConfirm;
+  check('"It went through": the desk asks Guardian General itself (test inbox), never the client for a receipt', pc && W2.mails.some(m => /\[TEST\] Payment confirmation request · Policy # AP APG 1234/.test(m)) && /RRB-PAY-APAPG1234/.test(pc.subject) && !W2.sent.some(s => /receipt/i.test(JSON.stringify(s.body || {}))), { pc, m: W2.mails });
+  const r0 = { policy: 'AP APG 1234' }, base = { from: 'crmsrenewals@myguardiangroup.com', ts: Date.now() + 1000, subject: 'RE: Payment confirmation request · Policy # AP APG 1234 · RRB-PAY-APAPG1234' };
+  const rd = m => C2.girPayConfirmRead_(W2.row(KEY), r0, pc, [Object.assign({}, base, m)]);
+  check('clear, known address, own thread, policy and amount match: confirmed', rd({ body: 'Payment of TT$4,559.40 received for policy AP APG 1234.' }).state === 'confirmed');
+  check('an automatic receipt: not an answer', rd({ subject: 'Automatic reply: ' + base.subject, body: 'We have received your email.' }).state === 'none');
+  check('from an unknown address: held', rd({ from: 'someone@myguardiangroup.com', body: 'Payment of TT$4,559.40 received for policy AP APG 1234.' }).state === 'held');
+  check('not on the desk\'s own thread: not taken', rd({ subject: 'Payment received', body: 'Payment of TT$4,559.40 received for policy AP APG 1234.' }).state === 'none');
+  check('the amount does not match: held', rd({ body: 'Payment of TT$1,000.00 received for policy AP APG 1234.' }).state === 'held');
+  check('declined or not received: held', rd({ body: 'Payment not received for policy AP APG 1234.' }).state === 'held' && rd({ body: 'The payment for AP APG 1234 was declined.' }).state === 'held');
+  check('unclear ("we are checking"): held', rd({ body: 'We are checking on AP APG 1234 and will revert.' }).state === 'held');
+  C2.tMsCreds_ = () => true; C2.girSearchPol_ = () => [Object.assign({ id: 'p1' }, base, { preview: 'Payment of TT$4,559.40 received for policy AP APG 1234.' })]; C2.girGraph_ = () => ({ body: { content: 'Payment of TT$4,559.40 received for policy AP APG 1234.' } });
+  W2.clear(); const pt = C2.girPayConfirmTick_(W2.row(KEY), { key: KEY, policy: 'AP APG 1234', client: 'Test Client', ren: REN }, '2026-12-22', 10, new Date());
+  check('test mode: a confirmation is logged, Paid is not recorded', pt === 'confirmed' && !W2.row(KEY).Paid && W2.logs.some(l => /Paid would be recorded/.test(l)), { pt, l: W2.logs });
+}
+
+/* 22. is it in the car: printed in colour and in the car, or in the car after delivery; capped; stops at yes */
+{
+  const { W2, C2, a, first, t, rem, setRem } = mk();
+  first();
+  const r0 = { key: KEY, policy: 'AP APG 1234', client: 'Test Client', ren: REN };
+  C2.girSave_(KEY, { Stage: 'done', Paid: 'x', 'Client answer': JSON.stringify({ delivery: { how: 'print' } }) });
+  setRem(x => { x.cert = { ok: true, ymd: '2026-12-21' }; x.receipt = { ok: true }; });
+  W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, 'done', '2026-12-21', new Date());
+  check('printed: not the same day', !t().some(n => /incar/.test(n)), t());
+  W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, 'done', '2026-12-22', new Date());
+  check('printed: the working day after, asks printed in colour and in the car', t().join() === 'rrb_certificate_incar' && C2.GIR_WA.INCAR.join() === 'Colour, in my car,Not in my car yet,Not printed yet' && /printed in colour and in your car/.test(C2.GIR_WA_TPL.rrb_certificate_incar.body) && !/\$/.test(C2.GIR_WA_TPL.rrb_certificate_incar.body), t());
+  const n1 = a('incar', { ack: 'not in my car yet' });
+  check('partial answer: printed in colour kept; the fine named once, no amount', rem().incar.colour && !rem().incar.yes && /You can be fined/.test(n1.note) && !/\$/.test(n1.note), n1.note);
+  const n2 = a('incar', { ack: 'not yet' });
+  check('the fine is not repeated', !/fined/.test(n2.note), n2.note);
+  W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, 'done', '2026-12-24', new Date());
+  check('two working days later: not yet (every 3)', t().length === 0, t());
+  W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, 'done', '2026-12-25', new Date());
+  check('after a partial answer, only the car is asked', t().join() === 'rrb_certificate_incar_car', t());
+  a('incar', { ack: 'in my car' });
+  check('a yes stops it, kept with the date and time', rem().incar.yes && W2.logs.some(l => /certificate printed in colour and in the car/.test(l)));
+  W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, 'done', '2027-01-15', new Date());
+  check('after the yes: never asked again', t().length === 0, t());
+  // one tap for both
+  setRem(x => { delete x.incar; });
+  a('incar', { ack: 'colour, in my car' });
+  check('one tap confirms both', rem().incar.yes && rem().incar.colour);
+  // the cap
+  setRem(x => { x.incar = { n: 3, ymd: '2026-12-21' }; });
+  W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, 'done', '2027-01-15', new Date());
+  check('capped at GIR_INCAR_MAX (3)', t().length === 0 && C2.GIR_SET.GIR_INCAR_MAX === '3', t());
+  // delivered by hand: the car only, after the delivery is logged
+  setRem(x => { delete x.incar; delete x.handed; });
+  C2.girSave_(KEY, { 'Client answer': JSON.stringify({ delivery: { how: 'deliver', where: '1 Test Street' } }), Delivered: '' });
+  W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, 'done', '2026-12-28', new Date());
+  check('delivered: nothing until the delivery is logged', t().length === 0, t());
+  C2.girSave_(KEY, { Delivered: '28 Dec 2026 · Pawan' });
+  W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, 'done', '2026-12-28', new Date());
+  W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, 'done', '2026-12-29', new Date());
+  check('delivered: the working day after, the car only', t().join() === 'rrb_certificate_incar_car', t());
+  a('incar', { ack: 'in my car' });
+  check('delivered: "It\'s in my car" stops it', rem().incar.yes);
+  // no consent: never
+  setRem(x => { delete x.incar; x.consent = { yes: false }; x.handed = '2026-12-28'; });
+  W2.clear(); C2.girWaAfter_(W2.row(KEY), r0, 'done', '2026-12-30', new Date());
+  check('no yes to WhatsApp: never asked', t().length === 0, t());
+}
+
+/* 23. the lost client, the day 7 late premium, and Pawan's tap */
+{
+  const { W2, C2, a, first, t, x, rem } = mk();
+  first();
+  const l0 = a('lost', { said: 'what is going on' });
+  check('lost client, switch off: a person takes it, as today', /handover|agent|Ricky|team/i.test(JSON.stringify(l0)) && !x().some(s => /pass you to our Receptionist/.test(s)), l0);
+  W2.props.GIR_WA_LOST = 'on'; W2.clear();
+  const l1 = a('lost', { said: 'what is going on' });
+  const sentOrder = W2.sent.map(s => /\/comment$/.test(s.url) ? 'comment' : s.body && s.body.message && s.body.message.type === 'text' ? 'text' : /assignee/.test(s.url) ? 'assign' : 'other');
+  check('lost client: the friendly line goes first (the chat\'s last message is ours), then the note; test mode does not move the chat', l1.lost && sentOrder[0] === 'text' && sentOrder.includes('comment') && !sentOrder.includes('assign') && /pass you to our Receptionist/.test(x()[0]), sentOrder);
+  W2.clear(); const l2 = a('lost', { said: 'still lost' });
+  check('lost a second time: a person takes it', !l2.lost, l2);
+  // day 7, the premium late (letter not out)
+  const { W2: W3, C2: C3, first: f3, t: t3, rem: rem3 } = mk();
+  f3(); C3.girSave_(KEY, { Stage: 'notice' });
+  W3.clear(); C3.girWaLate7_(W3.row(KEY), { key: KEY, policy: 'AP APG 1234', client: 'Test Client', ren: REN }, 'notice', '2026-12-28', new Date());
+  check('day 7, no premium yet: one short message (rrb_renewal_late)', t3().join() === 'rrb_renewal_late' && rem3().late7, t3());
+  W3.clear(); C3.girWaLate7_(W3.row(KEY), { key: KEY, policy: 'AP APG 1234', client: 'Test Client', ren: REN }, 'notice', '2026-12-29', new Date());
+  check('and only once', t3().length === 0);
+  const pw = C2.girWa_({ key: KEY, sig: C2.girRateSig_(KEY), act: 'pawan', tap: 'Delivered', receipt: 'R1' });
+  check('Pawan\'s tap is logged; it does not record Paid (a person does)', pw.ok && !W2.row(KEY).Paid && /team records the payment/.test(pw.said), pw);
+  W2.props.GIR_PAWAN = 'on';
+  const tell = C2.girPawanTell_(W2.row(KEY), { policy: 'AP APG 1234', client: 'Test Client' }, { how: 'cash', day: '2026-12-22', slot: 'afternoon', address: '1 Test Street' }, 4559.4, PH);
+  check('Pawan told on the client\'s chat as a comment that mentions him (never takes the chat), with the amount and address', tell.ok && comments(W2).some(c => /COLLECTION · cash TT\$4,559\.40/.test(c) && /1 Test Street/.test(c) && /\{\{@user\.76280575\}\}/.test(c)), comments(W2));
+}
+
+/* 24. the team in the loop: a copy of each renewal message, tagging Pawan, Sasha and Azariah; Pawan told on the first reply */
+{
+  const { W2, C2, a, t } = mk();
+  C2.girWaFirstRun_('2026-12-21', new Date());
+  check('team copy off by default: no comment when the first notice goes', comments(W2).length === 0, comments(W2));
+  W2.props.GIR_TEAM_COPY = 'on'; W2.props.GIR_FIRST_LAST = '';
+  const st = W2.row(KEY), r0 = { key: KEY, policy: 'AP APG 1234', client: 'Test Client', ren: REN };
+  W2.clear(); C2.girWaSend_(st, r0, 'rrb_renewal_comp', ['Alex', 'Axio', 'AP APG 1234', 'TT$120,000', 'TT$108,000', 'None', 'Not financed', '4 Jan 2027', 'TT$4,200.00']);
+  const cm = comments(W2);
+  check('team copy on: the message as sent, in the client\'s chat, tagging Pawan, Sasha and Azariah; the chat is never assigned to them', cm.length === 1 && /SENT TO THE CLIENT · rrb_renewal_comp/.test(cm[0]) && /TT\$108,000 proposed/.test(cm[0]) && /\{\{@user\.76280575\}\} \{\{@user\.76264126\}\} \{\{@user\.76264124\}\}/.test(cm[0]) && !W2.sent.some(s => /assignee/.test(s.url) && s.body && [76280575, 76264126, 76264124].includes(s.body.assignee)), cm);
+  W2.clear(); C2.girWa_({ key: KEY, sig: C2.girRateSig_(KEY), phone: PH, act: 'tap', tap: 'Yes, renew it' });
+  check('the client\'s first reply: Pawan tagged once', comments(W2).length === 1 && /CLIENT REPLIED/.test(comments(W2)[0]) && /\{\{@user\.76280575\}\}/.test(comments(W2)[0]) && !/76264126/.test(comments(W2)[0]), comments(W2));
+  W2.clear(); C2.girWa_({ key: KEY, sig: C2.girRateSig_(KEY), phone: PH, act: 'tap', tap: 'Something changed' });
+  check('later taps on the same message: not again (GIR_TEAM_REPLY first)', comments(W2).length === 0, comments(W2));
+  check('no link to the chat is guessed', C2.GIR_SET.GIR_CHAT_LINK === '');
+}
+
+/* 25. third party on the new chat, and the payment follow-up after 2 working days */
+{
+  const tpFix = () => Object.assign(fixture(), { items: [{ id: 'a1', vehicle: 'PDK 1234', year: '2010', make: 'Nissan', model: 'Tiida', coverage: 'Private Third Party', value: 0, cover: 0, total: 1850, windscreen: 0, assignee: '' }], lastPremium: 1850 });
+  const W4 = createWorld({ today: '2026-12-21', fixtures: [tpFix()], props: { GIR_WA_NEW: ALLT, GIR_WA_LOOK: 'v2' } });
+  const C4 = W4.ctx, a4 = (q, m) => C4.girWa_(Object.assign({ key: KEY, sig: C4.girRateSig_(KEY), phone: PH, act: 'ask', ask: q }, m || {}));
+  C4.girWaFirstRun_('2026-12-21', new Date()); a4('consent', { ack: 'yes' }); W4.clear();
+  const c = a4('cover'), q4 = () => (qr(W4)[0] || { title: '', replies: [] });
+  check('third party: what it covers, last year, "It does not fix or replace your own vehicle", new look', c.ask === 'tpcover' && /Cover: Third party/.test(q4().title) && /It does not fix or replace your own vehicle/.test(q4().title) && /🛡️ _Your cover_/.test(q4().title) && q4().replies.join() === '👍 I understand,📘 My key benefits,🛡️ Get more cover', q4());
+  W4.clear(); a4('limits');
+  check('third party limits, the standard line', /TT\$2 million for one person/.test(q4().title) && /standard limits/.test(q4().title));
+  Object.keys(W4.cache).forEach(k => delete W4.cache[k]); W4.clear(); let c2 = a4('cover'), g = 0;
+  while (/^ws(body|cam)$/.test(c2.ask) && g++ < 4) { W4.clear(); c2 = a4(c2.ask, { n: c2.options[0].n, ack: c2.ask === 'wsbody' ? 'car' : 'no' }); }
+  check('third party windscreen: front and back glass, Pick an amount', /front and back glass/.test(q4().title) && /Third party does not pay for your own glass/.test(q4().title), q4().title);
+  W4.clear(); a4('wsamount', { n: '1' });
+  check('the amounts TT$1,500 to TT$10,000, with TT$2,500', q4().replies.join() === 'TT$1,500,TT$2,500,TT$3,500,TT$5,000,TT$7,500,TT$10,000,Not this year' && /Which amount suits you best/.test(q4().title), q4());
+  // payment follow-up after 2 working days (was 3)
+  C4.girSave_(KEY, { Stage: 'approved', 'Client answer': JSON.stringify({ decision: 'approve', pay: { how: 'online', on: '2026-12-21' } }) });
+  W4.W.today = '2026-12-22'; W4.clear(); C4.girTick_({ force: true }); const n1 = JSON.parse(W4.row(KEY).Reminders).pay;
+  W4.W.today = '2026-12-23'; W4.clear(); C4.girTick_({ force: true }); const n2 = JSON.parse(W4.row(KEY).Reminders).pay;
+  check('unpaid: the follow-up after 2 working days, not before', !n1 && !!n2, { n1, n2 });
+}
+
+/* 26. the premium check (GIR_PREM_CHECK): like with like, tax included; only what does not line up goes to the team */
+{
+  const { W2, C2, a, first, q, rem, setRem, clr } = mk({ more: { GIR_WA_LOOK: 'v2', GIR_PREM_CHECK: 'on' } });
+  first();
+  const setN = (n, extra) => C2.girSave_(KEY, Object.assign({ Stage: 'sent', Premium: '', Notice: JSON.stringify(n) }, extra || {}));
+  setRem(x => { x.wa = { s2: { val: true, vals: { 1: 108000, 2: 29700 }, ws: { 1: { ans: 'keep' }, 2: { ans: 'no' } }, assist: 'included', done: 'x', tp: true } }; });
+  const v0 = JSON.parse(W2.row(KEY)['Client view']); v0.total = 4268.69; v0.tax = 241.62; v0.policy = 'AP APG 1234'; C2.girSave_(KEY, { 'Client view': JSON.stringify(v0) });
+  setN({ policy: 'AP APG 1234', total: 4268.69, tax: 241.62, items: [{ reg: 'PDK 1234', value: 108000 }, { reg: 'TCX 99', value: 29700 }] });
+  clr(); let c = a('card');
+  check('premium check, a normal change from last year (TT$4,200 to TT$4,268.69): straight to the client, last year beside it', !c.held && /Premium: TT\$4,268\.69 \(last year TT\$4,200\.00\)/.test(q().title), { c: c.note, t: q().title });
+  C2.girPremSf_ = () => 4268.69; clr(); c = a('card');
+  check('premium check, notice and Salesforce agree: shown', !c.held);
+  C2.girPremSf_ = () => 4524.81; clr(); c = a('card');
+  check('premium check, notice and Salesforce 6% apart: held, "the notice looks before tax"', c.held === 'premium' && /6% apart: the notice looks before tax/.test(c.why) && !qr(W2).length, c);
+  C2.girPremSf_ = () => 0;
+  v0.tax = 0; C2.girSave_(KEY, { 'Client view': JSON.stringify(v0) }); setN({ policy: 'AP APG 1234', total: 3305.26, tax: 0, items: [] });
+  clr(); c = a('card');
+  check('premium check, no tax line on the notice: held, never quoted without tax (and 6% is never added unseen)', c.held && !qr(W2).length && !/3,503|3,305/.test(JSON.stringify(W2.sent)), c);
+  v0.tax = 241.62; v0.total = 6000; C2.girSave_(KEY, { 'Client view': JSON.stringify(v0) }); setN({ policy: 'AP APG 1234', total: 6000, tax: 339.62, items: [] });
+  clr(); c = a('card');
+  check('premium check, more than 15% from last year: held for the team', c.held === 'premium' && /more than 15%/.test(c.why), c);
+  v0.total = 4268.69; C2.girSave_(KEY, { 'Client view': JSON.stringify(v0) }); setN({ policy: 'AP APG 1234', total: 4268.69, tax: 241.62, items: [{ reg: 'PDK 1234', value: 120000 }, { reg: 'TCX 99', value: 29700 }] });
+  clr(); c = a('card');
+  check('premium check, the client chose another value: last year\'s paid only, the new premium to follow', !c.held && /Last year you paid: TT\$4,200\.00/.test(q().title) && /will confirm this year\u2019s premium for the value you chose/.test(q().title) && !/Total to pay/.test(q().title), q().title);
+  v0.years = []; v0.lastPremium = 0; v0.total = 4268.69; C2.girSave_(KEY, { 'Client view': JSON.stringify(v0) });
+  setN({ policy: 'AP APG 1234', total: 4268.69, tax: 241.62, items: [{ reg: 'PDK 1234', value: 108000 }, { reg: 'TCX 99', value: 29700 }] });
+  clr(); c = a('card');
+  check('premium check, no last-year record: the line is left out, nothing asked', !c.held && !/last year/i.test(q().title) && /Premium: TT\$4,268\.69\n/.test(q().title), q().title);
 }
 
 const pass = results.filter(x => x[0] === 'PASS').length;

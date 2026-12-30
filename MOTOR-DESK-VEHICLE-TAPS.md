@@ -327,3 +327,73 @@ to asking with numbered options.
 
 Not built: attaching the certificate PDF to the template (staff send it in the chat), and instalment plans
 (Spread payments is noted for the team to check what Guardian General offers).
+
+## 30 December 2026: the motor-renewals list, built switched off
+
+Built on the branch manager's "All right. So go ahead and build it in" (30 Dec, 1:34 PM, in motor-renewals) and his
+answers on the same call (1:43 to 2:01 PM). It is not a yes to go live: nothing is pasted, published or switched on.
+Every piece sits behind a Script property, and with none set the desk behaves as before, except the new timing
+defaults and the consent hold below. `node tests/e2e-motor-renewal.js`: 243 of 243 (made-up clients, stubs only).
+
+### The settings (Script properties; the defaults are in GIR_SET in GIRenewals.gs)
+
+| Property | Default | What it does |
+|---|---|---|
+| GIR_WA_LOOK | v1 | v2: the new chat: progress bar with the vehicle, warmer words, the optional policy review, the value step, one payment list, print / deliver / collect, the permit only if not on file |
+| GIR_WA_AVERAGE | off | on: the partial repair (average) example in "Why value matters", once Guardian General confirms it |
+| GIR_WA_LOST | off | on: a client the desk cannot follow gets a friendly line, then the Receptionist; a second time, a person |
+| GIR_ONLY_POLICIES | empty | once live, only these policy numbers are contacted (WhatsApp, e-mail, the desk's own mails to Guardian General and CRMS); empty = nobody; all = everyone |
+| GIR_HOLD_NO_CONSENT | on | a reminder (day 5, day 7, renewal day, lapsed, late premium, in the car, review) waits for the client's yes to WhatsApp |
+| GIR_WA_FIRST_AT | 14 | the first notice, days before the renewal (was 12); late pickups still reach day 8 |
+| GIR_LETTER_BY | 10 | Guardian General's premium to the client by this day |
+| GIR_WA_LATE7 | on | day 7 with no premium yet: one short message (rrb_renewal_late, to submit) |
+| GIR_PAY_FOLLOW_WD | 2 | no payment this many working days after the choice: the follow-up task (was 3) |
+| GIR_FINE_LINE | off | rrb_renewal_week goes only when on: its submitted text names the TT$10,000 no-insurance fine |
+| GIR_RATE_VIA | auto | the star rating the day after: WhatsApp, e-mail only for a client not on it |
+| GIR_VALUE_DROP | 10 | the suggested value, % under last year's (open: keep 10%?) |
+| GIR_CERT_FIELDS | empty | the three certificate fields, once they exist; none is created |
+| GIR_CRMS_AUTO | off | the quote request to CRMS once the client has picked the value: test (test inbox), crms-test (CRMS, TESTING in the subject, support@ and sales support copied), on (live only) |
+| GIR_CRMS_READ | off | test / on: CRMS's reply read, matched by policy number, the premium kept (Salesforce written only when live and on) |
+| GIR_PAY_CONFIRM | off | test / crms-test / on: the desk asks Guardian General to confirm an online payment and reads the answer |
+| GIR_PAY_FIRST | off | on: the delivery goes only after Paid is recorded, on a later visit |
+| GIR_PAWAN | off | on: a cash or cheque collection is posted for Pawan on the client's chat (a comment that mentions him) |
+| GIR_PAWAN_PHONE | empty | Pawan's own WhatsApp, for the Delivered tap there (no number guessed) |
+| GIR_PAWAN_COUNTS | off | on: Pawan's Collected tap records Paid; off, a person records it |
+| GIR_INCAR_MAX / GIR_INCAR_EVERY_WD | 3 / 3 | the "is it in your car" check: at most 3 times, the working day after, then every 3 working days |
+| GIR_TEAM_COPY | off | on: each renewal message is copied as a comment in the client's chat, tagging GIR_TEAM_IDS |
+| GIR_TEAM_IDS | 76280575, 76264126, 76264124 | Pawan Probhu, Sasha Lalla-Jagassar, Azariah Griffith (checked in respond.io's user list, 30 Dec) |
+| GIR_TEAM_REPLY | first | Pawan tagged on the client's first reply to each message (all = every tap, off = never) |
+| GIR_CHAT_LINK | empty | a link to the chat with {contactId}, once one is confirmed |
+| GIR_PREM_CHECK / GIR_PREM_CHANGE_PCT | off / 15 | the premium checked against Salesforce and last year before the client sees it; a change over 15% goes to the team |
+
+### What each switch does, in the client's chat
+- **The new look (v2):** the motor-renewals drafts' words (respond.io drafts 1798579901993860 and 1798580832326501, read, not edited). Step 1 "Any changes" says it is the branch's motor renewal assistant; asked "is this a bot", it says so. The review (key benefits, why value matters, skip) is optional. Why value matters shows the total loss case only.
+- **Value:** last year's cover, value and premium; the suggestion 10% lower; Use / Keep / Another value (a list, then typed). More than 20% away: Guardian General needs a valuation.
+- **Third party:** what it covers, "It does not fix or replace your own vehicle", the limits with the standard line; windscreen front and back glass, TT$1,500 to TT$10,000 including TT$2,500.
+- **Motor Assist:** included on every vehicle up to 3 tons and asked for in the quote; over 3 tons (by weight on record, or a truck or bus by name) goes to the team. Never called free.
+- **Payment:** one list, MyGG Online first, then cash, cheque, bank transfer, card by phone, pay later, speak to my agent. Never a receipt or proof asked. Cash and cheque: Pawan collects, day and morning or afternoon, the address confirmed (from the account; typed if none on file).
+- **Certificate:** asked after payment, "released once your payment is confirmed": print, deliver or collect. A printed one gets no delivery appointment. The certificate goes on WhatsApp only once Paid is recorded (any stage, a client's "It went through" included).
+- **In the car (every client):** printed at home: printed in colour and in the car, one tap for both, a partial answer asks the car only; delivered or collected: the car only, after the delivery is logged. The fine is named once, with no amount. Kept on the renewal's log with the time, and on the follow-up task's Chatter when live.
+- **Permit:** asked only if none on file or out of date; typed date, saved to Salesforce (Contact) when live.
+
+### Behind the chat
+- **CRMS quote (GIR_CRMS_AUTO):** goes once step 2 is done, with each vehicle's cover and value (this year and last), windscreen and Motor Assist, last year's premium and the years on record, copying support@ and sales support. A follow-up at 10 AM the next working day with no reply, with the trail below it. An automatic "received" is not a reply. A reply without the quote is noted once and the follow-ups go on, counted from the reply.
+- **CRMS reply (GIR_CRMS_READ):** read from the e-mail body, matched by policy number; kept when the policy, each vehicle, the tax and the total are clear; otherwise held for the team. A quote only in a PDF is held (the server does not read PDFs). The yes then goes as the instruction, not a second quote request.
+- **The hourly re-log, fixed:** Guardian General's reply to the instruction was saved, fed to the task and logged again every hour, and the follow-ups stopped. Now each reply is noted once, and while the documents are not ready the follow-ups go on, counted from the reply. Automatic receipts are not replies.
+- **Online payment (GIR_PAY_CONFIRM):** the desk e-mails Guardian General (reference RRB-PAY-<policy> in the subject). Paid is recorded only for a reply from Guardian General's known address, on that thread, naming the policy, clearly saying received, and with a matching amount where given. Anything else is held for the team; the certificate waits. Transfer, cash and cheque keep a person recording Paid.
+- **Pawan:** the collection on his Salesforce calendar with the amount (cash as well as cheque), a comment in the client's chat that mentions him (a comment never takes the chat from the desk). His tap (act pawan) is logged; it records Paid only with GIR_PAWAN_COUNTS on.
+- **The team copy:** in respond.io a tagged teammate is notified and, with "Add collaborators via @mention" on, becomes a collaborator; the chat is not assigned (respond.io help: Collaborating with your team in Inbox; Adding and removing collaborators). Not confirmed: whether the notification opens the chat, and a link format to the chat.
+- **The lost client (motor side only):** the friendly line is sent before the chat moves, so the chat's last message is ours; then the comment and the Receptionist (live only). For service-desk: the Receptionist should not answer a client message older than the hand-back (it answered the old last message by itself after a hand-back).
+
+### Templates (respond.io, channel 573325, read 30 Dec)
+- Approved: rrb_renewal_comp, rrb_renewal_tp, rrb_renewal_ready, rrb_renewal_fleet, rrb_renewal_reminder, rrb_renewal_premium, rrb_renewal_today, rrb_renewal_rating.
+- Submitted, waiting for Meta (the code now holds their text exactly): rrb_renewal_first (4 variables), rrb_renewal_week (3 variables; Yes, renew it / Something changed / Speak to my agent; names the TT$10,000 fine), rrb_motor_renewal_review (Review my renewal / Speak to my agent).
+- To submit (Utility): rrb_renewal_late, rrb_certificate_incar (Colour, in my car / Not in my car yet / Not printed yet), rrb_certificate_incar_car (It's in my car / Not yet).
+- rrb_motor_invite became Marketing and is not used.
+
+### Not built or not confirmed
+- The respond.io routing for Pawan's own Delivered tap on his WhatsApp (needs a workflow; the backend act is built).
+- Reading a quote that is only in a PDF (held for the team).
+- Vehicle weight: only a weight on record or the vehicle's name tells it; most records have neither, so heavy vehicles are found by name.
+- Which Salesforce record holds the renewal premium before the instruction (the check compares the new cover terms once made).
+- The Motor Desk agent's instruction is not changed (its 15,000-character cap is full); the new asks need it.
