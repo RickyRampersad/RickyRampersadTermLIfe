@@ -4077,16 +4077,42 @@ function girWaAsk_(st, v, b, key, r) {
   /* 30 Dec 2026, 2:12 PM: another subject midway (a claim, a pending case): the place is kept and the desk lets them go
      kindly; back again, the same question, with nothing asked twice */
   if (ask === 'away') {
-    var topic = String(b.why || 'other question').replace(/\s+/g, ' ').trim().slice(0, 60), sorry0 = !!String(b.mistake || '').trim() && !wa.sorry;
-    wa.away = { topic: topic, at: gcmWhen_(new Date()), from: wa.at || null }; if (sorry0) wa.sorry = gcmWhen_(new Date()); girWaSaveState_(key, st, wa);
+    var topic = String(b.why || 'other question').replace(/\s+/g, ' ').trim().slice(0, 60);
+    wa.away = { topic: topic, at: gcmWhen_(new Date()), from: wa.at || null }; girWaSaveState_(key, st, wa);
     girLog_(key, r, 'WhatsApp: went to another desk for ' + topic + (wa.at ? ' (renewal kept at ' + wa.at.ask + (wa.at.n ? ' ' + wa.at.n : '') + ')' : ''), 'the client', '');
-    return { ok: true, sentToChat: false, kept: wa.at || null, note: 'Send: *' + girWaFill_(sorry0 ? GIR_WA_V2.AWAY_SORRY : GIR_WA_V2.AWAY, { first: first, topic: topic }) + '* Then set Route To to the desk for it. Ask nothing more about the renewal until they come back to it; then ask resume.' };
+    return { ok: true, sentToChat: false, kept: wa.at || null, note: 'Send: *' + girWaFill_(GIR_WA_V2.AWAY, { first: first }) + '* Then set Route To to the desk for it. Ask nothing more about the renewal until they come back to it; then ask resume.' };
   }
   if (ask === 'resume') {
-    var at0 = wa.at; delete wa.away; girWaSaveState_(key, st, wa);
+    /* "Comes back" (approved): where they were, and a tap to carry on; the tap asks the very question they had reached */
+    var at0 = wa.at;
     if (!at0 || !at0.ask) return { ok: true, sentToChat: false, note: 'Nothing was open. Ask card.' };
+    if (!String(b.ack || '').trim()) {
+      var tB = girWaFill_(GIR_WA_V2.BACK, { first: first, step: GIR_WA_V2.STEP[at0.ask] || 'working on your renewal' }), sB = false;
+      if (ph && girWaOn_()) { try { girWaApi_('post', '/contact/phone:' + encodeURIComponent(ph) + '/message', { channelId: GIR_WA.CHANNEL, message: { type: 'quick_reply', title: tB, replies: GIR_WA_V2.BACK_TAPS } }); sB = true; } catch (e) {} }
+      girLog_(key, r, 'WhatsApp: welcome back, at ' + at0.ask + (at0.n ? ' ' + at0.n : ''), 'the desk', '');
+      return { ok: true, ask: 'resume', sentToChat: sB, question: tB, options: [{ tap: GIR_WA_V2.BACK_TAPS[0], also: ['yes', 'carry', 'go', 'ok', 'sure', 'continue'], then: 'Ask resume with ack = carry on.' }, { tap: GIR_WA_V2.BACK_TAPS[1], also: ['speak', 'agent', 'person', 'call'], then: 'Ask handover with why = wants to talk about the renewal.' }],
+        note: (sB ? 'The question and its taps are ALREADY in the chat. ' : 'Ask: *' + tB + '* 1. Carry on 2. Speak to my agent. ') + 'Carry on: ask resume with ack = carry on.' };
+    }
+    delete wa.away; girWaSaveState_(key, st, wa);
     girLog_(key, r, 'WhatsApp: back to the renewal at ' + at0.ask + (at0.n ? ' ' + at0.n : ''), 'the client', '');
-    return girWaAsk_(st, v, Object.assign({}, b, { ask: at0.ask, n: at0.n || '', ack: '', said: '', back: '1' }), key, r);
+    return girWaAsk_(st, v, Object.assign({}, b, { ask: at0.ask, n: at0.n || '', ack: '', said: '' }), key, r);
+  }
+  if (ask === 'wrong') {
+    /* "Our mistake" (approved): the client says we showed them something wrong; sorry once a renewal, then the question again from what we hold */
+    var at1 = wa.at, sorry1 = !wa.sorry; if (sorry1) { wa.sorry = gcmWhen_(new Date()); girWaSaveState_(key, st, wa); }
+    girLog_(key, r, 'WhatsApp: the client said we got something wrong: ' + String(b.why || '').slice(0, 120), 'the client', '');
+    try { if (ph && girWaOn_()) girWaComment_(ph, 'CLIENT SAYS WE GOT IT WRONG · ' + r.client + ' · policy ' + r.policy + ': "' + String(b.why || '').slice(0, 200) + '" {{@user.76280575}}'); } catch (e) {}
+    var lineW = girWaFill_(sorry1 ? GIR_WA_V2.MISTAKE : GIR_WA_V2.MISTAKE_AGAIN, { first: first });
+    if (!at1 || !at1.ask) return { ok: true, sentToChat: false, note: 'Send: *' + lineW + '* Then give the right answer from Renewal details only, or ask cantanswer if it is not there.' };
+    return girWaAsk_(st, v, Object.assign({}, b, { ask: at1.ask, n: at1.n || '', ack: '', said: '', why: '', pre: lineW }), key, r);
+  }
+  if (ask === 'cantanswer') {
+    /* "Can't answer" (approved): it promises a reply from the team, so a person is told every time, and nothing says "now" */
+    var qC = String(b.why || b.said || '').replace(/\s+/g, ' ').trim().slice(0, 300), lineC = girWaFill_(GIR_WA_V2.CANT, { first: first }), hC = String(gcmText_(st['Holder e-mail']) || ''), toldC = [];
+    if (ph && girWaOn_()) { try { girWaText_(ph, lineC); toldC.push('line'); } catch (e) {} try { girWaComment_(ph, 'QUESTION TO ANSWER · ' + r.client + ' · policy ' + r.policy + ': "' + (qC || '(see the chat)') + '"\nPlease reply to the client in this chat. {{@user.76280575}}'); toldC.push('comment'); } catch (e) {} }
+    if (live && /@/.test(hC)) { try { girInternal_(hC, 'A client question to answer on WhatsApp · ' + r.client + ' · ' + r.policy, '<p>' + tEsc_(r.client) + ' asked on WhatsApp: "' + tEsc_(qC || '(see the chat)') + '". The desk did not have the answer and told them one of our team will reply in the chat. Please reply there.</p>'); toldC.push('e-mail'); } catch (e) {} }
+    girLog_(key, r, 'WhatsApp: a question the desk could not answer, passed to the team', 'the desk', qC.slice(0, 120) + (toldC.length ? ' · ' + toldC.join(', ') : ''));
+    return { ok: true, sentToChat: toldC.indexOf('line') >= 0, told: toldC, note: (toldC.indexOf('line') >= 0 ? 'The line is ALREADY in the chat. ' : 'Send: *' + lineC + '* ') + 'Then wait: do not guess an answer, and do not say when the team will reply.' };
   }
   /* the desk misread a typed answer ("No, something else" on its confirm): sorry, once a renewal, then the same question */
   var sorryLine = '';
@@ -4160,7 +4186,7 @@ function girWaAsk_(st, v, b, key, r) {
   }
 
   /* ── STEP 2's answers (25 Dec 2026): each tap is kept, then the next step 2 question goes in the same call ── */
-  var noted2 = [String(b.back || '') ? girWaFill_(GIR_WA_V2.BACK, { first: first }) : '', sorryLine, v2noted].filter(String).join(' '), addChange = '';
+  var noted2 = [String(b.pre || ''), sorryLine, v2noted].filter(String).join(' '), addChange = '';
   if (['windscreen', 'wsbody', 'wscam', 'assist'].indexOf(ask) >= 0 && b.ack) {
     var C2a = girWaCover_(); wa.s2 = wa.s2 || {}; wa.s2.ws = wa.s2.ws || {};
     var ackA = String(b.ack).toLowerCase(), oA = vehicles.filter(function (o) { return String(o.n) === String(b.n); })[0];
@@ -4507,6 +4533,7 @@ function girWaAsk_(st, v, b, key, r) {
     wa.miss[ask] = (wa.miss[ask] || 0) + 1; girWaSaveState_(key, st, wa);
     if (wa.miss[ask] >= 2) {
       girLog_(key, r, 'WhatsApp: two typed answers not understood (' + ask + '), handed to a person', 'the desk', String(b.said).slice(0, 80));
+      if (girSet_('GIR_WA_LOST') === 'on') return girWaLost_(st, v, Object.assign({}, b, { said: b.said }), key, r, ph, live);   // "Didn't follow" (approved), after the one short question with taps
       return { ok: true, ask: ask, sentToChat: false, handover: true, note: 'Two answers in their own words were not clear. Ask handover with why = could not tell what they meant at ' + ask + ', and said = their words.' };
     }
     again = true;
@@ -4534,7 +4561,7 @@ function girWaAsk_(st, v, b, key, r) {
   }
   girLog_(key, r, 'WhatsApp: asked ' + ask + (again ? ' again (typed: ' + String(b.said).slice(0, 60) + ')' : '') + (sent ? ', as taps' : ', not sent: ' + why), 'the desk', '');
   /* the place in the renewal (30 Dec 2026): the last question put to them, kept through a trip to another desk */
-  if (['handover', 'complaint', 'stop', 'xsell'].indexOf(ask) < 0) { var waP = girWaState_(girState_()[key] || st); waP.at = { ask: ask, n: String(b.n || ''), at: gcmWhen_(new Date()) }; girWaSaveState_(key, girState_()[key] || st, waP); }
+  if (['handover', 'complaint', 'stop', 'xsell', 'resume'].indexOf(ask) < 0) { var waP = girWaState_(girState_()[key] || st); waP.at = { ask: ask, n: String(b.n || ''), at: gcmWhen_(new Date()) }; girWaSaveState_(key, girState_()[key] || st, waP); }
   return Object.assign({ ok: true, ask: ask, sentToChat: sent, options: options, question: title,
     note: (addChange ? 'Add to changes: ' + addChange + '. ' : '') + (sent ? 'The question and its taps are ALREADY in the chat. ' + (again ? 'If they asked something, answer it in one short line, then ' : '') + 'wait for the tap.'
                : 'Ask this with its options numbered: ' + replies.join(', ') + '.') + ' Their tap is the option with that tap: follow its then.' }, extra);
@@ -4816,13 +4843,28 @@ var GIR_WA_V2 = {
   /* MOVING BETWEEN DESKS (30 Dec 2026, 2:12 PM: "switching, apologies and a very nice tone. So it almost feels human
      like"): the client's place in the renewal is kept when they go to another desk, and picked up when they come back.
      Sorry is said once a renewal, and only when the desk got something wrong. These words are for review. */
-  AWAY: 'Of course, {first}. Let\u2019s sort out your {topic} first, and your renewal will be right here when you\u2019re ready.',
-  AWAY_SORRY: 'Sorry about that, {first}, my mistake. Let\u2019s sort out your {topic} first, and your renewal will be right here when you\u2019re ready.',
-  BACK: 'Welcome back, {first}. Let\u2019s carry on where we left off.',
+  /* APPROVED by the branch manager, 30 Dec 2026, 3:53 PM ("Use the friendlier lines"), exactly as given */
+  AWAY: 'Of course, {first}. Let\u2019s sort that out first. Your renewal will be here when you\u2019re ready.',
+  BACK: 'Welcome back, {first}. We were {step}. Shall we carry on?',
+  MISTAKE: 'You\u2019re right, {first}, and I\u2019m sorry about that. Here\u2019s the correct one.',
+  MISTAKE_AGAIN: 'You\u2019re right, {first}. Here\u2019s the correct one.',   // sorry is said once a renewal (not approved separately)
+  CANT: 'I don\u2019t have that answer, {first}, and I don\u2019t want to guess. One of our team will reply to you here.',
+  /* not in the approved five, so still for review */
   MISREAD: 'Sorry, {first}, I misread that.',
+  BACK_TAPS: ['✅ Carry on', '🙋 Speak to my agent'],
+  /* "Comes back": where they were, in a few words, for every step */
+  STEP: { firstchange: 'checking whether anything has changed', early: 'checking whether anything has changed', anychange: 'checking whether anything has changed', what: 'going through what has changed',
+    lower: 'going through what you\u2019d like to change', sold: 'going through the vehicle you sold', when: 'going through the vehicle you sold', value: 'checking your car\u2019s value', loan: 'going through your loan',
+    tp: 'going through your cover', driver: 'adding a driver', driveryears: 'adding a driver', use: 'checking how the vehicle is used', consent: 'asking how to keep you updated',
+    review: 'looking at your policy', benefits: 'looking at your policy', whyvalue: 'looking at your policy', cover: 'looking at your cover', valcheck: 'choosing your car\u2019s value', valpick: 'choosing your car\u2019s value',
+    tpcover: 'looking at your cover', limits: 'looking at your cover', tponly: 'looking at your cover', wsbody: 'looking at windscreen cover', wscam: 'looking at windscreen cover', wsoffer: 'looking at windscreen cover',
+    wsmore: 'looking at windscreen cover', wsamount: 'looking at windscreen cover', windscreen: 'looking at windscreen cover', assistq: 'looking at Motor Assist', card: 'checking your renewal price',
+    pay: 'choosing how you\u2019d like to pay', payother: 'choosing how you\u2019d like to pay', paywhen: 'choosing how you\u2019d like to pay', collect: 'choosing how you\u2019d like to pay', colladdr: 'choosing how you\u2019d like to pay',
+    paidonline: 'checking your payment', payhelp: 'checking your payment', paylater: 'checking your payment', proof: 'checking your payment', cert: 'choosing how you\u2019d like your certificate', slot: 'choosing a time',
+    permit: 'checking your driver\u2019s permit', incar: 'checking your certificate is in your car', done: 'finishing your renewal' },
   ASSIST: '🛟 *We\u2019re including Motor Assist for you too.*\nIt\u2019s Guardian General\u2019s 24-hour roadside help, so you have someone to call, day or night. Your price will show any cost.',
   DONE: '✅ _All done_\n🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩\n\n*Thank you, {first}. That\u2019s everything we need.*\n\n🚗 Once Guardian General confirms your payment, your certificate comes the way you chose. Drive safely.',
-  LOST: 'Sorry, {first}, I didn\u2019t follow that. I\u2019ll pass you to our Receptionist, who will get you to the right person.',
+  LOST: 'Sorry, {first}, I didn\u2019t quite get that. Our Receptionist will take you to the right desk from here. Your renewal stays open, so we can pick up right where we left off.',   // APPROVED 30 Dec 2026
   RECEPTIONIST: 76261227
 };
 function girWaV2Bar_(step) {

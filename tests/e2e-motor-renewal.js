@@ -608,11 +608,11 @@ const mk = (o) => {
   const { W2, C2, a, first, t, x, rem } = mk();
   first();
   const l0 = a('lost', { said: 'what is going on' });
-  check('lost client, switch off: a person takes it, as today', /handover|agent|Ricky|team/i.test(JSON.stringify(l0)) && !x().some(s => /pass you to our Receptionist/.test(s)), l0);
+  check('lost client, switch off: a person takes it, as today', /handover|agent|Ricky|team/i.test(JSON.stringify(l0)) && !x().some(s => /Our Receptionist will take you/.test(s)), l0);
   W2.props.GIR_WA_LOST = 'on'; W2.clear();
   const l1 = a('lost', { said: 'what is going on' });
   const sentOrder = W2.sent.map(s => /\/comment$/.test(s.url) ? 'comment' : s.body && s.body.message && s.body.message.type === 'text' ? 'text' : /assignee/.test(s.url) ? 'assign' : 'other');
-  check('lost client: the friendly line goes first (the chat\'s last message is ours), then the note; test mode does not move the chat', l1.lost && sentOrder[0] === 'text' && sentOrder.includes('comment') && !sentOrder.includes('assign') && /pass you to our Receptionist/.test(x()[0]), sentOrder);
+  check('lost client: the approved line goes first (the chat\'s last message is ours), then the note; test mode does not move the chat', l1.lost && sentOrder[0] === 'text' && sentOrder.includes('comment') && !sentOrder.includes('assign') && x()[0] === 'Sorry, Alex, I didn\u2019t quite get that. Our Receptionist will take you to the right desk from here. Your renewal stays open, so we can pick up right where we left off.', { sentOrder, x: x() });
   W2.clear(); const l2 = a('lost', { said: 'still lost' });
   check('lost a second time: a person takes it', !l2.lost, l2);
   // day 7, the premium late (letter not out)
@@ -719,22 +719,41 @@ const mk = (o) => {
   check('test mode: the message to Pawan says TEST, nothing to collect', toP.length === 1 && /^TEST, nothing to collect/.test(toP[0].body.message.title), toP.map(s => s.body.message.title));
 }
 
-/* 29. a trip to another desk midway (30 Dec 2026, 2:12 PM): the place is kept; back again, the same step, nothing asked twice */
+/* 29. Ricky's five approved lines (30 Dec 2026, 3:53 PM): a trip to another desk midway, back again at the same step,
+   our mistake, a question we cannot answer, and "didn't follow" only after one short question with taps */
 {
-  const { W2, C2, a, first, q, rem, clr } = mk({ more: { GIR_WA_LOOK: 'v2' } });
+  const { W2, C2, a, first, q, rem, clr, x } = mk({ more: { GIR_WA_LOOK: 'v2' } });
   first();
   a('early', { why: 'Nothing has changed.' });
   clr(); a('cover'); a('valcheck', { n: '1', ack: 'use' });   // the first vehicle's value is chosen; now on the second
   check('midway: the place is the second vehicle\'s value', rem().wa.at && rem().wa.at.ask === 'valcheck' && rem().wa.at.n === '2', rem().wa.at);
   const aw = a('away', { why: 'claim' });
-  check('a claim midway: a kind line, the renewal kept, then Route To for the claim', /Let\u2019s sort out your claim first, and your renewal will be right here when you\u2019re ready/.test(aw.note) && /Route To/.test(aw.note) && aw.kept && aw.kept.n === '2' && !/Sorry/.test(aw.note), aw);
+  check('changes the subject: the approved line, the renewal kept, then Route To', /^Send: \*Of course, Alex\. Let\u2019s sort that out first\. Your renewal will be here when you\u2019re ready\.\*/.test(aw.note) && /Route To/.test(aw.note) && aw.kept && aw.kept.n === '2', aw.note);
   clr(); const back = a('resume');
-  check('back again: welcome back, then the same step (the second vehicle), nothing asked twice', back.ask === 'valcheck' && /Welcome back, Alex\. Let\u2019s carry on where we left off\./.test(q().title) && /Honda Fit/.test(q().title) && !/Toyota Axio/.test(q().title) && !qr(W2).some(m => /Has anything changed|May we send you updates/.test(m.title)), { t: q().title.slice(0, 220) });
+  check('comes back: the approved line with where they were, and a tap to carry on', back.question === 'Welcome back, Alex. We were choosing your car\u2019s value. Shall we carry on?' && q().replies.join() === '✅ Carry on,🙋 Speak to my agent' && rem().wa.at.ask === 'valcheck', { qq: back.question, r: q().replies });
+  clr(); const go = a('resume', { ack: 'carry on' });
+  check('carry on: the very question they had reached (the second vehicle), nothing asked twice', go.ask === 'valcheck' && /Honda Fit/.test(q().title) && !/Toyota Axio/.test(q().title) && !qr(W2).some(m => /Has anything changed|May we send you updates/.test(m.title)), q().title.slice(0, 200));
   check('the first vehicle\'s answer is kept', rem().wa.s2.vals['1'] === 108000);
-  const aw2 = a('away', { why: 'claim', mistake: '1' });
-  check('the desk got it wrong: sorry once, "my mistake"', /^Send: \*Sorry about that, Alex, my mistake\./.test(aw2.note), aw2.note);
-  const aw3 = a('away', { why: 'pending case', mistake: '1' });
-  check('sorry is said only once a renewal', !/Sorry/.test(aw3.note), aw3.note);
+  const steps = Object.keys(C2.GIR_WA_V2.STEP);
+  check('comes back: a short phrase for every step the desk asks', ['firstchange', 'review', 'valcheck', 'tpcover', 'wsoffer', 'card', 'pay', 'collect', 'paidonline', 'paylater', 'cert', 'permit', 'incar'].every(k => steps.includes(k)) && Object.values(C2.GIR_WA_V2.STEP).every(p => p.split(' ').length <= 7));
+  W2.props.GIR_WA_LOOK = 'v2'; C2.girSave_(KEY, { Premium: JSON.stringify({ total: 4559.4 }), Stage: 'sent' });
+  clr(); a('pay'); const aw2 = a('away', { why: 'pending case' }); clr(); const b2 = a('resume');
+  check('comes back at the payment step: "We were choosing how you\'d like to pay. Shall we carry on?"', b2.question === 'Welcome back, Alex. We were choosing how you\u2019d like to pay. Shall we carry on?', b2.question);
+  clr(); const wr = a('wrong', { why: 'that is not my car' });
+  check('our mistake: the approved line, then the question again from what we hold; Pawan told', /(^|\n\n)You\u2019re right, Alex, and I\u2019m sorry about that\. Here\u2019s the correct one\./.test(q().title) && wr.ask === 'pay' && comments(W2).some(c => /CLIENT SAYS WE GOT IT WRONG/.test(c) && /76280575/.test(c)), q().title.slice(0, 140));
+  clr(); a('wrong', { why: 'still wrong' });
+  check('sorry is said once a renewal', /(^|\n\n)You\u2019re right, Alex\. Here\u2019s the correct one\./.test(q().title) && !/sorry/i.test(q().title), q().title.slice(0, 100));
+  clr(); const ca = a('cantanswer', { why: 'Does my policy cover a rental car abroad?' });
+  check('can\'t answer: the approved line, and a person told (a comment that mentions Pawan)', x()[0] === 'I don\u2019t have that answer, Alex, and I don\u2019t want to guess. One of our team will reply to you here.' && comments(W2).some(c => /QUESTION TO ANSWER/.test(c) && /rental car abroad/.test(c) && /\{\{@user\.76280575\}\}/.test(c)) && /do not say when the team will reply/.test(ca.note), { x: x(), c: comments(W2) });
+  clr(); a('cantanswer', { why: 'And in Tobago?' });
+  check('can\'t answer: a person is told every time', comments(W2).filter(c => /QUESTION TO ANSWER/.test(c)).length === 1 && W2.logs.some(l => /could not answer/.test(l)));
+  check('can\'t answer: nothing implies an instant reply (out of hours too)', !/shortly|right away|now|immediately|minutes/i.test(C2.GIR_WA_V2.CANT));
+  // didn't follow: only after the one short question with taps
+  W2.props.GIR_WA_LOST = 'on';
+  clr(); const m1 = a('cert', { said: 'banana' });
+  check('didn\'t follow, first time: one short question with taps, no hand-off', m1.sentToChat && /Please tap one of these/.test(q().title) && !x().some(t => /Our Receptionist will take you/.test(t)), m1.note);
+  clr(); const m2 = a('cert', { said: 'banana again' });
+  check('didn\'t follow, second time: the approved line, then the Receptionist; the renewal stays open', m2.lost && /Our Receptionist will take you to the right desk from here/.test(x()[0]) && rem().wa.at && rem().wa.at.ask === 'cert', { m2, at: rem().wa.at });
   check('it never claims to be a person', /not a person/.test(C2.GIR_WA_V2.WHO_SAY) && !/I am a person|I\u2019m a person|human/i.test(JSON.stringify(C2.GIR_WA_V2)));
 }
 
