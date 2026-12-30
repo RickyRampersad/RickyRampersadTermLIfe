@@ -4801,6 +4801,31 @@ management wall"). `GROUP-CLIENTS-SETUP.md` has the steps.
     before (the bills have their own test mode and approval).
   - **Tests** in the scratchpad: `hold27/hold-test.js` (20 checks) and `hold27/page.js` (24, Playwright: the branch
     manager, staff and a phone).
+- **A group comes off the platform, or goes back on, from the staff page** (9 December 2026: Kamla asked for three groups
+  to be removed, then "yes take off the platform as well add to platform if possible"). The branch manager and the deputy
+  (the BMA included) press **Take off the platform** on a group's row on Every account, or on the group's own page, and
+  say why; staff see the **Off the platform** list with who, when and why, and nothing else.
+  - **Off is the register's Enabled cell reading N** (`gcmPlatform_`, `gcm.platform`). Everything reads the register
+    through `gcmRegister_`, so that one cell takes the group off the page, the Monday letters, the star reminders, the
+    welcome, the bills and their 10:30 chase, the sign-in and the Salesforce refresh. A letter approved for it is
+    cancelled. Who, when and why go in **Off on**, **Off by** and **Off why**, added to the tab by name. Nothing is
+    deleted: its tasks, sends and answers stay on their tabs.
+  - **Put back** sets Y, clears the three cells and adds a line to Note. The group keeps its code and its history, and
+    nothing goes to it until its letter is approved again. A row typed N by hand is listed and put back the same way.
+  - **Add a group…** (`gcm.groupsFind`, `gcm.addGroup`) lists the employer accounts in Salesforce holding group life or
+    group health records on themselves, or pension records with a list bill: three counted reads, kept ten minutes.
+    Accounts Salesforce keeps individual pensions under (self employed, projects, lapses) are left out. It suggests the
+    list bills from those records and from the group's own policy numbers (`gcmBillGuess_`: 01_ADVMA001 reads as the
+    register's 01_ADVMA00, "TGM 1588" as TGM1588, junk such as "TGM Krishna" dropped). A list bill another group
+    already uses is shown unticked with that group's name. A person ticks or types the list bills, and the row gets a
+    fresh code and match words from the name. An account already on is refused. One taken off is sent to Put back, so
+    it keeps its code. A group with no list bill may be added, and is told it cannot sign in until one is added.
+  - `gcm.ping` answers `platform: 1` once GroupClients.gs is pasted into the group project and a New version published.
+    `tools/gas/split-group.js` finds nothing to change: the new functions are the group project's own.
+  - At 1001 to 1600px the Every account row's buttons take a line of their own under the row: beside the menu, the seven
+    columns needed more room than a laptop has, and the buttons were running off the table.
+  - `tests/test-group-platform.js` (73) and `tests/e2e-group-platform.js` (40: the branch manager on a laptop and a
+    phone, and staff) cover it.
 - **Applications and increases still pending are the first thing a group sees** (14 October 2026: "when the groups log in they should
   also see at the top … applications that remain pending … the name, days outstanding, who it's assigned, what's
   outstanding … pension groups, health groups and life groups … and who was last liaised with").
@@ -5110,7 +5135,39 @@ management wall"). `GROUP-CLIENTS-SETUP.md` has the steps.
       under the synchronous Promise) and `tests/e2e-enrol-invite.js` (75, Playwright, a phone and a laptop: the group
       page's invite, panel, check and approve; the employee's page from the link to "Your part is done"; a wrong link;
       the page without one). `SHOTS=<folder>` saves screenshots.
-  - **Links to send, on the staff page, to paste into respond.io** (23 November 2026: "if the staff even me is on and this
+  - **Employee details, typed by the group itself** (4 December 2026: Xtra Foods wanted better benefits for supervisors and
+  managers, and the Group Life bill carries no salary or job title; asked for as "a link ... she clicks, she goes on to the
+  records and it updates ... the name, their occupation, and their income, the gross ... it goes onto the Salesforce records").
+  - **No income is asked** (7 December 2026: "Ok so don't ask income"). The page asks the job and the level only and shows no
+    salary, not even what our records hold; `ANNUAL_INCOME__c` is neither read nor written, the Group Census tab has no
+    salary column, and a `pay` an older page sends is ignored. Do not bring the salary back without being asked.
+  - **Where**: the group's page, Your people → *Employee details* (`client.html?form=details`, also on Home's list and on the
+    staff page's Links to send). One card a person on the Group Life plan (Group Health when there is no life plan), one row a
+    person however many records: job title, Staff / Supervisor / Manager, and "Name spelt wrong?". How many are at each level
+    sits above the list. What is changed is kept in the tab (sessionStorage, never localStorage) until saved; only what
+    changed is sent.
+  - **Backend** (`GroupBilling.gs`): `gcm.clientCensus` (read) and `gcm.clientCensusSave` (POST), behind the group's own
+    sign-in. `gblMembers_` reads `Occupation__c`. Every save is a row on the **Group Census** tab
+    (who, when, Test, what Salesforce took), one `census` row on Group Changes, and one internal e-mail to the account owner
+    with sales support copied (marked [TEST] in test mode) listing the changes, the name corrections and the count at each level.
+  - **Test mode until `GCM_CENSUS_SF` reads `on`** (Script property in the group project): nothing in Salesforce changes,
+    rows are marked Test, the page says "Trial run". Once on, each saved person's live group policy records get
+    `Occupation__c` (in capitals, as the org keeps it) through one composite update, `allOrNone` false; **the trial run's rows are passed over**, so practice figures never reach Salesforce. A blank never wipes a
+    Salesforce value. **A name is never written from here**: a correction goes to the team to make by hand, because the name
+    is what matches the person to Guardian Life's bill. `gcm.ping` answers `census: 'test' | 'live'`.
+  - **The job is a drop-down, from the group's own job list** (7 December 2026: "a job listing etc to make easy", then
+    "its a grocery can you add a dropdown, Manager, Supervisor, ETC"). Each person's job title is a `<select>` grouped Staff,
+    Supervisor, Manager, with "Other: type a job not on the list"; picking a job fills in its level. *Your job titles*
+    (folded above the list) shows every title with how many hold it: add a title with its level, change a title's level
+    (everyone holding it takes the new level, saved with the rest), take off a title nobody holds. **Tick** people (or
+    "Tick everyone shown", after "Show one job") and give them one job in one press. `gblCensusJobs_` builds the list from
+    a starter set (`GBL_CENSUS.STARTERS`: `grocery` when the group's name matches `GBL_CENSUS.GROCERY`, food, grocer,
+    supermarket, market or mart; `general` otherwise), the titles on our records and saved for the people (a title held by
+    someone is always listed), and the **Group Jobs** tab (`gcm.clientJobsSave`, ops add, cat, remove; the newest row for a
+    title wins; Test rows passed over once live, as the census rows are). A level is guessed from a title's words only when
+    nothing better is known (`gblCensusGuess_`). Starter titles are suggestions: nothing about a person changes until saved.
+  - `tests/test-group-census.js` (88, the real file in a sandbox) and `tests/e2e-group-census.js` (86, phone and laptop).
+- **Links to send, on the staff page, to paste into respond.io** (23 November 2026: "if the staff even me is on and this
     is supposed to be up we should be able to copy and paste the link into the respond io"). A panel under each group's
     account bar on `groupclientmanagement/index.html` (`linksHtml`, `bindLinks`, `invHtml`):
     - **This group's links**, open by default, each with **Copy link**: their service page, and the films
