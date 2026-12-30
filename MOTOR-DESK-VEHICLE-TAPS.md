@@ -397,3 +397,8 @@ defaults and the consent hold below. `node tests/e2e-motor-renewal.js`: 243 of 2
 - Vehicle weight: only a weight on record or the vehicle's name tells it; most records have neither, so heavy vehicles are found by name.
 - Which Salesforce record holds the renewal premium before the instruction (the check compares the new cover terms once made).
 - The Motor Desk agent's instruction is not changed (its 15,000-character cap is full); the new asks need it.
+
+### The warmer tone (30 Dec 2026, 2:12 PM: "switching, apologies and a very nice tone. So it almost feels human like")
+- Renewal ask keeps the place (the last question put to the client). New asks: `away` (why = the other subject, mistake = 1 when the desk got it wrong) and `resume` (welcome back, then the very question they had reached). `sorry = 1` on the confirm's No: "Sorry, I misread that", once a renewal.
+- Words for review, before and after: /mnt/project-files/motor-desk/tone-review-30-dec.md (project files, not the repo).
+- A trimmed Motor Desk instruction in this tone, about 13,400 characters, file only: /mnt/project-files/motor-desk/motor-desk-instruction-draft-30-dec.txt. It needs the Renewal ask endpoint with the inputs `mistake`, `sorry` and `how` added. The live desk is unchanged.

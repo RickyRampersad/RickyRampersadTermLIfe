@@ -719,6 +719,25 @@ const mk = (o) => {
   check('test mode: the message to Pawan says TEST, nothing to collect', toP.length === 1 && /^TEST, nothing to collect/.test(toP[0].body.message.title), toP.map(s => s.body.message.title));
 }
 
+/* 29. a trip to another desk midway (30 Dec 2026, 2:12 PM): the place is kept; back again, the same step, nothing asked twice */
+{
+  const { W2, C2, a, first, q, rem, clr } = mk({ more: { GIR_WA_LOOK: 'v2' } });
+  first();
+  a('early', { why: 'Nothing has changed.' });
+  clr(); a('cover'); a('valcheck', { n: '1', ack: 'use' });   // the first vehicle's value is chosen; now on the second
+  check('midway: the place is the second vehicle\'s value', rem().wa.at && rem().wa.at.ask === 'valcheck' && rem().wa.at.n === '2', rem().wa.at);
+  const aw = a('away', { why: 'claim' });
+  check('a claim midway: a kind line, the renewal kept, then Route To for the claim', /Let\u2019s sort out your claim first, and your renewal will be right here when you\u2019re ready/.test(aw.note) && /Route To/.test(aw.note) && aw.kept && aw.kept.n === '2' && !/Sorry/.test(aw.note), aw);
+  clr(); const back = a('resume');
+  check('back again: welcome back, then the same step (the second vehicle), nothing asked twice', back.ask === 'valcheck' && /Welcome back, Alex\. Let\u2019s carry on where we left off\./.test(q().title) && /Honda Fit/.test(q().title) && !/Toyota Axio/.test(q().title) && !qr(W2).some(m => /Has anything changed|May we send you updates/.test(m.title)), { t: q().title.slice(0, 220) });
+  check('the first vehicle\'s answer is kept', rem().wa.s2.vals['1'] === 108000);
+  const aw2 = a('away', { why: 'claim', mistake: '1' });
+  check('the desk got it wrong: sorry once, "my mistake"', /^Send: \*Sorry about that, Alex, my mistake\./.test(aw2.note), aw2.note);
+  const aw3 = a('away', { why: 'pending case', mistake: '1' });
+  check('sorry is said only once a renewal', !/Sorry/.test(aw3.note), aw3.note);
+  check('it never claims to be a person', /not a person/.test(C2.GIR_WA_V2.WHO_SAY) && !/I am a person|I\u2019m a person|human/i.test(JSON.stringify(C2.GIR_WA_V2)));
+}
+
 const pass = results.filter(x => x[0] === 'PASS').length;
 results.forEach(x => console.log(x[0] + '  ' + x[1] + (x[2] ? '  ← ' + x[2] : '')));
 console.log('\n' + pass + ' of ' + results.length + ' passed');
