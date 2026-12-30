@@ -28,7 +28,7 @@ ctx.girWaOn_ = () => false;
 ok(ctx.girWaReach_({ 'Client view': JSON.stringify({ mobile: '6785555' }) }, { contact: {} }) === false, 'WhatsApp switched off: e-mail');
 /* every client message in the file goes through girReach_, never both */
 ['girWaReminder_(st, r); }, function () { return girClientNote_', 'girWaToday_(st, r); }, function () { return girClientNote_',
-  'girWaRating_(st, r); }, function () { return girRateAsk_', 'girWaPremium_(st, r, total); }, function () { return girClientNote_'].forEach(p => ok(src.indexOf(p) >= 0, 'one way: ' + p.split('(')[0]));
+  'girWaRating_(st, r); }, rvia === \'whatsapp\' ? null : function () { return girRateAsk_', 'girWaPremium_(st, r, total); }, function () { return girClientNote_'].forEach(p => ok(src.indexOf(p) >= 0, 'one way: ' + p.split('(')[0]));
 ok(!/try \{ girWa(Reminder|Today|Premium)_\(st, r(, total)?\); \} catch/.test(src), 'no WhatsApp sent beside an e-mail any more');
 ok(/if \(!wa\.ok && mailOn/.test(src), 'the letter goes by e-mail only when the WhatsApp did not go');
 ok(/case 'mailletter'/.test(src), 'the desk can e-mail the full letter on request');
