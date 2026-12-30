@@ -3003,6 +3003,7 @@ function girPayReady_(r, st) {
   var ans = girJ_(st['Client answer'], null), rem = girJ_(st.Reminders, {});
   if (rem.ready) return false;
   var sentTo = girSentTo_(st), email = sentTo[0] || '', test = gcmText_(st.Test) === 'Y' || !girLive_();
+  if (!girAllowed_(st, r)) return false;   // 30 Dec 2026: once live, only the go-live list hears from the desk
   if (girWaReach_(st, r) || !girClientEmail_() || !gcmEmailOk_(email)) {
     /* WhatsApp first (one way per client); the e-mail below only when WhatsApp cannot reach them: Guardian General's confirmation goes on WhatsApp, with the premium and the way they chose to pay */
     var v0 = girJ_(st['Client view'], null) || {}, n0 = girJ_(st.Notice, null) || {};
@@ -3508,9 +3509,10 @@ var GIR_WA = {
      Script property GIR_WA_NEW (comma-separated), e.g. rrb_renewal_first,rrb_payment_received. */
   DUE: ['See my renewal', 'Renew as is', 'Speak to my agent'],
   WEEK: ['Yes, renew it', 'Something changed', 'Speak to my agent'],        // rrb_renewal_week as submitted (30 Dec 2026)
-  REVIEW: ['Review my renewal', 'Speak to my agent'],                       // rrb_motor_renewal_review
+  REVIEW: ['Review my renewal', 'Speak to my agent'],
+  LATE: ['Thank you', 'Speak to my agent'],                                // rrb_renewal_late (to submit)                       // rrb_motor_renewal_review
   INCAR: ['Colour, in my car', 'Not in my car yet', 'Not printed yet'],   // rrb_certificate_incar (to submit): printed in colour and in the car
-  INCARONLY: ['It\u2019s in my car', 'Not yet'],                             // rrb_certificate_incar_car: delivered, collected, or printed in colour already: the car only
+  INCARONLY: ['It\'s in my car', 'Not yet'],                                 // rrb_certificate_incar_car: delivered, collected, or printed in colour already: the car only
   FIRST: ['Yes, update me here', 'Not on WhatsApp', 'Speak to my agent'],   // the first notice asks consent first (CBTT 5.6)
   ENDS: ['Renew now', 'Speak to my agent'],
   LAPSED: ['Renew now', 'Vehicle was sold', 'Speak to my agent'],
@@ -3544,7 +3546,7 @@ var GIR_WA_TPL = {
   /* the utility invitation back to the renewal (in place of rrb_motor_invite, which Meta made marketing), as submitted */
   rrb_motor_renewal_review: { body: 'Hello {{1}}, your motor policy {{2}} for {{3}} renews on {{4}}.\n\nPlease tap below to review your renewal and tell us if anything has changed. Nothing renews without your yes.\n\nUnderwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent.', buttons: 'REVIEW' },
   /* NOT YET IN RESPOND.IO (30 Dec 2026): to submit as Utility. Day 7, the premium still not in; and the printed certificate */
-  rrb_renewal_late: { body: 'Hello {{1}}, Guardian General has not yet confirmed this year\'s premium for your motor policy {{2}}, which renews on {{3}}. We\'re following it up and will send it here as soon as it comes. Nothing renews without your yes.\n\nUnderwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent.', footer: 'Reply STOP to end reminders, COMPLAINT to raise a complaint.', buttons: 'ENDS' },
+  rrb_renewal_late: { body: 'Hello {{1}}, a quick update on your motor policy {{2}}, which renews on {{3}}. Guardian General hasn\'t sent this year\'s premium yet. We\'re following it up and will send it here as soon as it comes. Nothing renews without your yes.\n\nUnderwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent.', footer: 'Reply STOP to end reminders, COMPLAINT to raise a complaint.', buttons: 'LATE' },
   rrb_certificate_incar: { body: '🚗 Hello {{1}}, is your certificate for {{2}} printed in colour and in your car? The law says it must be in the car, and the police can ask to see it. A picture on your phone isn\'t enough.\n\nUnderwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent.', footer: 'Reply STOP to end reminders, COMPLAINT to raise a complaint.', buttons: 'INCAR' },
   rrb_certificate_incar_car: { body: '🚗 Hello {{1}}, is your certificate for {{2}} in your car now? The law says it must be there, and the police can ask to see it.\n\nUnderwritten by Guardian General Insurance Limited. Ricky Rampersad Branch acts as its agent.', footer: 'Reply STOP to end reminders, COMPLAINT to raise a complaint.', buttons: 'INCARONLY' },
   /* the renewal day, not answered: in place of rrb_renewal_reminder once approved */
@@ -4072,6 +4074,23 @@ function girWaAsk_(st, v, b, key, r) {
   var vName = function (o) { return girWaVehicle_(o.x) || o.x.label || 'Vehicle ' + o.n; };
   var live = girLive_() && gcmText_(st.Test) !== 'Y';
   var lastNum = function () { var yrs = v.years || [], ly = yrs[yrs.length - 1]; return Number((ly && ly.premium) || v.lastPremium || 0) || 0; };
+  /* 30 Dec 2026, 2:12 PM: another subject midway (a claim, a pending case): the place is kept and the desk lets them go
+     kindly; back again, the same question, with nothing asked twice */
+  if (ask === 'away') {
+    var topic = String(b.why || 'other question').replace(/\s+/g, ' ').trim().slice(0, 60), sorry0 = !!String(b.mistake || '').trim() && !wa.sorry;
+    wa.away = { topic: topic, at: gcmWhen_(new Date()), from: wa.at || null }; if (sorry0) wa.sorry = gcmWhen_(new Date()); girWaSaveState_(key, st, wa);
+    girLog_(key, r, 'WhatsApp: went to another desk for ' + topic + (wa.at ? ' (renewal kept at ' + wa.at.ask + (wa.at.n ? ' ' + wa.at.n : '') + ')' : ''), 'the client', '');
+    return { ok: true, sentToChat: false, kept: wa.at || null, note: 'Send: *' + girWaFill_(sorry0 ? GIR_WA_V2.AWAY_SORRY : GIR_WA_V2.AWAY, { first: first, topic: topic }) + '* Then set Route To to the desk for it. Ask nothing more about the renewal until they come back to it; then ask resume.' };
+  }
+  if (ask === 'resume') {
+    var at0 = wa.at; delete wa.away; girWaSaveState_(key, st, wa);
+    if (!at0 || !at0.ask) return { ok: true, sentToChat: false, note: 'Nothing was open. Ask card.' };
+    girLog_(key, r, 'WhatsApp: back to the renewal at ' + at0.ask + (at0.n ? ' ' + at0.n : ''), 'the client', '');
+    return girWaAsk_(st, v, Object.assign({}, b, { ask: at0.ask, n: at0.n || '', ack: '', said: '', back: '1' }), key, r);
+  }
+  /* the desk misread a typed answer ("No, something else" on its confirm): sorry, once a renewal, then the same question */
+  var sorryLine = '';
+  if (String(b.sorry || '').trim() && !wa.sorry) { wa.sorry = gcmWhen_(new Date()); girWaSaveState_(key, st, wa); sorryLine = girWaFill_(GIR_WA_V2.MISREAD, { first: first }); }
   /* 30 Dec 2026: a client the desk cannot follow goes back to the Receptionist (GIR_WA_LOST); off, a person takes it, as before */
   if (ask === 'lost') { if (girSet_('GIR_WA_LOST') === 'on') return girWaLost_(st, v, b, key, r, ph, live); ask = 'handover'; }
   /* THE NEW CHAT (GIR_WA_LOOK = v2): its answers first; anything it does not take goes on as today */
@@ -4141,7 +4160,7 @@ function girWaAsk_(st, v, b, key, r) {
   }
 
   /* ── STEP 2's answers (25 Dec 2026): each tap is kept, then the next step 2 question goes in the same call ── */
-  var noted2 = v2noted, addChange = '';
+  var noted2 = [String(b.back || '') ? girWaFill_(GIR_WA_V2.BACK, { first: first }) : '', sorryLine, v2noted].filter(String).join(' '), addChange = '';
   if (['windscreen', 'wsbody', 'wscam', 'assist'].indexOf(ask) >= 0 && b.ack) {
     var C2a = girWaCover_(); wa.s2 = wa.s2 || {}; wa.s2.ws = wa.s2.ws || {};
     var ackA = String(b.ack).toLowerCase(), oA = vehicles.filter(function (o) { return String(o.n) === String(b.n); })[0];
@@ -4483,7 +4502,7 @@ function girWaAsk_(st, v, b, key, r) {
       if (ph && girWaOn_()) { try { girWaApi_('post', '/contact/phone:' + encodeURIComponent(ph) + '/message', { channelId: GIR_WA.CHANNEL, message: { type: 'quick_reply', title: cq, replies: GIR_WA_ASK.CONFIRM } }); sentC = true; } catch (e) {} }
       girLog_(key, r, 'WhatsApp: typed "' + String(b.said).slice(0, 60) + '" read as ' + hit.tap + ' (' + ask + '), confirming', 'the desk', '');
       return Object.assign({ ok: true, ask: ask, sentToChat: sentC, pending: hit, options: options, question: cq,
-        note: (sentC ? 'A confirm question is in the chat. ' : 'Ask: *' + cq + '* 1. Yes, that\'s right 2. No, something else. ') + 'Yes → take pending as their tap and follow its then. No → ask ' + ask + ' again without said.' }, extra);
+        note: (sentC ? 'A confirm question is in the chat. ' : 'Ask: *' + cq + '* 1. Yes, that\'s right 2. No, something else. ') + 'Yes → take pending as their tap and follow its then. No → ask ' + ask + ' again without said' + (V2 ? ', with sorry = 1' : '') + '.' }, extra);
     }
     wa.miss[ask] = (wa.miss[ask] || 0) + 1; girWaSaveState_(key, st, wa);
     if (wa.miss[ask] >= 2) {
@@ -4514,6 +4533,8 @@ function girWaAsk_(st, v, b, key, r) {
     } catch (e) { why = String(e && e.message ? e.message : e).slice(0, 160); }
   }
   girLog_(key, r, 'WhatsApp: asked ' + ask + (again ? ' again (typed: ' + String(b.said).slice(0, 60) + ')' : '') + (sent ? ', as taps' : ', not sent: ' + why), 'the desk', '');
+  /* the place in the renewal (30 Dec 2026): the last question put to them, kept through a trip to another desk */
+  if (['handover', 'complaint', 'stop', 'xsell'].indexOf(ask) < 0) { var waP = girWaState_(girState_()[key] || st); waP.at = { ask: ask, n: String(b.n || ''), at: gcmWhen_(new Date()) }; girWaSaveState_(key, girState_()[key] || st, waP); }
   return Object.assign({ ok: true, ask: ask, sentToChat: sent, options: options, question: title,
     note: (addChange ? 'Add to changes: ' + addChange + '. ' : '') + (sent ? 'The question and its taps are ALREADY in the chat. ' + (again ? 'If they asked something, answer it in one short line, then ' : '') + 'wait for the tap.'
                : 'Ask this with its options numbered: ' + replies.join(', ') + '.') + ' Their tap is the option with that tap: follow its then.' }, extra);
@@ -4627,6 +4648,7 @@ function girWa_(b) {
       else if (/^see my renewal|^renew now|^review my renewal/.test(tap)) route = 'card';
       else if (/^nothing has changed/.test(tap)) route = 'first';
       else if (/^excellent|^good/.test(tap)) route = 'rate';
+      else if (/^thank you$|^thanks$/.test(tap)) route = 'thanks';
       else if (/^lower/.test(tap)) route = 'ratelow';
       wa = { tap: tap, at: gcmWhen_(new Date()), i: 0, values: {} };
       girWaSaveState_(key, st, wa);
@@ -4790,10 +4812,17 @@ var GIR_WA_V2 = {
   /* Motor Assist goes with every vehicle up to 3 tons; a heavier one, or one these words name, goes to the team */
   HEAVY: /\b(truck|lorry|tipper|tanker|bus|coaster|rosa|canter|dyna|elf|npr|nqr|fuso|hino|forward|condor|tractor|trailer|crane|excavator|backhoe|dump|flatbed|\d{1,2}\s*-?\s*tons?)\b/i,
   WHO: /\b(are|r) (you|u) (a |an )?(bot|robot|machine|computer|real|human|person|ai|artificial)|\bwho (is|am i) (this|talking|speaking|chatting)|\b(is this|am i talking to) (a )?(bot|robot|person|human|real)/i,
-  WHO_SAY: 'I\u2019m the Ricky Rampersad Branch\u2019s motor renewal assistant, an automated helper. A person from our team is always here if you\u2019d like one: just tap Speak to my agent.',
+  WHO_SAY: 'I\u2019m the Ricky Rampersad Branch\u2019s motor renewal assistant, not a person. If you\u2019d like one of our team, just tap Speak to my agent.',
+  /* MOVING BETWEEN DESKS (30 Dec 2026, 2:12 PM: "switching, apologies and a very nice tone. So it almost feels human
+     like"): the client's place in the renewal is kept when they go to another desk, and picked up when they come back.
+     Sorry is said once a renewal, and only when the desk got something wrong. These words are for review. */
+  AWAY: 'Of course, {first}. Let\u2019s sort out your {topic} first, and your renewal will be right here when you\u2019re ready.',
+  AWAY_SORRY: 'Sorry about that, {first}, my mistake. Let\u2019s sort out your {topic} first, and your renewal will be right here when you\u2019re ready.',
+  BACK: 'Welcome back, {first}. Let\u2019s carry on where we left off.',
+  MISREAD: 'Sorry, {first}, I misread that.',
   ASSIST: '🛟 *We\u2019re including Motor Assist for you too.*\nIt\u2019s Guardian General\u2019s 24-hour roadside help, so you have someone to call, day or night. Your price will show any cost.',
   DONE: '✅ _All done_\n🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩\n\n*Thank you, {first}. That\u2019s everything we need.*\n\n🚗 Once Guardian General confirms your payment, your certificate comes the way you chose. Drive safely.',
-  LOST: 'No problem, {first}. I\u2019ll pass you to our Receptionist, who will get you to the right person.',
+  LOST: 'Sorry, {first}, I didn\u2019t follow that. I\u2019ll pass you to our Receptionist, who will get you to the right person.',
   RECEPTIONIST: 76261227
 };
 function girWaV2Bar_(step) {
@@ -5000,6 +5029,7 @@ function girPawanTell_(st, r, pay, amount, ph) {
     '\nPlease give a receipt, then tap Delivered.', done = [];
   if (ph && girWaOn_()) { try { girWaComment_(ph, words + ' {{@user.76280575}}'); done.push('comment'); } catch (e) {} }
   var pp = girWaPhone_(girSet_('GIR_PAWAN_PHONE'));
+  if (!girLive_() || gcmText_(st.Test) === 'Y') words = 'TEST, nothing to collect · ' + words;   // a practice row never reads as a real collection
   if (pp && girWaOn_()) { try { girWaApi_('post', '/contact/phone:' + encodeURIComponent(pp) + '/message', { channelId: GIR_WA.CHANNEL, message: { type: 'quick_reply', title: words.slice(0, 1000), replies: ['✅ Delivered', '⏰ Not yet'] } }); done.push('his WhatsApp'); } catch (e) {} }
   return { ok: done.length > 0, done: done.join(', ') };
 }

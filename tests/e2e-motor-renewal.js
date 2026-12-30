@@ -386,7 +386,7 @@ const mk = (o) => {
   a('firstchange');
   check('new look: progress bar with the vehicle, "1 of 6", the branch\'s assistant, warmer words', /🚗 _Any changes_\n🟧🚗⬜⬜⬜⬜⬜⬜⬜⬜ 1 of 6/.test(q().title) && /I\u2019m the branch\u2019s motor renewal assistant/.test(q().title) && q().replies.join() === '✅ Nothing changed,📝 Something changed,🙋 Speak to my agent', q().title.slice(0, 160));
   clr(); const who = a('firstchange', { said: 'am I talking to a bot?' });
-  check('asked who it is: it says it is the branch\'s assistant', x().some(s => /motor renewal assistant, an automated helper/.test(s)) && /again/.test(who.note), { x: x(), n: who.note });
+  check('asked who it is: it says it is the branch\'s assistant', x().some(s => /motor renewal assistant, not a person/.test(s)) && /again/.test(who.note), { x: x(), n: who.note });
   const e = a('early', { why: 'Nothing has changed.' });
   check('nothing changed: the optional policy review comes next', /Ask review/.test(e.note), e.note);
   clr(); a('review');
@@ -696,6 +696,27 @@ const mk = (o) => {
   setN({ policy: 'AP APG 1234', total: 4268.69, tax: 241.62, items: [{ reg: 'PDK 1234', value: 108000 }, { reg: 'TCX 99', value: 29700 }] });
   clr(); c = a('card');
   check('premium check, no last-year record: the line is left out, nothing asked', !c.held && !/last year/i.test(q().title) && /Premium: TT\$4,268\.69\n/.test(q().title), q().title);
+}
+
+/* 27. an unclear message, as the Receptionist's rule: one short question with taps, no guess, then a person */
+{
+  const { W2, C2, a, first, q, clr } = mk({ more: { GIR_WA_LOOK: 'v2' } });
+  first();
+  C2.girSave_(KEY, { Premium: JSON.stringify({ total: 4559.4 }), Stage: 'sent' });
+  clr(); const u1 = a('pay', { said: 'hmm not sure about all this' });
+  check('unclear once: the same question again as taps, nothing guessed, nothing recorded', u1.sentToChat && !u1.pending && /Please tap one of these/.test(q().title) && q().replies[0] === '⚡ MyGG Online' && !JSON.parse(W2.row(KEY)['Client answer'] || '{}').pay, { t: q().title, n: u1.note });
+  clr(); const u2 = a('pay', { said: 'whatever' });
+  check('unclear twice: a person takes over, nothing guessed', u2.handover === true && /Ask handover/.test(u2.note), u2);
+  clr(); const u3 = a('cert', { said: 'print it please' });
+  check('clear but typed: it asks to confirm before taking it', !!u3.pending && /Just to confirm/.test(u3.question) && /with sorry = 1/.test(u3.note), u3);
+}
+/* 28. test mode: Pawan's own WhatsApp never reads as a real collection */
+{
+  const { W2, C2, first } = mk({ more: { GIR_PAWAN: 'on', GIR_PAWAN_PHONE: '8685550099' } });
+  first();
+  C2.girPawanTell_(W2.row(KEY), { policy: 'AP APG 1234', client: 'Test Client' }, { how: 'cash', day: '2026-12-22', slot: 'morning', address: '1 Test Street' }, 100, PH);
+  const toP = W2.sent.filter(s => /8685550099/.test(decodeURIComponent(s.url)));
+  check('test mode: the message to Pawan says TEST, nothing to collect', toP.length === 1 && /^TEST, nothing to collect/.test(toP[0].body.message.title), toP.map(s => s.body.message.title));
 }
 
 const pass = results.filter(x => x[0] === 'PASS').length;
